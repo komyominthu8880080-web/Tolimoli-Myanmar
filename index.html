@@ -19552,6 +19552,8 @@ window.addEventListener('DOMContentLoaded', () => {
 
     const entries = Object.entries(cache).filter(([sid, data]) => {
       if (!data || typeof data !== 'object') return false;
+      if (data.deleted) return false;
+      if (!data.messages && !data.lastMessage) return false;
       const isDone = data.status === 'done';
       if (curFilter === 'done' && !isDone) return false;
       if (curFilter !== 'done' && isDone) return false;
