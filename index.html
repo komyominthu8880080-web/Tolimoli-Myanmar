@@ -19610,6 +19610,32 @@ window.addEventListener('DOMContentLoaded', () => {
   window.setAdminChatFilter = function(mode) {
     window.fastRenderAdminChatList(mode === 'done' ? 'done' : 'active');
   };
+  // ကုဒ်အဟောင်း (× ခလုတ် + Browser Confirm) ပြန်မဖုံးစေရန် အသေချိတ်ဆက်ခြင်း
+  window.renderAdminChatSessionsList = function() {
+    if (typeof fbDb !== 'undefined') {
+      fbDb.ref('support_chats').off('value');
+      fbDb.ref('support_chats').on('value', snap => {
+        const val = snap.val();
+        if (val && typeof val === 'object') {
+          window._tmSafeChatsCache = val;
+          window._adminChatsCache = val;
+          if (typeof _adminChatsCache !== 'undefined') _adminChatsCache = val;
+          Object.entries(val).forEach(([sid, sdata]) => {
+            if (sdata && sdata.messages && typeof _adminChatMsgsBySession === 'object') {
+              _adminChatMsgsBySession[sid] = sdata.messages;
+            }
+          });
+        }
+        window.fastRenderAdminChatList();
+        if (typeof adminActiveSelectedSession !== 'undefined' && adminActiveSelectedSession && typeof window._renderActiveChatMsgs === 'function') {
+          const activeData = (window._tmSafeChatsCache || {})[adminActiveSelectedSession] || {};
+          window._renderActiveChatMsgs(activeData.messages || null);
+        }
+      });
+    } else {
+      window.fastRenderAdminChatList();
+    }
+  };
 })();
 </script>
 
