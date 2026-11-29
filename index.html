@@ -5872,19 +5872,17 @@ fetchArticles();
     });
 
     // CLOUD DATABASE REAL-TIME LISTENERS (PERSISTENT DATA - CLOUD TO BROWSER)
-    fbDb.ref('shop_products').on('value', snap => {
-      const val = snap.val();
-      if (val) {
-        products = Array.isArray(val) ? val : Object.values(val);
-        localStorage.setItem('tm_products', JSON.stringify(products));
-        renderCatalog();
-        renderAdminProducts();
-        renderStockTable();
-        if (typeof populateFocProductDropdown === 'function') {
-          populateFocProductDropdown();
-        }
-      }
-    });
+    fetch('/api/products').then(r => r.ok ? r.json() : null).then(val => {
+    if (val) {
+      products = Array.isArray(val) ? val.filter(Boolean) : Object.values(val);
+      try { localStorage.setItem('tm_products', JSON.stringify(products)); } catch(e) {}
+      if (typeof renderCatalog === 'function') renderCatalog();
+      if (typeof renderCategoryUI === 'function') renderCategoryUI();
+      if (typeof renderAdminProducts === 'function') renderAdminProducts();
+      if (typeof renderStockTable === 'function') renderStockTable();
+      if (typeof populateFocProductDropdown === 'function') populateFocProductDropdown();
+    }
+  }).catch(() => {});
 
     function saveProducts() {
   products = (products || []).filter(p => p && p.name && p.id);
@@ -12739,12 +12737,6 @@ function copyProductLink(productId) {
       syncSearchCategoryDropdown();
     }
 
-    // Firebase မှ ပစ္စည်းများ ဆွဲပြီးသည်နှင့် Story Ring ပုံနှင့် အရေအတွက်များ အလိုအလျောက် Update ဖြစ်စေရန်
-    if (typeof fbDb !== 'undefined') {
-      fbDb.ref('shop_products').on('value', () => {
-        setTimeout(() => { if (typeof renderCategoryUI === 'function') renderCategoryUI(); }, 150);
-      });
-    }
     function syncSearchCategoryDropdown() {
   const sel = document.getElementById('searchCategoryFilterSelect');
   if (sel && Array.isArray(categories)) {
