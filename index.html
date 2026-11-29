@@ -19928,5 +19928,180 @@ window.addEventListener('DOMContentLoaded', () => {
   setTimeout(injectExtraQuickReplies, 1500);
 })();
 </script>
+<script>
+(function initOrdersInstantCacheSuite() {
+  if (window._tmOrdersCacheSuiteLoaded) return;
+  window._tmOrdersCacheSuiteLoaded = true;
+
+  const ORDERS_CACHE_KEY = 'tm_orders';
+  const MAX_CACHED_ORDERS = 200;
+  const PREV_FETCH = window.fetch.bind(window);
+  let isSyncingOrders = false;
+
+  // =========================================================
+  // ၁။ SYNCING INDICATOR (🔄 အော်ဒါအသစ်များ စစ်ဆေးနေသည်...)
+  // =========================================================
+  function setOrdersSyncIndicator(show, doneText = '') {
+    isSyncingOrders = show;
+    let badge = document.getElementById('tmOrdersSyncBadge');
+
+    if (!badge) {
+      badge = document.createElement('div');
+      badge.id = 'tmOrdersSyncBadge';
+      badge.style.cssText = `
+        position: fixed; top: 14px; right: 18px; z-index: 999999;
+        display: none; align-items: center; gap: 7px;
+        padding: 6px 14px; border-radius: 999px;
+        background: rgba(15, 23, 42, 0.92);
+        border: 1px solid rgba(212, 175, 55, 0.5);
+        color: #fde047; font-size: 0.75rem; font-weight: 600;
+        box-shadow: 0 6px 20px rgba(0,0,0,0.45);
+        backdrop-filter: blur(8px);
+      `;
+      document.body.appendChild(badge);
+    }
+
+    if (show) {
+      badge.innerHTML = '🔄 အော်ဒါအသစ်များ စစ်ဆေးနေသည်...';
+      badge.style.display = 'inline-flex';
+      replaceEmptyTextWithLoading(true);
+    } else if (doneText) {
+      badge.innerHTML = doneText;
+      badge.style.display = 'inline-flex';
+      replaceEmptyTextWithLoading(false);
+      setTimeout(() => {
+        if (!isSyncingOrders) badge.style.display = 'none';
+      }, 1800);
+    } else {
+      badge.style.display = 'none';
+      replaceEmptyTextWithLoading(false);
+    }
+  }
+
+  // Cache မရှိသေးချိန် "အော်ဒါ မရှိသေးပါ" အစား Loading စာသားပြခြင်း
+  function replaceEmptyTextWithLoading(loading) {
+    const targets = ['အော်ဒါ မရှိသေးပါ', 'ဝယ်ယူသူ မှတ်တမ်း မရှိသေးပါ'];
+    const loadingMsg = '🔄 အော်ဒါစာရင်းများ ဆွဲယူနေပါသည်...';
+    const nodes = document.querySelectorAll('div, p, td, span');
+
+    nodes.forEach(el => {
+      if (el.children.length > 0) return;
+      const txt = (el.textContent || '').trim();
+      if (loading && targets.includes(txt)) {
+        el.dataset.tmOrigEmpty = txt;
+        el.textContent = loadingMsg;
+        el.style.color = '#fde047';
+      } else if (!loading && txt === loadingMsg && el.dataset.tmOrigEmpty) {
+        el.textContent = el.dataset.tmOrigEmpty;
+        el.style.color = '';
+      }
+    });
+  }
+
+  // =========================================================
+  // ၂။ LATEST 200 ORDERS CACHE HELPER (5MB Limit ကာကွယ်ရန်)
+  // =========================================================
+  function saveTrimmedOrdersCache(list) {
+    if (!Array.isArray(list)) return;
+    try {
+      const trimmed = list.slice(0, MAX_CACHED_ORDERS);
+      localStorage.setItem(ORDERS_CACHE_KEY, JSON.stringify(trimmed));
+    } catch (e) {
+      // Storage ပြည့်နေပါက ၁၀၀ ခုအထိ လျှော့သိမ်းမည်
+      try {
+        localStorage.setItem(ORDERS_CACHE_KEY, JSON.stringify(list.slice(0, 100)));
+      } catch (e2) {}
+    }
+  }
+
+  function renderAllOrderViews() {
+    if (typeof renderOrdersList === 'function') renderOrdersList();
+    if (typeof renderCustomerDirectory === 'function') renderCustomerDirectory();
+    if (typeof renderAdminCustomers === 'function') renderAdminCustomers();
+    if (typeof renderAnalytics === 'function') renderAnalytics();
+  }
+
+  // =========================================================
+  // ၃။ INSTANT 0ms HYDRATION + BACKGROUND REFRESH (/api/orders)
+  // =========================================================
+  function hydrateOrdersFromCache() {
+    try {
+      const raw = localStorage.getItem(ORDERS_CACHE_KEY);
+      if (raw) {
+        const cached = JSON.parse(raw);
+        if (Array.isArray(cached) && cached.length > 0) {
+          if (typeof orders === 'undefined' || !Array.isArray(orders) || orders.length === 0) {
+            window.orders = cached;
+            if (typeof orders !== 'undefined') orders = cached;
+          }
+          renderAllOrderViews();
+          return true;
+        }
+      }
+    } catch (e) {}
+    return false;
+  }
+
+  window.fetch = async function(input, init) {
+    const url = typeof input === 'string' ? input : (input && input.url ? input.url : '');
+    const method = ((init && init.method) || (typeof input === 'object' && input.method) || 'GET').toUpperCase();
+
+    // Admin အော်ဒါစာရင်းအားလုံး ဆွဲယူချိန် (GET /api/orders without ?id=)
+    const isAdminOrdersList = method === 'GET' && url.includes('/api/orders') && !url.includes('id=');
+
+    if (isAdminOrdersList) {
+      hydrateOrdersFromCache();
+      setOrdersSyncIndicator(true);
+      try {
+        const res = await PREV_FETCH(input, init);
+        if (res.ok) {
+          const data = await res.clone().json();
+          if (Array.isArray(data)) {
+            window.orders = data;
+            if (typeof orders !== 'undefined') orders = data;
+            saveTrimmedOrdersCache(data);
+            renderAllOrderViews();
+          }
+          setOrdersSyncIndicator(false, '✅ အော်ဒါစာရင်း အပ်ဒိတ်ပြီးပါပြီ');
+        } else {
+          setOrdersSyncIndicator(false);
+        }
+        return res;
+      } catch (err) {
+        setOrdersSyncIndicator(false);
+        throw err;
+      }
+    }
+
+    return PREV_FETCH(input, init);
+  };
+
+  // Orders / Customers Tab နှိပ်လိုက်တာနဲ့ 0ms Cache ချက်ချင်းပြပေးခြင်း
+  document.addEventListener('click', (e) => {
+    const txt = (e.target && e.target.textContent ? e.target.textContent : '').trim();
+    if (txt.includes('Orders & COD') || txt.includes('Customers')) {
+      hydrateOrdersFromCache();
+      if (isSyncingOrders) setTimeout(() => replaceEmptyTextWithLoading(true), 50);
+    }
+  }, true);
+
+  // =========================================================
+  // ၄။ ADMIN LOGOUT နှိပ်လိုက်တာနဲ့ tm_orders ကို အလိုအလျောက် ဖျက်ခြင်း
+  // =========================================================
+  const ORIG_REMOVE_ITEM = Storage.prototype.removeItem;
+  Storage.prototype.removeItem = function(key) {
+    if (key === 'tm_admin_pin') {
+      ORIG_REMOVE_ITEM.call(this, ORDERS_CACHE_KEY);
+      if (typeof orders !== 'undefined') orders = [];
+    }
+    return ORIG_REMOVE_ITEM.call(this, key);
+  };
+
+  // Page စဖွင့်ချိန် Admin PIN ရှိနေပါက 0ms Cache ကြိုတင်ဖတ်ထားခြင်း
+  if (localStorage.getItem('tm_admin_pin')) {
+    setTimeout(hydrateOrdersFromCache, 150);
+  }
+})();
+</script>
 </body>
 </html>
