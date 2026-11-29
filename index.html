@@ -12141,21 +12141,129 @@ function closeModal(id) {
             `).join('');
       }
 
-      // Render Recent Orders Breakdown
-      const breakdownBox = document.getElementById('analyticsOrdersBreakdown');
-      if (breakdownBox) {
-        breakdownBox.innerHTML = `
-          <div style="font-size:0.78rem; color:var(--gold); font-weight:bold; margin-bottom:6px;">
-            📦 စစ်ထုတ်ထားသော အော်ဒါစာရင်း (${validOrders.length} ခု | အရင်းစုစုပေါင်း: ${totalCost.toLocaleString()} Ks)
-          </div>
-          ${validOrders.slice(0, 15).map(o => `
-            <div style="display:flex; justify-content:space-between; font-size:0.74rem; padding:4px 0; border-bottom:1px solid rgba(255,255,255,0.05); color:#cbd5e1;">
-              <span><b>${o.id}</b> - ${o.customer || '-'} <small style="color:#94a3b8;">(${o.payment || 'COD'})</small></span>
-              <span style="color:#00ff88; font-weight:600;">${Number(o.total || 0).toLocaleString()} Ks</span>
-            </div>
-          `).join('')}
-        `;
+      // Render Recent Orders Breakdown (Modern Top-5 Preview + Smart Auto-Expand + Badges + Copy ID)
+  const breakdownBox = document.getElementById('analyticsOrdersBreakdown');
+  if (breakdownBox) {
+    if (!document.getElementById('tmAnOrdersModernStyle')) {
+      const st = document.createElement('style');
+      st.id = 'tmAnOrdersModernStyle';
+      st.textContent = `
+        .tm-an-order-row {
+          display: flex; justify-content: space-between; align-items: center; gap: 10px;
+          padding: 9px 12px; margin-bottom: 6px; border-radius: 10px;
+          background: rgba(255, 255, 255, 0.03);
+          border: 1px solid rgba(255, 255, 255, 0.07);
+          transition: all 0.18s ease;
+        }
+        .tm-an-order-row:hover {
+          background: rgba(212, 175, 55, 0.08);
+          border-color: rgba(212, 175, 55, 0.45);
+          transform: translateY(-1px);
+        }
+        .tm-an-order-id {
+          font-weight: 700; color: #f8fafc; cursor: pointer;
+          padding: 2px 6px; border-radius: 6px; background: rgba(255,255,255,0.06);
+          transition: background 0.15s;
+        }
+        .tm-an-order-id:hover { background: rgba(212, 175, 55, 0.25); color: #fde047; }
+        .tm-an-pay-badge {
+          display: inline-block; font-size: 0.67rem; font-weight: 700;
+          padding: 2px 8px; border-radius: 999px; letter-spacing: 0.2px;
+        }
+        .tm-an-scroll-box {
+          max-height: 360px; overflow-y: auto; padding-right: 4px;
+        }
+        .tm-an-scroll-box::-webkit-scrollbar { width: 5px; }
+        .tm-an-scroll-box::-webkit-scrollbar-thumb {
+          background: rgba(212, 175, 55, 0.35); border-radius: 999px;
+        }
+      `;
+      document.head.appendChild(st);
+    }
+
+    window._tmCopyAnOrderId = function(id) {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(id).catch(() => {});
       }
+      if (typeof showToast === 'function') showToast(`📋 Order ID (${id}) ကို Copy ကူးပြီးပါပြီ`);
+      else if (typeof showClipboardToast === 'function') showClipboardToast(`📋 ${id} Copy ကူးပြီးပါပြီ`);
+    };
+
+    const getPayBadgeStyle = (payRaw) => {
+      const p = String(payRaw || 'COD').toLowerCase();
+      if (p.includes('kbz') || p.includes('kpay')) return 'background:rgba(59,130,246,0.18); color:#60a5fa; border:1px solid rgba(59,130,246,0.4);';
+      if (p.includes('wave')) return 'background:rgba(234,179,8,0.18); color:#facc15; border:1px solid rgba(234,179,8,0.4);';
+      if (p.includes('cod') || p.includes('cash')) return 'background:rgba(249,115,22,0.18); color:#fb923c; border:1px solid rgba(249,115,22,0.4);';
+      return 'background:rgba(168,85,247,0.18); color:#c084fc; border:1px solid rgba(168,85,247,0.4);';
+    };
+
+    const isSearching = Boolean(searchVal && searchVal.length > 0);
+    const isExpanded = isSearching || Boolean(window._tmAnOrdersExpanded);
+    const currentLimit = isExpanded ? (window._tmAnOrdersLimit || 20) : 5;
+    const shownOrders = validOrders.slice(0, currentLimit);
+    const remainingCount = Math.max(0, validOrders.length - shownOrders.length);
+
+    window._tmToggleAnOrders = function(expand) {
+      window._tmAnOrdersExpanded = expand;
+      window._tmAnOrdersLimit = expand ? 20 : 5;
+      renderAnalytics();
+    };
+    window._tmLoadMoreAnOrders = function() {
+      window._tmAnOrdersExpanded = true;
+      window._tmAnOrdersLimit = (window._tmAnOrdersLimit || 20) + 20;
+      renderAnalytics();
+    };
+
+    breakdownBox.innerHTML = `
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
+        <div style="font-size:0.82rem; color:var(--gold); font-weight:700;">
+          📋 စစ်ထုတ်ထားသော အော်ဒါစာရင်း (${validOrders.length} ခု | အရင်းစုစုပေါင်း: ${totalCost.toLocaleString()} Ks)
+          ${isSearching ? '<span style="margin-left:6px; font-size:0.7rem; color:#38bdf8;">(Search Auto-Expanded)</span>' : ''}
+        </div>
+        ${(!isSearching && validOrders.length > 5) ? `
+          <button type="button" onclick="window._tmToggleAnOrders(${!isExpanded})" style="
+            background: rgba(212,175,55,0.12); color: #fde047;
+            border: 1px solid rgba(212,175,55,0.35); border-radius: 999px;
+            padding: 4px 12px; font-size: 0.72rem; font-weight: 600; cursor: pointer;">
+            ${isExpanded ? '▲ ၅ ခုသာ ပြန်ပြမည်' : `▼ အားလုံးကြည့်မည် (${validOrders.length} ခု)`}
+          </button>
+        ` : ''}
+      </div>
+
+      <div class="${isExpanded ? 'tm-an-scroll-box' : ''}">
+        ${shownOrders.length === 0 ? `
+          <div style="text-align:center; padding:18px; color:#94a3b8; font-size:0.78rem;">
+            ကိုက်ညီသော အော်ဒါမတွေ့ရှိပါ
+          </div>
+        ` : shownOrders.map(o => {
+          const payLabel = o.payment || o.paymentMethod || 'COD';
+          return `
+            <div class="tm-an-order-row">
+              <div style="display:flex; align-items:center; flex-wrap:wrap; gap:8px; font-size:0.76rem;">
+                <span class="tm-an-order-id" title="နှိပ်ပြီး Copy ကူးရန်" onclick="window._tmCopyAnOrderId('${String(o.id || '').replace(/'/g, '')}')">
+                  ${o.id || '-'}
+                </span>
+                <span style="color:#e2e8f0; font-weight:500;">${o.customer || '-'}</span>
+                <span class="tm-an-pay-badge" style="${getPayBadgeStyle(payLabel)}">${payLabel}</span>
+              </div>
+              <div style="color:#00ff88; font-weight:700; font-size:0.8rem; white-space:nowrap;">
+                ${Number(o.total || 0).toLocaleString()} Ks
+              </div>
+            </div>
+          `;
+        }).join('')}
+      </div>
+
+      ${(isExpanded && remainingCount > 0) ? `
+        <button type="button" onclick="window._tmLoadMoreAnOrders()" style="
+          width: 100%; margin-top: 8px; padding: 8px; border-radius: 10px;
+          background: rgba(255,255,255,0.04); border: 1px dashed rgba(212,175,55,0.4);
+          color: #fde047; font-size: 0.75rem; font-weight: 600; cursor: pointer;">
+          ➕ နောက်ထပ် ၂၀ ခု ထပ်ကြည့်မည် (ကျန် ${remainingCount} ခု)
+        </button>
+      ` : ''}
+    `;
+  }
     }
     // ========================================================
     // 🛍 CUSTOM MINIMUM ORDER PRESETS & STOCK VISIBILITY LOGIC
