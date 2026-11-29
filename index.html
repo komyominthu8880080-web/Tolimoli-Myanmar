@@ -14353,57 +14353,6 @@ applySoundToggleUI(isAudioMuted);
       selectAdminChatSession(sessionId);
     }
 
-    function renderAdminChatSessionsList() {
-      const container = document.getElementById('adminChatSessionsListContainer');
-      if (!container || typeof fbDb === 'undefined') return;
-
-      const parentBox = container.parentElement;
-      if (parentBox && !parentBox.dataset.tabWired) {
-        parentBox.dataset.tabWired = '1';
-       parentBox.querySelectorAll('button').forEach(b => {
-            const txt = (b.textContent || '').trim();
-            if (txt.includes('Active')) {
-              b.id = 'adminChatTabActive';
-              b.removeAttribute('onclick');
-              b.onclick = (e) => { e.preventDefault(); setAdminChatFilter('active'); };
-            }
-            if (txt.includes('Done')) {
-              b.id = 'adminChatTabDone';
-              b.removeAttribute('onclick');
-              b.onclick = (e) => { e.preventDefault(); setAdminChatFilter('done'); };
-            }
-          });
-      }
-
-      fbDb.ref('support_chats').off('value');
-      fbDb.ref('support_chats').on('value', snap => {
-        const val = snap.val();
-       if (val && typeof val === 'object') {
-          _adminChatsCache = val;
-          Object.entries(val).forEach(([sid, sdata]) => {
-            if (sdata && sdata.messages) _adminChatMsgsBySession[sid] = sdata.messages;
-          });
-        }
-
-        if (adminActiveSelectedSession && typeof window._renderActiveChatMsgs === 'function') {
-          const activeData = _adminChatsCache[adminActiveSelectedSession] || {};
-          const msgs = activeData.messages || _adminChatMsgsBySession[adminActiveSelectedSession] || null;
-          window._renderActiveChatMsgs(msgs);
-        }
-
-        const NINETY_DAYS_MS = 90 * 24 * 60 * 60 * 1000;
-        const nowTs = Date.now();
-        if (val && typeof val === 'object') {
-          Object.entries(val).forEach(([k, d]) => {
-            if (d && d.lastUpdate && (nowTs - Number(d.lastUpdate) > NINETY_DAYS_MS)) {
-              fbDb.ref(`support_chats/${k}`).remove().catch(() => {});
-            }
-          });
-        }
-        _renderFilteredChatSessionsFromVal(val);
-      });
-    }
-
     function backToAdminChatListMobile() {
       adminActiveSelectedSession = null;
       const listPane = document.getElementById('adminChatSessionsListContainer');
@@ -14654,46 +14603,6 @@ applySoundToggleUI(isAudioMuted);
       if (input) input.value = '';
       if (btn) btn.disabled = false;
     }
-
-    async function deleteAdminChatSession(sessionId, event) {
-  if (event) event.stopPropagation();
-  if (!confirm(`စကားဝိုင်း [ ${sessionId} ] ကို Database နှင့် Telegram Group နှစ်ခုလုံးမှ အပြီးတိုင် ဖျက်ပစ်မှာ သေချာပါသလား?`)) return;
-
-  try {
-    // ၁။ Telegram Topic ID ကို အရင်ယူပြီး Telegram Group မှ ဖျက်ခိုင်းခြင်း
-    if (typeof fbDb !== 'undefined') {
-      const snap = await fbDb.ref(`support_chats/${sessionId}/telegramThreadId`).once('value');
-      const threadId = snap.val();
-      if (threadId) {
-        await fetch('/api/telegram-webhook', {
-          method: 'POST',
-          headers: {
-  'Content-Type': 'application/json',
-  'x-admin-pin': localStorage.getItem('tm_admin_pin') || ''
-},
-          body: JSON.stringify({ action: 'deleteForumTopic', topicId: threadId })
-        }).catch(() => {});
-      }
-
-      // ၂။ Firebase Database ထဲမှ Chat တစ်ခုလုံးကို ဖျက်ပစ်ခြင်း
-      await fbDb.ref(`support_chats/${sessionId}`).remove();
-    }
-    localStorage.removeItem('tm_tg_topic_' + sessionId);
-
-    // ၃။ Admin Dashboard UI ကို ရှင်းလင်းခြင်း
-    if (adminActiveSelectedSession === sessionId) {
-      adminActiveSelectedSession = null;
-      const header = document.getElementById('adminActiveChatHeader');
-      const msgsBox = document.getElementById('adminActiveChatMessages');
-      const replyBar = document.getElementById('adminChatReplyBar');
-      if (header) header.innerText = 'စကားပြောလိုသော ဝယ်သူကို ဘယ်ဘက်မှ ရွေးချယ်ပါ';
-      if (msgsBox) msgsBox.innerHTML = '<p style="color:var(--text-muted); font-size:0.75rem; text-align:center; margin-top:30px;">Chat ရွေးချယ်ထားခြင်း မရှိသေးပါ</p>';
-      if (replyBar) replyBar.style.display = 'none';
-    }
-  } catch (err) {
-    alert('ဖျက်ရာတွင် အမှားအယွင်း ဖြစ်ပေါ်ပါသည်: ' + err.message);
-  }
-}
 
     // =========================================================================
     // 4. DATABASE-DRIVEN AUTO REPLY BOT MANAGER
