@@ -19402,29 +19402,108 @@ window.addEventListener('DOMContentLoaded', () => {
     }
   }
 
-  // မလိုချင်သော Chat ကို Firebase နှင့် စာရင်းထဲမှ အပြီးဖျက်ခြင်း
+  // မလိုချင်သော Chat ကို Modern Glassmorphism Modal ဖြင့် အတည်ပြုပြီး အပြီးဖျက်ခြင်း
   window._tmDeleteChatSession = function(event, sid) {
     if (event) event.stopPropagation();
-    if (!confirm(`"${sid}" စကားဝိုင်းကို အပြီးဖျက်မှာ သေချာပါသလား?`)) return;
 
-    if (typeof fbDb !== 'undefined') {
-      fbDb.ref(`support_chats/${sid}`).remove().catch(() => {});
-    }
-    if (window._tmSafeChatsCache) delete window._tmSafeChatsCache[sid];
-    if (typeof _adminChatsCache === 'object' && _adminChatsCache) delete _adminChatsCache[sid];
+    const oldModal = document.getElementById('tmModernDeleteChatModal');
+    if (oldModal) oldModal.remove();
 
-    if (typeof adminActiveSelectedSession !== 'undefined' && adminActiveSelectedSession === sid) {
-      adminActiveSelectedSession = null;
-      const hdr = document.getElementById('adminActiveChatHeader');
-      const msgBox = document.getElementById('adminActiveChatMessages');
-      const repBar = document.getElementById('adminChatReplyBar');
-      if (hdr) hdr.innerHTML = 'စကားပြောလိုသော ဝယ်သူကို ဘယ်ဘက်မှ ရွေးချယ်ပါ';
-      if (msgBox) msgBox.innerHTML = '<p style="color:var(--text-muted); font-size:0.75rem; text-align:center; margin-top:30px;">Chat ရွေးချယ်ထားခြင်း မရှိသေးပါ</p>';
-      if (repBar) repBar.style.display = 'none';
-    }
+    const overlay = document.createElement('div');
+    overlay.id = 'tmModernDeleteChatModal';
+    overlay.style.cssText = `
+      position: fixed; inset: 0; z-index: 2147483647;
+      background: rgba(7, 5, 18, 0.78); backdrop-filter: blur(8px);
+      display: flex; align-items: center; justify-content: center; padding: 16px;
+      animation: fadeIn 0.16s ease;
+    `;
 
-    window.fastRenderAdminChatList();
-    if (typeof showToast === 'function') showToast(`🗑️ "${sid}" ကို ဖျက်ပြီးပါပြီ`);
+    overlay.innerHTML = `
+      <div style="
+        width: 100%; max-width: 360px;
+        background: linear-gradient(160deg, #1b1433 0%, #110c22 100%);
+        border: 1.5px solid rgba(239, 68, 68, 0.55);
+        border-radius: 16px; padding: 22px 20px 18px;
+        box-shadow: 0 20px 50px rgba(0, 0, 0, 0.78), 0 0 26px rgba(239, 68, 68, 0.16);
+        color: #fff; font-family: inherit; text-align: center;
+      ">
+        <div style="
+          width: 48px; height: 48px; margin: 0 auto 12px;
+          border-radius: 50%;
+          background: rgba(239, 68, 68, 0.15);
+          border: 1px solid rgba(239, 68, 68, 0.45);
+          display: flex; align-items: center; justify-content: center;
+          color: #f87171; font-size: 1.15rem;
+          box-shadow: 0 0 18px rgba(239, 68, 68, 0.25);
+        ">
+          <i class="fas fa-trash-alt"></i>
+        </div>
+
+        <div style="font-size: 0.95rem; font-weight: 700; color: #fff; margin-bottom: 6px;">
+          စကားဝိုင်းကို အပြီးဖျက်မလား?
+        </div>
+
+        <div style="
+          display: inline-block; padding: 3px 10px; margin-bottom: 10px;
+          border-radius: 20px; background: rgba(212, 175, 55, 0.14);
+          border: 1px solid rgba(212, 175, 55, 0.4);
+          color: #fde047; font-size: 0.76rem; font-weight: 600;
+        ">${sid}</div>
+
+        <div style="font-size: 0.75rem; color: #94a3b8; line-height: 1.5; margin-bottom: 18px;">
+          ဤစကားဝိုင်းထဲရှိ စာသားနှင့် မှတ်တမ်းအားလုံးကို Database မှ အပြီးတိုင် ဖျက်ပစ်မည်ဖြစ်ပြီး ပြန်လည်ရယူနိုင်မည် မဟုတ်ပါ။
+        </div>
+
+        <div style="display: flex; gap: 8px;">
+          <button type="button" id="tmDelChatCancelBtn" style="
+            flex: 1; padding: 9px; border-radius: 10px;
+            background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.14);
+            color: #cbd5e1; font-size: 0.8rem; font-weight: 600; cursor: pointer;
+          ">မဖျက်တော့ပါ</button>
+          <button type="button" id="tmDelChatConfirmBtn" style="
+            flex: 1.25; padding: 9px; border-radius: 10px;
+            background: linear-gradient(135deg, #ef4444, #b91c1c); border: none;
+            color: #fff; font-size: 0.82rem; font-weight: 700; cursor: pointer;
+            box-shadow: 0 4px 14px rgba(239, 68, 68, 0.4);
+          "><i class="fas fa-trash-alt"></i> အပြီးဖျက်မည်</button>
+        </div>
+      </div>
+    `;
+
+    document.body.appendChild(overlay);
+
+    const closeModal = () => {
+      document.removeEventListener('keydown', escHandler);
+      overlay.remove();
+    };
+    const escHandler = (e) => { if (e.key === 'Escape') closeModal(); };
+    document.addEventListener('keydown', escHandler);
+
+    overlay.addEventListener('click', (e) => { if (e.target === overlay) closeModal(); });
+    document.getElementById('tmDelChatCancelBtn').onclick = closeModal;
+
+    document.getElementById('tmDelChatConfirmBtn').onclick = () => {
+      closeModal();
+
+      if (typeof fbDb !== 'undefined') {
+        fbDb.ref(`support_chats/${sid}`).remove().catch(() => {});
+      }
+      if (window._tmSafeChatsCache) delete window._tmSafeChatsCache[sid];
+      if (typeof _adminChatsCache === 'object' && _adminChatsCache) delete _adminChatsCache[sid];
+
+      if (typeof adminActiveSelectedSession !== 'undefined' && adminActiveSelectedSession === sid) {
+        adminActiveSelectedSession = null;
+        const hdr = document.getElementById('adminActiveChatHeader');
+        const msgBox = document.getElementById('adminActiveChatMessages');
+        const repBar = document.getElementById('adminChatReplyBar');
+        if (hdr) hdr.innerHTML = 'စကားပြောလိုသော ဝယ်သူကို ဘယ်ဘက်မှ ရွေးချယ်ပါ';
+        if (msgBox) msgBox.innerHTML = '<p style="color:var(--text-muted); font-size:0.75rem; text-align:center; margin-top:30px;">Chat ရွေးချယ်ထားခြင်း မရှိသေးပါ</p>';
+        if (repBar) repBar.style.display = 'none';
+      }
+
+      window.fastRenderAdminChatList();
+      if (typeof showToast === 'function') showToast(`🗑️ "${sid}" ကို ဖျက်ပြီးပါပြီ`);
+    };
   };
 
   window._tmSelectChatCard = function(el, sid) {
