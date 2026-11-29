@@ -42,7 +42,7 @@ export default async function handler(req, res) {
 
   const FIREBASE_BASE_URL = process.env.FIREBASE_DB_URL || 'https://tolimoli-myanmar-default-rtdb.asia-southeast1.firebasedatabase.app';
 
-  // ၁။ ဝယ်သူ အော်ဒါအသစ် တင်ခြင်း (POST - Server-side Price Verification + No Overwrite)
+  // ၁။ ဝယ်သူ အော်ဒါအသစ် တင်ခြင်း (POST - Server-side Price & Stock Verification)
   if (req.method === 'POST') {
     try {
       const orderData = req.body;
@@ -57,19 +57,45 @@ export default async function handler(req, res) {
         return res.status(409).json({ error: 'Order ID already exists' });
       }
 
-      // Firebase Products စာရင်းမှ ဈေးနှုန်းအစစ်အမှန် ဆွဲယူစစ်ဆေးခြင်း
+      // Firebase Products စာရင်းမှ ဈေးနှုန်းနှင့် လက်ကျန် (Stock) အစစ်အမှန် ဆွဲယူစစ်ဆေးခြင်း
       const prodRes = await fetch(withFbAuth(`${FIREBASE_BASE_URL}/shop_products.json`));
       const rawProducts = prodRes.ok ? await prodRes.json() : null;
-      const productList = rawProducts
-        ? (Array.isArray(rawProducts) ? rawProducts.filter(Boolean) : Object.values(rawProducts))
+      const productEntries = rawProducts
+        ? (Array.isArray(rawProducts)
+            ? rawProducts.map((p, idx) => [String(idx), p]).filter(([, p]) => Boolean(p))
+            : Object.entries(rawProducts).filter(([, p]) => Boolean(p)))
         : [];
 
       let verifiedSubTotal = 0;
       const verifiedItems = [];
+      const outOfStockItems = [];
+      const stockUpdates = [];
 
       for (const item of orderData.items) {
         const qty = Math.max(1, Math.min(999, Math.floor(Number(item.qty) || 1)));
-        const matched = productList.find(p => p && String(p.id) === String(item.id));
+        const matchedEntry = productEntries.find(([, p]) => p && String(p.id) === String(item.id));
+        const matchedKey = matchedEntry ? matchedEntry[0] : null;
+        const matched = matchedEntry ? matchedEntry[1] : null;
+
+        // Server-side Stock စစ်ဆေးခြင်း (Oversell ကာကွယ်ရန်)
+        if (matched && matched.stock !== undefined && matched.stock !== null && matched.stock !== '') {
+          const currentStock = Number(matched.stock);
+          if (!Number.isNaN(currentStock)) {
+            if (currentStock < qty) {
+              outOfStockItems.push({
+                id: matched.id,
+                name: matched.name || item.name || 'ပစ္စည်း',
+                available: Math.max(0, currentStock),
+                requested: qty
+              });
+            } else if (matchedKey !== null) {
+              stockUpdates.push({
+                key: matchedKey,
+                newStock: Math.max(0, currentStock - qty)
+              });
+            }
+          }
+        }
 
         if (matched && Number(matched.price) > 0) {
           const realPrice = Number(matched.price);
@@ -81,11 +107,19 @@ export default async function handler(req, res) {
             qty
           });
         } else {
-          // Product DB တွင် မတွေ့ပါက Client ပို့လာသော ဈေးနှုန်းကို အနည်းဆုံး 100 Ks နှင့်အထက်သာ လက်ခံမည်
           const fallbackPrice = Math.max(100, Number(item.price) || 0);
           verifiedSubTotal += fallbackPrice * qty;
           verifiedItems.push({ ...item, price: fallbackPrice, qty });
         }
+      }
+
+      // လက်ကျန်မလောက်သော ပစ္စည်းရှိပါက အော်ဒါကို ချက်ချင်းတားဆီးခြင်း
+      if (outOfStockItems.length > 0) {
+        const msgList = outOfStockItems.map(x => `${x.name} (လက်ကျန် ${x.available} ခုသာ ရှိတော့သည်)`).join(', ');
+        return res.status(409).json({
+          error: `ပစ္စည်းလက်ကျန် မလုံလောက်ပါ: ${msgList}`,
+          outOfStockItems
+        });
       }
 
       const safeDiscount = Math.max(0, Math.min(verifiedSubTotal, Number(orderData.discount || orderData.discountAmount) || 0));
@@ -113,6 +147,25 @@ export default async function handler(req, res) {
       });
 
       if (!response.ok) throw new Error('Firebase Order Write Failed');
+
+      // အော်ဒါအောင်မြင်ပါက သက်ဆိုင်ရာ ပစ္စည်းများ၏ Stock နုတ်ခြင်း + catalogVersion Update လုပ်ခြင်း
+      if (stockUpdates.length > 0) {
+        await Promise.all(
+          stockUpdates.map(u =>
+            fetch(withFbAuth(`${FIREBASE_BASE_URL}/shop_products/${encodeURIComponent(u.key)}.json`), {
+              method: 'PATCH',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ stock: u.newStock })
+            }).catch(() => {})
+          )
+        );
+        await fetch(withFbAuth(`${FIREBASE_BASE_URL}/shop_settings/catalogVersion.json`), {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(Date.now())
+        }).catch(() => {});
+      }
+
       return res.status(200).json({ success: true, orderId: safeOrder.id, total: verifiedTotal });
     } catch (error) {
       return res.status(500).json({ error: error.message });
@@ -173,7 +226,6 @@ export default async function handler(req, res) {
           }
         }
 
-        // Admin မဟုတ်ပါက ဝယ်သူ၏ ကိုယ်ရေးအချက်အလက် (ဖုန်း/လိပ်စာ) ကို Mask လုပ်၍ ပြန်ပို့ခြင်း
         if (data && !isAdmin) {
           data = {
             id: data.id,

@@ -19549,6 +19549,284 @@ window.addEventListener('DOMContentLoaded', () => {
   };
 })();
 </script>
+<script>
+(function initTolimoliPerformanceSuite() {
+  if (window._tmPerfSuiteLoaded) return;
+  window._tmPerfSuiteLoaded = true;
 
+  // =========================================================
+  // ၁။ SMART VERSION CACHE + VERCEL CDN + CHECKOUT STOCK ERROR
+  // =========================================================
+  const ORIG_FETCH = window.fetch.bind(window);
+  const CACHE_KEY_DATA = 'tm_smart_products_cache_v1';
+  const CACHE_KEY_VER = 'tm_smart_products_ver_v1';
+
+  async function getRemoteCatalogVersion() {
+    try {
+      if (typeof fbDb !== 'undefined') {
+        const snap = await fbDb.ref('shop_settings/catalogVersion').once('value');
+        const v = snap.val();
+        if (v) return String(v);
+      }
+    } catch (e) {}
+    return null;
+  }
+
+  window.fetch = async function(input, init) {
+    const url = typeof input === 'string' ? input : (input && input.url ? input.url : '');
+    const method = ((init && init.method) || (typeof input === 'object' && input.method) || 'GET').toUpperCase();
+
+    // (က) GET /api/products -> Smart Version Cache + Vercel CDN (?v=...)
+    if (method === 'GET' && url.includes('/api/products') && !url.includes('bypassCache=1')) {
+      try {
+        const remoteVer = await getRemoteCatalogVersion();
+        const localVer = localStorage.getItem(CACHE_KEY_VER);
+        const localData = localStorage.getItem(CACHE_KEY_DATA);
+
+        // Admin ဘာမှ မပြင်ထားရင် ဖုန်းထဲက Cache ကို 0ms ချက်ချင်းပြန်ပေးမည် (0 MB Bandwidth)
+        if (remoteVer && localVer === remoteVer && localData) {
+          return new Response(localData, {
+            status: 200,
+            headers: { 'Content-Type': 'application/json', 'X-TM-Cache': 'HIT' }
+          });
+        }
+
+        // ဗားရှင်းအသစ်ဖြစ်နေပါက Vercel CDN (?v=...) မှ ၁ စက္ကန့်အတွင်း ဆွဲယူမည်
+        const sep = url.includes('?') ? '&' : '?';
+        const versionedUrl = remoteVer ? `${url}${sep}v=${encodeURIComponent(remoteVer)}` : url;
+        const res = await ORIG_FETCH(versionedUrl, init);
+
+        if (res.ok) {
+          const cloneText = await res.clone().text();
+          try {
+            localStorage.setItem(CACHE_KEY_DATA, cloneText);
+            if (remoteVer) localStorage.setItem(CACHE_KEY_VER, remoteVer);
+          } catch (storageErr) {
+            // localStorage ပြည့်နေပါက ကျော်သွားမည်
+          }
+        }
+        return res;
+      } catch (err) {
+        return ORIG_FETCH(input, init);
+      }
+    }
+
+    // (ခ) PUT /api/products -> Admin ပြင်လိုက်တာနဲ့ 0ms ချက်ချင်း Cache Update
+    if (method === 'PUT' && url.includes('/api/products')) {
+      const res = await ORIG_FETCH(input, init);
+      if (res.ok) {
+        try {
+          const cloned = await res.clone().json();
+          if (init && typeof init.body === 'string') {
+            localStorage.setItem(CACHE_KEY_DATA, init.body);
+          }
+          if (cloned && cloned.catalogVersion) {
+            localStorage.setItem(CACHE_KEY_VER, String(cloned.catalogVersion));
+          }
+        } catch (e) {}
+      }
+      return res;
+    }
+
+    // (ဂ) POST /api/orders -> Server Stock စစ်ဆေးမှု 409 (လက်ကျန်မလောက်) ဖြစ်ပါက ရှင်းလင်းစွာ သတိပေးခြင်း
+    if (method === 'POST' && url.includes('/api/orders')) {
+      const res = await ORIG_FETCH(input, init);
+      if (res.status === 409) {
+        try {
+          const errData = await res.clone().json();
+          if (errData && errData.error) {
+            if (typeof showToast === 'function') showToast('⚠️ ' + errData.error);
+            else alert('⚠️ ' + errData.error);
+          }
+        } catch (e) {}
+      }
+      return res;
+    }
+
+    return ORIG_FETCH(input, init);
+  };
+
+  // =========================================================
+  // ၂။ LIVE CHAT BANDWIDTH LIMIT (.limitToLast(30)) + LOAD OLDER
+  // =========================================================
+  window._tmChatLimit = 30;
+
+  window.renderAdminChatSessionsList = function() {
+    if (typeof fbDb !== 'undefined') {
+      fbDb.ref('support_chats').off('value');
+      fbDb.ref('support_chats')
+        .orderByChild('lastUpdate')
+        .limitToLast(window._tmChatLimit)
+        .on('value', snap => {
+          const val = snap.val();
+          if (val && typeof val === 'object') {
+            window._tmSafeChatsCache = val;
+            window._adminChatsCache = val;
+            if (typeof _adminChatsCache !== 'undefined') _adminChatsCache = val;
+            Object.entries(val).forEach(([sid, sdata]) => {
+              if (sdata && sdata.messages && typeof _adminChatMsgsBySession === 'object') {
+                _adminChatMsgsBySession[sid] = sdata.messages;
+              }
+            });
+          }
+          if (typeof window.fastRenderAdminChatList === 'function') {
+            window.fastRenderAdminChatList();
+            injectLoadMoreChatsButton();
+          }
+          if (typeof adminActiveSelectedSession !== 'undefined' && adminActiveSelectedSession && typeof window._renderActiveChatMsgs === 'function') {
+            const activeData = (window._tmSafeChatsCache || {})[adminActiveSelectedSession] || {};
+            window._renderActiveChatMsgs(activeData.messages || null);
+          }
+        });
+    } else if (typeof window.fastRenderAdminChatList === 'function') {
+      window.fastRenderAdminChatList();
+    }
+  };
+
+  function injectLoadMoreChatsButton() {
+    const container = document.getElementById('adminChatSessionsListContainer');
+    if (!container || document.getElementById('tmLoadMoreChatsBtn')) return;
+    const btn = document.createElement('button');
+    btn.id = 'tmLoadMoreChatsBtn';
+    btn.type = 'button';
+    btn.innerHTML = `<i class="fas fa-history"></i> အဟောင်းများ ထပ်ဆွဲမည် (လက်ရှိ ${window._tmChatLimit} ခု)`;
+    btn.style.cssText = `
+      width: 100%; margin-top: 8px; padding: 8px; border-radius: 10px;
+      background: rgba(255,255,255,0.05); border: 1px dashed rgba(212,175,55,0.4);
+      color: #fde047; font-size: 0.74rem; font-weight: 600; cursor: pointer;
+    `;
+    btn.onclick = () => {
+      window._tmChatLimit += 30;
+      window.renderAdminChatSessionsList();
+      if (typeof showToast === 'function') showToast(`🔄 စကားဝိုင်း ${window._tmChatLimit} ခုအထိ တိုးဆွဲနေပါသည်...`);
+    };
+    container.appendChild(btn);
+  }
+
+  // =========================================================
+  // ၃။ ONE-CLICK QUICK REPLIES (📦 မှာယူပုံ / 🚚 Deli / 🔒 လျှို့ဝှက်ထုပ်ပိုးမှု)
+  // =========================================================
+  const EXTRA_QUICK_REPLIES = [
+    {
+      label: '📦 မှာယူပုံ',
+      text: 'မှာယူလိုပါက ဝယ်ယူမည့် ပစ္စည်းအမည်၊ အမည်၊ ဖုန်းနံပါတ် နှင့် ပို့ဆောင်ရမည့် လိပ်စာအပြည့်အစုံကို ပို့ပေးပါခင်ဗျာ။'
+    },
+    {
+      label: '🚚 Deli နှုန်းထား',
+      text: 'ရန်ကုန်မြို့တွင်း Delivery ခ 2,000 Ks မှ 3,000 Ks ဖြစ်ပြီး နယ်မြို့များအတွက် ကားဂိတ်/Royal Express ဖြင့် ပို့ဆောင်ပေးပါတယ်ခင်ဗျာ။'
+    },
+    {
+      label: '🔒 လျှို့ဝှက်ထုပ်ပိုးမှု',
+      text: 'ပစ္စည်းအားလုံးကို အပြင်မှ လုံးဝမမြင်နိုင်အောင် 100% လုံခြုံလျှို့ဝှက်စွာ (Discreet Packaging) ထုပ်ပိုးပေးပို့ပေးပါတယ်ခင်ဗျာ။'
+    }
+  ];
+
+  function injectExtraQuickReplies() {
+    const replyInput = document.getElementById('adminChatReplyInput');
+    if (!replyInput) return;
+    const replyBar = document.getElementById('adminChatReplyBar');
+    if (!replyBar) return;
+
+    // လက်ရှိ KBZPay QR ခလုတ်ရှိသော အတန်းကို ရှာခြင်း
+    const existingBtn = Array.from(replyBar.parentElement.querySelectorAll('button'))
+      .find(b => (b.textContent || '').includes('KBZPay'));
+    const toolbar = existingBtn ? existingBtn.parentElement : null;
+    if (!toolbar || toolbar.dataset.tmExtraQrAdded === '1') return;
+
+    toolbar.dataset.tmExtraQrAdded = '1';
+    toolbar.style.flexWrap = 'wrap';
+    toolbar.style.gap = '6px';
+
+    EXTRA_QUICK_REPLIES.forEach(item => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.textContent = item.label;
+      btn.style.cssText = `
+        padding: 4px 10px; border-radius: 999px;
+        background: rgba(212, 175, 55, 0.12);
+        border: 1px solid rgba(212, 175, 55, 0.35);
+        color: #fef08a; font-size: 0.72rem; font-weight: 600; cursor: pointer;
+      `;
+      btn.onclick = () => {
+        replyInput.value = item.text;
+        replyInput.focus();
+      };
+      toolbar.appendChild(btn);
+    });
+  }
+
+  // =========================================================
+  // ၄။ IMAGE AUTO-COMPRESS (Chat နှင့် Admin ပစ္စည်းပုံ 150KB အောက် ချုံ့ခြင်း)
+  // =========================================================
+  window._tmCompressImageFile = function(file, maxWidth = 1000, quality = 0.72) {
+    return new Promise((resolve) => {
+      if (!file || !file.type || !file.type.startsWith('image/') || file.size < 160 * 1024) {
+        return resolve(file);
+      }
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        const img = new Image();
+        img.onload = () => {
+          let w = img.width;
+          let h = img.height;
+          if (w > maxWidth) {
+            h = Math.round((h * maxWidth) / w);
+            w = maxWidth;
+          }
+          const canvas = document.createElement('canvas');
+          canvas.width = w;
+          canvas.height = h;
+          const ctx = canvas.getContext('2d');
+          ctx.drawImage(img, 0, 0, w, h);
+          canvas.toBlob((blob) => {
+            if (!blob || blob.size >= file.size) return resolve(file);
+            const newName = file.name.replace(/\.[^.]+$/, '') + '.webp';
+            resolve(new File([blob], newName, { type: 'image/webp', lastModified: Date.now() }));
+          }, 'image/webp', quality);
+        };
+        img.onerror = () => resolve(file);
+        img.src = e.target.result;
+      };
+      reader.onerror = () => resolve(file);
+      reader.readAsDataURL(file);
+    });
+  };
+
+  // Admin Chat ဓာတ်ပုံရွေးချယ်ချိန် အလိုအလျောက် Compress လုပ်ခြင်း
+  const origHandleMedia = window.handleAdminChatMediaChosen;
+  if (typeof origHandleMedia === 'function') {
+    window.handleAdminChatMediaChosen = async function(e) {
+      const file = e && e.target && e.target.files ? e.target.files[0] : null;
+      if (file && file.type && file.type.startsWith('image/')) {
+        const compressed = await window._tmCompressImageFile(file, 960, 0.72);
+        const fakeEvent = { target: { files: [compressed] } };
+        return origHandleMedia.call(this, fakeEvent);
+      }
+      return origHandleMedia.call(this, e);
+    };
+  }
+
+  // =========================================================
+  // ၅။ MOBILE-FRIENDLY ADMIN CHAT CSS + DOM OBSERVER
+  // =========================================================
+  const style = document.createElement('style');
+  style.textContent = `
+    @media (max-width: 768px) {
+      #adminChatConversationPane {
+        min-height: 68vh !important;
+      }
+      #adminActiveChatMessages {
+        max-height: 52vh !important;
+      }
+    }
+  `;
+  document.head.appendChild(style);
+
+  // Admin Modal ဖွင့်လာချိန် Quick Replies ခလုတ်များ ထည့်ပေးခြင်း
+  const obs = new MutationObserver(() => injectExtraQuickReplies());
+  obs.observe(document.body, { childList: true, subtree: true });
+  setTimeout(injectExtraQuickReplies, 1500);
+})();
+</script>
 </body>
 </html>

@@ -36,11 +36,20 @@ export default async function handler(req, res) {
 
   const FIREBASE_BASE = process.env.FIREBASE_DB_URL || 'https://tolimoli-myanmar-default-rtdb.asia-southeast1.firebasedatabase.app';
   const FIREBASE_URL = withFbAuth(`${FIREBASE_BASE}/shop_products.json`);
+  const VERSION_URL = withFbAuth(`${FIREBASE_BASE}/shop_settings/catalogVersion.json`);
 
-  // ၁။ ပစ္စည်းစာရင်း ဆွဲယူခြင်း (GET)
+  // ၁။ ပစ္စည်းစာရင်း ဆွဲယူခြင်း (GET - Smart Version CDN Cache)
   if (req.method === 'GET') {
     try {
-      res.setHeader('Cache-Control', 's-maxage=30, stale-while-revalidate');
+      const hasVersion = Boolean(req.query && req.query.v);
+      if (hasVersion) {
+        // Version Query (?v=...) ပါလာပါက Vercel CDN တွင် ကြာရှည်သိမ်းထားမည် (Origin Transfer 90%+ သက်သာ)
+        res.setHeader('Cache-Control', 'public, s-maxage=3600, stale-while-revalidate=86400');
+      } else {
+        // Version Query မပါပါက ၅ မိနစ် CDN Cache ထားမည်
+        res.setHeader('Cache-Control', 'public, s-maxage=300, stale-while-revalidate=600');
+      }
+
       const response = await fetch(FIREBASE_URL);
       if (!response.ok) throw new Error('Firebase Fetch Failed');
       const data = await response.json();
@@ -50,7 +59,7 @@ export default async function handler(req, res) {
     }
   }
 
-  // ၂။ ပစ္စည်းစာရင်း ပြင်ဆင်/သိမ်းဆည်းခြင်း (PUT - Admin PIN မဖြစ်မနေ လိုအပ်သည်)
+  // ၂။ ပစ္စည်းစာရင်း ပြင်ဆင်/သိမ်းဆည်းခြင်း (PUT - Admin PIN + Auto Bump catalogVersion)
   if (req.method === 'PUT') {
     try {
       const SERVER_ADMIN_PIN = process.env.ADMIN_SECRET_PIN || process.env.ADMIN_PIN;
@@ -75,7 +84,16 @@ export default async function handler(req, res) {
       });
 
       if (!response.ok) throw new Error('Failed to update products');
-      return res.status(200).json({ success: true });
+
+      // Smart Version Cache: catalogVersion ကို ချက်ချင်း Update လုပ်ခြင်း (15 bytes)
+      const newVersion = Date.now();
+      await fetch(VERSION_URL, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(newVersion)
+      }).catch(() => {});
+
+      return res.status(200).json({ success: true, catalogVersion: newVersion });
     } catch (error) {
       return res.status(500).json({ error: error.message });
     }
