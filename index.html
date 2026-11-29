@@ -20103,5 +20103,59 @@ window.addEventListener('DOMContentLoaded', () => {
   }
 })();
 </script>
+<script>
+(function ensureChatButtonsVisible() {
+  const QUICK_REPLIES = [
+    { label: '📦 မှာယူပုံ', text: 'မှာယူလိုပါက ပစ္စည်းအမည်၊ အမည်၊ ဖုန်းနံပါတ်နှင့် လိပ်စာ ပို့ပေးပါခင်ဗျာ။' },
+    { label: '🚚 Deli နှုန်းထား', text: 'ရန်ကုန်မြို့တွင်း Deli ၃,၀၀၀ ကျပ် (အိမ်အရောက်ငွေချေရ)၊ နယ်မြို့များ ကားဂိတ်/Royal Express ဖြင့် ပို့ပေးပါတယ်ခင်ဗျာ။' },
+    { label: '🔒 လျှို့ဝှက်ထုပ်ပိုးမှု', text: 'ပစ္စည်းအမည် လုံးဝမရေးဘဲ ၁၀၀% လျှို့ဝှက်သေသပ်စွာ ထုပ်ပိုးပို့ဆောင်ပေးပါတယ်ခင်ဗျာ။' }
+  ];
+
+  function injectButtons() {
+    // ၁။ Quick Replies ခလုတ် ၃ ခု ထည့်ခြင်း (KBZPay QR ခလုတ်ဘေး)
+    const allBtns = Array.from(document.querySelectorAll('button'));
+    const kpayBtn = allBtns.find(b => (b.textContent || '').includes('KBZPay QR'));
+    if (kpayBtn && kpayBtn.parentElement && !kpayBtn.parentElement.querySelector('.tm-extra-qr-btn')) {
+      const toolbar = kpayBtn.parentElement;
+      toolbar.style.flexWrap = 'wrap';
+      QUICK_REPLIES.forEach(item => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = (kpayBtn.className || '') + ' tm-extra-qr-btn';
+        btn.textContent = item.label;
+        btn.style.cssText = 'background:rgba(212,175,55,0.14); color:#fde047; border:1px solid rgba(212,175,55,0.4); border-radius:999px; padding:4px 10px; font-size:0.72rem; cursor:pointer;';
+        btn.onclick = () => {
+          const inp = document.querySelector('input[placeholder*="အဖြေစာသား"], textarea[placeholder*="အဖြေစာသား"]');
+          if (inp) {
+            inp.value = item.text;
+            inp.focus();
+          }
+        };
+        toolbar.appendChild(btn);
+      });
+    }
+
+    // ၂။ 🔄 အဟောင်းများ ထပ်ဆွဲမည် ခလုတ် ထည့်ခြင်း (Chat စာရင်းအောက်ဆုံး)
+    const chatList = document.getElementById('adminChatSessionsList') ||
+                     document.querySelector('[id*="ChatSessions"], [id*="chatSessions"]');
+    if (chatList && !document.getElementById('tmLoadOlderChatsBtn')) {
+      const loadBtn = document.createElement('button');
+      loadBtn.id = 'tmLoadOlderChatsBtn';
+      loadBtn.type = 'button';
+      loadBtn.textContent = '🔄 အဟောင်းများ ထပ်ဆွဲမည် (+30)';
+      loadBtn.style.cssText = 'width:100%; margin-top:8px; padding:8px; border-radius:10px; background:rgba(255,255,255,0.05); border:1px dashed rgba(212,175,55,0.45); color:#fde047; font-size:0.75rem; font-weight:600; cursor:pointer;';
+      loadBtn.onclick = () => {
+        window._tmChatLimit = (window._tmChatLimit || 30) + 30;
+        if (typeof window.renderAdminChatSessionsList === 'function') {
+          window.renderAdminChatSessionsList();
+        }
+      };
+      chatList.appendChild(loadBtn);
+    }
+  }
+
+  setInterval(injectButtons, 1200);
+})();
+</script>
 </body>
 </html>
