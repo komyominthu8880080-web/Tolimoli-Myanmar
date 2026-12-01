@@ -1,4 +1,3 @@
-import { onRequest as shareHandler } from './api/share.js';
 
 export async function onRequest(context) {
   const { request } = context;
@@ -12,6 +11,7 @@ export async function onRequest(context) {
     const paramName = type === 'a' ? 'article' : (type === 'c' ? 'cat' : 'product');
     const shareUrl = new URL('/api/share', url.origin);
     shareUrl.searchParams.set(paramName, decodeURIComponent(val));
+    const { onRequest: shareHandler } = await import('./api/share.js');
     return shareHandler({ ...context, request: new Request(shareUrl.toString(), request) });
   }
 
@@ -28,7 +28,8 @@ export async function onRequest(context) {
       if (article) shareUrl.searchParams.set('article', article);
       if (cat) shareUrl.searchParams.set('cat', cat);
       if (product) shareUrl.searchParams.set('product', product);
-      return shareHandler({ ...context, request: new Request(shareUrl.toString(), request) });
+      const { onRequest: shareHandler } = await import('./api/share.js');
+    return shareHandler({ ...context, request: new Request(shareUrl.toString(), request) });
     }
   }
 

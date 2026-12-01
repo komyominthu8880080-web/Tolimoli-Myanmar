@@ -1,0 +1,23 @@
+{
+  "version": 1,
+  "include": [
+    "/",
+    "/index.html",
+    "/p/*",
+    "/c/*",
+    "/a/*",
+    "/api/*"
+  ],
+  "exclude": [
+    "/sw.js",
+    "/manifest.json",
+    "/admin-manifest.json",
+    "/*.png",
+    "/*.jpg",
+    "/*.jpeg",
+    "/*.webp",
+    "/*.ico",
+    "/*.xml",
+    "/*.txt"
+  ]
+}
