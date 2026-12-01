@@ -5563,7 +5563,8 @@ window.addEventListener('load', function() {
   setTimeout(function() {
     var db = (typeof fbDb !== 'undefined' ? fbDb : (typeof firebase !== 'undefined' && firebase.database ? firebase.database() : null));
     if (db) {
-      db.ref('shop_orders').on('value', function(snap) {
+      if (!document.getElementById('adminModal')?.classList.contains('active')) return;
+      db.ref('shop_orders').once('value', function(snap) {
         var val = snap.val();
         if (val) {
           var fbOrders = Array.isArray(val) ? val : Object.values(val);
@@ -15456,7 +15457,10 @@ function handleStationSelectAutoFill(typedText) {
       if (typeof fbDb === 'undefined') return;
 
       // ၁။ ADMIN သီးသန့် NOTI - Admin Modal ဖွင့်ထားမှသာ ဝယ်သူစာပို့သံနှင့် Noti ပေါ်မည်
-      fbDb.ref('support_chats').on('child_changed', snap => {
+      const attachAdminChatNoti = () => {
+    if (window._adminChatNotiAttached) return;
+    window._adminChatNotiAttached = true;
+  fbDb.ref('support_chats').on('child_changed', snap => {
         const sId = snap.key;
         const data = snap.val();
         const isAdminLoggedIn = document.getElementById('adminModal')?.classList.contains('active');
@@ -16036,6 +16040,13 @@ saveFocCampaignSettings = function() {
   }).catch(err => {
     alert('Firebase သိမ်းဆည်းရာတွင် အမှားဖြစ်ပေါ်ပါသည်: ' + err.message);
   });
+  };
+  const adminEl = document.getElementById('adminModal');
+  if (adminEl) {
+    new MutationObserver(() => {
+      if (adminEl.classList.contains('active')) attachAdminChatNoti();
+    }).observe(adminEl, { attributes: true, attributeFilter: ['class'] });
+  }
 };
 
     // --- CATEGORY BOTTOM SHEET MODAL LOGIC ---
