@@ -2842,6 +2842,7 @@ div[id^="companyTownsList_"]::-webkit-scrollbar-thumb {
 
       <h4 style="font-size:0.8rem; color:var(--gold); margin-bottom:3px;">ပစ္စည်းအသေးစိတ်ဖော်ပြချက် (Description)</h4>
       <p id="detailDescription" style="font-size:0.78rem; line-height:1.4; color:#ddd; white-space:pre-line;"></p>
+        <div id="detailVideoSection" style="display:none; margin-top:12px;"></div>
 
       <div id="detailCrossSellBox" class="cross-sell-box"></div>
 
@@ -7549,34 +7550,50 @@ if (socBox) {
 
       const mediaBox = document.getElementById('detailMediaContainer');
       const thumbsBox = document.getElementById('detailGalleryThumbs');
+      const videoBox = document.getElementById('detailVideoSection');
 
-      if (p.video) {
-        let vidUrl = String(p.video || '').trim();
-        const iframeSrcMatch = vidUrl.match(/src=["']([^"']+)["']/i);
-        if (iframeSrcMatch) vidUrl = iframeSrcMatch[1];
-        if (vidUrl.includes('mediadelivery.net')) {
-          vidUrl = vidUrl.replace('/play/', '/embed/');
-          if (!vidUrl.includes('autoplay=')) {
-            vidUrl += (vidUrl.includes('?') ? '&' : '?') + 'autoplay=false&preload=true&responsive=true';
-          }
-          if (mediaBox) mediaBox.innerHTML = `<div style="position:relative; width:100%; height:250px; background:#000; border-radius:8px; overflow:hidden;"><iframe src="${vidUrl}" loading="lazy" style="border:0; position:absolute; top:0; left:0; width:100%; height:100%;" allow="accelerometer;gyroscope;autoplay;encrypted-media;picture-in-picture;" allowfullscreen="true"></iframe></div>`;
-        } else if (vidUrl.includes('youtube.com') || vidUrl.includes('youtu.be')) {
-          const ytMatch = vidUrl.match(/(?:v=|youtu\.be\/|shorts\/|embed\/)([a-zA-Z0-9_-]{11})/);
-          const ytEmbed = ytMatch ? `https://www.youtube.com/embed/${ytMatch[1]}` : vidUrl;
-          if (mediaBox) mediaBox.innerHTML = `<div style="position:relative; width:100%; height:250px; background:#000; border-radius:8px; overflow:hidden;"><iframe src="${ytEmbed}" loading="lazy" style="border:0; position:absolute; top:0; left:0; width:100%; height:100%;" allow="accelerometer;autoplay;clipboard-write;encrypted-media;gyroscope;picture-in-picture" allowfullscreen></iframe></div>`;
-        } else {
-          if (mediaBox) mediaBox.innerHTML = `<video controls playsinline preload="metadata" src="${vidUrl}" style="width:100%; max-height:250px; object-fit:contain; background:#000; border-radius:8px;"></video>`;
-        }
-        if (thumbsBox) thumbsBox.style.display = 'none';
-      } else {
-        if (mediaBox) mediaBox.innerHTML = `<img id="detailMainImgView" src="${imgList[0]}" onerror="if(!this.dataset.fb){this.dataset.fb='1';this.src='/logo.png';}else{this.onerror=null;}">`;
-        if (imgList.length > 1 && thumbsBox) {
+      if (mediaBox) mediaBox.innerHTML = `<img id="detailMainImgView" src="${imgList[0]}" onerror="if(!this.dataset.fb){this.dataset.fb='1';this.src='/logo.png';}else{this.onerror=null;}">`;
+
+      const hasVideo = Boolean(p.video && String(p.video).trim());
+      if (thumbsBox) {
+        if (imgList.length > 1 || hasVideo) {
           thumbsBox.style.display = 'flex';
-          thumbsBox.innerHTML = imgList.map((src, i) => `
+          let thumbsHtml = imgList.map((src, i) => `
             <img src="${src}" class="gallery-thumb-item ${i===0?'active':''}" onclick="selectDetailGalleryImage('${src}', this)" onerror="if(!this.dataset.fb){this.dataset.fb='1';this.src='/logo.png';}else{this.onerror=null;}">
           `).join('');
-        } else if (thumbsBox) {
+          if (hasVideo) {
+            thumbsHtml += `<button type="button" class="gallery-thumb-item" onclick="document.getElementById('detailVideoSection')?.scrollIntoView({behavior:'smooth', block:'center'})" style="display:inline-flex; flex-direction:column; align-items:center; justify-content:center; background:#1a1a2e; border:1px solid var(--gold); color:var(--gold); font-size:10px; font-weight:700; cursor:pointer; flex-shrink:0; gap:2px;"><i class="fas fa-play-circle" style="font-size:15px;"></i><span>Video</span></button>`;
+          }
+          thumbsBox.innerHTML = thumbsHtml;
+        } else {
           thumbsBox.style.display = 'none';
+        }
+      }
+
+      if (videoBox) {
+        if (hasVideo) {
+          let vidUrl = String(p.video || '').trim();
+          const iframeSrcMatch = vidUrl.match(/src=["']([^"']+)["']/i);
+          if (iframeSrcMatch) vidUrl = iframeSrcMatch[1];
+          let playerHtml = '';
+          if (vidUrl.includes('mediadelivery.net')) {
+            vidUrl = vidUrl.replace('/play/', '/embed/');
+            if (!vidUrl.includes('autoplay=')) {
+              vidUrl += (vidUrl.includes('?') ? '&' : '?') + 'autoplay=false&preload=true&responsive=true';
+            }
+            playerHtml = `<div style="position:relative; width:100%; aspect-ratio:16/9; max-height:320px; background:#000; border-radius:8px; overflow:hidden; border:1px solid rgba(212,175,55,0.25);"><iframe src="${vidUrl}" loading="lazy" style="border:0; position:absolute; top:0; left:0; width:100%; height:100%;" allow="accelerometer;gyroscope;autoplay;encrypted-media;picture-in-picture;" allowfullscreen="true"></iframe></div>`;
+          } else if (vidUrl.includes('youtube.com') || vidUrl.includes('youtu.be')) {
+            const ytMatch = vidUrl.match(/(?:v=|youtu\.be\/|shorts\/|embed\/)([a-zA-Z0-9_-]{11})/);
+            const ytEmbed = ytMatch ? `https://www.youtube.com/embed/${ytMatch[1]}` : vidUrl;
+            playerHtml = `<div style="position:relative; width:100%; aspect-ratio:16/9; max-height:320px; background:#000; border-radius:8px; overflow:hidden; border:1px solid rgba(212,175,55,0.25);"><iframe src="${ytEmbed}" loading="lazy" style="border:0; position:absolute; top:0; left:0; width:100%; height:100%;" allow="accelerometer;autoplay;clipboard-write;encrypted-media;gyroscope;picture-in-picture" allowfullscreen></iframe></div>`;
+          } else {
+            playerHtml = `<video controls playsinline preload="metadata" src="${vidUrl}" style="width:100%; max-height:320px; object-fit:contain; background:#000; border-radius:8px; border:1px solid rgba(212,175,55,0.25);"></video>`;
+          }
+          videoBox.style.display = 'block';
+          videoBox.innerHTML = `<div style="font-size:0.8rem; color:var(--gold); font-weight:700; margin-bottom:6px; display:flex; align-items:center; gap:6px;"><i class="fas fa-play-circle"></i> ကုန်ပစ္စည်းအသေးစိတ် ဗီဒီယို (Product Video)</div>${playerHtml}`;
+        } else {
+          videoBox.style.display = 'none';
+          videoBox.innerHTML = '';
         }
       }
 
