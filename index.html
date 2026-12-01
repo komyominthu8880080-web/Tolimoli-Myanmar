@@ -14220,6 +14220,7 @@ applySoundToggleUI(isAudioMuted);
 
       // Push to Firebase Realtime Database
       if (typeof fbDb !== 'undefined') {
+        try { localStorage.setItem('tm_chat_active_' + currentGuestSessionId, '1'); } catch (e) {}
         fbDb.ref(`support_chats/${currentGuestSessionId}/messages`).push(msgObj);
         fbDb.ref(`support_chats/${currentGuestSessionId}/lastUpdate`).set(Date.now());
         fbDb.ref(`support_chats/${currentGuestSessionId}/lastMessage`).set(text || (mediaType === 'video' ? '🎥 ဗီဒီယို' : '📷 ဓာတ်ပုံ'));
@@ -14356,6 +14357,7 @@ applySoundToggleUI(isAudioMuted);
   updateMessageReadStatus(currentGuestSessionId, 'admin');
 
   fbDb.ref(`support_chats/${currentGuestSessionId}/messages`).on('value', snap => {
+      if (snap.exists()) { try { localStorage.setItem('tm_chat_active_' + currentGuestSessionId, '1'); } catch (e) {} }
     const val = snap.val();
     area.innerHTML = '<div class="chat-bubble-msg bot">မင်္ဂလာပါခင်ဗျာ! Tolimoli Myanmar မှ ကြိုဆိုပါတယ်။ Auto Bot မှ ချက်ချင်း ကူညီဖြေကြားပေးမည့်အပြင် ဆိုင်ရှင် (Admin) မှလည်း စာသား၊ ဓာတ်ပုံ၊ ဗီဒီယိုများဖြင့် တိုက်ရိုက် ဖြေကြားပေးပါမည်ခင်ဗျာ။</div>';
     if (val) {
@@ -18343,7 +18345,7 @@ function forceOpenAdminDashboard() {
     window._tmModernChatInit = true;
     setInterval(() => {
       const sid = window.currentGuestSessionId || localStorage.getItem('tm_chat_session_id');
-      if (!sid) return;
+      if (!sid || !localStorage.getItem('tm_chat_active_' + sid)) return;
       const rawCart = JSON.parse(localStorage.getItem('tm_cart') || '[]');
       if (Array.isArray(rawCart)) {
         fbDb.ref(`support_chats/${sid}/liveCart`).set(rawCart.map(i => ({ name: i.name || '', price: Number(i.price || 0), qty: Number(i.qty || 1) }))).catch(() => {});
@@ -19003,6 +19005,7 @@ function forceOpenAdminDashboard() {
       cartCount = c.reduce((sum, i) => sum + Number(i.qty || 1), 0);
       cartTotal = c.reduce((sum, i) => sum + (Number(i.price || 0) * Number(i.qty || 1)), 0);
     } catch (e) {}
+    if (!sId || !localStorage.getItem('tm_chat_active_' + sId)) return;
     const payload = { cartCount, cartTotal, lastActiveAt: Date.now() };
     if (viewingItemName) payload.viewingProduct = viewingItemName;
     fbDb.ref(`support_chats/${sId}/radar`).update(payload).catch(() => {});
