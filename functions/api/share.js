@@ -2,6 +2,10 @@
 export async function onRequest(context) {
   const { request, env } = context;
   const url = new URL(request.url);
+  const cache = caches.default;
+  const cacheKey = new Request(url.toString(), { method: 'GET' });
+  const cachedRes = await cache.match(cacheKey);
+  if (cachedRes) return cachedRes;
   const product = url.searchParams.get('product') || '';
   const cat = url.searchParams.get('cat') || '';
   const article = url.searchParams.get('article') || '';
@@ -62,6 +66,18 @@ const canonicalUrl = `https://www.tolimolimyanmar.com${safePath}`;
 
   const FIREBASE_BASE = (env && env.FIREBASE_DB_URL) || "https://tolimoli-myanmar-default-rtdb.asia-southeast1.firebasedatabase.app";
   const RTDB_URL = `${FIREBASE_BASE}/shop_products.json`;
+  async function fetchProductsCached() {
+    const dbKey = new Request(RTDB_URL, { method: 'GET' });
+    let dbRes = await cache.match(dbKey);
+    if (!dbRes) {
+      const fresh = await fetchProductsCached();
+      if (!fresh.ok) return fresh;
+      const txt = await fresh.text();
+      dbRes = new Response(txt, { status: 200, headers: { "Content-Type": "application/json", "Cache-Control": "public, max-age=300" } });
+      await cache.put(dbKey, dbRes.clone());
+    }
+    return dbRes;
+  }
 
   try {
     if (article) {
@@ -77,7 +93,7 @@ const canonicalUrl = `https://www.tolimolimyanmar.com${safePath}`;
         }
       }
     } else if (product) {
-      const response = await fetch(RTDB_URL);
+      const response = await fetchProductsCached();
       if (response.ok) {
         const rawData = await response.json();
         let productsList = Array.isArray(rawData) ? rawData : Object.values(rawData || {});
@@ -110,7 +126,7 @@ const canonicalUrl = `https://www.tolimolimyanmar.com${safePath}`;
         description = `${rawCat} အမျိုးအစား ပစ္စည်းများကို စုံလင်စွာ ကြည့်ရှုဝယ်ယူနိုင်ပါသည်။`;
       }
 
-      const response = await fetch(RTDB_URL);
+      const response = await fetchProductsCached();
       if (response.ok) {
         const rawData = await response.json();
         let productsList = Array.isArray(rawData) ? rawData : Object.values(rawData || {});
@@ -148,7 +164,7 @@ const canonicalUrl = `https://www.tolimolimyanmar.com${safePath}`;
   const safeImg = escapeHtml(image);
   const safeCanonical = escapeHtml(canonicalUrl);
 
-  return new Response(`<!DOCTYPE html>
+  const finalRes = new Response(`<!DOCTYPE html>
 <html lang="my" prefix="og: http://ogp.me/ns#">
 <head>
   <meta charset="UTF-8">
@@ -199,4 +215,6 @@ const canonicalUrl = `https://www.tolimolimyanmar.com${safePath}`;
       "Cache-Control": "public, max-age=300, s-maxage=3600, stale-while-revalidate=86400"
     }
   });
+  await cache.put(cacheKey, finalRes.clone());
+  return finalRes;
 }
