@@ -69,6 +69,7 @@ const canonicalUrl = `https://www.tolimolimyanmar.com${safePath}`;
     bdsm: "https://i.ibb.co/Mk47MWmP/Website-BDSM-20261123-170512-0000.png",
     vibrator: "https://i.ibb.co/qMH8wt8R/Website-VIB-20261129-224610-0000.png",
     masturbator: "https://i.ibb.co/Zpzs9Bk5/Website-DD-20261123-153005-0000.png",
+    dildo: "https://i.ibb.co/Zpzs9Bk5/Website-DD-20261123-153005-0000.png",
     female: "https://i.ibb.co/NnY9Mrmt/Website-LUB-20261123-153626-0000.png",
     ring: "https://i.ibb.co/DHxVWGqg/Website-CR-20261123-170312-0000.png",
     lube: "https://i.ibb.co/NnY9Mrmt/Website-LUB-20261123-153626-0000.png",
