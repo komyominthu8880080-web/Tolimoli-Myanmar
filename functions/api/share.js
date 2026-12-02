@@ -65,8 +65,9 @@ const canonicalUrl = `https://www.tolimolimyanmar.com${safePath}`;
   }
 
   const CATEGORY_IMAGES = {
+    pump: "https://i.ibb.co/PZG7JXWP/Website-PP-20261123-154718-0000.png",
     delay: "https://i.ibb.co/My5GHyfF/Website-SP-20261123-153829-0000.png",
-    bdsm: "https://i.ibb.co/Mk47MWmP/Website-BDSM-20261123-170512-0000.png",
+    bdsm: "https://i.ibb.co/Mk47hWmP/Website-BDSM-20261123-170512-0000.png",
     vibrator: "https://i.ibb.co/qMH8wt8R/Website-VIB-20261129-224610-0000.png",
     masturbator: "https://i.ibb.co/Zpzs9Bk5/Website-DD-20261123-153005-0000.png",
     dildo: "https://i.ibb.co/Zpzs9Bk5/Website-DD-20261123-153005-0000.png",
