@@ -66,18 +66,6 @@ const canonicalUrl = `https://www.tolimolimyanmar.com${safePath}`;
 
   const FIREBASE_BASE = (env && env.FIREBASE_DB_URL) || "https://tolimoli-myanmar-default-rtdb.asia-southeast1.firebasedatabase.app";
   const RTDB_URL = `${FIREBASE_BASE}/shop_products.json`;
-  async function fetchProductsCached() {
-    const dbKey = new Request(RTDB_URL, { method: 'GET' });
-    let dbRes = await cache.match(dbKey);
-    if (!dbRes) {
-      const fresh = await fetch(RTDB_URL);
-      if (!fresh.ok) return fresh;
-      const txt = await fresh.text();
-      dbRes = new Response(txt, { status: 200, headers: { "Content-Type": "application/json", "Cache-Control": "public, max-age=300" } });
-      await cache.put(dbKey, dbRes.clone());
-    }
-    return dbRes;
-  }
 
   try {
     if (article) {
@@ -93,7 +81,7 @@ const canonicalUrl = `https://www.tolimolimyanmar.com${safePath}`;
         }
       }
     } else if (product) {
-      const response = await fetchProductsCached();
+      const response = await fetch(RTDB_URL);
       if (response.ok) {
         const rawData = await response.json();
         let productsList = Array.isArray(rawData) ? rawData : Object.values(rawData || {});
@@ -126,7 +114,7 @@ const canonicalUrl = `https://www.tolimolimyanmar.com${safePath}`;
         description = `${rawCat} အမျိုးအစား ပစ္စည်းများကို စုံလင်စွာ ကြည့်ရှုဝယ်ယူနိုင်ပါသည်။`;
       }
 
-      const response = await fetchProductsCached();
+      const response = await fetch(RTDB_URL);
       if (response.ok) {
         const rawData = await response.json();
         let productsList = Array.isArray(rawData) ? rawData : Object.values(rawData || {});
