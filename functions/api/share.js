@@ -70,7 +70,7 @@ const canonicalUrl = `https://www.tolimolimyanmar.com${safePath}`;
     const dbKey = new Request(RTDB_URL, { method: 'GET' });
     let dbRes = await cache.match(dbKey);
     if (!dbRes) {
-      const fresh = await fetchProductsCached();
+      const fresh = await fetch(RTDB_URL);
       if (!fresh.ok) return fresh;
       const txt = await fresh.text();
       dbRes = new Response(txt, { status: 200, headers: { "Content-Type": "application/json", "Cache-Control": "public, max-age=300" } });
