@@ -64,6 +64,20 @@ const canonicalUrl = `https://www.tolimolimyanmar.com${safePath}`;
     return '';
   }
 
+  const CATEGORY_IMAGES = {
+    delay: "https://i.ibb.co/My5GHyfF/Website-SP-20261123-153829-0000.png",
+    bdsm: "https://i.ibb.co/Mk47MWmP/Website-BDSM-20261123-170512-0000.png",
+    vibrator: "https://i.ibb.co/qMH8wt8R/Website-VIB-20261129-224610-0000.png",
+    masturbator: "https://i.ibb.co/Zpzs9Bk5/Website-DD-20261123-153005-0000.png",
+    female: "https://i.ibb.co/NnY9Mrmt/Website-LUB-20261123-153626-0000.png",
+    ring: "https://i.ibb.co/DHxVWGqg/Website-CR-20261123-170312-0000.png",
+    lube: "https://i.ibb.co/NnY9Mrmt/Website-LUB-20261123-153626-0000.png",
+    lubricant: "https://i.ibb.co/NnY9Mrmt/Website-LUB-20261123-153626-0000.png",
+    condom: "https://i.ibb.co/cKXMyhPj/Website-CC-20261129-224404-0000.png",
+    sleeve: "https://i.ibb.co/cKXMyhPj/Website-CC-20261129-224404-0000.png",
+    anal: "https://i.ibb.co/WW0v7wZh/Website-AP-20261123-171537-0000.png",
+    enlarge: "https://i.ibb.co/0PMxJ1r/Website-SP-20261106-182044-0000.png"
+  };
   const FIREBASE_BASE = (env && env.FIREBASE_DB_URL) || "https://tolimoli-myanmar-default-rtdb.asia-southeast1.firebasedatabase.app";
   const RTDB_URL = `${FIREBASE_BASE}/shop_products.json`;
 
@@ -81,7 +95,11 @@ const canonicalUrl = `https://www.tolimolimyanmar.com${safePath}`;
         }
       }
     } else if (product) {
-      const response = await fetch(RTDB_URL);
+      const directRes = await fetch(`${FIREBASE_BASE}/shop_products/${encodeURIComponent(product)}.json`);
+      const directObj = directRes.ok ? await directRes.json() : null;
+      const response = (directObj && typeof directObj === 'object')
+        ? { ok: true, json: async () => ({ [product]: directObj }) }
+        : await fetch(RTDB_URL);
       if (response.ok) {
         const rawData = await response.json();
         let productsList = Array.isArray(rawData) ? rawData : Object.values(rawData || {});
@@ -114,7 +132,8 @@ const canonicalUrl = `https://www.tolimolimyanmar.com${safePath}`;
         description = `${rawCat} အမျိုးအစား ပစ္စည်းများကို စုံလင်စွာ ကြည့်ရှုဝယ်ယူနိုင်ပါသည်။`;
       }
 
-      const response = await fetch(RTDB_URL);
+      if (CATEGORY_IMAGES[slugKey]) image = CATEGORY_IMAGES[slugKey];
+      const response = CATEGORY_IMAGES[slugKey] ? { ok: false } : await fetch(`${RTDB_URL}?orderBy=%22$key%22&limitToLast=80`);
       if (response.ok) {
         const rawData = await response.json();
         let productsList = Array.isArray(rawData) ? rawData : Object.values(rawData || {});
