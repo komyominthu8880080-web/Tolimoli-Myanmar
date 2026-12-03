@@ -2506,6 +2506,9 @@ div[id^="companyTownsList_"]::-webkit-scrollbar-thumb {
         <button class="btn-sound-toggle" id="btnGlobalSoundToggle" onclick="toggleGlobalSoundNotification()" title="အသံ ဖွင့်/ပိတ်" style="transition: all 0.3s ease; border: 1.5px solid transparent; border-radius: 50%; padding: 6px;">
   <i class="fas fa-volume-up" id="globalSoundIcon" style="font-size: 1.15rem;"></i>
 </button>
+        <button class="btn-header-action" id="btnVipMemberHeader" onclick="openMemberCardModal()" title="VIP Member Card" style="background:linear-gradient(135deg,#f59e0b,#d97706); color:#000; font-weight:800; padding:5px 9px; border-radius:20px; font-size:0.72rem; display:inline-flex; align-items:center; gap:4px; border:1px solid #fde047;">
+          <i class="fas fa-crown"></i> <span id="headerVipBadgeText">VIP</span>
+        </button>
         <button class="btn-header-action" id="btnDiscreetMask" onclick="toggleDiscreetMask()" title="လျှို့ဝှက်ပုံစံပြောင်းရန် (Privacy Mask)">
           <i class="fas fa-mask"></i>
         </button>
@@ -2883,6 +2886,7 @@ div[id^="companyTownsList_"]::-webkit-scrollbar-thumb {
       </div>
 
       <!-- FOC Milestone Progress Bar -->
+      <div id="tlmGamifiedMilestoneBar" style="background:linear-gradient(135deg,rgba(15,23,42,0.95),rgba(30,41,59,0.95)); border:1.5px solid rgba(245,158,11,0.5); border-radius:10px; padding:9px 10px; margin:6px 0;"></div>
       <div id="focProgressBarContainer" style="display:none; background:rgba(15, 23, 42, 0.8); border:1.5px solid var(--gold); border-radius:10px; padding:10px; margin:8px 0;"></div>
       <div id="cartItemsList" style="max-height:150px; overflow-y:auto; margin-bottom:6px;"></div>
       <div id="checkoutFocContainer"></div>
@@ -2923,6 +2927,27 @@ div[id^="companyTownsList_"]::-webkit-scrollbar-thumb {
         <div class="form-group" style="margin-bottom:6px;">
           <label>ဖုန်းနံပါတ် (09xxxxxxxx) *</label>
           <input type="tel" id="custPhone" placeholder="09xxxxxxxxx" required oninput="checkVipBenefitsOnPhoneInput()" style="padding:6px;">
+          <div id="tlmCheckoutMemberPanel" style="background:rgba(245,158,11,0.08); border:1.5px dashed rgba(245,158,11,0.45); border-radius:8px; padding:8px 10px; margin-top:6px;">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:5px;">
+              <span style="font-size:0.74rem; font-weight:700; color:#fde047;"><i class="fas fa-id-card"></i> Member Card / Invite Code</span>
+              <button type="button" onclick="openMemberCardModal()" style="background:none; border:none; color:#38bdf8; font-size:0.7rem; text-decoration:underline; cursor:pointer;">Digital Card ကြည့်ရန်</button>
+            </div>
+            <div style="display:flex; gap:6px;">
+              <input type="text" id="tlmMemberCodeInput" placeholder="TLM-1001 (သို့) Invite Code" style="flex:1; padding:6px 8px; background:#0f172a; border:1px solid #334155; border-radius:6px; color:#fff; font-size:0.76rem; text-transform:uppercase; outline:none;">
+              <button type="button" onclick="applyMemberOrReferralCode()" style="background:var(--gold); color:#000; border:none; border-radius:6px; padding:6px 10px; font-size:0.74rem; font-weight:800; cursor:pointer;">ချိတ်ဆက်မည်</button>
+            </div>
+            <div id="tlmCheckoutMemberStatus" style="font-size:0.71rem; margin-top:5px; color:#cbd5e1;"></div>
+            <div id="tlmCheckoutWalletRow" style="display:none; margin-top:6px; padding-top:6px; border-top:1px dashed rgba(255,255,255,0.15); font-size:0.73rem;">
+              <label style="display:flex; align-items:center; justify-content:space-between; color:#a7f3d0; cursor:pointer; margin-bottom:4px;">
+                <span><i class="fas fa-wallet"></i> Wallet Credit (<b id="tlmAvailWalletText">0</b> Ks) သုံးမည်</span>
+                <input type="checkbox" id="chkUseMemberWallet" onchange="if(typeof renderCartUI==='function') renderCartUI();">
+              </label>
+              <label id="tlmFreeDeliVoucherRow" style="display:none; align-items:center; justify-content:space-between; color:#38bdf8; cursor:pointer;">
+                <span><i class="fas fa-ticket-alt"></i> Free Delivery Voucher (<b id="tlmAvailVoucherText">0</b>) သုံးမည်</span>
+                <input type="checkbox" id="chkUseMemberFreeDeli" onchange="if(typeof renderCartUI==='function') renderCartUI();">
+              </label>
+            </div>
+          </div>
           <div id="custVipNotice" style="font-size:0.7rem; margin-top:2px;"></div>
           <!-- CUSTOMER LOYALTY POINTS REDEMPTION -->
           <div id="custPointsBox" style="display:none; background:rgba(16, 185, 129, 0.08); border:1px dashed #10b981; border-radius:6px; padding:6px 8px; margin:6px 0;">
@@ -3413,6 +3438,7 @@ div[id^="companyTownsList_"]::-webkit-scrollbar-thumb {
         <button class="admin-nav-btn" onclick="switchAdminTab('stockTab', this)">Stock Inventory</button>
         <button class="admin-nav-btn" onclick="switchAdminTab('ordersTab', this)">Orders & COD</button>
         <button class="admin-nav-btn" onclick="switchAdminTab('customersTab', this)">Customers</button>
+          <button class="admin-nav-btn" onclick="switchAdminTab('membersTab', this)" style="color:#fde047;"><i class="fas fa-crown"></i> VIP Members</button>
         <button class="admin-nav-btn" onclick="switchAdminTab('analyticsTab', this)">Sales Analytics</button>
         <button class="admin-nav-btn" onclick="switchAdminTab('discountsTab', this)">Discounts & VIP</button>
         <button class="admin-nav-btn" onclick="switchAdminTab('newsTab', this)">News & Sliders</button>
@@ -4007,7 +4033,33 @@ div[id^="companyTownsList_"]::-webkit-scrollbar-thumb {
       </div>
 
       <!-- Tab 4: Customers -->
-      <div class="admin-tab" id="customersTab">
+      <div class="admin-tab" id="membersTab" style="display:none;">
+          <div style="background:rgba(15,23,42,0.85); border:1.5px solid rgba(245,158,11,0.4); border-radius:10px; padding:12px; margin-bottom:12px;">
+            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
+              <h4 style="margin:0; color:#fde047; font-size:0.9rem;"><i class="fas fa-id-card"></i> Member Card ထုတ်ပေးရန် & Aprinter (30×20mm) QR Sticker</h4>
+              <div style="display:flex; gap:6px; flex-wrap:wrap;">
+                <button type="button" onclick="adminBulkGenerateMembers()" style="background:#0284c7; color:#fff; border:none; border-radius:6px; padding:5px 10px; font-size:0.72rem; font-weight:700; cursor:pointer;"><i class="fas fa-layer-group"></i> ကတ် ၂၀ တွဲထုတ်မည်</button>
+                <button type="button" onclick="printAllMemberStickers('aprinter')" style="background:#10b981; color:#000; border:none; border-radius:6px; padding:5px 10px; font-size:0.72rem; font-weight:800; cursor:pointer;"><i class="fas fa-print"></i> Aprinter (30×20mm) All</button>
+                <button type="button" onclick="printAllMemberStickers('a4')" style="background:#f59e0b; color:#000; border:none; border-radius:6px; padding:5px 10px; font-size:0.72rem; font-weight:800; cursor:pointer;"><i class="fas fa-file-alt"></i> A4 Sticker Sheet</button>
+              </div>
+            </div>
+            <div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(130px,1fr)); gap:6px; margin-bottom:8px;">
+              <input type="text" id="admMemCode" placeholder="Code (အလိုအလျောက် TLM-xxxx)" style="padding:7px; background:#0b1329; border:1px solid #334155; border-radius:6px; color:#fff; font-size:0.75rem;">
+              <input type="text" id="admMemPhone" placeholder="ဖုန်းနံပါတ် (09xxxxxxxxx)" style="padding:7px; background:#0b1329; border:1px solid #334155; border-radius:6px; color:#fff; font-size:0.75rem;">
+              <input type="text" id="admMemName" placeholder="ဝယ်သူအမည် (Optional)" style="padding:7px; background:#0b1329; border:1px solid #334155; border-radius:6px; color:#fff; font-size:0.75rem;">
+              <select id="admMemTier" style="padding:7px; background:#0b1329; border:1px solid #334155; border-radius:6px; color:#fde047; font-size:0.75rem; font-weight:700;">
+                <option value="Silver">Silver (5% OFF)</option>
+                <option value="Gold">Gold (8% OFF + Free Deli)</option>
+                <option value="Platinum">Platinum (10% OFF + VIP)</option>
+              </select>
+              <input type="number" id="admMemWallet" placeholder="Wallet Credit (Ks)" style="padding:7px; background:#0b1329; border:1px solid #334155; border-radius:6px; color:#fff; font-size:0.75rem;">
+              <button type="button" onclick="adminSaveMemberCard()" style="background:linear-gradient(135deg,#f59e0b,#d97706); color:#000; border:none; border-radius:6px; padding:7px 10px; font-size:0.76rem; font-weight:800; cursor:pointer;"><i class="fas fa-plus-circle"></i> Card ထုတ်မည်</button>
+            </div>
+            <input type="text" id="admMemSearch" oninput="renderAdminMembersList()" placeholder="🔍 Member Code (သို့) ဖုန်းနံပါတ်ဖြင့် ရှာရန်..." style="width:100%; box-sizing:border-box; padding:7px 10px; background:#0b1329; border:1px solid #334155; border-radius:6px; color:#fff; font-size:0.76rem;">
+          </div>
+          <div id="adminMembersListContainer" style="max-height:420px; overflow-y:auto;"></div>
+        </div>
+        <div class="admin-tab" id="customersTab">
         <input type="text" id="adminCustomerSearchInput" class="admin-filter-search" placeholder="🔍 Customer အမည် သို့မဟုတ် ဖုန်းနံပါတ်ဖြင့် ရှာပါ..." oninput="renderAdminCustomers()">
 
         <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px; flex-wrap:wrap; gap:6px;">
@@ -9936,6 +9988,979 @@ function printOrderWaybill(orderId) {
     <a href="/c/female" style="color:#cbd5e1; text-decoration:none; background:rgba(255,255,255,0.04); padding:3px 9px; border-radius:6px; border:1px solid rgba(255,255,255,0.08);">အမျိုးသမီးသုံးဆီးဆေး</a>
   </div>
 </footer>
+
+<!-- DIGITAL STEALTH MEMBER CARD MODAL -->
+<div class="modal-overlay" id="memberCardModal" style="z-index:999995;">
+  <div class="modal-content" style="max-width:420px; padding:16px; border:1.5px solid rgba(245,158,11,0.5);">
+    <button class="modal-close" onclick="closeModal('memberCardModal')"><i class="fas fa-times"></i></button>
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px; padding-right:26px;">
+      <h3 style="margin:0; color:var(--gold); font-size:1rem;"><i class="fas fa-crown"></i> VIP Digital Member Card</h3>
+      <button type="button" id="btnToggleStealthCard" onclick="toggleStealthCardMode()" style="display:none; background:#1e293b; color:#fde047; border:1px solid #475569; border-radius:20px; padding:4px 10px; font-size:0.7rem; font-weight:700; cursor:pointer;">
+        <i class="fas fa-user-secret"></i> Stealth Mode
+      </button>
+    </div>
+
+    <div id="memberLoginView">
+      <div style="background:rgba(245,158,11,0.08); border:1px solid rgba(245,158,11,0.3); border-radius:10px; padding:12px; margin-bottom:10px; font-size:0.76rem; color:#e2e8f0; line-height:1.5;">
+        <b style="color:#fde047;">🪪 Member Card အကျိုးခံစားခွင့်များ:</b><br>
+        • <b>Silver (၅၀,၀၀၀ ကျပ်အထက် / ၂ ကြိမ်မြောက်):</b> ပုံမှန်ပစ္စည်းတိုင်း <b>5% OFF</b><br>
+        • <b>Gold VIP (စုစုပေါင်း ၂၅၀,၀၀၀ ကျပ်):</b> <b>8% OFF</b> + ရန်ကုန်/မန္တလေး Free Deli<br>
+        • <b>Platinum VIP (စုစုပေါင်း ၅၀၀,၀၀၀ ကျပ်):</b> <b>10% OFF</b> + လက်ဆောင်<br>
+        • ဝယ်ယူမှု ၁,၀၀၀ ကျပ်တိုင်း <b>1 Point (၁၀ ကျပ်)</b> ပြန်ရရှိမည်။
+      </div>
+      <div style="display:flex; flex-direction:column; gap:8px;">
+        <input type="text" id="modalMemberCodeInput" placeholder="Member Code (ဥပမာ - TLM-1001)" style="padding:9px 10px; background:#0f172a; border:1px solid #334155; border-radius:8px; color:#fff; font-size:0.82rem; text-transform:uppercase;">
+        <input type="tel" id="modalMemberPhoneInput" placeholder="မှတ်ပုံတင်ထားသော ဖုန်းနံပါတ် (09xxxxxxxxx)" style="padding:9px 10px; background:#0f172a; border:1px solid #334155; border-radius:8px; color:#fff; font-size:0.82rem;">
+        <button type="button" onclick="loginMemberFromModal()" class="btn-gold" style="padding:10px; font-weight:800; font-size:0.85rem;">Member Card ဖွင့်ကြည့်မည်</button>
+      </div>
+    </div>
+
+    <div id="memberDashboardView" style="display:none;">
+      <div id="digitalCardVisual" style="background:linear-gradient(135deg,#1e1b4b,#311042,#0f172a); border:1.5px solid #f59e0b; border-radius:14px; padding:14px; color:#fff; position:relative; box-shadow:0 10px 25px rgba(0,0,0,0.45); margin-bottom:10px;">
+        <div style="display:flex; justify-content:space-between; align-items:flex-start;">
+          <div>
+            <div id="cardBrandLabel" style="font-size:0.78rem; font-weight:800; color:#fde047; letter-spacing:0.5px;">TOLIMOLI MYANMAR</div>
+            <div id="cardTierLabel" style="font-size:1.15rem; font-weight:900; color:#fff; margin-top:2px;">SILVER VIP • 5% OFF</div>
+          </div>
+          <div style="background:#fff; padding:4px; border-radius:6px;">
+            <canvas id="digitalCardQrCanvas" width="64" height="64" style="display:block; width:64px; height:64px;"></canvas>
+          </div>
+        </div>
+        <div style="margin-top:12px; display:flex; justify-content:space-between; align-items:flex-end;">
+          <div>
+            <div style="font-size:0.65rem; color:#94a3b8;">MEMBER ID</div>
+            <div id="cardCodeLabel" style="font-size:1rem; font-weight:800; letter-spacing:1.5px; color:#fde047;">TLM-1001</div>
+          </div>
+          <div style="text-align:right;">
+            <div style="font-size:0.65rem; color:#94a3b8;">WALLET & POINTS</div>
+            <div id="cardBalanceLabel" style="font-size:0.82rem; font-weight:800; color:#34d399;">0 Ks • 0 Pts</div>
+          </div>
+        </div>
+        <div style="margin-top:10px;">
+          <div style="display:flex; justify-content:space-between; font-size:0.66rem; color:#cbd5e1; margin-bottom:3px;">
+            <span id="cardSpentLabel">စုစုပေါင်းဝယ်ယူမှု: 0 Ks</span>
+            <span id="cardNextTierLabel">Gold (250,000 Ks)</span>
+          </div>
+          <div style="height:6px; background:rgba(255,255,255,0.15); border-radius:4px; overflow:hidden;">
+            <div id="cardTierProgressFill" style="height:100%; width:10%; background:linear-gradient(90deg,#f59e0b,#fde047);"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Referral Invite Box -->
+      <div style="background:rgba(16,185,129,0.08); border:1px solid rgba(16,185,129,0.35); border-radius:9px; padding:9px 10px; margin-bottom:8px;">
+        <div style="font-size:0.74rem; font-weight:800; color:#34d399; margin-bottom:3px;"><i class="fas fa-user-friends"></i> Secret Friend Invite (နှစ်ဦးနှစ်ဖက် အကျိုးရှိစနစ်)</div>
+        <div style="font-size:0.69rem; color:#cbd5e1; margin-bottom:6px;">သူငယ်ချင်းက သင့် Link ဖြင့် ပထမဆုံးဝယ်ယူပါက <b>သူငယ်ချင်း 5% OFF</b> ရပြီး သင့်ထံ <b>3,000 Ks Wallet Credit</b> အလိုအလျောက် ဝင်ပါမည် (ဝယ်ယူမှုအချက်အလက် လုံးဝလျှို့ဝှက်ထားပါသည်)။</div>
+        <div style="display:flex; gap:6px;">
+          <input type="text" id="memberInviteLinkInput" readonly style="flex:1; padding:5px 8px; background:#0f172a; border:1px solid #334155; border-radius:6px; color:#fde047; font-size:0.7rem;">
+          <button type="button" onclick="copyMemberInviteLink()" style="background:#10b981; color:#000; border:none; border-radius:6px; padding:5px 10px; font-size:0.72rem; font-weight:800; cursor:pointer;">Copy Link</button>
+        </div>
+      </div>
+
+      <!-- Telegram Link & Lucky Wheel Buttons -->
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:6px; margin-bottom:8px;">
+        <button type="button" onclick="copyTelegramLinkCommand()" style="background:#0088cc; color:#fff; border:none; border-radius:7px; padding:8px; font-size:0.72rem; font-weight:700; cursor:pointer;">
+          <i class="fab fa-telegram-plane"></i> Telegram Bot ချိတ်မည်
+        </button>
+        <button type="button" id="btnOpenWheelFromCard" onclick="closeModal('memberCardModal'); openLuckyWheelModal();" style="background:linear-gradient(135deg,#ec4899,#8b5cf6); color:#fff; border:none; border-radius:7px; padding:8px; font-size:0.72rem; font-weight:800; cursor:pointer;">
+          <i class="fas fa-dharmachakra"></i> Lucky Wheel (<span id="cardSpinCount">0</span>)
+        </button>
+      </div>
+
+      <button type="button" onclick="logoutMemberSession()" style="width:100%; background:rgba(239,68,68,0.15); color:#fca5a5; border:1px solid rgba(239,68,68,0.4); border-radius:7px; padding:7px; font-size:0.72rem; cursor:pointer;">အကောင့်ထွက်ရန် (Logout)</button>
+    </div>
+  </div>
+</div>
+
+<!-- VIP LUCKY WHEEL MODAL -->
+<div class="modal-overlay" id="luckyWheelModal" style="z-index:999996;">
+  <div class="modal-content" style="max-width:360px; text-align:center; padding:18px; border:2px solid #f59e0b;">
+    <button class="modal-close" onclick="closeModal('luckyWheelModal')"><i class="fas fa-times"></i></button>
+    <h3 style="color:#fde047; margin:0 0 4px 0; font-size:1.05rem;"><i class="fas fa-dharmachakra"></i> VIP Lucky Wheel</h3>
+    <p style="font-size:0.74rem; color:#cbd5e1; margin:0 0 12px 0;">အော်ဒါတင်ပြီးတိုင်း ကံစမ်းမဲဘီး ၁ ကြိမ် အခမဲ့ လှည့်ခွင့်ရရှိပါသည်</p>
+    <div style="position:relative; width:220px; height:220px; margin:0 auto 12px auto;">
+      <div style="position:absolute; top:-10px; left:50%; transform:translateX(-50%); z-index:5; width:0; height:0; border-left:10px solid transparent; border-right:10px solid transparent; border-top:18px solid #ef4444;"></div>
+      <canvas id="vipWheelCanvas" width="220" height="220" style="border-radius:50%; border:4px solid #fde047; transition:transform 3.5s cubic-bezier(0.17, 0.67, 0.12, 0.99);"></canvas>
+    </div>
+    <div id="luckyWheelResultText" style="font-size:0.82rem; font-weight:800; color:#34d399; min-height:22px; margin-bottom:8px;"></div>
+    <button type="button" id="btnSpinVipWheel" onclick="spinVipLuckyWheel()" class="btn-gold" style="width:100%; padding:10px; font-weight:900; font-size:0.88rem;">🎡 ကံစမ်းမဲ လှည့်မည်!</button>
+  </div>
+</div>
+
+<script id="tlmMemberSystemScript">
+(function() {
+  // === 1. BUILT-IN QR CODE GENERATOR (Version 4-M 33x33, Reed-Solomon GF(256)) ===
+  const GF_EXP = new Uint8Array(512), GF_LOG = new Uint8Array(256);
+  let x = 1;
+  for (let i = 0; i < 255; i++) {
+    GF_EXP[i] = x; GF_LOG[x] = i;
+    x <<= 1; if (x & 0x100) x ^= 0x11d;
+  }
+  for (let i = 255; i < 512; i++) GF_EXP[i] = GF_EXP[i - 255];
+  function gfMul(a, b) { return (a === 0 || b === 0) ? 0 : GF_EXP[GF_LOG[a] + GF_LOG[b]]; }
+  function rsGenPoly(deg) {
+    let p = [1];
+    for (let i = 0; i < deg; i++) {
+      const next = new Array(p.length + 1).fill(0);
+      for (let j = 0; j < p.length; j++) {
+        next[j] ^= p[j];
+        next[j + 1] ^= gfMul(p[j], GF_EXP[i]);
+      }
+      p = next;
+    }
+    return p;
+  }
+  function rsEncode(data, ecLen) {
+    const gen = rsGenPoly(ecLen);
+    const res = new Array(ecLen).fill(0);
+    for (let i = 0; i < data.length; i++) {
+      const factor = data[i] ^ res[0];
+      res.shift(); res.push(0);
+      for (let j = 0; j < ecLen; j++) res[j] ^= gfMul(gen[j + 1], factor);
+    }
+    return res;
+  }
+  window.drawTlmQrToCanvas = function(canvas, text) {
+    if (!canvas) return;
+    const size = 33; // Version 4 (33x33)
+    const mod = Array.from({ length: size }, () => new Int8Array(size)); // 0=empty, 1=dark, -1=light
+    const isFunc = Array.from({ length: size }, () => new Uint8Array(size));
+    function setFunc(r, c, dark) {
+      if (r >= 0 && r < size && c >= 0 && c < size) {
+        mod[r][c] = dark ? 1 : -1; isFunc[r][c] = 1;
+      }
+    }
+    function drawFinder(r0, c0) {
+      for (let r = -1; r <= 7; r++) {
+        for (let c = -1; c <= 7; c++) {
+          const dark = (r >= 0 && r <= 6 && c >= 0 && c <= 6) && (r === 0 || r === 6 || c === 0 || c === 6 || (r >= 2 && r <= 4 && c >= 2 && c <= 4));
+          setFunc(r0 + r, c0 + c, dark);
+        }
+      }
+    }
+    drawFinder(0, 0); drawFinder(0, size - 7); drawFinder(size - 7, 0);
+    for (let r = -2; r <= 2; r++) {
+      for (let c = -2; c <= 2; c++) {
+        setFunc(26 + r, 26 + c, Math.max(Math.abs(r), Math.abs(c)) !== 1);
+      }
+    }
+    for (let i = 8; i < size - 8; i++) {
+      setFunc(6, i, i % 2 === 0); setFunc(i, 6, i % 2 === 0);
+    }
+    setFunc(size - 8, 8, true);
+    const fmt = 0x5412; // Level M, Mask 0
+    for (let i = 0; i < 15; i++) {
+      const bit = ((fmt >> i) & 1) === 1;
+      if (i < 6) setFunc(8, i, bit);
+      else if (i < 8) setFunc(8, i + 1, bit);
+      else setFunc(14 - i, 8, bit);
+      if (i < 8) setFunc(size - 1 - i, 8, bit);
+      else setFunc(8, size - 15 + i, bit);
+    }
+    // Encode Byte stream (max 62 chars in 64 data codewords)
+    const bytes = new TextEncoder().encode(String(text).slice(0, 62));
+    const bits = [];
+    function pushBits(val, len) { for (let i = len - 1; i >= 0; i--) bits.push((val >> i) & 1); }
+    pushBits(4, 4); pushBits(bytes.length, 8);
+    for (const b of bytes) pushBits(b, 8);
+    pushBits(0, 4);
+    while (bits.length % 8 !== 0) bits.push(0);
+    const codewords = [];
+    for (let i = 0; i < bits.length; i += 8) {
+      let b = 0; for (let j = 0; j < 8; j++) b = (b << 1) | bits[i + j];
+      codewords.push(b);
+    }
+    const pads = [0xec, 0x11]; let pi = 0;
+    while (codewords.length < 64) { codewords.push(pads[pi % 2]); pi++; }
+    const b0 = codewords.slice(0, 32), b1 = codewords.slice(32, 64);
+    const ec0 = rsEncode(b0, 18), ec1 = rsEncode(b1, 18);
+    const finalBytes = [];
+    for (let i = 0; i < 32; i++) { finalBytes.push(b0[i], b1[i]); }
+    for (let i = 0; i < 18; i++) { finalBytes.push(ec0[i], ec1[i]); }
+    const allBits = [];
+    for (const b of finalBytes) pushBits(b, 8);
+    while (allBits.length < 807) allBits.push(0);
+
+    let bi = 0, up = true;
+    for (let col = size - 1; col >= 1; col -= 2) {
+      if (col === 6) col--;
+      for (let i = 0; i < size; i++) {
+        const r = up ? (size - 1 - i) : i;
+        for (let dc = 0; dc < 2; dc++) {
+          const c = col - dc;
+          if (!isFunc[r][c]) {
+            const bit = allBits[bi++] || 0;
+            const masked = ((r + c) % 2 === 0) ? (bit ^ 1) : bit;
+            mod[r][c] = masked ? 1 : -1;
+          }
+        }
+      }
+      up = !up;
+    }
+    const ctx = canvas.getContext('2d');
+    const w = canvas.width, h = canvas.height;
+    ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, w, h);
+    const quiet = 2, total = size + quiet * 2, cell = w / total;
+    ctx.fillStyle = '#000000';
+    for (let r = 0; r < size; r++) {
+      for (let c = 0; c < size; c++) {
+        if (mod[r][c] === 1) {
+          ctx.fillRect(Math.floor((c + quiet) * cell), Math.floor((r + quiet) * cell), Math.ceil(cell), Math.ceil(cell));
+        }
+      }
+    }
+  };
+
+  // === 2. MEMBER SESSION STATE ===
+  window.tlmActiveMember = null;
+  window.tlmActiveReferral = localStorage.getItem('tlm_referral_code') || '';
+  window.tlmStealthMode = localStorage.getItem('tlm_stealth_mode') === '1';
+
+  const CONSUMABLE_KEYWORDS = ['lube', 'delay', 'sleeve', 'ring', 'ချောဆီ', 'ကြာဆေး', 'အစွပ်'];
+  function isConsumableProduct(p) {
+    if (!p) return false;
+    const hay = `${p.category || ''} ${(Array.isArray(p.categories) ? p.categories.join(' ') : '')} ${p.name || ''}`.toLowerCase();
+    return CONSUMABLE_KEYWORDS.some(k => hay.includes(k));
+  }
+  function isProductOnPromo(p) {
+    if (!p) return false;
+    return Number(p.origPrice || p.originalPrice || 0) > Number(p.price || 0) || Number(p.discountPercent || 0) > 0 || Boolean(p.isPromo);
+  }
+  function hasRestockBonusForProduct(p) {
+    const m = window.tlmActiveMember;
+    if (!m || !m.consumablePurchases || !isConsumableProduct(p)) return false;
+    const thirtyDays = 30 * 24 * 60 * 60 * 1000;
+    const now = Date.now();
+    return Object.values(m.consumablePurchases).some(ts => (now - Number(ts || 0)) <= thirtyDays);
+  }
+
+  function saveMemberSession(m) {
+    window.tlmActiveMember = m;
+    if (m) localStorage.setItem('tlm_member_session', JSON.stringify(m));
+    else localStorage.removeItem('tlm_member_session');
+    updateMemberHeaderAndCheckoutUI();
+    enhanceCatalogMemberPrices();
+    if (typeof renderCartUI === 'function') renderCartUI();
+  }
+
+  async function refreshMemberFromServer(code, phone) {
+    try {
+      const q = code ? `code=${encodeURIComponent(code)}&phone=${encodeURIComponent(phone || '')}` : `phone=${encodeURIComponent(phone)}`;
+      const res = await fetch(`/api/members?${q}`);
+      if (!res.ok) return null;
+      const data = await res.json();
+      if (data && data.member) {
+        if (phone && data.member.phoneVerified) data.member._enteredPhone = phone;
+        else if (window.tlmActiveMember && window.tlmActiveMember._enteredPhone) data.member._enteredPhone = window.tlmActiveMember._enteredPhone;
+        saveMemberSession(data.member);
+        return data.member;
+      }
+    } catch (_) {}
+    return null;
+  }
+
+  // Handle ?m=TLM1001 & ?ref=TLM1001 on load
+  window.addEventListener('DOMContentLoaded', async () => {
+    try {
+      const saved = localStorage.getItem('tlm_member_session');
+      if (saved) {
+        window.tlmActiveMember = JSON.parse(saved);
+        updateMemberHeaderAndCheckoutUI();
+      }
+    } catch (_) {}
+
+    const params = new URLSearchParams(window.location.search);
+    const mCode = params.get('m') || params.get('member');
+    const rCode = params.get('ref');
+    if (rCode) {
+      const cleanRef = rCode.trim().toUpperCase();
+      window.tlmActiveReferral = cleanRef;
+      localStorage.setItem('tlm_referral_code', cleanRef);
+      if (typeof showToast === 'function') showToast(`🎁 Invite Code (${cleanRef}) ရရှိထားပါသည် - ပထမဆုံးအော်ဒါ 5% OFF!`, 'success');
+    }
+    if (mCode) {
+      const m = await refreshMemberFromServer(mCode, window.tlmActiveMember?._enteredPhone || '');
+      if (m && typeof showToast === 'function') {
+        showToast(`👑 VIP Member (${m.code} • ${m.discountPct}% OFF) အလိုအလျောက် ချိတ်ဆက်ပြီးပါပြီ`, 'success');
+      }
+    } else if (window.tlmActiveMember && window.tlmActiveMember.code) {
+      refreshMemberFromServer(window.tlmActiveMember.code, window.tlmActiveMember._enteredPhone || '');
+    }
+    setTimeout(enhanceCatalogMemberPrices, 500);
+  });
+
+  // === 3. LIVE MEMBER PRICE & RESTOCK BONUS ON PRODUCT CARDS ===
+  function enhanceCatalogMemberPrices() {
+    const m = window.tlmActiveMember;
+    const cards = document.querySelectorAll('.product-card, .prod-card, [data-product-id]');
+    cards.forEach(card => {
+      const oldBadge = card.querySelector('.tlm-member-price-tag');
+      if (oldBadge) oldBadge.remove();
+      if (!m) return;
+
+      const pid = card.getAttribute('data-product-id') || card.getAttribute('data-id') || '';
+      let prod = null;
+      if (typeof products !== 'undefined' && Array.isArray(products)) {
+        if (pid) prod = products.find(x => x && String(x.id) === String(pid));
+        if (!prod) {
+          const titleEl = card.querySelector('h3, h4, .prod-title, .product-title');
+          const t = titleEl ? titleEl.innerText.trim() : '';
+          if (t) prod = products.find(x => x && String(x.name).trim() === t);
+        }
+      }
+      if (!prod || !Number(prod.price)) return;
+
+      const tag = document.createElement('div');
+      tag.className = 'tlm-member-price-tag';
+      tag.style.cssText = 'margin-top:4px; padding:3px 6px; border-radius:5px; font-size:0.68rem; font-weight:800; line-height:1.3;';
+      if (isProductOnPromo(prod)) {
+        tag.style.background = 'rgba(148,163,184,0.15)';
+        tag.style.color = '#94a3b8';
+        tag.innerText = 'Promo ဈေးနှုန်း (Member % ထပ်မလျှော့ပါ)';
+      } else {
+        const restockExtra = hasRestockBonusForProduct(prod) ? 3 : 0;
+        const totalPct = Number(m.discountPct || 5) + restockExtra;
+        const mPrice = Math.round(Number(prod.price) * (100 - totalPct) / 100);
+        tag.style.background = 'rgba(245,158,11,0.18)';
+        tag.style.border = '1px solid rgba(245,158,11,0.5)';
+        tag.style.color = '#fde047';
+        tag.innerHTML = `👑 VIP (${totalPct}% OFF): <span style="color:#34d399;">${mPrice.toLocaleString()} Ks</span>`;
+      }
+      const priceEl = card.querySelector('.prod-price, .product-price, .price');
+      if (priceEl && priceEl.parentNode) priceEl.parentNode.insertBefore(tag, priceEl.nextSibling);
+      else card.appendChild(tag);
+    });
+  }
+  if (typeof window.renderCatalog === 'function') {
+    const origRenderCatalog = window.renderCatalog;
+    window.renderCatalog = function() {
+      const r = origRenderCatalog.apply(this, arguments);
+      setTimeout(enhanceCatalogMemberPrices, 30);
+      return r;
+    };
+  }
+
+  // === 4. HEADER, CHECKOUT & GAMIFIED CART MILESTONE UI ===
+  function updateMemberHeaderAndCheckoutUI() {
+    const m = window.tlmActiveMember;
+    const badge = document.getElementById('headerVipBadgeText');
+    if (badge) badge.innerText = m ? `${m.code} (${m.discountPct}%)` : 'VIP';
+
+    const codeIn = document.getElementById('tlmMemberCodeInput');
+    if (codeIn && m && !codeIn.value) codeIn.value = m.code;
+    else if (codeIn && !m && window.tlmActiveReferral && !codeIn.value) codeIn.value = window.tlmActiveReferral;
+
+    const statusEl = document.getElementById('tlmCheckoutMemberStatus');
+    const walletRow = document.getElementById('tlmCheckoutWalletRow');
+    const voucherRow = document.getElementById('tlmFreeDeliVoucherRow');
+    const enteredPhone = (document.getElementById('custPhone')?.value || m?._enteredPhone || '').replace(/[^0-9]/g, '');
+
+    if (statusEl) {
+      if (m) {
+        const phoneMismatch = m.hasBoundPhone && enteredPhone.length >= 8 && !m.phoneVerified && m.phoneMasked && (enteredPhone.slice(0,4) + '****' + enteredPhone.slice(-3) !== m.phoneMasked);
+        if (phoneMismatch) {
+          statusEl.innerHTML = `<span style="color:#f87171;">⚠️ ဤ Member Card (${m.code}) သည် အခြားဖုန်းနံပါတ် (${m.phoneMasked}) နှင့် ချိတ်ဆက်ထားပါသည်။</span>`;
+        } else {
+          statusEl.innerHTML = `<span style="color:#34d399;">✅ <b>${m.code}</b> (${m.tier} • <b>${m.discountPct}% OFF</b> ပုံမှန်ပစ္စည်းများ)</span>`;
+        }
+        if (walletRow) {
+          const wCredit = Number(m.walletCredit || 0);
+          const vCount = Number(m.freeDeliveryVouchers || 0);
+          walletRow.style.display = (wCredit > 0 || vCount > 0) ? 'block' : 'none';
+          const wSpan = document.getElementById('tlmAvailWalletText');
+          if (wSpan) wSpan.innerText = wCredit.toLocaleString();
+          if (voucherRow) {
+            voucherRow.style.display = vCount > 0 ? 'flex' : 'none';
+            const vSpan = document.getElementById('tlmAvailVoucherText');
+            if (vSpan) vSpan.innerText = vCount;
+          }
+        }
+      } else if (window.tlmActiveReferral) {
+        statusEl.innerHTML = `<span style="color:#38bdf8;">🎁 Invite Code <b>${window.tlmActiveReferral}</b> အသုံးပြုထားပါသည် (ပထမဆုံးအော်ဒါ 5% OFF)</span>`;
+        if (walletRow) walletRow.style.display = 'none';
+      } else {
+        statusEl.innerHTML = '<span style="color:#94a3b8;">Member Card နံပါတ် (သို့) ဖုန်းနံပါတ် ရိုက်ထည့်ပြီး 5%–10% လျှော့ဈေးရယူပါ။</span>';
+        if (walletRow) walletRow.style.display = 'none';
+      }
+    }
+  }
+
+  window.applyMemberOrReferralCode = async function() {
+    const raw = (document.getElementById('tlmMemberCodeInput')?.value || '').trim().toUpperCase();
+    const phone = (document.getElementById('custPhone')?.value || '').replace(/[^0-9]/g, '');
+    if (!raw && phone.length >= 8) {
+      const m = await refreshMemberFromServer('', phone);
+      if (!m) alert('ဤဖုန်းနံပါတ်ဖြင့် Member Card မတွေ့ပါခင်ဗျာ');
+      return;
+    }
+    if (!raw) return alert('Member Code (သို့) Invite Code ရိုက်ထည့်ပါ');
+    const m = await refreshMemberFromServer(raw, phone);
+    if (!m) {
+      window.tlmActiveReferral = raw;
+      localStorage.setItem('tlm_referral_code', raw);
+      updateMemberHeaderAndCheckoutUI();
+      if (typeof renderCartUI === 'function') renderCartUI();
+      alert(`🎁 Invite Code (${raw}) ချိတ်ဆက်ပြီးပါပြီ!`);
+    }
+  };
+
+  function updateGamifiedMilestoneBar(subTotal) {
+    const bar = document.getElementById('tlmGamifiedMilestoneBar');
+    if (!bar) return;
+    const freeDeliTarget = 50000;
+    const mysteryGiftTarget = 80000;
+    const pct = Math.min(100, Math.round((subTotal / mysteryGiftTarget) * 100));
+    let msg = '';
+    if (subTotal < freeDeliTarget) {
+      msg = `🚚 နောက်ထပ် <b style="color:#fde047;">${(freeDeliTarget - subTotal).toLocaleString()} Ks</b> ထပ်ဝယ်ရုံဖြင့် <b>Delivery အခမဲ့</b> ရရှိပါမည်!`;
+    } else if (subTotal < mysteryGiftTarget) {
+      msg = `✅ <b>Free Delivery ရရှိပြီး!</b> နောက်ထပ် <b style="color:#34d399;">${(mysteryGiftTarget - subTotal).toLocaleString()} Ks</b> ထပ်ဝယ်ရင် <b style="color:#f472b6;">🎁 Mystery Gift</b> အခမဲ့ ရပါမည်!`;
+    } else {
+      msg = `🎉 <b>ဂုဏ်ယူပါသည်! Free Delivery + 🎁 တန်ဖိုးကြီး Mystery Gift ၂ ခုလုံး အခမဲ့ ရရှိပါပြီ!</b>`;
+    }
+    bar.innerHTML = `
+      <div style="font-size:0.72rem; color:#f8fafc; margin-bottom:5px;">${msg}</div>
+      <div style="height:7px; background:rgba(255,255,255,0.12); border-radius:6px; overflow:hidden;">
+        <div style="height:100%; width:${pct}%; background:linear-gradient(90deg,#f59e0b,#10b981); transition:width 0.3s;"></div>
+      </div>
+      <div style="display:flex; justify-content:space-between; font-size:0.63rem; color:#94a3b8; margin-top:3px;">
+        <span>0 Ks</span>
+        <span style="color:${subTotal>=freeDeliTarget?'#34d399':'#cbd5e1'};">🚚 50k Free Deli</span>
+        <span style="color:${subTotal>=mysteryGiftTarget?'#f472b6':'#cbd5e1'};">🎁 80k Mystery Gift</span>
+      </div>
+    `;
+  }
+
+  // Hook into renderCartUI & checkVipBenefitsOnPhoneInput so member discounts, wallet, restock & milestones apply automatically
+  if (typeof window.checkVipBenefitsOnPhoneInput === 'function') {
+    const origPhoneCheck = window.checkVipBenefitsOnPhoneInput;
+    window.checkVipBenefitsOnPhoneInput = async function() {
+      const r = origPhoneCheck.apply(this, arguments);
+      const phone = (document.getElementById('custPhone')?.value || '').replace(/[^0-9]/g, '');
+      if (phone.length >= 9) {
+        if (window.tlmActiveMember) {
+          await refreshMemberFromServer(window.tlmActiveMember.code, phone);
+        } else {
+          await refreshMemberFromServer('', phone);
+        }
+      }
+      updateMemberHeaderAndCheckoutUI();
+      return r;
+    };
+  }
+
+  if (typeof window.renderCartUI === 'function') {
+    const origRenderCart = window.renderCartUI;
+    window.renderCartUI = function() {
+      const r = origRenderCart.apply(this, arguments);
+      if (typeof cart === 'undefined' || !Array.isArray(cart)) return r;
+      const subTotal = cart.reduce((acc, c) => acc + (Number(c.price || 0) * Number(c.qty || 1)), 0);
+      updateGamifiedMilestoneBar(subTotal);
+      if (cart.length === 0) return r;
+
+      const m = window.tlmActiveMember;
+      const enteredPhone = (document.getElementById('custPhone')?.value || m?._enteredPhone || '').replace(/[^0-9]/g, '');
+      const phoneValidForMember = m && (!m.hasBoundPhone || m.phoneVerified || (enteredPhone.length >= 8 && m.phoneMasked === (enteredPhone.slice(0,4) + '****' + enteredPhone.slice(-3))));
+
+      let memberDiscount = 0;
+      let eligibleRegularSub = 0;
+      let restockBonusSub = 0;
+
+      cart.forEach(it => {
+        const prod = (typeof products !== 'undefined' && Array.isArray(products)) ? products.find(p => p && String(p.id) === String(it.id)) : null;
+        if (!isProductOnPromo(prod || it)) {
+          const lineAmt = Number(it.price || 0) * Number(it.qty || 1);
+          eligibleRegularSub += lineAmt;
+          if (phoneValidForMember && hasRestockBonusForProduct(prod || it)) {
+            restockBonusSub += lineAmt;
+          }
+        }
+      });
+
+      if (phoneValidForMember) {
+        memberDiscount += Math.round(eligibleRegularSub * (Number(m.discountPct || 5) / 100));
+        if (restockBonusSub > 0) memberDiscount += Math.round(restockBonusSub * 0.03);
+      } else if (!m && window.tlmActiveReferral) {
+        memberDiscount += Math.round(eligibleRegularSub * 0.05);
+      }
+
+      let walletDiscount = 0;
+      if (phoneValidForMember && document.getElementById('chkUseMemberWallet')?.checked) {
+        walletDiscount = Math.min(Number(m.walletCredit || 0), Math.max(0, subTotal - memberDiscount));
+      }
+
+      const baseDiscount = (Number(typeof currentAppliedDiscount !== 'undefined' ? currentAppliedDiscount : 0)) +
+                           (Number(typeof currentVipStatus !== 'undefined' ? currentVipStatus.discountAmount : 0)) +
+                           (Number(typeof currentRedeemedPointsDiscount !== 'undefined' ? currentRedeemedPointsDiscount : 0));
+      const totalDiscount = Math.min(subTotal, baseDiscount + memberDiscount + walletDiscount);
+
+      window.tlmComputedMemberDiscount = memberDiscount;
+      window.tlmComputedWalletUsed = walletDiscount;
+      window.tlmComputedTotalDiscount = totalDiscount;
+
+      const discEl = document.getElementById('cartDiscountText');
+      if (discEl) discEl.innerText = '- ' + totalDiscount.toLocaleString() + ' Ks';
+
+      const feeEl = document.getElementById('cartDeliveryFeeText');
+      let feeNum = 0;
+      if (feeEl) {
+        const parsedFee = parseInt(feeEl.innerText.replace(/[^0-9]/g, ''), 10);
+        feeNum = isNaN(parsedFee) ? 0 : parsedFee;
+        const hasMemberFreeDeli = (phoneValidForMember && (m.freeDelivery || document.getElementById('chkUseMemberFreeDeli')?.checked)) || subTotal >= 50000;
+        if (hasMemberFreeDeli && feeNum > 0) {
+          feeNum = 0;
+          feeEl.innerText = '0 Ks (VIP/50k Free)';
+        }
+      }
+
+      const totalEl = document.getElementById('cartTotalPrice');
+      if (totalEl) {
+        const finalTot = Math.max(0, subTotal - totalDiscount) + feeNum;
+        totalEl.innerText = finalTot.toLocaleString() + ' MMK';
+      }
+      return r;
+    };
+  }
+
+  // Wrap fetch to inject Member Discount, Mystery Gift note & recordOrder update when /api/orders is called
+  const origFetch = window.fetch;
+  window.fetch = async function(resource, init) {
+    const urlStr = typeof resource === 'string' ? resource : (resource && resource.url) || '';
+    if (urlStr.includes('/api/orders') && init && init.method === 'POST' && init.body) {
+      try {
+        const payload = JSON.parse(init.body);
+        const m = window.tlmActiveMember;
+        if (window.tlmComputedTotalDiscount > 0) {
+          payload.discount = window.tlmComputedTotalDiscount;
+          payload.discountAmount = window.tlmComputedTotalDiscount;
+        }
+        const sub = Number(payload.subTotal || payload.subtotal || 0);
+        const notes = [];
+        if (m && m.code) {
+          payload.memberCode = m.code;
+          notes.push(`👑 VIP Card: ${m.code} (${m.tier})`);
+        }
+        if (window.tlmActiveReferral) {
+          payload.referralCode = window.tlmActiveReferral;
+          notes.push(`🎁 Invite Ref: ${window.tlmActiveReferral}`);
+        }
+        if (sub >= 80000) {
+          notes.push('🎁 80k Mystery Gift Unlocked');
+        }
+        if (notes.length > 0) {
+          payload.specialNote = [payload.specialNote, ...notes].filter(Boolean).join(' | ');
+        }
+        const finalTot = Math.max(0, sub - Number(payload.discountAmount || 0)) + Number(payload.deliveryFee || payload.deliFee || 0);
+        payload.total = finalTot;
+        init.body = JSON.stringify(payload);
+
+        const response = await origFetch.call(this, resource, init);
+        if (response.ok) {
+          const consumableCats = [];
+          (payload.items || []).forEach(it => {
+            if (isConsumableProduct(it)) consumableCats.push(it.category || 'consumable');
+          });
+          origFetch('/api/members', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              action: 'recordOrder',
+              memberCode: m ? m.code : '',
+              phone: payload.phone || '',
+              customerName: payload.customer || '',
+              subTotal: sub,
+              total: finalTot,
+              walletUsed: window.tlmComputedWalletUsed || 0,
+              pointsUsed: window.currentRedeemedPointsUsedCount || 0,
+              usedFreeDeliVoucher: Boolean(document.getElementById('chkUseMemberFreeDeli')?.checked),
+              referralCode: window.tlmActiveReferral || '',
+              consumableCategories: consumableCats
+            })
+          }).then(r => r.json()).then(d => {
+            if (d && d.member) saveMemberSession(d.member);
+            if (window.tlmActiveReferral) {
+              localStorage.removeItem('tlm_referral_code');
+              window.tlmActiveReferral = '';
+            }
+          }).catch(() => {});
+        }
+        return response;
+      } catch (_) {}
+    }
+    return origFetch.apply(this, arguments);
+  };
+
+  // Hook showOrderSuccessScreen to offer VIP Lucky Wheel
+  if (typeof window.showOrderSuccessScreen === 'function') {
+    const origSuccess = window.showOrderSuccessScreen;
+    window.showOrderSuccessScreen = function(o) {
+      const r = origSuccess.apply(this, arguments);
+      setTimeout(() => {
+        if (window.tlmActiveMember && Number(window.tlmActiveMember.spinTokens || 0) > 0) {
+          openLuckyWheelModal();
+        }
+      }, 900);
+      return r;
+    };
+  }
+
+  // === 5. DIGITAL STEALTH E-CARD MODAL CONTROLS ===
+  window.openMemberCardModal = function() {
+    const m = window.tlmActiveMember;
+    const loginView = document.getElementById('memberLoginView');
+    const dashView = document.getElementById('memberDashboardView');
+    const stealthBtn = document.getElementById('btnToggleStealthCard');
+    if (m) {
+      if (loginView) loginView.style.display = 'none';
+      if (dashView) dashView.style.display = 'block';
+      if (stealthBtn) stealthBtn.style.display = 'inline-block';
+      renderDigitalCardVisual();
+    } else {
+      if (loginView) loginView.style.display = 'block';
+      if (dashView) dashView.style.display = 'none';
+      if (stealthBtn) stealthBtn.style.display = 'none';
+    }
+    if (typeof openModal === 'function') openModal('memberCardModal');
+  };
+
+  window.loginMemberFromModal = async function() {
+    const code = (document.getElementById('modalMemberCodeInput')?.value || '').trim();
+    const phone = (document.getElementById('modalMemberPhoneInput')?.value || '').trim();
+    if (!code && !phone) return alert('Member Code (သို့) ဖုန်းနံပါတ် ရိုက်ထည့်ပါ');
+    const m = await refreshMemberFromServer(code, phone);
+    if (!m) return alert('Member Card အချက်အလက် မတွေ့ပါခင်ဗျာ');
+    if (phone) m._enteredPhone = phone.replace(/[^0-9]/g, '');
+    saveMemberSession(m);
+    openMemberCardModal();
+  };
+
+  window.logoutMemberSession = function() {
+    saveMemberSession(null);
+    openMemberCardModal();
+  };
+
+  window.toggleStealthCardMode = function() {
+    window.tlmStealthMode = !window.tlmStealthMode;
+    localStorage.setItem('tlm_stealth_mode', window.tlmStealthMode ? '1' : '0');
+    renderDigitalCardVisual();
+  };
+
+  function renderDigitalCardVisual() {
+    const m = window.tlmActiveMember;
+    if (!m) return;
+    const card = document.getElementById('digitalCardVisual');
+    const brandEl = document.getElementById('cardBrandLabel');
+    const tierEl = document.getElementById('cardTierLabel');
+    const codeEl = document.getElementById('cardCodeLabel');
+    const balEl = document.getElementById('cardBalanceLabel');
+    const spentEl = document.getElementById('cardSpentLabel');
+    const nextEl = document.getElementById('cardNextTierLabel');
+    const fillEl = document.getElementById('cardTierProgressFill');
+    const invInput = document.getElementById('memberInviteLinkInput');
+    const spinSpan = document.getElementById('cardSpinCount');
+
+    if (window.tlmStealthMode) {
+      card.style.background = 'linear-gradient(135deg,#09090b,#18181b,#27272a)';
+      card.style.borderColor = '#d4af37';
+      brandEl.innerText = 'PRIVATE PRIVILEGE PASS';
+      tierEl.innerText = `${m.tier.toUpperCase()} TIER • ${m.discountPct}%`;
+    } else {
+      card.style.background = 'linear-gradient(135deg,#1e1b4b,#311042,#0f172a)';
+      card.style.borderColor = '#f59e0b';
+      brandEl.innerText = 'TOLIMOLI MYANMAR VIP';
+      tierEl.innerText = `${m.tier.toUpperCase()} VIP • ${m.discountPct}% OFF`;
+    }
+    codeEl.innerText = m.code;
+    balEl.innerText = `${Number(m.walletCredit || 0).toLocaleString()} Ks • ${Number(m.points || 0)} Pts`;
+    const spent = Number(m.totalSpent || 0);
+    spentEl.innerText = `စုစုပေါင်းဝယ်ယူမှု: ${spent.toLocaleString()} Ks`;
+    if (m.nextTier) {
+      nextEl.innerText = `${m.nextTier} (${Number(m.nextTarget).toLocaleString()} Ks)`;
+      fillEl.style.width = Math.min(100, Math.round((spent / Number(m.nextTarget)) * 100)) + '%';
+    } else {
+      nextEl.innerText = 'MAX PLATINUM TIER';
+      fillEl.style.width = '100%';
+    }
+    if (invInput) invInput.value = `https://www.tolimolimyanmar.com/?ref=${encodeURIComponent(m.code)}`;
+    if (spinSpan) spinSpan.innerText = Number(m.spinTokens || 0);
+
+    const qrCanvas = document.getElementById('digitalCardQrCanvas');
+    if (qrCanvas) window.drawTlmQrToCanvas(qrCanvas, `https://www.tolimolimyanmar.com/?m=${encodeURIComponent(m.code)}`);
+  }
+
+  window.copyMemberInviteLink = function() {
+    const inp = document.getElementById('memberInviteLinkInput');
+    if (!inp) return;
+    navigator.clipboard?.writeText(inp.value);
+    alert('✅ Invite Link ကို Copy ကူးပြီးပါပြီ! သူငယ်ချင်းထံ ပေးပို့နိုင်ပါပြီ။');
+  };
+
+  window.copyTelegramLinkCommand = function() {
+    const m = window.tlmActiveMember;
+    if (!m) return;
+    const phone = m._enteredPhone || '09xxxxxxxxx';
+    const cmd = `/member ${m.code} ${phone}`;
+    navigator.clipboard?.writeText(cmd);
+    alert(`✅ Telegram Command (${cmd}) ကို Copy ကူးပြီးပါပြီ!
+
+ပွင့်လာမည့် Telegram Bot ထဲတွင် Paste ချပြီး ပေးပို့လိုက်ပါ။`);
+    window.open('https://t.me/tolimolimyanmar_bot', '_blank');
+  };
+
+  // === 6. VIP LUCKY WHEEL ===
+  const WHEEL_LABELS = ['2,000 Ks', 'Free Deli', '+50 Pts', '1,000 Ks', '2x Points', 'Lube Gift'];
+  const WHEEL_COLORS = ['#f59e0b', '#0284c7', '#10b981', '#8b5cf6', '#ec4899', '#ef4444'];
+  let currentWheelRotation = 0;
+
+  window.openLuckyWheelModal = function() {
+    const c = document.getElementById('vipWheelCanvas');
+    if (c) {
+      const ctx = c.getContext('2d');
+      const arc = (2 * Math.PI) / WHEEL_LABELS.length;
+      ctx.clearRect(0, 0, 220, 220);
+      for (let i = 0; i < WHEEL_LABELS.length; i++) {
+        const angle = i * arc - Math.PI / 2;
+        ctx.beginPath(); ctx.moveTo(110, 110);
+        ctx.arc(110, 110, 106, angle, angle + arc);
+        ctx.fillStyle = WHEEL_COLORS[i]; ctx.fill();
+        ctx.save(); ctx.translate(110, 110); ctx.rotate(angle + arc / 2);
+        ctx.fillStyle = '#fff'; ctx.font = 'bold 11px sans-serif';
+        ctx.fillText(WHEEL_LABELS[i], 38, 4);
+        ctx.restore();
+      }
+    }
+    document.getElementById('luckyWheelResultText').innerText = '';
+    if (typeof openModal === 'function') openModal('luckyWheelModal');
+  };
+
+  window.spinVipLuckyWheel = async function() {
+    const m = window.tlmActiveMember;
+    if (!m) return alert('Member Card အရင် ချိတ်ဆက်ပါ');
+    const btn = document.getElementById('btnSpinVipWheel');
+    btn.disabled = true;
+    try {
+      const res = await fetch('/api/members', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'spin', code: m.code, phone: m._enteredPhone || '' })
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        btn.disabled = false;
+        return alert(data.error || 'ကံစမ်းမဲ လှည့်၍မရပါ');
+      }
+      const sliceDeg = 360 / WHEEL_LABELS.length;
+      const targetDeg = 1800 + (360 - (data.prizeIndex * sliceDeg + sliceDeg / 2));
+      currentWheelRotation += targetDeg;
+      const wheel = document.getElementById('vipWheelCanvas');
+      if (wheel) wheel.style.transform = `rotate(${currentWheelRotation}deg)`;
+      setTimeout(() => {
+        document.getElementById('luckyWheelResultText').innerText = `🎉 ဂုဏ်ယူပါသည်! "${data.prize}" ရရှိပါသည်!`;
+        if (data.member) {
+          data.member._enteredPhone = m._enteredPhone;
+          saveMemberSession(data.member);
+        }
+        btn.disabled = false;
+      }, 3600);
+    } catch (e) {
+      btn.disabled = false;
+      alert(e.message);
+    }
+  };
+
+  // === 7. ADMIN PANEL MEMBER MANAGER & APRINTER (30x20mm) STICKER GENERATOR ===
+  window.adminMembersCache = [];
+  function getAdminPinHeader() {
+    return localStorage.getItem('tolimoli_admin_pin') || sessionStorage.getItem('tolimoli_admin_pin') || window.currentAdminPin || '';
+  }
+
+  window.loadAdminMembers = async function() {
+    const container = document.getElementById('adminMembersListContainer');
+    if (container) container.innerHTML = '<div style="text-align:center; padding:16px; color:#94a3b8;">Loading VIP Members...</div>';
+    try {
+      const res = await fetch('/api/members?all=1', { headers: { 'x-admin-pin': getAdminPinHeader() } });
+      const data = await res.json();
+      window.adminMembersCache = data.members || [];
+      renderAdminMembersList();
+    } catch (e) {
+      if (container) container.innerHTML = `<div style="color:#f87171;">Error: ${e.message}</div>`;
+    }
+  };
+
+  if (typeof window.switchAdminTab === 'function') {
+    const origSwitchTab = window.switchAdminTab;
+    window.switchAdminTab = function(tabId, btn) {
+      const r = origSwitchTab.apply(this, arguments);
+      if (tabId === 'membersTab') loadAdminMembers();
+      return r;
+    };
+  }
+
+  window.renderAdminMembersList = function() {
+    const container = document.getElementById('adminMembersListContainer');
+    if (!container) return;
+    const q = (document.getElementById('admMemSearch')?.value || '').toLowerCase().trim();
+    const list = window.adminMembersCache.filter(m => !q || String(m.code).toLowerCase().includes(q) || String(m.phone || '').includes(q) || String(m.name || '').toLowerCase().includes(q));
+    if (list.length === 0) {
+      container.innerHTML = '<div style="text-align:center; padding:16px; color:#94a3b8;">Member Card စာရင်း မရှိသေးပါ</div>';
+      return;
+    }
+    container.innerHTML = list.map(m => `
+      <div style="background:rgba(255,255,255,0.04); border:1px solid rgba(255,255,255,0.08); border-radius:8px; padding:9px 10px; margin-bottom:6px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px;">
+        <div>
+          <div style="font-size:0.84rem; font-weight:800; color:#fde047;">${m.code} <span style="background:#312e81; color:#fff; padding:1px 6px; border-radius:4px; font-size:0.68rem;">${m.manualTier || 'Silver'}</span></div>
+          <div style="font-size:0.72rem; color:#cbd5e1;">👤 ${m.name || 'VIP Member'} | 📞 ${m.phone || 'မချိတ်ဆက်ရသေး'}</div>
+          <div style="font-size:0.7rem; color:#34d399;">Spent: ${Number(m.totalSpent || 0).toLocaleString()} Ks | Wallet: ${Number(m.walletCredit || 0).toLocaleString()} Ks | Pts: ${Number(m.points || 0)}</div>
+        </div>
+        <div style="display:flex; gap:5px; flex-wrap:wrap;">
+          <button type="button" onclick="printSingleMemberSticker('${m.code}')" style="background:#10b981; color:#000; border:none; border-radius:6px; padding:5px 9px; font-size:0.72rem; font-weight:800; cursor:pointer;"><i class="fas fa-print"></i> Aprinter 30×20mm</button>
+          <button type="button" onclick="deleteAdminMember('${m.code}')" style="background:#ef4444; color:#fff; border:none; border-radius:6px; padding:5px 8px; font-size:0.72rem; cursor:pointer;"><i class="fas fa-trash"></i></button>
+        </div>
+      </div>
+    `).join('');
+  };
+
+  window.adminSaveMemberCard = async function() {
+    const code = document.getElementById('admMemCode')?.value.trim();
+    const phone = document.getElementById('admMemPhone')?.value.trim();
+    const name = document.getElementById('admMemName')?.value.trim();
+    const manualTier = document.getElementById('admMemTier')?.value || 'Silver';
+    const walletCredit = Number(document.getElementById('admMemWallet')?.value || 0);
+    const res = await fetch('/api/members', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'x-admin-pin': getAdminPinHeader() },
+      body: JSON.stringify({ action: 'issueCard', code, phone, name, manualTier, walletCredit })
+    });
+    const data = await res.json();
+    if (!res.ok) return alert(data.error || 'Error');
+    document.getElementById('admMemCode').value = '';
+    document.getElementById('admMemPhone').value = '';
+    document.getElementById('admMemName').value = '';
+    document.getElementById('admMemWallet').value = '';
+    await loadAdminMembers();
+    if (confirm(`✅ Member Card (${data.member.code}) ထုတ်ပေးပြီးပါပြီ!
+
+Aprinter (30×20mm) QR Sticker တစ်ခါတည်း ထုတ်မလား?`)) {
+      printSingleMemberSticker(data.member.code);
+    }
+  };
+
+  window.adminBulkGenerateMembers = async function() {
+    const startStr = prompt('စတင်မည့် နံပါတ် ရိုက်ထည့်ပါ (ဥပမာ 1001):', '1001');
+    if (!startStr) return;
+    const res = await fetch('/api/members', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'x-admin-pin': getAdminPinHeader() },
+      body: JSON.stringify({ action: 'bulkGenerate', startNum: parseInt(startStr, 10) || 1001, count: 20 })
+    });
+    const data = await res.json();
+    if (!res.ok) return alert(data.error || 'Error');
+    await loadAdminMembers();
+    alert(`✅ Member Card အသစ် ${(data.created || []).length} ကတ် ဖန်တီးပြီးပါပြီ!`);
+  };
+
+  window.deleteAdminMember = async function(code) {
+    if (!confirm(`${code} ကို ဖျက်မှာ သေချာပါသလား?`)) return;
+    await fetch('/api/members', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'x-admin-pin': getAdminPinHeader() },
+      body: JSON.stringify({ action: 'deleteMember', code })
+    });
+    loadAdminMembers();
+  };
+
+  // Aprinter 30x20mm Thermal Label & A4 Sticker Sheet Print Window
+  function renderStickerDataUrl(code) {
+    const c = document.createElement('canvas');
+    c.width = 360; c.height = 240; // 30mm x 20mm @ 300 DPI ratio
+    const ctx = c.getContext('2d');
+    ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, 360, 240);
+    const qr = document.createElement('canvas');
+    qr.width = 200; qr.height = 200;
+    window.drawTlmQrToCanvas(qr, `https://www.tolimolimyanmar.com/?m=${encodeURIComponent(code)}`);
+    ctx.drawImage(qr, 14, 20, 200, 200);
+    ctx.fillStyle = '#000000';
+    ctx.font = 'bold 26px sans-serif';
+    ctx.fillText(code, 222, 95);
+    ctx.font = 'bold 20px sans-serif';
+    ctx.fillText('VIP 5% OFF', 222, 132);
+    ctx.font = '15px sans-serif';
+    ctx.fillText('Scan for Auto', 222, 165);
+    ctx.fillText('Member Price', 222, 186);
+    return c.toDataURL('image/png');
+  }
+
+  window.printSingleMemberSticker = function(code) {
+    const imgUrl = renderStickerDataUrl(code);
+    const w = window.open('', '_blank', 'width=420,height=340');
+    w.document.write(`<!DOCTYPE html><html><head><title>Aprinter ${code}</title>
+      <style>
+        @page { size: 30mm 20mm; margin: 0; }
+        body { margin: 0; padding: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; background: #fff; font-family: sans-serif; }
+        img { width: 30mm; height: 20mm; display: block; }
+        .no-print { margin-top: 12px; text-align: center; }
+        @media print { .no-print { display: none; } }
+      </style></head><body>
+      <img src="${imgUrl}" alt="${code}">
+      <div class="no-print">
+        <button onclick="window.print()" style="padding:8px 16px; background:#10b981; border:none; border-radius:6px; font-weight:bold; cursor:pointer;">🖨️ Print (30×20mm)</button>
+        <a href="${imgUrl}" download="${code}-30x20mm.png" style="margin-left:8px; padding:8px 14px; background:#0284c7; color:#fff; text-decoration:none; border-radius:6px; font-size:13px;">⬇️ PNG (OpenLabel)</a>
+      </div></body></html>`);
+    w.document.close();
+  };
+
+  window.printAllMemberStickers = function(mode) {
+    const list = window.adminMembersCache.slice(0, 70);
+    if (list.length === 0) return alert('Print ထုတ်ရန် Member Card မရှိသေးပါ');
+    const imgs = list.map(m => `<div class="lbl"><img src="${renderStickerDataUrl(m.code)}"></div>`).join('');
+    const w = window.open('', '_blank', 'width=800,height=600');
+    const css = mode === 'a4'
+      ? `@page { size: A4; margin: 6mm; } body { display: grid; grid-template-columns: repeat(6, 30mm); gap: 2mm; margin: 0; } .lbl img { width: 30mm; height: 20mm; border: 0.2mm dashed #ccc; }`
+      : `@page { size: 30mm 20mm; margin: 0; } body { margin: 0; } .lbl { page-break-after: always; } .lbl img { width: 30mm; height: 20mm; display: block; }`;
+    w.document.write(`<!DOCTYPE html><html><head><title>Member Stickers</title><style>${css}</style></head><body>${imgs}<script>window.onload=()=>window.print();<\/script></body></html>`);
+    w.document.close();
+  };
+
+  // Inject one-click "Issue Card" button into Admin Orders list automatically
+  if (typeof window.renderAdminOrders === 'function') {
+    const origRenderOrders = window.renderAdminOrders;
+    window.renderAdminOrders = function() {
+      const r = origRenderOrders.apply(this, arguments);
+      setTimeout(() => {
+        const container = document.getElementById('ordersTab');
+        if (!container) return;
+        container.querySelectorAll('button[onclick^="openOrderDetailModal"]').forEach(btn => {
+          if (btn.parentNode.querySelector('.tlm-issue-card-btn')) return;
+          const m = btn.getAttribute('onclick').match(/'([^']+)'/);
+          if (!m) return;
+          const oid = m[1];
+          const ib = document.createElement('button');
+          ib.className = 'action-badge tlm-issue-card-btn';
+          ib.style.cssText = 'background:#f59e0b; color:#000; font-weight:800;';
+          ib.innerHTML = '<i class="fas fa-id-card"></i> Card';
+          ib.onclick = async () => {
+            const ord = (typeof orders !== 'undefined' && Array.isArray(orders)) ? orders.find(x => x && String(x.id) === String(oid)) : null;
+            if (!ord) return;
+            const res = await fetch('/api/members', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json', 'x-admin-pin': getAdminPinHeader() },
+              body: JSON.stringify({ action: 'issueCard', phone: ord.phone || '', name: ord.customer || 'VIP Member', manualTier: 'Silver' })
+            });
+            const d = await res.json();
+            if (d && d.member) {
+              alert(`✅ ${ord.customer} (${ord.phone}) အတွက် Member Card "${d.member.code}" ထုတ်ပေးပြီးပါပြီ!`);
+              printSingleMemberSticker(d.member.code);
+            }
+          };
+          btn.parentNode.appendChild(ib);
+        });
+      }, 40);
+      return r;
+    };
+  }
+})();
+</script>
+
 </body>
     </html>
   `;

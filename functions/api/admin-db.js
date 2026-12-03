@@ -16,7 +16,7 @@ const ALLOWED_ROOT_PATHS = [
   'order_updates', 'loyalty_settings', 'customer_points_adjustments',
   'combo_deals', 'shop_promo_status', 'shop_station_types',
   'shop_discount_reason_presets', 'shop_auto_approve_comm', 'shop_news',
-  'support_chats', 'shop_settings', 'delivery_rates'
+  'support_chats', 'shop_settings', 'delivery_rates', 'shop_members', 'shop_member_config'
 ];
 
 function getCorsHeaders(request) {

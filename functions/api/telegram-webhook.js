@@ -641,7 +641,91 @@ export async function onRequest(context) {
           return textResponse('OK', 200, cors);
         }
 
-        await replyTg('ℹ️ Commands: <code>/c</code>, <code>/cart</code>, <code>/kpay</code>, <code>/wave</code>, <code>/p</code>, <code>/cat</code>, <code>/news</code>, <code>/list</code>, <code>/track</code>, <code>/done</code>, <code>/active</code>, <code>/del</code>');
+        
+    // VIP Member Bot Commands (/member, /vip, /points, /card, /vipbroadcast)
+    if (text && /^\/(member|vip|points|card|vipbroadcast)\b/i.test(text.trim())) {
+      const cmdRaw = text.trim();
+      if (/^\/vipbroadcast\b/i.test(cmdRaw) && String(chatId) === String(ADMIN_CHAT_ID)) {
+        const bMsg = cmdRaw.replace(/^\/vipbroadcast\s*/i, '').trim();
+        if (!bMsg) {
+          await replyTg('အသုံးပြုပုံ: <code>/vipbroadcast VIP အထူးလျှော့ဈေး စာသား...</code>');
+          return textResponse('OK', 200, cors);
+        }
+        const mRes = await fetch(withFbAuth(`${FIREBASE_URL}/shop_members.json`, env));
+        const allM = (mRes.ok ? await mRes.json() : {}) || {};
+        const targets = Object.values(allM).filter(x => x && x.telegramChatId);
+        let sentCount = 0;
+        for (const tm of targets) {
+          try {
+            await fetch(`https://api.telegram.org/bot${ORDER_BOT_TOKEN}/sendMessage`, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                chat_id: tm.telegramChatId,
+                text: `👑 <b>VIP SECRET OFFER (${escapeTgHtml(tm.code)})</b>\n\n${escapeTgHtml(bMsg)}\n\n🔗 https://www.tolimolimyanmar.com/?m=${encodeURIComponent(tm.code)}`,
+                parse_mode: 'HTML'
+              })
+            });
+            sentCount++;
+          } catch (_) {}
+        }
+        await replyTg(`✅ VIP Member <b>${sentCount}</b> ဦးထံ Secret Offer ပေးပို့ပြီးပါပြီ။`);
+        return textResponse('OK', 200, cors);
+      }
+
+      if (/^\/member\b/i.test(cmdRaw)) {
+        const parts = cmdRaw.split(/\s+/);
+        const codeArg = (parts[1] || '').toUpperCase().replace(/[^A-Z0-9-]/g, '');
+        const phoneArg = (parts[2] || '').replace(/[^0-9]/g, '');
+        const normC = /^TLM\d+$/.test(codeArg) ? 'TLM-' + codeArg.slice(3) : codeArg;
+        if (!normC || phoneArg.length < 8) {
+          await replyTg('🪪 <b>VIP Member Card ချိတ်ဆက်ရန်</b>\n\nအောက်ပါအတိုင်း ရိုက်ထည့်ပေးပို့ပါ:\n<code>/member TLM-1001 09xxxxxxxxx</code>');
+          return textResponse('OK', 200, cors);
+        }
+        const mRes = await fetch(withFbAuth(`${FIREBASE_URL}/shop_members/${encodeURIComponent(normC)}.json`, env));
+        const m = mRes.ok ? await mRes.json() : null;
+        if (!m) {
+          await replyTg(`❌ Member Card <code>${escapeTgHtml(normC)}</code> မတွေ့ပါခင်ဗျာ။`);
+          return textResponse('OK', 200, cors);
+        }
+        if (m.phone && String(m.phone).replace(/[^0-9]/g, '') !== phoneArg) {
+          await replyTg('⚠️ Member Card နှင့် ဖုန်းနံပါတ် ကိုက်ညီမှုမရှိပါခင်ဗျာ။');
+          return textResponse('OK', 200, cors);
+        }
+        m.phone = phoneArg;
+        m.telegramChatId = String(chatId);
+        await fetch(withFbAuth(`${FIREBASE_URL}/shop_members/${encodeURIComponent(normC)}.json`, env), {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(m)
+        });
+        await replyTg(`✅ <b>VIP Member ချိတ်ဆက်မှု အောင်မြင်ပါသည်!</b>\n\n🪪 Card: <code>${escapeTgHtml(normC)}</code>\n👑 Tier: <b>${escapeTgHtml(m.manualTier || 'Silver')}</b>\n💰 Wallet Credit: <b>${Number(m.walletCredit || 0).toLocaleString()} Ks</b>\n⭐ Points: <b>${Number(m.points || 0)} Pts</b>\n\nအချိန်မရွေး <code>/vip</code> ဟုရိုက်ပြီး စစ်ဆေးနိုင်ပါသည်။`);
+        return textResponse('OK', 200, cors);
+      }
+
+      // /vip, /points, /card
+      const mRes = await fetch(withFbAuth(`${FIREBASE_URL}/shop_members.json`, env));
+      const allM = (mRes.ok ? await mRes.json() : {}) || {};
+      const linked = Object.values(allM).find(x => x && String(x.telegramChatId) === String(chatId));
+      if (!linked) {
+        await replyTg('🪪 သင့် Telegram နှင့် Member Card မချိတ်ဆက်ရသေးပါ။\n\nချိတ်ဆက်ရန်:\n<code>/member TLM-1001 09xxxxxxxxx</code>');
+        return textResponse('OK', 200, cors);
+      }
+      const spent = Number(linked.totalSpent || 0);
+      const tier = (linked.manualTier === 'Platinum' || spent >= 500000) ? 'Platinum (10% OFF)' : ((linked.manualTier === 'Gold' || spent >= 250000) ? 'Gold (8% OFF + Free Deli)' : 'Silver (5% OFF)');
+      await replyTg(
+        `👑 <b>VIP MEMBER STATUS</b>\n` +
+        `🪪 Card: <code>${escapeTgHtml(linked.code)}</code>\n` +
+        `⭐ Tier: <b>${tier}</b>\n` +
+        `💳 Wallet Credit: <b>${Number(linked.walletCredit || 0).toLocaleString()} Ks</b>\n` +
+        `🎯 Loyalty Points: <b>${Number(linked.points || 0)} Pts</b> (${(Number(linked.points || 0)*10).toLocaleString()} Ks)\n` +
+        `🎡 Lucky Spins: <b>${Number(linked.spinTokens || 0)} ကြိမ်</b>\n` +
+        `🎁 Invite Link (သူငယ်ချင်း 5% OFF + သင် 3,000 Ks):\nhttps://www.tolimolimyanmar.com/?ref=${encodeURIComponent(linked.code)}`
+      );
+      return textResponse('OK', 200, cors);
+    }
+
+    await replyTg('ℹ️ Commands: <code>/c</code>, <code>/cart</code>, <code>/kpay</code>, <code>/wave</code>, <code>/p</code>, <code>/cat</code>, <code>/news</code>, <code>/list</code>, <code>/track</code>, <code>/done</code>, <code>/active</code>, <code>/del</code>');
         return textResponse('OK', 200, cors);
       }
     } catch (_) {
