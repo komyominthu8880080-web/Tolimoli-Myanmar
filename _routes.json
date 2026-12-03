@@ -6,7 +6,8 @@
     "/p/*",
     "/c/*",
     "/a/*",
-    "/api/*"
+    "/api/*",
+    "/sitemap.xml"
   ],
   "exclude": [
     "/sw.js",
@@ -17,7 +18,6 @@
     "/*.jpeg",
     "/*.webp",
     "/*.ico",
-    "/*.xml",
     "/*.txt"
   ]
 }

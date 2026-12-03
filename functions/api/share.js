@@ -28,29 +28,29 @@ const canonicalUrl = `https://www.tolimolimyanmar.com${safePath}`;
       ? `https://www.tolimolimyanmar.com/?product=${encodeURIComponent(product)}`
       : (cat ? `https://www.tolimolimyanmar.com/?cat=${encodeURIComponent(cat)}` : 'https://www.tolimolimyanmar.com/'));
 
-  let title = "Tolimoli Myanmar Adult Toys Shop";
+  let title = "တိုလီမိုလီမြန်မာ (Tolimoli Myanmar) Adult Toys Shop";
   let description = "၁၀၀% လျှို့ဝှက်လုံခြုံစွာဖြင့် မှာယူရရှိနိုင်ပါသည်။";
-  let image = "https://www.tolimolimyanmar.com/logo.png";
+  let fullDetail="",schemaTag="",image= "https://www.tolimolimyanmar.com/logo.png";
 
   const CATEGORY_MAP = {
-    'promotion': { myName: 'Promotion', title: '🔥 Promotion အထူးလျှော့ဈေး - Tolimoli Myanmar', desc: 'အထူးလျှော့ဈေး ပရိုမိုးရှင်း ပစ္စည်းများကို စုံလင်စွာ ကြည့်ရှုဝယ်ယူနိုင်ပါသည်။' },
-    'promo': { myName: 'Promotion', title: '🔥 Promotion အထူးလျှော့ဈေး - Tolimoli Myanmar', desc: 'အထူးလျှော့ဈေး ပရိုမိုးရှင်း ပစ္စည်းများကို စုံလင်စွာ ကြည့်ရှုဝယ်ယူနိုင်ပါသည်။' },
-    'deals': { myName: 'Promotion', title: '🔥 Promotion အထူးလျှော့ဈေး - Tolimoli Myanmar', desc: 'အထူးလျှော့ဈေး ပရိုမိုးရှင်း ပစ္စည်းများကို စုံလင်စွာ ကြည့်ရှုဝယ်ယူနိုင်ပါသည်။' },
-    'hot': { myName: 'Promotion', title: '🔥 Promotion အထူးလျှော့ဈေး - Tolimoli Myanmar', desc: 'အထူးလျှော့ဈေး ပရိုမိုးရှင်း ပစ္စည်းများကို စုံလင်စွာ ကြည့်ရှုဝယ်ယူနိုင်ပါသည်။' },
-    'vibrator': { myName: 'တုန်စက်', title: 'တုန်စက် - Tolimoli Myanmar', desc: 'တုန်စက် အမျိုးအစား ပစ္စည်းများကို စုံလင်စွာ ကြည့်ရှုဝယ်ယူနိုင်ပါသည်။' },
-    'dildo': { myName: 'ကျားတု', title: 'ကျားတု - Tolimoli Myanmar', desc: 'ကျားတု အမျိုးအစား ပစ္စည်းများကို စုံလင်စွာ ကြည့်ရှုဝယ်ယူနိုင်ပါသည်။' },
-    'lube': { myName: 'ချောဆီ', title: 'ချောဆီ - Tolimoli Myanmar', desc: 'ချောဆီ အမျိုးအစား ပစ္စည်းများကို စုံလင်စွာ ကြည့်ရှုဝယ်ယူနိုင်ပါသည်။' },
-    'lubricant': { myName: 'ချောဆီ', title: 'ချောဆီ - Tolimoli Myanmar', desc: 'ချောဆီ အမျိုးအစား ပစ္စည်းများကို စုံလင်စွာ ကြည့်ရှုဝယ်ယူနိုင်ပါသည်။' },
-    'masturbator': { myName: 'မတု', title: 'မတု - Tolimoli Myanmar', desc: 'မတု အမျိုးအစား ပစ္စည်းများကို စုံလင်စွာ ကြည့်ရှုဝယ်ယူနိုင်ပါသည်။' },
-    'pump': { myName: 'ကြီးရှည်ကျင့်ပြောင်း', title: 'ကြီးရှည်ကျင့်ပြောင်း - Tolimoli Myanmar', desc: 'ကြီးရှည်ကျင့်ပြောင်း အမျိုးအစား ပစ္စည်းများကို စုံလင်စွာ ကြည့်ရှုဝယ်ယူနိုင်ပါသည်။' },
-    'condom': { myName: 'စီလီကွန်အစွပ်', title: 'စီလီကွန်အစွပ် - Tolimoli Myanmar', desc: 'စီလီကွန်အစွပ် အမျိုးအစား ပစ္စည်းများကို စုံလင်စွာ ကြည့်ရှုဝယ်ယူနိုင်ပါသည်။' },
-    'sleeve': { myName: 'စီလီကွန်အစွပ်', title: 'စီလီကွန်အစွပ် - Tolimoli Myanmar', desc: 'စီလီကွန်အစွပ် အမျိုးအစား ပစ္စည်းများကို စုံလင်စွာ ကြည့်ရှုဝယ်ယူနိုင်ပါသည်။' },
-    'bdsm': { myName: 'BDSM ပစ္စည်းများ', title: 'BDSM ပစ္စည်းများ - Tolimoli Myanmar', desc: 'BDSM အမျိုးအစား ပစ္စည်းများကို စုံလင်စွာ ကြည့်ရှုဝယ်ယူနိုင်ပါသည်။' },
-    'anal': { myName: 'နောက်ပေါက်သုံးပစ္စည်း', title: 'နောက်ပေါက်သုံးပစ္စည်း - Tolimoli Myanmar', desc: 'နောက်ပေါက်သုံးပစ္စည်း အမျိုးအစား ပစ္စည်းများကို စုံလင်စွာ ကြည့်ရှုဝယ်ယူနိုင်ပါသည်။' },
-    'delay': { myName: 'ကြာဆေး', title: 'ကြာဆေး - Tolimoli Myanmar', desc: 'ကြာဆေး အမျိုးအစား ပစ္စည်းများကို စုံလင်စွာ ကြည့်ရှုဝယ်ယူနိုင်ပါသည်။' },
-    'enlarge': { myName: 'ကြီးဆေး', title: 'ကြီးဆေး - Tolimoli Myanmar', desc: 'ကြီးဆေး အမျိုးအစား ပစ္စည်းများကို စုံလင်စွာ ကြည့်ရှုဝယ်ယူနိုင်ပါသည်။' },
-    'female': { myName: 'အမျိုးသမီးသုံးဖီးဆေး', title: 'အမျိုးသမီးသုံးဖီးဆေး - Tolimoli Myanmar', desc: 'အမျိုးသမီးသုံးဖီးဆေး အမျိုးအစား ပစ္စည်းများကို စုံလင်စွာ ကြည့်ရှုဝယ်ယူနိုင်ပါသည်။' },
-    'ring': { myName: 'သုတ်ထိန်းကွင်း', title: 'သုတ်ထိန်းကွင်း - Tolimoli Myanmar', desc: 'သုတ်ထိန်းကွင်း အမျိုးအစား ပစ္စည်းများကို စုံလင်စွာ ကြည့်ရှုဝယ်ယူနိုင်ပါသည်။' }
+    'promotion': { myName: 'Promotion', title: '🔥 Promotion အထူးလျှော့ဈေး - တိုလီမိုလီမြန်မာ (Tolimoli Myanmar)', desc: 'အထူးလျှော့ဈေး ပရိုမိုးရှင်း ပစ္စည်းများကို စုံလင်စွာ ကြည့်ရှုဝယ်ယူနိုင်ပါသည်။' },
+    'promo': { myName: 'Promotion', title: '🔥 Promotion အထူးလျှော့ဈေး - တိုလီမိုလီမြန်မာ (Tolimoli Myanmar)', desc: 'အထူးလျှော့ဈေး ပရိုမိုးရှင်း ပစ္စည်းများကို စုံလင်စွာ ကြည့်ရှုဝယ်ယူနိုင်ပါသည်။' },
+    'deals': { myName: 'Promotion', title: '🔥 Promotion အထူးလျှော့ဈေး - တိုလီမိုလီမြန်မာ (Tolimoli Myanmar)', desc: 'အထူးလျှော့ဈေး ပရိုမိုးရှင်း ပစ္စည်းများကို စုံလင်စွာ ကြည့်ရှုဝယ်ယူနိုင်ပါသည်။' },
+    'hot': { myName: 'Promotion', title: '🔥 Promotion အထူးလျှော့ဈေး - တိုလီမိုလီမြန်မာ (Tolimoli Myanmar)', desc: 'အထူးလျှော့ဈေး ပရိုမိုးရှင်း ပစ္စည်းများကို စုံလင်စွာ ကြည့်ရှုဝယ်ယူနိုင်ပါသည်။' },
+    'vibrator': { myName: 'တုန်စက်', title: 'တုန်စက် - တိုလီမိုလီမြန်မာ (Tolimoli Myanmar)', desc: 'တုန်စက် အမျိုးအစား ပစ္စည်းများကို စုံလင်စွာ ကြည့်ရှုဝယ်ယူနိုင်ပါသည်။' },
+    'dildo': { myName: 'ကျားတု', title: 'ကျားတု - တိုလီမိုလီမြန်မာ (Tolimoli Myanmar)', desc: 'ကျားတု အမျိုးအစား ပစ္စည်းများကို စုံလင်စွာ ကြည့်ရှုဝယ်ယူနိုင်ပါသည်။' },
+    'lube': { myName: 'ချောဆီ', title: 'ချောဆီ - တိုလီမိုလီမြန်မာ (Tolimoli Myanmar)', desc: 'ချောဆီ အမျိုးအစား ပစ္စည်းများကို စုံလင်စွာ ကြည့်ရှုဝယ်ယူနိုင်ပါသည်။' },
+    'lubricant': { myName: 'ချောဆီ', title: 'ချောဆီ - တိုလီမိုလီမြန်မာ (Tolimoli Myanmar)', desc: 'ချောဆီ အမျိုးအစား ပစ္စည်းများကို စုံလင်စွာ ကြည့်ရှုဝယ်ယူနိုင်ပါသည်။' },
+    'masturbator': { myName: 'မတု', title: 'မတု - တိုလီမိုလီမြန်မာ (Tolimoli Myanmar)', desc: 'မတု အမျိုးအစား ပစ္စည်းများကို စုံလင်စွာ ကြည့်ရှုဝယ်ယူနိုင်ပါသည်။' },
+    'pump': { myName: 'ကြီးရှည်ကျင့်ပြောင်း', title: 'ကြီးရှည်ကျင့်ပြောင်း - တိုလီမိုလီမြန်မာ (Tolimoli Myanmar)', desc: 'ကြီးရှည်ကျင့်ပြောင်း အမျိုးအစား ပစ္စည်းများကို စုံလင်စွာ ကြည့်ရှုဝယ်ယူနိုင်ပါသည်။' },
+    'condom': { myName: 'စီလီကွန်အစွပ်', title: 'စီလီကွန်အစွပ် - တိုလီမိုလီမြန်မာ (Tolimoli Myanmar)', desc: 'စီလီကွန်အစွပ် အမျိုးအစား ပစ္စည်းများကို စုံလင်စွာ ကြည့်ရှုဝယ်ယူနိုင်ပါသည်။' },
+    'sleeve': { myName: 'စီလီကွန်အစွပ်', title: 'စီလီကွန်အစွပ် - တိုလီမိုလီမြန်မာ (Tolimoli Myanmar)', desc: 'စီလီကွန်အစွပ် အမျိုးအစား ပစ္စည်းများကို စုံလင်စွာ ကြည့်ရှုဝယ်ယူနိုင်ပါသည်။' },
+    'bdsm': { myName: 'BDSM ပစ္စည်းများ', title: 'BDSM ပစ္စည်းများ - တိုလီမိုလီမြန်မာ (Tolimoli Myanmar)', desc: 'BDSM အမျိုးအစား ပစ္စည်းများကို စုံလင်စွာ ကြည့်ရှုဝယ်ယူနိုင်ပါသည်။' },
+    'anal': { myName: 'နောက်ပေါက်သုံးပစ္စည်း', title: 'နောက်ပေါက်သုံးပစ္စည်း - တိုလီမိုလီမြန်မာ (Tolimoli Myanmar)', desc: 'နောက်ပေါက်သုံးပစ္စည်း အမျိုးအစား ပစ္စည်းများကို စုံလင်စွာ ကြည့်ရှုဝယ်ယူနိုင်ပါသည်။' },
+    'delay': { myName: 'ကြာဆေး', title: 'ကြာဆေး - တိုလီမိုလီမြန်မာ (Tolimoli Myanmar)', desc: 'ကြာဆေး အမျိုးအစား ပစ္စည်းများကို စုံလင်စွာ ကြည့်ရှုဝယ်ယူနိုင်ပါသည်။' },
+    'enlarge': { myName: 'ကြီးဆေး', title: 'ကြီးဆေး - တိုလီမိုလီမြန်မာ (Tolimoli Myanmar)', desc: 'ကြီးဆေး အမျိုးအစား ပစ္စည်းများကို စုံလင်စွာ ကြည့်ရှုဝယ်ယူနိုင်ပါသည်။' },
+    'female': { myName: 'အမျိုးသမီးသုံးဖီးဆေး', title: 'အမျိုးသမီးသုံးဖီးဆေး - တိုလီမိုလီမြန်မာ (Tolimoli Myanmar)', desc: 'အမျိုးသမီးသုံးဖီးဆေး အမျိုးအစား ပစ္စည်းများကို စုံလင်စွာ ကြည့်ရှုဝယ်ယူနိုင်ပါသည်။' },
+    'ring': { myName: 'သုတ်ထိန်းကွင်း', title: 'သုတ်ထိန်းကွင်း - တိုလီမိုလီမြန်မာ (Tolimoli Myanmar)', desc: 'သုတ်ထိန်းကွင်း အမျိုးအစား ပစ္စည်းများကို စုံလင်စွာ ကြည့်ရှုဝယ်ယူနိုင်ပါသည်။' }
   };
 
   function extractProductImage(item) {
@@ -108,14 +108,7 @@ const canonicalUrl = `https://www.tolimolimyanmar.com${safePath}`;
         if (rawData && rawData.products) productsList = Object.values(rawData.products);
 
         const item = productsList.find(p => p && (String(p.id) === String(product) || String(p.sku) === String(product)));
-        if (item) {
-          title = item.name || item.title || title;
-          if (item.price) {
-            description = `ဈေးနှုန်း - ${Number(item.price).toLocaleString()} MMK | ၁၀၀% လျှို့ဝှက်လုံခြုံစွာ ပို့ဆောင်ပေးပါသည်။`;
-          }
-          const pImg = extractProductImage(item);
-          if (pImg) image = pImg;
-        }
+        if(item){const n=String(item.name||item.title||"").trim(),sku=String(item.sku||"").trim(),c=Array.isArray(item.categories)?item.categories.join(", "):String(item.category||"").trim(),d=String(item.description||item.desc||"").replace(/<[^>]*>/g," ").replace(/\s+/g," ").trim();title=`${n}${sku?" ("+sku+")":""} - တိုလီမိုလီမြန်မာ (Tolimoli Myanmar)`;const pr=item.price?`ဈေးနှုန်း - ${Number(item.price).toLocaleString()} MMK | `:"";description=d?`${pr}${d.slice(0,160)}`:`${pr}${c?c+" - ":""}တိုလီမိုလီမြန်မာ လူကြီးကစားစရာ`;fullDetail=[n,sku?"SKU: "+sku:"",c?"အမျိုးအစား: "+c:"",d].filter(Boolean).join(" | ");const pImg=extractProductImage(item);if(pImg)image=pImg;const sc={"@context":"https://schema.org","@type":"Product","name":n,"sku":sku||String(item.id||product),"category":c||"လူကြီးကစားစရာ","description":d||description,"image":image,"brand":{"@type":"Brand","name":"တိုလီမိုလီမြန်မာ"}};if(item.price)sc.offers={"@type":"Offer","priceCurrency":"MMK","price":String(Number(item.price)||0),"availability":Number(item.stock)===0?"https://schema.org/OutOfStock":"https://schema.org/InStock","url":canonicalUrl};schemaTag=`<script type="application/ld+json">${JSON.stringify(sc)}</script>`;}
       }
     } else if (cat) {
       let rawCat = String(cat).trim();
@@ -130,7 +123,7 @@ const canonicalUrl = `https://www.tolimolimyanmar.com${safePath}`;
         title = mapped.title;
         description = mapped.desc;
       } else {
-        title = `${rawCat} - Tolimoli Myanmar`;
+        title = `${rawCat} - တိုလီမိုလီမြန်မာ (Tolimoli Myanmar)`;
         description = `${rawCat} အမျိုးအစား ပစ္စည်းများကို စုံလင်စွာ ကြည့်ရှုဝယ်ယူနိုင်ပါသည်။`;
       }
 
@@ -179,7 +172,7 @@ const canonicalUrl = `https://www.tolimolimyanmar.com${safePath}`;
   <meta charset="UTF-8">
   <title>${safeTitle}</title>
 
-  <meta property="og:site_name" content="Tolimoli Myanmar">
+  <meta property="og:site_name" content="တိုလီမိုလီမြန်မာ (Tolimoli Myanmar)">
   <meta property="og:type" content="website">
   <meta property="og:title" content="${safeTitle}">
   <meta property="og:description" content="${safeDesc}">
@@ -202,17 +195,18 @@ const canonicalUrl = `https://www.tolimolimyanmar.com${safePath}`;
     p { color: #f59e0b; font-weight: bold; margin-bottom: 20px; }
     a.btn { background: #d97706; color: white; padding: 12px 24px; text-decoration: none; border-radius: 8px; font-weight: bold; display: inline-block; }
   </style>
+${schemaTag}
 </head>
 <body>
   <div class="card">
     <img src="${safeImg}" alt="${safeTitle}">
     <h2>${safeTitle}</h2>
-    <p>${safeDesc}</p>
+    <p>${safeDesc}</p>${fullDetail?`<div style="font-size:13px;color:#cbd5e1;margin-bottom:12px;text-align:left;">${escapeHtml(fullDetail)}</div>`:``}
     <a href="${targetUrl}" class="btn">ဝဘ်ဆိုဒ်သို့ သွားနေပါသည်...</a>
   </div>
 
   <script>
-    setTimeout(function() {
+    if(!/googlebot|bingbot|yandex|duckduckbot/i.test(navigator.userAgent||""))setTimeout(function(){
       window.location.replace(${JSON.stringify(targetUrl)});
     }, 300);
   </script>

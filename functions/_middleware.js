@@ -18,7 +18,7 @@ export async function onRequest(context) {
   // ၂။ Social Bot Preview (/, /index.html)
   if (path === '/' || path === '/index.html') {
     const userAgent = (request.headers.get('user-agent') || '').toLowerCase();
-    const isBot = /telegrambot|twitterbot|facebookexternalhit|facebot|viber|whatsapp|discordbot|linkedinbot/i.test(userAgent);
+    const isBot = /googlebot|bingbot|yandex|duckduckbot|telegrambot|twitterbot|facebookexternalhit|facebot|viber|whatsapp|discordbot|linkedinbot/i.test(userAgent);
     const cat = url.searchParams.get('cat');
     const product = url.searchParams.get('product') || url.searchParams.get('item');
     const article = url.searchParams.get('article');
