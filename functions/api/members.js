@@ -49,18 +49,44 @@ function maskPhone(phone) {
   return s.slice(0, 4) + '****' + s.slice(-3);
 }
 
-function computeTier(totalSpent, manualTier) {
-  if (manualTier === 'Platinum' || totalSpent >= 500000) {
-    return { tier: 'Platinum', discountPct: 10, freeDelivery: true, nextTier: null, nextTarget: 500000 };
-  }
-  if (manualTier === 'Gold' || totalSpent >= 250000) {
-    return { tier: 'Gold', discountPct: 8, freeDelivery: true, nextTier: 'Platinum', nextTarget: 500000 };
-  }
-  return { tier: 'Silver', discountPct: 5, freeDelivery: false, nextTier: 'Gold', nextTarget: 250000 };
+const DEFAULT_MEMBER_CONFIG = {
+  silverPct: 5,
+  silverAutoOrderAmount: 50000,
+  goldTarget: 250000,
+  goldPct: 8,
+  goldFreeDeli: true,
+  platinumTarget: 500000,
+  platinumPct: 10,
+  cartFreeDeliTarget: 50000,
+  cartMysteryGiftTarget: 80000,
+  pointsPerKs: 1000,
+  pointRedeemKs: 10,
+  referralFriendPct: 5,
+  referrerCreditKs: 3000,
+  restockBonusPct: 3,
+  restockDays: 30,
+  luckyWheelEnabled: true
+};
+
+function mergeMemberConfig(raw) {
+  return { ...DEFAULT_MEMBER_CONFIG, ...(raw && typeof raw === 'object' ? raw : {}) };
 }
 
-function sanitizeMemberForPublic(m, verifiedPhone) {
-  const tierInfo = computeTier(Number(m.totalSpent || 0), m.manualTier || '');
+function computeTier(totalSpent, manualTier, rawCfg) {
+  const cfg = mergeMemberConfig(rawCfg);
+  const platTarget = Number(cfg.platinumTarget || 500000);
+  const goldTarget = Number(cfg.goldTarget || 250000);
+  if (manualTier === 'Platinum' || totalSpent >= platTarget) {
+    return { tier: 'Platinum', discountPct: Number(cfg.platinumPct || 10), freeDelivery: true, nextTier: null, nextTarget: platTarget };
+  }
+  if (manualTier === 'Gold' || totalSpent >= goldTarget) {
+    return { tier: 'Gold', discountPct: Number(cfg.goldPct || 8), freeDelivery: cfg.goldFreeDeli !== false, nextTier: 'Platinum', nextTarget: platTarget };
+  }
+  return { tier: 'Silver', discountPct: Number(cfg.silverPct || 5), freeDelivery: false, nextTier: 'Gold', nextTarget: goldTarget };
+}
+
+function sanitizeMemberForPublic(m, verifiedPhone, rawCfg) {
+  const tierInfo = computeTier(Number(m.totalSpent || 0), m.manualTier || '', rawCfg);
   const boundPhone = normPhone(m.phone);
   const inputPhone = normPhone(verifiedPhone);
   const isOwnerVerified = !boundPhone || (inputPhone && boundPhone === inputPhone);
@@ -102,6 +128,11 @@ export async function onRequest(context) {
 
   if (request.method === 'GET') {
     try {
+      const cfgRes = await fetch(withFbAuth(`${FIREBASE_BASE}/shop_member_config.json`, env));
+      const liveCfg = mergeMemberConfig(cfgRes.ok ? await cfgRes.json() : null);
+      if (url.searchParams.get('config') === '1') {
+        return jsonResponse({ config: liveCfg }, 200, cors);
+      }
       const codeParam = normCode(url.searchParams.get('code') || '');
       const phoneParam = normPhone(url.searchParams.get('phone') || '');
 
@@ -117,7 +148,7 @@ export async function onRequest(context) {
         const res = await fetch(withFbAuth(`${FIREBASE_BASE}/shop_members/${encodeURIComponent(codeParam)}.json`, env));
         const m = res.ok ? await res.json() : null;
         if (!m) return jsonResponse({ error: 'Member Card မတွေ့ပါ' }, 404, cors);
-        return jsonResponse({ member: sanitizeMemberForPublic(m, phoneParam) }, 200, cors);
+        return jsonResponse({ member: sanitizeMemberForPublic(m, phoneParam, liveCfg) }, 200, cors);
       }
 
       if (phoneParam && phoneParam.length >= 8) {
@@ -126,7 +157,7 @@ export async function onRequest(context) {
         const list = raw ? Object.values(raw).filter(Boolean) : [];
         const found = list.find(x => normPhone(x.phone) === phoneParam);
         if (!found) return jsonResponse({ error: 'ဤဖုန်းနံပါတ်ဖြင့် Member Card မရှိသေးပါ' }, 404, cors);
-        return jsonResponse({ member: sanitizeMemberForPublic(found, phoneParam) }, 200, cors);
+        return jsonResponse({ member: sanitizeMemberForPublic(found, phoneParam, liveCfg) }, 200, cors);
       }
 
       return jsonResponse({ error: 'Code or phone required' }, 400, cors);
@@ -141,6 +172,17 @@ export async function onRequest(context) {
       const action = body.action || '';
 
       // Admin actions
+      if (action === 'saveConfig') {
+        if (!isAdmin) return jsonResponse({ error: 'Unauthorized Admin PIN' }, 401, cors);
+        const merged = mergeMemberConfig(body.config);
+        await fetch(withFbAuth(`${FIREBASE_BASE}/shop_member_config.json`, env), {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(merged)
+        });
+        return jsonResponse({ success: true, config: merged }, 200, cors);
+      }
+
       if (['issueCard', 'bulkGenerate', 'updateMember', 'deleteMember'].includes(action)) {
         if (!isAdmin) return jsonResponse({ error: 'Unauthorized Admin PIN' }, 401, cors);
 
@@ -256,11 +298,13 @@ export async function onRequest(context) {
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(m)
         });
-        return jsonResponse({ success: true, prizeIndex: idx, prize: won.label, member: sanitizeMemberForPublic(m, phone) }, 200, cors);
+        return jsonResponse({ success: true, prizeIndex: idx, prize: won.label, member: sanitizeMemberForPublic(m, phone, liveCfg) }, 200, cors);
       }
 
       // Customer: Record Completed Order (Points, Wallet Deduction, Tier Upgrade, Consumable Restock Tracking, Referral Reward)
       if (action === 'recordOrder') {
+        const cfgRes = await fetch(withFbAuth(`${FIREBASE_BASE}/shop_member_config.json`, env));
+        const liveCfg = mergeMemberConfig(cfgRes.ok ? await cfgRes.json() : null);
         const code = normCode(body.memberCode);
         const phone = normPhone(body.phone);
         const customerName = String(body.customerName || 'VIP Member').trim();
@@ -293,7 +337,8 @@ export async function onRequest(context) {
 
             // Earn 1 point per 1,000 Ks (2x if doublePointsActive)
             const multiplier = m.doublePointsActive ? 2 : 1;
-            const earnedPts = Math.floor(finalTotal / 1000) * multiplier;
+            const ptsRate = Math.max(100, Number(liveCfg.pointsPerKs || 1000));
+            const earnedPts = Math.floor(finalTotal / ptsRate) * multiplier;
             m.points = Number(m.points || 0) + earnedPts;
             m.doublePointsActive = false;
 
@@ -310,7 +355,7 @@ export async function onRequest(context) {
             });
 
             // Auto-upgrade tier
-            const tInfo = computeTier(newSpent, m.manualTier || '');
+            const tInfo = computeTier(newSpent, m.manualTier || '', liveCfg);
             if (tInfo.tier === 'Platinum') m.manualTier = 'Platinum';
             else if (tInfo.tier === 'Gold' && m.manualTier !== 'Platinum') m.manualTier = 'Gold';
 
@@ -320,7 +365,7 @@ export async function onRequest(context) {
               headers: { 'Content-Type': 'application/json' },
               body: JSON.stringify(m)
             });
-            updatedMember = sanitizeMemberForPublic(m, phone);
+            updatedMember = sanitizeMemberForPublic(m, phone, liveCfg);
           }
         }
 
@@ -333,7 +378,7 @@ export async function onRequest(context) {
             if (!referredPhones.includes(phone)) {
               referredPhones.push(phone);
               refMember.referredPhones = referredPhones;
-              refMember.walletCredit = Number(refMember.walletCredit || 0) + 3000;
+              refMember.walletCredit = Number(refMember.walletCredit || 0) + Number(liveCfg.referrerCreditKs || 3000);
               refMember.updatedAt = Date.now();
               await fetch(withFbAuth(`${FIREBASE_BASE}/shop_members/${encodeURIComponent(refCode)}.json`, env), {
                 method: 'PUT',
