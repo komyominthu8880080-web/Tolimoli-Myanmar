@@ -4036,7 +4036,7 @@ div[id^="companyTownsList_"]::-webkit-scrollbar-thumb {
       <div class="admin-tab" id="membersTab" style="display:none;">
           <!-- DYNAMIC VIP & PROMOTION SETTINGS PANEL -->
           <div style="background:rgba(30,41,59,0.9); border:1.5px solid rgba(56,189,248,0.45); border-radius:10px; padding:12px; margin-bottom:12px;">
-            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px; cursor:pointer;" onclick="const b=document.getElementById('admVipRulesBody'); b.style.display=b.style.display==='none'?'block':'none';">
+            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px; cursor:pointer;" onclick="(function(el){if(el)el.style.display=el.style.display==='none'?'block':'none';})(document.getElementById('admVipRulesBody'))">
               <h4 style="margin:0; color:#38bdf8; font-size:0.88rem;"><i class="fas fa-sliders-h"></i> VIP လျှော့ဈေး % နှင့် သတ်မှတ်ငွေပမာဏများ ပြင်ဆင်ရန်</h4>
               <span style="font-size:0.72rem; color:#fde047; background:rgba(245,158,11,0.15); padding:3px 8px; border-radius:6px; font-weight:700;">ဖွင့် / ပိတ် ▾</span>
             </div>
