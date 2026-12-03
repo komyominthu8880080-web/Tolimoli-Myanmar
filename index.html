@@ -20950,6 +20950,7 @@ window.addEventListener('DOMContentLoaded', () => {
   const origFetch = window.fetch;
   window.fetch = async function(resource, init) {
     const urlStr = typeof resource === 'string' ? resource : (resource && resource.url) || '';
+    if (init && init.headers) { const hPin = init.headers['x-admin-pin'] || init.headers['X-Admin-Pin']; if (hPin && String(hPin).trim()) { window._tlmCapturedAdminPin = String(hPin).trim(); try { sessionStorage.setItem('tlm_verified_pin', window._tlmCapturedAdminPin); } catch (_) {} } }
     if (urlStr.includes('/api/orders') && init && init.method === 'POST' && init.body) {
       try {
         const payload = JSON.parse(init.body);
@@ -21194,15 +21195,24 @@ window.addEventListener('DOMContentLoaded', () => {
 
   // === 7. ADMIN PANEL MEMBER MANAGER & APRINTER (30x20mm) STICKER GENERATOR ===
   window.adminMembersCache = [];
-  function getAdminPinHeader() {
-    return localStorage.getItem('tolimoli_admin_pin') || sessionStorage.getItem('tolimoli_admin_pin') || window.currentAdminPin || '';
+  function getAdminPinHeader(askIfMissing) {
+    let pin = window._tlmCapturedAdminPin || sessionStorage.getItem('tlm_verified_pin') || (typeof adminPin !== 'undefined' ? adminPin : '') || (typeof verifiedAdminPin !== 'undefined' ? verifiedAdminPin : '') || localStorage.getItem('tolimoli_admin_pin') || sessionStorage.getItem('tolimoli_admin_pin') || window.currentAdminPin || '';
+    if (!pin && askIfMissing) {
+      const entered = prompt('Admin PIN ကုဒ် ရိုက်ထည့်ပါ:');
+      if (entered && entered.trim()) {
+        pin = entered.trim();
+        window._tlmCapturedAdminPin = pin;
+        try { sessionStorage.setItem('tlm_verified_pin', pin); } catch (_) {}
+      }
+    }
+    return pin;
   }
 
   window.loadAdminMembers = async function() {
     const container = document.getElementById('adminMembersListContainer');
     if (container) container.innerHTML = '<div style="text-align:center; padding:16px; color:#94a3b8;">Loading VIP Members...</div>';
     try {
-      const res = await fetch('/api/members?all=1', { headers: { 'x-admin-pin': getAdminPinHeader() } });
+      const res = await fetch('/api/members?all=1', { headers: { 'x-admin-pin': getAdminPinHeader(true) } });
       const data = await res.json();
       window.adminMembersCache = data.members || [];
       renderAdminMembersList();
@@ -21252,7 +21262,7 @@ window.addEventListener('DOMContentLoaded', () => {
     const walletCredit = Number(document.getElementById('admMemWallet')?.value || 0);
     const res = await fetch('/api/members', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'x-admin-pin': getAdminPinHeader() },
+      headers: { 'Content-Type': 'application/json', 'x-admin-pin': getAdminPinHeader(true) },
       body: JSON.stringify({ action: 'issueCard', code, phone, name, manualTier, walletCredit })
     });
     const data = await res.json();
@@ -21274,7 +21284,7 @@ Aprinter (30×20mm) QR Sticker တစ်ခါတည်း ထုတ်မလာ
     if (!startStr) return;
     const res = await fetch('/api/members', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'x-admin-pin': getAdminPinHeader() },
+      headers: { 'Content-Type': 'application/json', 'x-admin-pin': getAdminPinHeader(true) },
       body: JSON.stringify({ action: 'bulkGenerate', startNum: parseInt(startStr, 10) || 1001, count: 20 })
     });
     const data = await res.json();
@@ -21287,7 +21297,7 @@ Aprinter (30×20mm) QR Sticker တစ်ခါတည်း ထုတ်မလာ
     if (!confirm(`${code} ကို ဖျက်မှာ သေချာပါသလား?`)) return;
     await fetch('/api/members', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'x-admin-pin': getAdminPinHeader() },
+      headers: { 'Content-Type': 'application/json', 'x-admin-pin': getAdminPinHeader(true) },
       body: JSON.stringify({ action: 'deleteMember', code })
     });
     loadAdminMembers();
@@ -21367,7 +21377,7 @@ Aprinter (30×20mm) QR Sticker တစ်ခါတည်း ထုတ်မလာ
             if (!ord) return;
             const res = await fetch('/api/members', {
               method: 'POST',
-              headers: { 'Content-Type': 'application/json', 'x-admin-pin': getAdminPinHeader() },
+              headers: { 'Content-Type': 'application/json', 'x-admin-pin': getAdminPinHeader(true) },
               body: JSON.stringify({ action: 'issueCard', phone: ord.phone || '', name: ord.customer || 'VIP Member', manualTier: 'Silver' })
             });
             const d = await res.json();
