@@ -42,8 +42,25 @@
   <script defer src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
   <script defer src="https://cdn.jsdelivr.net/npm/chart.js"></script>
   <script>
-    function downloadFullDatabaseBackup() {
-      const backupData = {
+    async function downloadFullDatabaseBackup() {
+  let latestMembers = Array.isArray(window.adminMembersCache) ? window.adminMembersCache : [];
+  let latestMemberConfig = window.tlmMemberConfig || {};
+  try {
+    const pin = (typeof getAdminPinHeader === 'function') ? getAdminPinHeader() : (localStorage.getItem('tolimoli_admin_pin') || sessionStorage.getItem('tolimoli_admin_pin') || '');
+    const [mRes, cRes] = await Promise.all([
+      fetch('/api/members?all=1', { headers: { 'x-admin-pin': pin } }),
+      fetch('/api/members?config=1')
+    ]);
+    if (mRes.ok) {
+      const mData = await mRes.json();
+      if (mData && Array.isArray(mData.members)) latestMembers = mData.members;
+    }
+    if (cRes.ok) {
+      const cData = await cRes.json();
+      if (cData && cData.config) latestMemberConfig = cData.config;
+    }
+  } catch (_) {}
+  const backupData = {
         exportDate: new Date().toISOString(),
         products: products,
         orders: orders,
@@ -51,7 +68,10 @@
         deliveryConfig: deliveryConfig,
         discounts: discounts,
         vipConfig: vipConfig
-      };
+      ,
+    shopMembers: latestMembers,
+    shopMemberConfig: latestMemberConfig
+  };
       const blob = new Blob([JSON.stringify(backupData, null, 2)], { type: 'application/json' });
       const a = document.createElement('a');
       a.href = URL.createObjectURL(blob);
