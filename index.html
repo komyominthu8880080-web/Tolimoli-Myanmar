@@ -2526,8 +2526,10 @@ div[id^="companyTownsList_"]::-webkit-scrollbar-thumb {
         <button class="btn-sound-toggle" id="btnGlobalSoundToggle" onclick="toggleGlobalSoundNotification()" title="အသံ ဖွင့်/ပိတ်" style="transition: all 0.3s ease; border: 1.5px solid transparent; border-radius: 50%; padding: 6px;">
   <i class="fas fa-volume-up" id="globalSoundIcon" style="font-size: 1.15rem;"></i>
 </button>
-        <button class="btn-header-action" id="btnVipMemberHeader" onclick="openMemberCardModal()" title="VIP Member Card" style="background:linear-gradient(135deg,#f59e0b,#d97706); color:#000; font-weight:800; padding:5px 9px; border-radius:20px; font-size:0.72rem; display:inline-flex; align-items:center; gap:4px; border:1px solid #fde047;">
-          <i class="fas fa-crown"></i> <span id="headerVipBadgeText">VIP</span>
+        <button class="btn-header-action" id="btnVipMemberHeader" onclick="openMemberCardModal()" title="VIP Member Card" style="width:36px; height:36px; min-width:36px; padding:0; border-radius:50%; display:inline-flex; flex-direction:column; align-items:center; justify-content:center; gap:1px; background:linear-gradient(145deg,rgba(245,158,11,0.22),rgba(180,83,9,0.3)); border:1.5px solid rgba(251,191,36,0.75); color:#fde047; position:relative; box-shadow:0 2px 8px rgba(245,158,11,0.18);">
+          <span id="headerVipActiveDot" style="display:none; position:absolute; top:1px; right:1px; width:8px; height:8px; border-radius:50%; background:#10b981; border:1.5px solid #0b1329;"></span>
+          <i class="fas fa-crown" style="font-size:0.76rem; line-height:1; color:#fbbf24;"></i>
+          <span id="headerVipBadgeText" style="font-size:0.52rem; font-weight:800; line-height:1; letter-spacing:0.2px; color:#fef08a;">VIP</span>
         </button>
         <button class="btn-header-action" id="btnDiscreetMask" onclick="toggleDiscreetMask()" title="လျှို့ဝှက်ပုံစံပြောင်းရန် (Privacy Mask)">
           <i class="fas fa-mask"></i>
@@ -4055,67 +4057,69 @@ div[id^="companyTownsList_"]::-webkit-scrollbar-thumb {
       <!-- Tab 4: Customers -->
       <div class="admin-tab" id="membersTab" style="display:none;">
           <!-- DYNAMIC VIP & PROMOTION SETTINGS PANEL -->
-          <div style="background:rgba(30,41,59,0.9); border:1.5px solid rgba(56,189,248,0.45); border-radius:10px; padding:12px; margin-bottom:12px;">
+          <div style="background:rgba(30,41,59,0.92); border:1.5px solid rgba(56,189,248,0.45); border-radius:10px; padding:12px; margin-bottom:12px;">
             <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px; cursor:pointer;" onclick="(function(el){if(el)el.style.display=el.style.display==='none'?'block':'none';})(document.getElementById('admVipRulesBody'))">
-              <h4 style="margin:0; color:#38bdf8; font-size:0.88rem;"><i class="fas fa-sliders-h"></i> VIP လျှော့ဈေး % နှင့် သတ်မှတ်ငွေပမာဏများ ပြင်ဆင်ရန်</h4>
-              <span style="font-size:0.72rem; color:#fde047; background:rgba(245,158,11,0.15); padding:3px 8px; border-radius:6px; font-weight:700;">ဖွင့် / ပိတ် ▾</span>
+              <h4 style="margin:0; color:#38bdf8; font-size:0.86rem;"><i class="fas fa-sliders-h"></i> VIP လျှော့ဈေး %၊ အကြိမ်ရေ နှင့် Free Deli ပြင်ဆင်ရန်</h4>
+              <span style="font-size:0.7rem; color:#fde047; background:rgba(245,158,11,0.15); padding:3px 8px; border-radius:6px; font-weight:700;">ဖွင့် / ပိတ် ▾</span>
             </div>
-            <div id="admVipRulesBody" style="display:block; margin-top:10px; padding-top:10px; border-top:1px dashed rgba(255,255,255,0.15);">
-              <div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(145px,1fr)); gap:8px; font-size:0.72rem;">
-                <div>
-                  <label style="color:#cbd5e1; display:block; margin-bottom:2px;">Silver လျှော့ဈေး (%)</label>
-                  <input type="number" id="cfgSilverPct" value="5" style="width:100%; box-sizing:border-box; padding:6px; background:#0b1329; border:1px solid #334155; border-radius:6px; color:#fde047; font-weight:700;">
+            <div id="admVipRulesBody" style="display:block; margin-top:10px; padding-top:10px; border-top:1px dashed rgba(255,255,255,0.15); font-size:0.72rem;">
+              
+              <!-- Silver Tier -->
+              <div style="background:rgba(15,23,42,0.7); border:1px solid rgba(148,163,184,0.25); border-radius:8px; padding:8px; margin-bottom:8px;">
+                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+                  <b style="color:#e2e8f0; font-size:0.76rem;">🥉 Silver Member</b>
+                  <label style="display:flex; align-items:center; gap:4px; color:#34d399; cursor:pointer; font-weight:700;"><input type="checkbox" id="cfgSilverFreeDeli"> Free Deli ပါမည်</label>
                 </div>
-                <div>
-                  <label style="color:#cbd5e1; display:block; margin-bottom:2px;">Gold သတ်မှတ်ငွေ (Ks)</label>
-                  <input type="number" id="cfgGoldTarget" value="250000" style="width:100%; box-sizing:border-box; padding:6px; background:#0b1329; border:1px solid #334155; border-radius:6px; color:#fff;">
-                </div>
-                <div>
-                  <label style="color:#cbd5e1; display:block; margin-bottom:2px;">Gold လျှော့ဈေး (%)</label>
-                  <input type="number" id="cfgGoldPct" value="8" style="width:100%; box-sizing:border-box; padding:6px; background:#0b1329; border:1px solid #334155; border-radius:6px; color:#fde047; font-weight:700;">
-                </div>
-                <div>
-                  <label style="color:#cbd5e1; display:block; margin-bottom:2px;">Platinum သတ်မှတ်ငွေ (Ks)</label>
-                  <input type="number" id="cfgPlatinumTarget" value="500000" style="width:100%; box-sizing:border-box; padding:6px; background:#0b1329; border:1px solid #334155; border-radius:6px; color:#fff;">
-                </div>
-                <div>
-                  <label style="color:#cbd5e1; display:block; margin-bottom:2px;">Platinum လျှော့ဈေး (%)</label>
-                  <input type="number" id="cfgPlatinumPct" value="10" style="width:100%; box-sizing:border-box; padding:6px; background:#0b1329; border:1px solid #334155; border-radius:6px; color:#fde047; font-weight:700;">
-                </div>
-                <div>
-                  <label style="color:#cbd5e1; display:block; margin-bottom:2px;">Cart Free Deli ပန်းတိုင် (Ks)</label>
-                  <input type="number" id="cfgCartFreeDeli" value="50000" style="width:100%; box-sizing:border-box; padding:6px; background:#0b1329; border:1px solid #334155; border-radius:6px; color:#34d399;">
-                </div>
-                <div>
-                  <label style="color:#cbd5e1; display:block; margin-bottom:2px;">Cart Mystery Gift ပန်းတိုင် (Ks)</label>
-                  <input type="number" id="cfgCartMysteryGift" value="80000" style="width:100%; box-sizing:border-box; padding:6px; background:#0b1329; border:1px solid #334155; border-radius:6px; color:#f472b6;">
-                </div>
-                <div>
-                  <label style="color:#cbd5e1; display:block; margin-bottom:2px;">1 Point ရမည့် ဝယ်ငွေ (Ks)</label>
-                  <input type="number" id="cfgPointsPerKs" value="1000" style="width:100%; box-sizing:border-box; padding:6px; background:#0b1329; border:1px solid #334155; border-radius:6px; color:#fff;">
-                </div>
-                <div>
-                  <label style="color:#cbd5e1; display:block; margin-bottom:2px;">သူငယ်ချင်း Invite လျှော့ဈေး (%)</label>
-                  <input type="number" id="cfgRefFriendPct" value="5" style="width:100%; box-sizing:border-box; padding:6px; background:#0b1329; border:1px solid #334155; border-radius:6px; color:#38bdf8;">
-                </div>
-                <div>
-                  <label style="color:#cbd5e1; display:block; margin-bottom:2px;">ဖိတ်ခေါ်သူရမည့် Wallet (Ks)</label>
-                  <input type="number" id="cfgReferrerCredit" value="3000" style="width:100%; box-sizing:border-box; padding:6px; background:#0b1329; border:1px solid #334155; border-radius:6px; color:#34d399;">
-                </div>
-                <div>
-                  <label style="color:#cbd5e1; display:block; margin-bottom:2px;">Restock Bonus (%)</label>
-                  <input type="number" id="cfgRestockPct" value="3" style="width:100%; box-sizing:border-box; padding:6px; background:#0b1329; border:1px solid #334155; border-radius:6px; color:#fff;">
-                </div>
-                <div>
-                  <label style="color:#cbd5e1; display:block; margin-bottom:2px;">Restock အကျုံးဝင် ရက်ပေါင်း</label>
-                  <input type="number" id="cfgRestockDays" value="30" style="width:100%; box-sizing:border-box; padding:6px; background:#0b1329; border:1px solid #334155; border-radius:6px; color:#fff;">
+                <div style="display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:6px;">
+                  <div><label style="color:#94a3b8; display:block; font-size:0.66rem;">လျှော့ဈေး (%)</label><input type="number" id="cfgSilverPct" value="5" style="width:100%; box-sizing:border-box; padding:5px; background:#0b1329; border:1px solid #334155; border-radius:5px; color:#fde047; font-weight:700;"></div>
+                  <div><label style="color:#94a3b8; display:block; font-size:0.66rem;">သတ်မှတ်ငွေ (Ks)</label><input type="number" id="cfgSilverTarget" value="50000" style="width:100%; box-sizing:border-box; padding:5px; background:#0b1329; border:1px solid #334155; border-radius:5px; color:#fff;"></div>
+                  <div><label style="color:#94a3b8; display:block; font-size:0.66rem;">အကြိမ်ရေ (ကြိမ်)</label><input type="number" id="cfgSilverOrders" value="2" style="width:100%; box-sizing:border-box; padding:5px; background:#0b1329; border:1px solid #334155; border-radius:5px; color:#fff;"></div>
                 </div>
               </div>
-              <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-top:10px;">
-                <div style="display:flex; gap:14px; font-size:0.74rem; color:#e2e8f0;">
-                  <label style="display:flex; align-items:center; gap:5px; cursor:pointer;"><input type="checkbox" id="cfgGoldFreeDeli" checked> Gold VIP Free Deli ပါမည်</label>
-                  <label style="display:flex; align-items:center; gap:5px; cursor:pointer;"><input type="checkbox" id="cfgLuckyWheelEnabled" checked> Lucky Wheel ဖွင့်ထားမည်</label>
+
+              <!-- Gold VIP Tier -->
+              <div style="background:rgba(15,23,42,0.7); border:1px solid rgba(245,158,11,0.35); border-radius:8px; padding:8px; margin-bottom:8px;">
+                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+                  <b style="color:#fde047; font-size:0.76rem;">🥈 Gold VIP</b>
+                  <label style="display:flex; align-items:center; gap:4px; color:#34d399; cursor:pointer; font-weight:700;"><input type="checkbox" id="cfgGoldFreeDeli" checked> Free Deli ပါမည်</label>
                 </div>
+                <div style="display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:6px;">
+                  <div><label style="color:#94a3b8; display:block; font-size:0.66rem;">လျှော့ဈေး (%)</label><input type="number" id="cfgGoldPct" value="8" style="width:100%; box-sizing:border-box; padding:5px; background:#0b1329; border:1px solid #334155; border-radius:5px; color:#fde047; font-weight:700;"></div>
+                  <div><label style="color:#94a3b8; display:block; font-size:0.66rem;">သတ်မှတ်ငွေ (Ks)</label><input type="number" id="cfgGoldTarget" value="250000" style="width:100%; box-sizing:border-box; padding:5px; background:#0b1329; border:1px solid #334155; border-radius:5px; color:#fff;"></div>
+                  <div><label style="color:#94a3b8; display:block; font-size:0.66rem;">အကြိမ်ရေ (ကြိမ်)</label><input type="number" id="cfgGoldOrders" value="5" style="width:100%; box-sizing:border-box; padding:5px; background:#0b1329; border:1px solid #334155; border-radius:5px; color:#fff;"></div>
+                </div>
+              </div>
+
+              <!-- Platinum VIP Tier -->
+              <div style="background:rgba(15,23,42,0.7); border:1px solid rgba(168,85,247,0.45); border-radius:8px; padding:8px; margin-bottom:8px;">
+                <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px; margin-bottom:6px;">
+                  <b style="color:#d8b4fe; font-size:0.76rem;">👑 Platinum VIP</b>
+                  <div style="display:flex; gap:10px;">
+                    <label style="display:flex; align-items:center; gap:4px; color:#34d399; cursor:pointer; font-weight:700;"><input type="checkbox" id="cfgPlatinumFreeDeli" checked> Free Deli</label>
+                    <label style="display:flex; align-items:center; gap:4px; color:#f472b6; cursor:pointer; font-weight:700;"><input type="checkbox" id="cfgPlatinumGift" checked> လက်ဆောင်ပါမည်</label>
+                  </div>
+                </div>
+                <div style="display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:6px;">
+                  <div><label style="color:#94a3b8; display:block; font-size:0.66rem;">လျှော့ဈေး (%)</label><input type="number" id="cfgPlatinumPct" value="10" style="width:100%; box-sizing:border-box; padding:5px; background:#0b1329; border:1px solid #334155; border-radius:5px; color:#fde047; font-weight:700;"></div>
+                  <div><label style="color:#94a3b8; display:block; font-size:0.66rem;">သတ်မှတ်ငွေ (Ks)</label><input type="number" id="cfgPlatinumTarget" value="500000" style="width:100%; box-sizing:border-box; padding:5px; background:#0b1329; border:1px solid #334155; border-radius:5px; color:#fff;"></div>
+                  <div><label style="color:#94a3b8; display:block; font-size:0.66rem;">အကြိမ်ရေ (ကြိမ်)</label><input type="number" id="cfgPlatinumOrders" value="10" style="width:100%; box-sizing:border-box; padding:5px; background:#0b1329; border:1px solid #334155; border-radius:5px; color:#fff;"></div>
+                </div>
+              </div>
+
+              <!-- Cart Milestones, Points, Referral & Restock -->
+              <div style="display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:6px;">
+                <div><label style="color:#cbd5e1; display:block; font-size:0.67rem;">Cart Free Deli ပန်းတိုင် (Ks)</label><input type="number" id="cfgCartFreeDeli" value="50000" style="width:100%; box-sizing:border-box; padding:5px; background:#0b1329; border:1px solid #334155; border-radius:5px; color:#34d399;"></div>
+                <div><label style="color:#cbd5e1; display:block; font-size:0.67rem;">Cart Mystery Gift ပန်းတိုင် (Ks)</label><input type="number" id="cfgCartMysteryGift" value="80000" style="width:100%; box-sizing:border-box; padding:5px; background:#0b1329; border:1px solid #334155; border-radius:5px; color:#f472b6;"></div>
+                <div><label style="color:#cbd5e1; display:block; font-size:0.67rem;">1 Point ရမည့် ဝယ်ငွေ (Ks)</label><input type="number" id="cfgPointsPerKs" value="1000" style="width:100%; box-sizing:border-box; padding:5px; background:#0b1329; border:1px solid #334155; border-radius:5px; color:#fff;"></div>
+                <div><label style="color:#cbd5e1; display:block; font-size:0.67rem;">1 Point ပြန်လဲတန်ဖိုး (Ks)</label><input type="number" id="cfgPointRedeemKs" value="10" style="width:100%; box-sizing:border-box; padding:5px; background:#0b1329; border:1px solid #334155; border-radius:5px; color:#fff;"></div>
+                <div><label style="color:#cbd5e1; display:block; font-size:0.67rem;">Invite သူငယ်ချင်း လျှော့ဈေး (%)</label><input type="number" id="cfgRefFriendPct" value="5" style="width:100%; box-sizing:border-box; padding:5px; background:#0b1329; border:1px solid #334155; border-radius:5px; color:#38bdf8;"></div>
+                <div><label style="color:#cbd5e1; display:block; font-size:0.67rem;">ဖိတ်ခေါ်သူရမည့် Wallet (Ks)</label><input type="number" id="cfgReferrerCredit" value="3000" style="width:100%; box-sizing:border-box; padding:5px; background:#0b1329; border:1px solid #334155; border-radius:5px; color:#34d399;"></div>
+                <div><label style="color:#cbd5e1; display:block; font-size:0.67rem;">Restock Bonus (%)</label><input type="number" id="cfgRestockPct" value="3" style="width:100%; box-sizing:border-box; padding:5px; background:#0b1329; border:1px solid #334155; border-radius:5px; color:#fff;"></div>
+                <div><label style="color:#cbd5e1; display:block; font-size:0.67rem;">Restock ရက်ပေါင်း</label><input type="number" id="cfgRestockDays" value="30" style="width:100%; box-sizing:border-box; padding:5px; background:#0b1329; border:1px solid #334155; border-radius:5px; color:#fff;"></div>
+              </div>
+
+              <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-top:10px;">
+                <label style="display:flex; align-items:center; gap:5px; color:#e2e8f0; cursor:pointer; font-size:0.74rem;"><input type="checkbox" id="cfgLuckyWheelEnabled" checked> Lucky Wheel ဖွင့်ထားမည်</label>
                 <button type="button" onclick="saveAdminMemberConfig()" style="background:linear-gradient(135deg,#10b981,#059669); color:#fff; border:none; border-radius:7px; padding:7px 14px; font-size:0.76rem; font-weight:800; cursor:pointer;"><i class="fas fa-save"></i> စည်းကမ်းချက်များ သိမ်းဆည်းမည်</button>
               </div>
             </div>
@@ -20511,13 +20515,7 @@ window.addEventListener('DOMContentLoaded', () => {
     </div>
 
     <div id="memberLoginView">
-      <div style="background:rgba(245,158,11,0.08); border:1px solid rgba(245,158,11,0.3); border-radius:10px; padding:12px; margin-bottom:10px; font-size:0.76rem; color:#e2e8f0; line-height:1.5;">
-        <b style="color:#fde047;">🪪 Member Card အကျိုးခံစားခွင့်များ:</b><br>
-        • <b>Silver (၅၀,၀၀၀ ကျပ်အထက် / ၂ ကြိမ်မြောက်):</b> ပုံမှန်ပစ္စည်းတိုင်း <b>5% OFF</b><br>
-        • <b>Gold VIP (စုစုပေါင်း ၂၅၀,၀၀၀ ကျပ်):</b> <b>8% OFF</b> + ရန်ကုန်/မန္တလေး Free Deli<br>
-        • <b>Platinum VIP (စုစုပေါင်း ၅၀၀,၀၀၀ ကျပ်):</b> <b>10% OFF</b> + လက်ဆောင်<br>
-        • ဝယ်ယူမှု ၁,၀၀၀ ကျပ်တိုင်း <b>1 Point (၁၀ ကျပ်)</b> ပြန်ရရှိမည်။
-      </div>
+      <div id="memberBenefitsDynamicList" style="background:rgba(245,158,11,0.08); border:1px solid rgba(245,158,11,0.3); border-radius:10px; padding:12px; margin-bottom:10px; font-size:0.76rem; color:#e2e8f0; line-height:1.55;"></div>
       <div style="display:flex; flex-direction:column; gap:8px;">
         <input type="text" id="modalMemberCodeInput" placeholder="Member Code (ဥပမာ - TLM-1001)" style="padding:9px 10px; background:#0f172a; border:1px solid #334155; border-radius:8px; color:#fff; font-size:0.82rem; text-transform:uppercase;">
         <input type="tel" id="modalMemberPhoneInput" placeholder="မှတ်ပုံတင်ထားသော ဖုန်းနံပါတ် (09xxxxxxxxx)" style="padding:9px 10px; background:#0f172a; border:1px solid #334155; border-radius:8px; color:#fff; font-size:0.82rem;">
@@ -20726,9 +20724,9 @@ window.addEventListener('DOMContentLoaded', () => {
   window.tlmActiveReferral = localStorage.getItem('tlm_referral_code') || '';
   window.tlmStealthMode = localStorage.getItem('tlm_stealth_mode') === '1';
   window.tlmMemberConfig = {
-    silverPct: 5, silverAutoOrderAmount: 50000,
-    goldTarget: 250000, goldPct: 8, goldFreeDeli: true,
-    platinumTarget: 500000, platinumPct: 10,
+    silverPct: 5, silverTarget: 50000, silverOrders: 2, silverFreeDeli: false,
+    goldTarget: 250000, goldOrders: 5, goldPct: 8, goldFreeDeli: true,
+    platinumTarget: 500000, platinumOrders: 10, platinumPct: 10, platinumFreeDeli: true, platinumGift: true,
     cartFreeDeliTarget: 50000, cartMysteryGiftTarget: 80000,
     pointsPerKs: 1000, pointRedeemKs: 10,
     referralFriendPct: 5, referrerCreditKs: 3000,
@@ -20740,15 +20738,42 @@ window.addEventListener('DOMContentLoaded', () => {
     if (cachedCfg) window.tlmMemberConfig = { ...window.tlmMemberConfig, ...JSON.parse(cachedCfg) };
   } catch (_) {}
 
+  window.renderDynamicMemberBenefitsInfo = function() {
+    const box = document.getElementById('memberBenefitsDynamicList');
+    if (!box) return;
+    const c = window.tlmMemberConfig || {};
+    const sPct = Number(c.silverPct ?? 5), sAmt = Number(c.silverTarget || 50000), sOrd = Number(c.silverOrders || 2);
+    const gPct = Number(c.goldPct ?? 8), gAmt = Number(c.goldTarget || 250000), gOrd = Number(c.goldOrders || 5);
+    const pPct = Number(c.platinumPct ?? 10), pAmt = Number(c.platinumTarget || 500000), pOrd = Number(c.platinumOrders || 10);
+    const ptsPer = Number(c.pointsPerKs || 1000), ptsVal = Number(c.pointRedeemKs || 10);
+
+    const sCond = [sAmt > 0 ? `${sAmt.toLocaleString()} ကျပ်အထက်` : '', sOrd > 0 ? `${sOrd} ကြိမ်မြောက်` : ''].filter(Boolean).join(' / ');
+    const gCond = [gAmt > 0 ? `စုစုပေါင်း ${gAmt.toLocaleString()} ကျပ်` : '', gOrd > 0 ? `${gOrd} ကြိမ်မြောက်` : ''].filter(Boolean).join(' / ');
+    const pCond = [pAmt > 0 ? `စုစုပေါင်း ${pAmt.toLocaleString()} ကျပ်` : '', pOrd > 0 ? `${pOrd} ကြိမ်မြောက်` : ''].filter(Boolean).join(' / ');
+
+    box.innerHTML = `
+      <b style="color:#fde047;">🪪 Member Card အကျိုးခံစားခွင့်များ:</b><br>
+      • <b>Silver${sCond ? ` (${sCond})` : ''}:</b> ပုံမှန်ပစ္စည်းတိုင်း <b>${sPct}% OFF</b>${c.silverFreeDeli ? ' + <b>Free Deli</b>' : ''}<br>
+      • <b>Gold VIP${gCond ? ` (${gCond})` : ''}:</b> <b>${gPct}% OFF</b>${c.goldFreeDeli !== false ? ' + ရန်ကုန်/မန္တလေး <b>Free Deli</b>' : ''}<br>
+      • <b>Platinum VIP${pCond ? ` (${pCond})` : ''}:</b> <b>${pPct}% OFF</b>${c.platinumFreeDeli !== false ? ' + <b>Free Deli</b>' : ''}${c.platinumGift !== false ? ' + <b>အထူးလက်ဆောင်</b>' : ''}<br>
+      • ဝယ်ယူမှု <b>${ptsPer.toLocaleString()} ကျပ်</b>တိုင်း <b>1 Point (${ptsVal.toLocaleString()} ကျပ်)</b> ပြန်ရရှိမည်။
+    `;
+  };
+
   async function loadLiveMemberConfig() {
+    renderDynamicMemberBenefitsInfo();
     try {
-      const res = await fetch('/api/members?config=1');
+      const res = await fetch('/api/members?config=1&_t=' + Date.now());
       if (!res.ok) return;
       const data = await res.json();
       if (data && data.config) {
         window.tlmMemberConfig = { ...window.tlmMemberConfig, ...data.config };
         localStorage.setItem('tlm_member_config', JSON.stringify(window.tlmMemberConfig));
+        if (typeof loyaltyConfig !== 'undefined' && loyaltyConfig) {
+          loyaltyConfig.redeemRate = Number(window.tlmMemberConfig.pointRedeemKs || 10);
+        }
         populateAdminMemberConfigForm();
+        renderDynamicMemberBenefitsInfo();
         enhanceCatalogMemberPrices();
         updateMemberHeaderAndCheckoutUI();
         if (typeof renderCartUI === 'function') renderCartUI();
@@ -20759,37 +20784,56 @@ window.addEventListener('DOMContentLoaded', () => {
 
   function populateAdminMemberConfigForm() {
     const c = window.tlmMemberConfig;
-    const setVal = (id, v) => { const el = document.getElementById(id); if (el) el.value = v; };
+    const setVal = (id, v) => { const el = document.getElementById(id); if (el && v !== undefined) el.value = v; };
     const setChk = (id, v) => { const el = document.getElementById(id); if (el) el.checked = Boolean(v); };
     setVal('cfgSilverPct', c.silverPct);
+    setVal('cfgSilverTarget', c.silverTarget);
+    setVal('cfgSilverOrders', c.silverOrders);
+    setChk('cfgSilverFreeDeli', c.silverFreeDeli);
     setVal('cfgGoldTarget', c.goldTarget);
+    setVal('cfgGoldOrders', c.goldOrders);
     setVal('cfgGoldPct', c.goldPct);
+    setChk('cfgGoldFreeDeli', c.goldFreeDeli);
     setVal('cfgPlatinumTarget', c.platinumTarget);
+    setVal('cfgPlatinumOrders', c.platinumOrders);
     setVal('cfgPlatinumPct', c.platinumPct);
+    setChk('cfgPlatinumFreeDeli', c.platinumFreeDeli);
+    setChk('cfgPlatinumGift', c.platinumGift);
     setVal('cfgCartFreeDeli', c.cartFreeDeliTarget);
     setVal('cfgCartMysteryGift', c.cartMysteryGiftTarget);
     setVal('cfgPointsPerKs', c.pointsPerKs);
+    setVal('cfgPointRedeemKs', c.pointRedeemKs);
     setVal('cfgRefFriendPct', c.referralFriendPct);
     setVal('cfgReferrerCredit', c.referrerCreditKs);
     setVal('cfgRestockPct', c.restockBonusPct);
     setVal('cfgRestockDays', c.restockDays);
-    setChk('cfgGoldFreeDeli', c.goldFreeDeli);
     setChk('cfgLuckyWheelEnabled', c.luckyWheelEnabled);
   }
 
   window.saveAdminMemberConfig = async function() {
-    const num = (id, def) => Number(document.getElementById(id)?.value || def);
+    const num = (id, def) => {
+      const raw = document.getElementById(id)?.value;
+      return (raw === '' || raw === undefined || raw === null) ? def : Number(raw);
+    };
     const chk = (id) => Boolean(document.getElementById(id)?.checked);
     const cfg = {
       silverPct: num('cfgSilverPct', 5),
+      silverTarget: num('cfgSilverTarget', 50000),
+      silverOrders: num('cfgSilverOrders', 2),
+      silverFreeDeli: chk('cfgSilverFreeDeli'),
       goldTarget: num('cfgGoldTarget', 250000),
+      goldOrders: num('cfgGoldOrders', 5),
       goldPct: num('cfgGoldPct', 8),
       goldFreeDeli: chk('cfgGoldFreeDeli'),
       platinumTarget: num('cfgPlatinumTarget', 500000),
+      platinumOrders: num('cfgPlatinumOrders', 10),
       platinumPct: num('cfgPlatinumPct', 10),
+      platinumFreeDeli: chk('cfgPlatinumFreeDeli'),
+      platinumGift: chk('cfgPlatinumGift'),
       cartFreeDeliTarget: num('cfgCartFreeDeli', 50000),
       cartMysteryGiftTarget: num('cfgCartMysteryGift', 80000),
       pointsPerKs: num('cfgPointsPerKs', 1000),
+      pointRedeemKs: num('cfgPointRedeemKs', 10),
       referralFriendPct: num('cfgRefFriendPct', 5),
       referrerCreditKs: num('cfgReferrerCredit', 3000),
       restockBonusPct: num('cfgRestockPct', 3),
@@ -20805,7 +20849,12 @@ window.addEventListener('DOMContentLoaded', () => {
     if (!res.ok) return alert(data.error || 'Save Error');
     window.tlmMemberConfig = { ...window.tlmMemberConfig, ...data.config };
     localStorage.setItem('tlm_member_config', JSON.stringify(window.tlmMemberConfig));
+    if (window.tlmActiveMember && window.tlmActiveMember.code) {
+      await refreshMemberFromServer(window.tlmActiveMember.code, window.tlmActiveMember._enteredPhone || '');
+    }
+    renderDynamicMemberBenefitsInfo();
     enhanceCatalogMemberPrices();
+    updateMemberHeaderAndCheckoutUI();
     if (typeof renderCartUI === 'function') renderCartUI();
     alert('✅ VIP & Promotion စည်းကမ်းချက်များ အားလုံး သိမ်းဆည်းပြီးပါပြီ! Website တစ်ခုလုံးတွင် ချက်ချင်း အသက်ဝင်ပါပြီ။');
   };
@@ -20967,7 +21016,9 @@ window.addEventListener('DOMContentLoaded', () => {
   function updateMemberHeaderAndCheckoutUI() {
     const m = window.tlmActiveMember;
     const badge = document.getElementById('headerVipBadgeText');
-    if (badge) badge.innerText = m ? `${m.code} (${m.discountPct}%)` : 'VIP';
+    const dot = document.getElementById('headerVipActiveDot');
+    if (badge) badge.innerText = m ? `${m.discountPct}%` : 'VIP';
+    if (dot) dot.style.display = m ? 'block' : 'none';
 
     const codeIn = document.getElementById('tlmMemberCodeInput');
     if (codeIn && m && !codeIn.value) codeIn.value = m.code;
@@ -21002,7 +21053,7 @@ window.addEventListener('DOMContentLoaded', () => {
         statusEl.innerHTML = `<span style="color:#38bdf8;">🎁 Invite Code <b>${window.tlmActiveReferral}</b> အသုံးပြုထားပါသည် (ပထမဆုံးအော်ဒါ 5% OFF)</span>`;
         if (walletRow) walletRow.style.display = 'none';
       } else {
-        statusEl.innerHTML = '<span style="color:#94a3b8;">Member Card နံပါတ် (သို့) ဖုန်းနံပါတ် ရိုက်ထည့်ပြီး 5%–10% လျှော့ဈေးရယူပါ။</span>';
+        statusEl.innerHTML = '<span style="color:#94a3b8;">Member Card နံပါတ် (သို့) ဖုန်းနံပါတ် ရိုက်ထည့်ပြီး ${Number(window.tlmMemberConfig?.silverPct ?? 5)}%–${Number(window.tlmMemberConfig?.platinumPct ?? 10)}% လျှော့ဈေးရယူပါ။</span>';
         if (walletRow) walletRow.style.display = 'none';
       }
     }
@@ -21112,9 +21163,8 @@ window.addEventListener('DOMContentLoaded', () => {
         walletDiscount = Math.min(Number(m.walletCredit || 0), Math.max(0, subTotal - memberDiscount));
       }
 
-      const baseDiscount = (Number(typeof currentAppliedDiscount !== 'undefined' ? currentAppliedDiscount : 0)) +
-                           (Number(typeof currentVipStatus !== 'undefined' ? currentVipStatus.discountAmount : 0)) +
-                           (Number(typeof currentRedeemedPointsDiscount !== 'undefined' ? currentRedeemedPointsDiscount : 0));
+      const legacyVipDisc = (phoneValidForMember || (!m && window.tlmActiveReferral)) ? 0 : (Number(typeof currentVipStatus !== 'undefined' ? currentVipStatus.discountAmount : 0));
+      const baseDiscount = (Number(typeof currentAppliedDiscount !== 'undefined' ? currentAppliedDiscount : 0)) + legacyVipDisc + (Number(typeof currentRedeemedPointsDiscount !== 'undefined' ? currentRedeemedPointsDiscount : 0));
       const totalDiscount = Math.min(subTotal, baseDiscount + memberDiscount + walletDiscount);
 
       window.tlmComputedMemberDiscount = memberDiscount;
@@ -21230,6 +21280,8 @@ window.addEventListener('DOMContentLoaded', () => {
 
   // === 5. DIGITAL STEALTH E-CARD MODAL CONTROLS ===
   window.openMemberCardModal = function() {
+    renderDynamicMemberBenefitsInfo();
+    loadLiveMemberConfig();
     const m = window.tlmActiveMember;
     const loginView = document.getElementById('memberLoginView');
     const dashView = document.getElementById('memberDashboardView');
@@ -21517,7 +21569,8 @@ Aprinter (30×20mm) QR Sticker တစ်ခါတည်း ထုတ်မလာ
     ctx.font = 'bold 26px sans-serif';
     ctx.fillText(code, 222, 95);
     ctx.font = 'bold 20px sans-serif';
-    ctx.fillText('VIP 5% OFF', 222, 132);
+    const sPct = Number(window.tlmMemberConfig?.silverPct ?? 5);
+    ctx.fillText(`VIP ${sPct}% OFF`, 222, 132);
     ctx.font = '15px sans-serif';
     ctx.fillText('Scan for Auto', 222, 165);
     ctx.fillText('Member Price', 222, 186);

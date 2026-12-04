@@ -51,12 +51,18 @@ function maskPhone(phone) {
 
 const DEFAULT_MEMBER_CONFIG = {
   silverPct: 5,
-  silverAutoOrderAmount: 50000,
+  silverTarget: 50000,
+  silverOrders: 2,
+  silverFreeDeli: false,
   goldTarget: 250000,
+  goldOrders: 5,
   goldPct: 8,
   goldFreeDeli: true,
   platinumTarget: 500000,
+  platinumOrders: 10,
   platinumPct: 10,
+  platinumFreeDeli: true,
+  platinumGift: true,
   cartFreeDeliTarget: 50000,
   cartMysteryGiftTarget: 80000,
   pointsPerKs: 1000,
@@ -72,21 +78,56 @@ function mergeMemberConfig(raw) {
   return { ...DEFAULT_MEMBER_CONFIG, ...(raw && typeof raw === 'object' ? raw : {}) };
 }
 
-function computeTier(totalSpent, manualTier, rawCfg) {
+function computeTier(totalSpent, orderCount, manualTier, rawCfg) {
   const cfg = mergeMemberConfig(rawCfg);
   const platTarget = Number(cfg.platinumTarget || 500000);
+  const platOrders = Number(cfg.platinumOrders || 0);
   const goldTarget = Number(cfg.goldTarget || 250000);
-  if (manualTier === 'Platinum' || totalSpent >= platTarget) {
-    return { tier: 'Platinum', discountPct: Number(cfg.platinumPct || 10), freeDelivery: true, nextTier: null, nextTarget: platTarget };
+  const goldOrders = Number(cfg.goldOrders || 0);
+
+  const isPlat = manualTier === 'Platinum' ||
+    (platTarget > 0 && totalSpent >= platTarget) ||
+    (platOrders > 0 && orderCount >= platOrders);
+  if (isPlat) {
+    return {
+      tier: 'Platinum',
+      discountPct: Number(cfg.platinumPct ?? 10),
+      freeDelivery: cfg.platinumFreeDeli !== false,
+      hasGift: cfg.platinumGift !== false,
+      nextTier: null,
+      nextTarget: platTarget,
+      nextOrders: platOrders
+    };
   }
-  if (manualTier === 'Gold' || totalSpent >= goldTarget) {
-    return { tier: 'Gold', discountPct: Number(cfg.goldPct || 8), freeDelivery: cfg.goldFreeDeli !== false, nextTier: 'Platinum', nextTarget: platTarget };
+
+  const isGold = manualTier === 'Gold' ||
+    (goldTarget > 0 && totalSpent >= goldTarget) ||
+    (goldOrders > 0 && orderCount >= goldOrders);
+  if (isGold) {
+    return {
+      tier: 'Gold',
+      discountPct: Number(cfg.goldPct ?? 8),
+      freeDelivery: cfg.goldFreeDeli !== false,
+      hasGift: false,
+      nextTier: 'Platinum',
+      nextTarget: platTarget,
+      nextOrders: platOrders
+    };
   }
-  return { tier: 'Silver', discountPct: Number(cfg.silverPct || 5), freeDelivery: false, nextTier: 'Gold', nextTarget: goldTarget };
+
+  return {
+    tier: 'Silver',
+    discountPct: Number(cfg.silverPct ?? 5),
+    freeDelivery: Boolean(cfg.silverFreeDeli),
+    hasGift: false,
+    nextTier: 'Gold',
+    nextTarget: goldTarget,
+    nextOrders: goldOrders
+  };
 }
 
 function sanitizeMemberForPublic(m, verifiedPhone, rawCfg) {
-  const tierInfo = computeTier(Number(m.totalSpent || 0), m.manualTier || '', rawCfg);
+  const tierInfo = computeTier(Number(m.totalSpent || 0), Number(m.orderCount || 0), m.manualTier || '', rawCfg);
   const boundPhone = normPhone(m.phone);
   const inputPhone = normPhone(verifiedPhone);
   const isOwnerVerified = !boundPhone || (inputPhone && boundPhone === inputPhone);
@@ -99,6 +140,7 @@ function sanitizeMemberForPublic(m, verifiedPhone, rawCfg) {
     tier: tierInfo.tier,
     discountPct: tierInfo.discountPct,
     freeDelivery: tierInfo.freeDelivery,
+    hasGift: Boolean(tierInfo.hasGift),
     nextTier: tierInfo.nextTier,
     nextTarget: tierInfo.nextTarget,
     totalSpent: Number(m.totalSpent || 0),
@@ -355,7 +397,7 @@ export async function onRequest(context) {
             });
 
             // Auto-upgrade tier
-            const tInfo = computeTier(newSpent, m.manualTier || '', liveCfg);
+            const tInfo = computeTier(newSpent, Number(m.orderCount || 0), m.manualTier || '', liveCfg);
             if (tInfo.tier === 'Platinum') m.manualTier = 'Platinum';
             else if (tInfo.tier === 'Gold' && m.manualTier !== 'Platinum') m.manualTier = 'Gold';
 
