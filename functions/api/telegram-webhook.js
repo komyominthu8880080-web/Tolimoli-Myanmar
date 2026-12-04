@@ -440,13 +440,25 @@ export async function onRequest(context) {
             body: JSON.stringify({ chat_id: CHAT_GROUP_ID, message_thread_id: Number(threadId), text: tgMsg, parse_mode: 'HTML' })
           });
         };
-        const pushChat = async (msgObj) => {
-          await fetch(withFbAuth(`${FIREBASE_URL}/support_chats/${targetSessionId}/messages.json`, env), {
+      const pushChat = async (msgObj) => {
+        const nowTs = Date.now();
+        await Promise.all([
+          fetch(withFbAuth(`${FIREBASE_URL}/support_chats/${targetSessionId}/messages.json`, env), {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ ...msgObj, sender: 'admin', timeStr, timestamp: Date.now() })
-          });
-        };
+            body: JSON.stringify({ ...msgObj, sender: 'admin', timeStr, timestamp: nowTs })
+          }),
+          fetch(withFbAuth(`${FIREBASE_URL}/support_chats/${targetSessionId}.json`, env), {
+            method: 'PATCH',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              lastUpdate: nowTs,
+              lastSender: 'admin',
+              lastMessage: msgObj.text || '📎 Media'
+            })
+          })
+        ]);
+      };
 
         if (lowerCmd === '/done' || lowerCmd === '/active') {
           const newSt = lowerCmd === '/done' ? 'done' : 'active';

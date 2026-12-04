@@ -5988,7 +5988,7 @@ window.addEventListener('load', function() {
           const baseRef = wrapDbRef(target.ref(path), path);
           const isAdminPinActive = Boolean(localStorage.getItem('tm_admin_pin'));
 
-          if (isAdminPinActive && (cleanPath.startsWith('support_chats') || cleanPath === 'shop_orders' || cleanPath === 'orders')) {
+          if (isAdminPinActive && (cleanPath === 'support_chats' || cleanPath === 'shop_orders' || cleanPath === 'orders')) {
             return new Proxy(baseRef, {
               get(rTarget, rProp) {
                 if (rProp === 'set' || rProp === 'update' || rProp === 'push' || rProp === 'remove') {
@@ -14605,16 +14605,74 @@ applySoundToggleUI(isAudioMuted);
       area.scrollTop = area.scrollHeight;
     }
 
-    function initRealtimeChatListener() {
-  if (typeof fbDb === 'undefined') return;
-  const area = document.getElementById('liveChatMessagesArea');
-  if (!area) return;
+  let _activeLiveChatRef = null;
+  let _activeLiveChatCb = null;
+  let _lastRenderedAdminMsgTs = 0;
 
-  const chatHeader = document.getElementById('liveChatHeaderTitle');
-  if (chatHeader && currentGuestSessionId) {
-    const gNum = currentGuestSessionId.replace('guest_', '').replace('cust_', '');
-    chatHeader.innerHTML = `Discreet Live Support <span style="font-size:0.7rem; color:#fde047; font-weight:bold;">(Guest #${gNum})</span>`;
+  function renderGuestChatMessagesSnapshot(val) {
+    const area = document.getElementById('liveChatMessagesArea');
+    if (!area) return;
+    area.innerHTML = '<div class="chat-bubble-msg bot">မင်္ဂလာပါခင်ဗျာ! Tolimoli Myanmar မှ ကြိုဆိုပါတယ်။ Auto Bot မှ ချက်ချင်း ကူညီဖြေကြားပေးမည့်အပြင် ဆိုင်ရှင် (Admin) မှလည်း စာသား၊ ဓာတ်ပုံ၊ ဗီဒီယိုများဖြင့် တိုက်ရိုက် ဖြေကြားပေးပါမည်ခင်ဗျာ။</div>';
+    if (!val) return;
+    let newestAdminTs = _lastRenderedAdminMsgTs;
+    const entries = Object.entries(val).sort((a, b) => Number(a[1]?.timestamp || 0) - Number(b[1]?.timestamp || 0));
+    entries.forEach(([mKey, m]) => {
+      if (!m) return;
+      if (typeof renderUpgradedChatMessageBubble === 'function') {
+        renderUpgradedChatMessageBubble(m.sender, m.text, m.mediaUrl, m.mediaType, m.timeStr, m.isRead, m.replyTo, mKey, m);
+      }
+      const ts = Number(m.timestamp || 0);
+      if (m.sender === 'admin' && ts > newestAdminTs) newestAdminTs = ts;
+    });
+    area.scrollTop = area.scrollHeight;
+    if (typeof updateMessageReadStatus === 'function') {
+      updateMessageReadStatus(currentGuestSessionId, 'user');
+    }
+    if (newestAdminTs > _lastRenderedAdminMsgTs) {
+      if (_lastRenderedAdminMsgTs > 0 && typeof playNotificationSound === 'function') {
+        playNotificationSound('chat');
+      }
+      _lastRenderedAdminMsgTs = newestAdminTs;
+    }
   }
+
+  function initRealtimeChatListener() {
+    if (typeof fbDb === 'undefined' || !currentGuestSessionId) return;
+    const area = document.getElementById('liveChatMessagesArea');
+    if (!area) return;
+
+    const chatHeader = document.getElementById('liveChatHeaderTitle');
+    if (chatHeader && currentGuestSessionId) {
+      const gNum = currentGuestSessionId.replace('guest_', '').replace('cust_', '');
+      chatHeader.innerHTML = `Discreet Live Support <span style="font-size:0.7rem; color:#fde047; font-weight:bold;">(Guest #${gNum})</span>`;
+    }
+
+    if (_activeLiveChatRef && _activeLiveChatCb) {
+      try { _activeLiveChatRef.off('value', _activeLiveChatCb); } catch (_) {}
+    }
+
+    const ref = fbDb.ref(`support_chats/${currentGuestSessionId}/messages`);
+    const cb = (snap) => {
+      if (snap && snap.exists()) {
+        try { localStorage.setItem('tm_chat_active_' + currentGuestSessionId, '1'); } catch (e) {}
+      }
+      renderGuestChatMessagesSnapshot(snap ? snap.val() : null);
+    };
+    _activeLiveChatRef = ref;
+    _activeLiveChatCb = cb;
+    ref.on('value', cb);
+  }
+
+  window.addEventListener('DOMContentLoaded', () => {
+    const modal = document.getElementById('liveChatModal');
+    if (modal) {
+      const obs = new MutationObserver(() => {
+        const isVisible = modal.classList.contains('active') || (modal.style.display && modal.style.display !== 'none');
+        if (isVisible) initRealtimeChatListener();
+      });
+      obs.observe(modal, { attributes: true, attributeFilter: ['class', 'style'] });
+    }
+  });
 
   // Admin ဘက်မှ Chat ဖွင့်ကြည့်လိုက်လျှင် Read ဖြစ်ကြောင်း Update လုပ်ရန်
   updateMessageReadStatus(currentGuestSessionId, 'admin');
