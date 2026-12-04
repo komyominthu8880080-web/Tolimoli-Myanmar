@@ -14674,28 +14674,6 @@ applySoundToggleUI(isAudioMuted);
     }
   });
 
-  // Admin ဘက်မှ Chat ဖွင့်ကြည့်လိုက်လျှင် Read ဖြစ်ကြောင်း Update လုပ်ရန်
-  updateMessageReadStatus(currentGuestSessionId, 'admin');
-
-  fbDb.ref(`support_chats/${currentGuestSessionId}/messages`).on('value', snap => {
-      if (snap.exists()) { try { localStorage.setItem('tm_chat_active_' + currentGuestSessionId, '1'); } catch (e) {} }
-    const val = snap.val();
-    area.innerHTML = '<div class="chat-bubble-msg bot">မင်္ဂလာပါခင်ဗျာ! Tolimoli Myanmar မှ ကြိုဆိုပါတယ်။ Auto Bot မှ ချက်ချင်း ကူညီဖြေကြားပေးမည့်အပြင် ဆိုင်ရှင် (Admin) မှလည်း စာသား၊ ဓာတ်ပုံ၊ ဗီဒီယိုများဖြင့် တိုက်ရိုက် ဖြေကြားပေးပါမည်ခင်ဗျာ။</div>';
-    if (val) {
-      Object.entries(val).forEach(([mKey, m]) => {
-        if (typeof renderUpgradedChatMessageBubble === 'function') {
-          renderUpgradedChatMessageBubble(m.sender, m.text, m.mediaUrl, m.mediaType, m.timeStr, m.isRead, m.replyTo, mKey, m);
-        }
-      });
-      // ဝယ်သူဘက်မှ Admin စာများကို ဖတ်ပြီးကြောင်း Update လုပ်ရန်
-      if (typeof updateMessageReadStatus === 'function') {
-        updateMessageReadStatus(currentGuestSessionId, 'user');
-      }
-      playNotificationSound('chat');
-    }
-  });
-}
-
     // ၁။ ဝယ်သူပို့သော စာတိုကို Telegram Topic အခန်းထဲသို့ ပို့ခြင်း
     async function sendTelegramChatAlert(sessionId, text, mediaUrl) {
   const gNum = sessionId ? sessionId.replace('guest_', '').replace('cust_', '') : '';
