@@ -2428,3 +2428,11 @@ div[id^="companyTownsList_"]::-webkit-scrollbar-thumb {
 @media (min-width: 900px) {
   .btn-bottom-tier-cart { display: inline-flex !important; }
 }
+
+/* Ensure VIP Digital Member Card opens cleanly on top of Cart Modal */
+#cartModal {
+  z-index: 2147483640 !important;
+}
+#memberCardModal {
+  z-index: 2147483647 !important;
+}

@@ -456,7 +456,7 @@
         statusEl.innerHTML = `<span style="color:#38bdf8;">🎁 Invite Code <b>${window.tlmActiveReferral}</b> အသုံးပြုထားပါသည် (ပထမဆုံးအော်ဒါ 5% OFF)</span>`;
         if (walletRow) walletRow.style.display = 'none';
       } else {
-        statusEl.innerHTML = '<span style="color:#94a3b8;">Member Card နံပါတ် (သို့) ဖုန်းနံပါတ် ရိုက်ထည့်ပြီး ${Number(window.tlmMemberConfig?.silverPct ?? 5)}%–${Number(window.tlmMemberConfig?.platinumPct ?? 10)}% လျှော့ဈေးရယူပါ။</span>';
+        statusEl.innerHTML = `<span style="color:#94a3b8;">Member Card နံပါတ် (သို့) ဖုန်းနံပါတ် ရိုက်ထည့်ပြီး ${Number(window.tlmMemberConfig?.silverPct ?? 5)}%–${Number(window.tlmMemberConfig?.platinumPct ?? 10)}% လျှော့ဈေးရယူပါ။</span>`;
         if (walletRow) walletRow.style.display = 'none';
       }
     }
@@ -683,6 +683,11 @@
 
   // === 5. DIGITAL STEALTH E-CARD MODAL CONTROLS ===
   window.openMemberCardModal = function() {
+  var mcEl = document.getElementById('memberCardModal');
+  if (mcEl) {
+    document.body.appendChild(mcEl);
+    mcEl.style.setProperty('z-index', '2147483647', 'important');
+  }
     renderDynamicMemberBenefitsInfo();
     loadLiveMemberConfig();
     const m = window.tlmActiveMember;
