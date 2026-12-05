@@ -1420,13 +1420,13 @@ async function verifyAdminPinNow() {
   }
 }
 
-window.ensureAdminScriptLoaded = function() {
+window.ensureAdminScriptLoaded = function(silent) {
   if (window.__adminScriptLoaded) return Promise.resolve();
   if (window.__adminScriptPromise) return window.__adminScriptPromise;
-  if (typeof showToast === 'function') showToast('⏳ Admin Dashboard ဖွင့်နေပါသည်...', 'info');
+  if (!silent && typeof showToast === 'function') showToast('⏳ Admin Dashboard ဖွင့်နေပါသည်...', 'info');
   window.__adminScriptPromise = new Promise(function(resolve, reject) {
     var s = document.createElement('script');
-    s.src = '/js/admin.js?v=20261205c';
+    s.src = '/js/admin.js?v=20261205f';
     s.onload = function() {
       window.__adminScriptLoaded = true;
       resolve();
@@ -1439,6 +1439,15 @@ window.ensureAdminScriptLoaded = function() {
   });
   return window.__adminScriptPromise;
 };
+
+// Preload admin.js silently in background so Admin Dashboard opens instantaneously
+window.addEventListener('load', function() {
+  setTimeout(function() {
+    if (typeof window.ensureAdminScriptLoaded === 'function') {
+      window.ensureAdminScriptLoaded(true).catch(function() {});
+    }
+  }, 2500);
+});
 
 function forceOpenAdminDashboard() {
   if (!sessionStorage.getItem('admin_auth_token')) {
@@ -1484,10 +1493,35 @@ function forceOpenAdminDashboard() {
     var firstBtn = document.querySelector('.admin-nav-btn');
     if (firstBtn) firstBtn.classList.add('active');
 
+    try {
+      if ((!Array.isArray(orders) || orders.length === 0)) {
+        var cachedOrders = JSON.parse(localStorage.getItem('tm_orders') || '[]');
+        if (Array.isArray(cachedOrders) && cachedOrders.length > 0) orders = cachedOrders;
+      }
+    } catch (e) {}
     try { if (typeof renderAdminProducts === 'function') renderAdminProducts(); } catch (e) {}
     try { if (typeof renderAdminOrders === 'function') renderAdminOrders(); } catch (e) {}
+    try { if (typeof renderAdminCustomers === 'function') renderAdminCustomers(); } catch (e) {}
     try { if (typeof renderStockTable === 'function') renderStockTable(); } catch (e) {}
     try { if (typeof renderAdminCategoryChips === 'function') renderAdminCategoryChips(); } catch (e) {}
+    try { if (typeof renderAnalytics === 'function') renderAnalytics(); } catch (e) {}
+    try { if (typeof fetchAdminOrdersWithPin === 'function') fetchAdminOrdersWithPin(); } catch (e) {}
+    try {
+      if (typeof fbDb !== 'undefined' && !window._tmAdminOrdersLiveBound) {
+        window._tmAdminOrdersLiveBound = true;
+        fbDb.ref('shop_orders').on('value', function(snap) {
+          var val = snap.val();
+          if (val) {
+            var raw = Array.isArray(val) ? val : Object.values(val);
+            orders = typeof deduplicateOrders === 'function' ? deduplicateOrders(raw) : raw;
+            try { localStorage.setItem('tm_orders', JSON.stringify(orders)); } catch (e) {}
+            if (typeof renderAdminOrders === 'function') renderAdminOrders();
+            if (typeof renderAdminCustomers === 'function') renderAdminCustomers();
+            if (typeof renderAnalytics === 'function') renderAnalytics();
+          }
+        });
+      }
+    } catch (e) {}
   }
 }
 // ============================================================

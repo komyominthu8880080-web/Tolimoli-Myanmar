@@ -1,43 +1,50 @@
-const STATIC_CACHE = 'tolimoli-static-v104';
-const DYNAMIC_CACHE = 'tolimoli-dynamic-v104';
+const STATIC_CACHE = 'tolimoli-static-v105';
+const DYNAMIC_CACHE = 'tolimoli-dynamic-v105';
 
 const STATIC_ASSETS = [
+  '/',
+  '/index.html',
   '/manifest.json',
   '/logo.png',
-  '/css/style.css?v=20261205e'
+  '/css/style.css?v=20261205f',
+  '/js/helpers.js?v=20261205f',
+  '/js/app-core.js?v=20261205f',
+  '/js/ui-features.js?v=20261205f',
+  '/js/perf-cache.js?v=20261205f',
+  '/js/vip-member.js?v=20261205f',
+  '/js/admin.js?v=20261205f'
 ];
 
 self.addEventListener('install', (e) => {
   e.waitUntil(
-    caches.open(STATIC_CACHE).then((cache) => cache.addAll(STATIC_ASSETS))
+    caches.open(STATIC_CACHE).then((cache) =>
+      Promise.allSettled(STATIC_ASSETS.map((url) => cache.add(url)))
+    )
   );
   self.skipWaiting();
 });
 
 self.addEventListener('activate', (e) => {
   e.waitUntil(
-    caches.keys().then((keys) => {
-      return Promise.all(
+    caches.keys().then((keys) =>
+      Promise.all(
         keys.map((k) => {
           if (k !== STATIC_CACHE && k !== DYNAMIC_CACHE) {
             return caches.delete(k);
           }
         })
-      );
-    })
+      )
+    )
   );
   self.clients.claim();
 });
 
 self.addEventListener('fetch', (e) => {
-  // GET request မဟုတ်လျှင် (POST, PUT, DELETE) Cache မလုပ်ဘဲ ကျော်သွားမည်
-  if (e.request.method !== 'GET') {
-    return;
-  }
+  if (e.request.method !== 'GET') return;
 
   const requestUrl = new URL(e.request.url);
 
-  // API requests နှင့် Firebase Realtime Database requests များကို Cache မလုပ်ဘဲ တိုက်ရိုက်သွားစေရန်
+  // Bypass API & Firebase Realtime Database requests
   if (
     requestUrl.pathname.startsWith('/api/') ||
     requestUrl.hostname.includes('firebasedatabase.app') ||
@@ -47,47 +54,61 @@ self.addEventListener('fetch', (e) => {
     return;
   }
 
-  // HTML စာမျက်နှာ (index.html / root) ကို အမြဲ နောက်ဆုံးဗားရှင်း (Network-First) ယူရန်
+  // HTML pages: Stale-While-Revalidate for instant PWA startup + background update
   if (e.request.mode === 'navigate' || requestUrl.pathname === '/' || requestUrl.pathname.endsWith('.html')) {
     e.respondWith(
-      fetch(e.request)
-        .then((networkResponse) => {
-          if (networkResponse && networkResponse.ok) {
-            const copy = networkResponse.clone();
-            caches.open(STATIC_CACHE).then((cache) => cache.put(e.request, copy));
-          }
-          return networkResponse;
-        })
-        .catch(() => caches.match(e.request).then((res) => res || caches.match('/')))
+      caches.match(e.request).then((cached) => {
+        const networkFetch = fetch(e.request)
+          .then((res) => {
+            if (res && res.ok) {
+              const copy = res.clone();
+              caches.open(STATIC_CACHE).then((cache) => cache.put(e.request, copy));
+            }
+            return res;
+          })
+          .catch(() => cached || caches.match('/index.html'));
+        return cached || networkFetch;
+      })
     );
     return;
   }
 
-  // Cache Fonts and Font Awesome CDN dynamically
+  // CDN Fonts & Icons: Cache-First
   if (
     requestUrl.origin.includes('fonts.googleapis.com') ||
     requestUrl.origin.includes('fonts.gstatic.com') ||
     requestUrl.origin.includes('cdnjs.cloudflare.com')
   ) {
     e.respondWith(
-      caches.match(e.request).then((cachedResponse) => {
-        if (cachedResponse) return cachedResponse;
-        return fetch(e.request).then((networkResponse) => {
-          if (networkResponse && networkResponse.ok) {
-            return caches.open(DYNAMIC_CACHE).then((cache) => {
-              cache.put(e.request, networkResponse.clone());
-              return networkResponse;
-            });
+      caches.match(e.request).then((cached) => {
+        if (cached) return cached;
+        return fetch(e.request).then((res) => {
+          if (res && res.ok) {
+            const copy = res.clone();
+            caches.open(DYNAMIC_CACHE).then((cache) => cache.put(e.request, copy));
           }
-          return networkResponse;
+          return res;
         });
       })
     );
     return;
   }
 
-  // အခြား Static Assets (ပုံများ၊ JS/CSS) — မအောင်မြင်ပါက HTML ပြန်မပေးဘဲ ပုံမှန်အတိုင်း Fail ဖြစ်စေမည်
- e.respondWith(
-    caches.match(e.request).then((res) => res || fetch(e.request).catch(() => new Response('', { status: 404 })))
-  );
+  // Same-origin JS/CSS/Images: Stale-While-Revalidate (instant load + background refresh)
+  if (requestUrl.origin === self.location.origin) {
+    e.respondWith(
+      caches.match(e.request).then((cached) => {
+        const networkFetch = fetch(e.request)
+          .then((res) => {
+            if (res && res.ok) {
+              const copy = res.clone();
+              caches.open(STATIC_CACHE).then((cache) => cache.put(e.request, copy));
+            }
+            return res;
+          })
+          .catch(() => cached || new Response('', { status: 503 }));
+        return cached || networkFetch;
+      })
+    );
+  }
 });

@@ -473,7 +473,7 @@ window.addEventListener('load', function() {
   setTimeout(function() {
     var db = (typeof fbDb !== 'undefined' ? fbDb : (typeof firebase !== 'undefined' && firebase.database ? firebase.database() : null));
     if (db) {
-      if (!document.getElementById('adminModal')?.classList.contains('active')) return;
+      if (!document.getElementById('adminModal')?.classList.contains('active') && !localStorage.getItem('tm_admin_pin')) return;
       db.ref('shop_orders').once('value', function(snap) {
         var val = snap.val();
         if (val) {
@@ -1186,10 +1186,10 @@ function deduplicateOrders(orderList) {
 orders = deduplicateOrders(raw);
             localStorage.setItem('tm_orders', JSON.stringify(orders));
           }
-          renderAdminOrders();
-          renderAdminCustomers();
-          renderAnalytics();
-          renderStockTable();
+          if (typeof renderAdminOrders === 'function') renderAdminOrders();
+          if (typeof renderAdminCustomers === 'function') renderAdminCustomers();
+          if (typeof renderAnalytics === 'function') renderAnalytics();
+          if (typeof renderStockTable === 'function') renderStockTable();
         });
       }
 
@@ -1204,10 +1204,10 @@ orders = deduplicateOrders(raw);
             const raw = Array.isArray(data) ? data : Object.values(data);
 orders = deduplicateOrders(raw);
             localStorage.setItem('tm_orders', JSON.stringify(orders));
-            renderAdminOrders();
-            renderAdminCustomers();
-            renderAnalytics();
-            renderStockTable();
+            if (typeof renderAdminOrders === 'function') renderAdminOrders();
+            if (typeof renderAdminCustomers === 'function') renderAdminCustomers();
+            if (typeof renderAnalytics === 'function') renderAnalytics();
+            if (typeof renderStockTable === 'function') renderStockTable();
           }
         }
       } catch (err) {
@@ -4345,7 +4345,7 @@ function openTrackModal() { openModal('orderTrackModal'); }
         saveProducts();
         renderCatalog();
         renderAdminProducts();
-        renderStockTable();
+        if (typeof renderStockTable === 'function') renderStockTable();
         resetProductForm();
       }).catch(err => {
         if (btn) btn.disabled = false;
@@ -4684,16 +4684,16 @@ function closeModal(id) {
 
       // သက်ဆိုင်ရာ Tab အလိုက် Function များ ခေါ်ယူခြင်း
       if (tId === 'ordersTab' && typeof renderAdminOrders === 'function') {
-        renderAdminOrders();
+        if (typeof renderAdminOrders === 'function') renderAdminOrders();
       }
       if (tId === 'customersTab' && typeof renderAdminCustomers === 'function') {
-        renderAdminCustomers();
+        if (typeof renderAdminCustomers === 'function') renderAdminCustomers();
       }
       if (tId === 'analyticsTab' && typeof renderAnalytics === 'function') {
-        renderAnalytics();
+        if (typeof renderAnalytics === 'function') renderAnalytics();
       }
       if (tId === 'stockTab' && typeof renderStockTable === 'function') {
-        renderStockTable();
+        if (typeof renderStockTable === 'function') renderStockTable();
       }
       if (tId === 'liveChatAdminTab' && typeof renderAdminChatSessionsList === 'function') {
         renderAdminChatSessionsList();
@@ -4896,7 +4896,7 @@ function closeModal(id) {
         if (fInp) fInp.value = '';
         if (tInp) tInp.value = '';
       }
-      renderAnalytics();
+      if (typeof renderAnalytics === 'function') renderAnalytics();
     }
 
     function parseAnalyticsOrderDate(o) {
@@ -5227,12 +5227,12 @@ function closeModal(id) {
     window._tmToggleAnOrders = function(expand) {
       window._tmAnOrdersExpanded = expand;
       window._tmAnOrdersLimit = expand ? 20 : 5;
-      renderAnalytics();
+      if (typeof renderAnalytics === 'function') renderAnalytics();
     };
     window._tmLoadMoreAnOrders = function() {
       window._tmAnOrdersExpanded = true;
       window._tmAnOrdersLimit = (window._tmAnOrdersLimit || 20) + 20;
-      renderAnalytics();
+      if (typeof renderAnalytics === 'function') renderAnalytics();
     };
 
     breakdownBox.innerHTML = `
