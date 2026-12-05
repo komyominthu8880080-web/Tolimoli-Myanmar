@@ -4344,9 +4344,9 @@ function openTrackModal() { openModal('orderTrackModal'); }
         if (btn) btn.disabled = false;
         saveProducts();
         renderCatalog();
-        renderAdminProducts();
+        if (typeof renderAdminProducts === 'function') renderAdminProducts();
         if (typeof renderStockTable === 'function') renderStockTable();
-        resetProductForm();
+        if (typeof resetProductForm === 'function') resetProductForm();
       }).catch(err => {
         if (btn) btn.disabled = false;
         alert('ပစ္စည်းသိမ်းဆည်းရာတွင် အမှားဖြစ်ပေါ်ခဲ့ပါသည်: ' + err.message);
@@ -4596,7 +4596,7 @@ function openTrackModal() { openModal('orderTrackModal'); }
         renderAdminCategoryChips();
         if (typeof renderCategoryReorderList === 'function') renderCategoryReorderList();
         renderCatalog();
-        renderAdminProducts();
+        if (typeof renderAdminProducts === 'function') renderAdminProducts();
 
         closeModalFn();
         if (typeof showToast === 'function') {
@@ -5789,7 +5789,7 @@ window.closeModal = closeModal;
       renderCategoryUI();
       renderAdminCategoryChips();
       if (typeof renderAdminColorInputs === "function") renderAdminColorInputs();
-      renderAdminImageInputs();
+      if (typeof renderAdminImageInputs === 'function') renderAdminImageInputs();
       renderCatalog();
 
       if (updateUrl) {
@@ -5961,7 +5961,7 @@ function copyProductLink(productId) {
       renderCatalog();
       updateCartBadge();
       initTownshipDatalist();
-      applyCentralSettingsUI();
+      if (typeof applyCentralSettingsUI === 'function') applyCentralSettingsUI();
       if (typeof initFocSettingsListener === 'function') {
         initFocSettingsListener();
       }
@@ -7486,16 +7486,16 @@ applySoundToggleUI(isAudioMuted);
       initAdminGlobalChatBackgroundListener();
       drawSpinWheel();
       renderMysteryBoxesUI();
-      renderCommunityPostsUI();
+      if (typeof renderCommunityPostsUI === 'function') renderCommunityPostsUI();
       applyCosmeticsThemeUI();
       renderAdminDiscountReasonChips();
       if (typeof updateSoundToggleUI === 'function') updateSoundToggleUI();
       renderDynamicFaqChips();
       initRealtimeChatListener();
-      checkCustomerOrderUpdatesOnLoad();
-      renderAdminStationTypesUI();
+      if (typeof checkCustomerOrderUpdatesOnLoad === 'function') checkCustomerOrderUpdatesOnLoad();
+      if (typeof renderAdminStationTypesUI === 'function') renderAdminStationTypesUI();
       if (typeof renderAdminStationsDirectory === "function") renderAdminStationsDirectory();
-      populateStationSelectOptions();
+      if (typeof populateStationSelectOptions === 'function') populateStationSelectOptions();
       initFocSettingsListener();
       if (typeof initPromoModulesToggleState === 'function') initPromoModulesToggleState();
     });
@@ -7827,7 +7827,7 @@ applyDiscountCoupon = function() {
       if (confirm('ဤကူပွန်ကို ဖျက်ရန် သေချာပါသလား?')) {
         discounts.splice(index, 1);
         saveDiscounts();
-        renderDiscountsList();
+        if (typeof renderDiscountsList === 'function') renderDiscountsList();
       }
     };
 
