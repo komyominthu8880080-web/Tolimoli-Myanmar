@@ -1,10 +1,10 @@
-const STATIC_CACHE = 'tolimoli-static-v103';
-const DYNAMIC_CACHE = 'tolimoli-dynamic-v103';
+const STATIC_CACHE = 'tolimoli-static-v104';
+const DYNAMIC_CACHE = 'tolimoli-dynamic-v104';
 
 const STATIC_ASSETS = [
   '/manifest.json',
   '/logo.png',
-  '/css/style.css?v=20261205d'
+  '/css/style.css?v=20261205e'
 ];
 
 self.addEventListener('install', (e) => {

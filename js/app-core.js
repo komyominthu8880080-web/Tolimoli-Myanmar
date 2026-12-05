@@ -5758,7 +5758,7 @@ function closeModal(id) {
       selectedCategory = catName;
       renderCategoryUI();
       renderAdminCategoryChips();
-      if (typeof renderAdminColorInputs === \"function\") renderAdminColorInputs();
+      if (typeof renderAdminColorInputs === "function") renderAdminColorInputs();
       renderAdminImageInputs();
       renderCatalog();
 
@@ -7464,7 +7464,7 @@ applySoundToggleUI(isAudioMuted);
       initRealtimeChatListener();
       checkCustomerOrderUpdatesOnLoad();
       renderAdminStationTypesUI();
-      if (typeof renderAdminStationsDirectory === \"function\") renderAdminStationsDirectory();
+      if (typeof renderAdminStationsDirectory === "function") renderAdminStationsDirectory();
       populateStationSelectOptions();
       initFocSettingsListener();
       if (typeof initPromoModulesToggleState === 'function') initPromoModulesToggleState();
