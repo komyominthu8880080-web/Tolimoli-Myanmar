@@ -705,6 +705,19 @@
       if (stealthBtn) stealthBtn.style.display = 'none';
     }
     if (typeof openModal === 'function') openModal('memberCardModal');
+  var cartEl = document.getElementById('cartModal');
+  if (cartEl) {
+    cartEl.style.setProperty('z-index', '2147483640', 'important');
+  }
+  var mcTopEl = document.getElementById('memberCardModal');
+  if (mcTopEl) {
+    document.body.appendChild(mcTopEl);
+    mcTopEl.classList.add('active');
+    mcTopEl.style.setProperty('display', 'flex', 'important');
+    mcTopEl.style.setProperty('opacity', '1', 'important');
+    mcTopEl.style.setProperty('visibility', 'visible', 'important');
+    mcTopEl.style.setProperty('z-index', '2147483647', 'important');
+  }
   };
 
   window.loginMemberFromModal = async function() {

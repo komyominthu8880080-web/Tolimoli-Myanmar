@@ -2687,7 +2687,7 @@ window.openCartModal = function() {
     if (modal) {
       modal.classList.add('active');
       modal.style.setProperty('display', 'flex', 'important');
-      modal.style.setProperty('z-index', '2147483647', 'important');
+      modal.style.setProperty('z-index', '2147483640', 'important');
       modal.style.setProperty('opacity', '1', 'important');
       modal.style.setProperty('visibility', 'visible', 'important');
     }
