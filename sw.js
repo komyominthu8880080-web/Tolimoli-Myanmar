@@ -1,18 +1,18 @@
-const STATIC_CACHE = 'tolimoli-static-v107';
-const DYNAMIC_CACHE = 'tolimoli-dynamic-v107';
+const STATIC_CACHE = 'tolimoli-static-v108';
+const DYNAMIC_CACHE = 'tolimoli-dynamic-v108';
 
 const STATIC_ASSETS = [
   '/',
   '/index.html',
   '/manifest.json',
   '/logo.png',
-  '/css/style.css?v=20261205h',
-  '/js/helpers.js?v=20261205h',
-  '/js/app-core.js?v=20261205h',
-  '/js/ui-features.js?v=20261205h',
-  '/js/perf-cache.js?v=20261205h',
-  '/js/vip-member.js?v=20261205h',
-  '/js/admin.js?v=20261205h'
+  '/css/style.css?v=20261205i',
+  '/js/helpers.js?v=20261205i',
+  '/js/app-core.js?v=20261205i',
+  '/js/ui-features.js?v=20261205i',
+  '/js/perf-cache.js?v=20261205i',
+  '/js/vip-member.js?v=20261205i',
+  '/js/admin.js?v=20261205i'
 ];
 
 self.addEventListener('install', (e) => {
@@ -44,7 +44,6 @@ self.addEventListener('fetch', (e) => {
 
   const requestUrl = new URL(e.request.url);
 
-  // Bypass API & Firebase Realtime Database requests
   if (
     requestUrl.pathname.startsWith('/api/') ||
     requestUrl.hostname.includes('firebasedatabase.app') ||
@@ -54,21 +53,19 @@ self.addEventListener('fetch', (e) => {
     return;
   }
 
-  // HTML pages: Stale-While-Revalidate for instant PWA startup + background update
+  // HTML navigation: Network-First (2.5s timeout) so updates apply immediately, fallback to cache offline
   if (e.request.mode === 'navigate' || requestUrl.pathname === '/' || requestUrl.pathname.endsWith('.html')) {
     e.respondWith(
-      caches.match(e.request).then((cached) => {
-        const networkFetch = fetch(e.request)
-          .then((res) => {
-            if (res && res.ok) {
-              const copy = res.clone();
-              caches.open(STATIC_CACHE).then((cache) => cache.put(e.request, copy));
-            }
-            return res;
-          })
-          .catch(() => cached || caches.match('/index.html'));
-        return cached || networkFetch;
-      })
+      Promise.race([
+        fetch(e.request).then((res) => {
+          if (res && res.ok) {
+            const copy = res.clone();
+            caches.open(STATIC_CACHE).then((cache) => cache.put(e.request, copy));
+          }
+          return res;
+        }),
+        new Promise((_, reject) => setTimeout(() => reject(new Error('timeout')), 2500))
+      ]).catch(() => caches.match(e.request).then((c) => c || caches.match('/index.html')))
     );
     return;
   }
@@ -94,7 +91,7 @@ self.addEventListener('fetch', (e) => {
     return;
   }
 
-  // Same-origin JS/CSS/Images: Stale-While-Revalidate (instant load + background refresh)
+  // Same-origin JS/CSS/Images: Cache-First with background refresh
   if (requestUrl.origin === self.location.origin) {
     e.respondWith(
       caches.match(e.request).then((cached) => {

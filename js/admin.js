@@ -2023,38 +2023,8 @@ function onSearchCompanyTown(cIdx, query) {
       document.getElementById('cfgNewPin').value = '';
     }
 
-    function openModal(id) {
-  const m = document.getElementById(id);
-  if (m) {
-    // အကယ်၍ အခြား modal အထဲ ပိတ်မိနေပါက body အောက်သို့ အတင်း ဆွဲထုတ်ပြသခြင်း
-    document.body.appendChild(m);
+    // openModal moved to js/app-core.js
 
-    m.classList.add('active');
-    window._topModalZ = (window._topModalZ || 100000) + 10;
-    m.style.cssText = `display: flex !important; position: fixed !important; inset: 0 !important; width: 100vw !important; height: 100vh !important; z-index: ${window._topModalZ} !important; align-items: center; justify-content: center;`;
-    window._topModalZ = (window._topModalZ || 100000) + 10;
-    m.style.setProperty('z-index', String(window._topModalZ), 'important');
-
-    document.body.classList.add('modal-open');
-
-    const topHeader = document.querySelector('header');
-    if (topHeader) topHeader.style.setProperty('display', 'none', 'important');
-
-    const catWrapper = document.querySelector('.category-bar-wrapper') || document.querySelector('.category-wrapper');
-    if (catWrapper) catWrapper.style.setProperty('display', 'none', 'important');
-
-    const bottomBar = document.querySelector('.mobile-bottom-bar');
-    if (bottomBar) bottomBar.style.setProperty('display', 'none', 'important');
-
-    const socialTier = document.querySelector('.fixed-social-call-tier');
-    if (socialTier) socialTier.style.setProperty('display', 'none', 'important');
-
-    const floatContainer = document.querySelector('.floating-action-container');
-    if (floatContainer) floatContainer.style.setProperty('display', 'none', 'important');
-  } else {
-    console.warn("Modal not found:", id);
-  }
-}
 
 // === ADMIN MODULE: Admin Live Chat Inbox & Auto-Reply Rules ===
 // 3. ADMIN LIVE CHAT INBOX CONTROLLER

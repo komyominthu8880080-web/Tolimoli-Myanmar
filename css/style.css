@@ -2433,6 +2433,7 @@ div[id^="companyTownsList_"]::-webkit-scrollbar-thumb {
 #cartModal {
   z-index: 2147483640 !important;
 }
-#memberCardModal {
+#memberCardModal,
+#luckyWheelModal {
   z-index: 2147483647 !important;
 }

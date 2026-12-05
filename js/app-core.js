@@ -4635,11 +4635,42 @@ function toggleAdminCategoryChip(catName) {
     
     // [Lazy-loaded via js/admin.js: Product Variants, Images & Delivery Towns CRUD]
 
+function openModal(id) {
+  const m = document.getElementById(id);
+  if (m) {
+    document.body.appendChild(m);
+    m.classList.add('active');
+    const isCart = (id === 'cartModal');
+    const zVal = isCart ? '2147483640' : '2147483647';
+    m.style.setProperty('display', 'flex', 'important');
+    m.style.setProperty('position', 'fixed', 'important');
+    m.style.setProperty('inset', '0', 'important');
+    m.style.setProperty('opacity', '1', 'important');
+    m.style.setProperty('visibility', 'visible', 'important');
+    m.style.setProperty('z-index', zVal, 'important');
+    document.body.classList.add('modal-open');
+
+    const topHeader = document.querySelector('header');
+    if (topHeader) topHeader.style.setProperty('display', 'none', 'important');
+    const catWrapper = document.querySelector('.category-bar-wrapper') || document.querySelector('.category-wrapper');
+    if (catWrapper) catWrapper.style.setProperty('display', 'none', 'important');
+    const bottomBar = document.querySelector('.mobile-bottom-bar');
+    if (bottomBar) bottomBar.style.setProperty('display', 'none', 'important');
+    const socialTier = document.querySelector('.fixed-social-call-tier');
+    if (socialTier) socialTier.style.setProperty('display', 'none', 'important');
+    const floatContainer = document.querySelector('.floating-action-container');
+    if (floatContainer) floatContainer.style.setProperty('display', 'none', 'important');
+  } else {
+    console.warn("Modal not found:", id);
+  }
+}
+window.openModal = openModal;
+
 function closeModal(id) {
   const m = document.getElementById(id);
   if (m) {
     m.classList.remove('active');
-    m.style.display = 'none';
+    m.style.setProperty('display', 'none', 'important');
   }
   if (id === 'adminOrderDetailModal' || id === 'orderEditModal') {
     const adminM = document.getElementById('adminModal');
@@ -4648,23 +4679,22 @@ function closeModal(id) {
       adminM.classList.add('active');
     }
   }
-  document.body.classList.remove('modal-open');
-
-  const topHeader = document.querySelector('header');
-  if (topHeader) topHeader.style.removeProperty('display');
-
-  const catWrapper = document.querySelector('.category-bar-wrapper') || document.querySelector('.category-wrapper');
-  if (catWrapper) catWrapper.style.removeProperty('display');
-
-  const bottomBar = document.querySelector('.mobile-bottom-bar');
-  if (bottomBar) bottomBar.style.removeProperty('display');
-
-  const socialTier = document.querySelector('.fixed-social-call-tier');
-  if (socialTier) socialTier.style.removeProperty('display');
-
-  const floatContainer = document.querySelector('.floating-action-container');
-  if (floatContainer) floatContainer.style.removeProperty('display');
+  const stillOpen = document.querySelector('.modal-overlay.active, #cartModal.active, #adminModal.active');
+  if (!stillOpen) {
+    document.body.classList.remove('modal-open');
+    const topHeader = document.querySelector('header');
+    if (topHeader) topHeader.style.removeProperty('display');
+    const catWrapper = document.querySelector('.category-bar-wrapper') || document.querySelector('.category-wrapper');
+    if (catWrapper) catWrapper.style.removeProperty('display');
+    const bottomBar = document.querySelector('.mobile-bottom-bar');
+    if (bottomBar) bottomBar.style.removeProperty('display');
+    const socialTier = document.querySelector('.fixed-social-call-tier');
+    if (socialTier) socialTier.style.removeProperty('display');
+    const floatContainer = document.querySelector('.floating-action-container');
+    if (floatContainer) floatContainer.style.removeProperty('display');
+  }
 }
+window.closeModal = closeModal;
 
    function switchAdminTab(tId, btn) {
       // အရင် Tab အဟောင်းအားလုံးကို ဖျောက်ပြီး active ဖြုတ်မည်
