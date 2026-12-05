@@ -2405,3 +2405,26 @@ div[id^="companyTownsList_"]::-webkit-scrollbar-thumb {
   .tm-chat-search-input:focus {
     border-color: var(--gold);
   }
+
+
+/* Bottom Tier Cart Button beside Call Now on Desktop */
+.bottom-tier-actions { display: inline-flex; align-items: center; gap: 8px; }
+.btn-bottom-tier-cart {
+  display: none;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid var(--gold);
+  color: #ffffff;
+  padding: 6px 12px;
+  border-radius: 8px;
+  font-size: 0.78rem;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.btn-bottom-tier-cart:hover { background: rgba(212, 175, 55, 0.22); }
+@media (min-width: 900px) {
+  .btn-bottom-tier-cart { display: inline-flex !important; }
+}

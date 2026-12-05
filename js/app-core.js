@@ -3407,6 +3407,7 @@ function handleTownshipSelectionIntegration(townshipInputVal) {
       const cnt = cart.reduce((acc, c) => acc + c.qty, 0);
       const b1 = document.getElementById('cartCount'); if (b1) b1.textContent = cnt;
       const b2 = document.getElementById('cartCountBottom'); if (b2) b2.textContent = cnt;
+  const b3 = document.getElementById('cartCountTier'); if (b3) b3.textContent = cnt;
     }
 
     function selectPayment(m, el) {
