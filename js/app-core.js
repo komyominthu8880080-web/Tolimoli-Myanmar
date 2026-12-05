@@ -769,7 +769,7 @@ fetchArticles();
         deliveryConfig = val;
         localStorage.setItem('tm_delivery_config', JSON.stringify(deliveryConfig));
         initTownshipDatalist();
-        renderAdminDeliverySettings();
+        if (typeof renderAdminDeliverySettings === 'function') renderAdminDeliverySettings();
       }
     });
 
@@ -5509,7 +5509,7 @@ window.closeModal = closeModal;
 
         localStorage.setItem('tm_foc_config', JSON.stringify(focConfig));
         updateFocAdminUI();
-        renderAdminDeliverySettings();
+        if (typeof renderAdminDeliverySettings === 'function') renderAdminDeliverySettings();
     
         if (typeof renderCheckoutFocSection === 'function') renderCheckoutFocSection();
       }
