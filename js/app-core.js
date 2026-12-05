@@ -4691,7 +4691,16 @@ function printOrderWaybill(orderId) {
     <html>
       <head>
         <title>Waybill - ${o.id}</title>
-        
+        <style>
+          @page { size: 80mm auto; margin: 3mm; }
+          body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; width: 74mm; margin: 0 auto; padding: 4px; color: #000; }
+          .header { text-align: center; border-bottom: 2px solid #000; padding-bottom: 5px; margin-bottom: 8px; }
+          .title { font-size: 16px; font-weight: 800; letter-spacing: 1px; }
+          .sec { margin-bottom: 8px; font-size: 12px; line-height: 1.4; }
+          .lbl { font-weight: bold; }
+          .box { border: 1.5px solid #000; border-radius: 6px; padding: 6px; margin: 6px 0; }
+          .footer { font-size: 10px; text-align: center; border-top: 1px dashed #888; padding-top: 5px; margin-top: 8px; }
+        </style>
       </head>
       <body>
         <div class="header">
@@ -4758,7 +4767,7 @@ function printOrderWaybill(orderId) {
       const printContents = document.getElementById('printableInvoiceCard').innerHTML;
       const win = window.open('', '', 'height=600,width=400');
       win.document.write('<html><head><title>Print Voucher</title>');
-      win.document.write('');
+      win.document.write('<style>body{font-family:"Courier New", monospace; margin:0; padding:8px; width:80mm; font-size:11px;}</style>');
       win.document.write('</head><body>' + printContents + '</body></html>');
       win.document.close();
       win.focus();

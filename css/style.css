@@ -1,4 +1,3 @@
-/* === Style Block 1 === */
 /* ဖုန်း settings ကြောင့် စာလုံးမဖောင်းကြွစေရန် */
 html {
   -webkit-text-size-adjust: 100%;
@@ -2406,26 +2405,3 @@ div[id^="companyTownsList_"]::-webkit-scrollbar-thumb {
   .tm-chat-search-input:focus {
     border-color: var(--gold);
   }
-
-/* === Style Block 2 === */
-@page { size: 80mm auto; margin: 3mm; }
-          body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; width: 74mm; margin: 0 auto; padding: 4px; color: #000; }
-          .header { text-align: center; border-bottom: 2px solid #000; padding-bottom: 5px; margin-bottom: 8px; }
-          .title { font-size: 16px; font-weight: 800; letter-spacing: 1px; }
-          .sec { margin-bottom: 8px; font-size: 12px; line-height: 1.4; }
-          .lbl { font-weight: bold; }
-          .box { border: 1.5px solid #000; border-radius: 6px; padding: 6px; margin: 6px 0; }
-          .footer { font-size: 10px; text-align: center; border-top: 1px dashed #888; padding-top: 5px; margin-top: 8px; }
-
-/* === Style Block 3 === */
-body{font-family:"Courier New", monospace; margin:0; padding:8px; width:80mm; font-size:11px;}
-
-/* === Style Block 4 === */
-@page { size: 30mm 20mm; margin: 0; }
-        body { margin: 0; padding: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; background: #fff; font-family: sans-serif; }
-        img { width: 30mm; height: 20mm; display: block; }
-        .no-print { margin-top: 12px; text-align: center; }
-        @media print { .no-print { display: none; } }
-
-/* === Style Block 5 === */
-${css}

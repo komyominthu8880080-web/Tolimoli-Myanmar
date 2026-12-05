@@ -984,7 +984,13 @@ Aprinter (30×20mm) QR Sticker တစ်ခါတည်း ထုတ်မလာ
     const imgUrl = renderStickerDataUrl(code);
     const w = window.open('', '_blank', 'width=420,height=340');
     w.document.write(`<!DOCTYPE html><html><head><title>Aprinter ${code}</title>
-      </head><body>
+      <style>
+        @page { size: 30mm 20mm; margin: 0; }
+        body { margin: 0; padding: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; background: #fff; font-family: sans-serif; }
+        img { width: 30mm; height: 20mm; display: block; }
+        .no-print { margin-top: 12px; text-align: center; }
+        @media print { .no-print { display: none; } }
+      </style></head><body>
       <img src="${imgUrl}" alt="${code}">
       <div class="no-print">
         <button onclick="window.print()" style="padding:8px 16px; background:#10b981; border:none; border-radius:6px; font-weight:bold; cursor:pointer;">🖨️ Print (30×20mm)</button>
@@ -1001,7 +1007,7 @@ Aprinter (30×20mm) QR Sticker တစ်ခါတည်း ထုတ်မလာ
     const css = mode === 'a4'
       ? `@page { size: A4; margin: 6mm; } body { display: grid; grid-template-columns: repeat(6, 30mm); gap: 2mm; margin: 0; } .lbl img { width: 30mm; height: 20mm; border: 0.2mm dashed #ccc; }`
       : `@page { size: 30mm 20mm; margin: 0; } body { margin: 0; } .lbl { page-break-after: always; } .lbl img { width: 30mm; height: 20mm; display: block; }`;
-    w.document.write(`<!DOCTYPE html><html><head><title>Member Stickers</title></head><body>${imgs}<script>window.onload=()=>window.print();<\/script></body></html>`);
+    w.document.write(`<!DOCTYPE html><html><head><title>Member Stickers</title><style>${css}</style></head><body>${imgs}<script>window.onload=()=>window.print();<\/script></body></html>`);
     w.document.close();
   };
 
