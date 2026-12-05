@@ -257,7 +257,7 @@ function renderDynamicPaymentQR(paymentType, totalAmount) {
         ${title}
       </div>
       <div style="background: #ffffff; padding: 8px; border-radius: 8px; display: inline-block;">
-        <img src="${qrImageUrl}" alt="Payment QR" style="width: 140px; height: 140px; display: block;" />
+        <img src="${qrImageUrl}" alt="Payment QR" style="width: 140px; height: 140px; display: block;" / loading="lazy" decoding="async">
       </div>
       <div style="font-size: 11.5px; margin-top: 8px; color: #cbd5e1;">
         လွှဲရမည့်ပမာဏ: <b style="color: #f59e0b; font-size: 13.5px;">${Number(totalAmount).toLocaleString()} MMK</b>
@@ -442,7 +442,7 @@ function insertInlineImage() {
   const textarea = document.getElementById('artContent');
   if (!textarea) return;
 
-  const imgHtml = `\n<div style="margin:16px 0; text-align:center;"><img src="${cleanUrl}" style="width:100%; max-height:420px; object-fit:cover; border-radius:8px; box-shadow:0 4px 12px rgba(0,0,0,0.3);" /></div>\n`;
+  const imgHtml = `\n<div style="margin:16px 0; text-align:center;"><img src="${cleanUrl}" style="width:100%; max-height:420px; object-fit:cover; border-radius:8px; box-shadow:0 4px 12px rgba(0,0,0,0.3);" / loading="lazy" decoding="async"></div>\n`;
 
   const start = textarea.selectionStart;
   const end = textarea.selectionEnd;
@@ -855,7 +855,7 @@ function openArticleModal(id) {
       </div>
       
       <!-- မျက်နှာဖုံးပုံ (Cover Image) -->
-      ${art.coverImage ? `<div style="margin-bottom:18px; text-align:center;"><img src="${art.coverImage}" style="width:100%; max-height:380px; object-fit:cover; border-radius:10px; box-shadow:0 4px 14px rgba(0,0,0,0.4);" /></div>` : ''}
+      ${art.coverImage ? `<div style="margin-bottom:18px; text-align:center;"><img src="${art.coverImage}" style="width:100%; max-height:380px; object-fit:cover; border-radius:10px; box-shadow:0 4px 14px rgba(0,0,0,0.4);" / loading="lazy" decoding="async"></div>` : ''}
 
       <!-- Direct Video (ရှိခဲ့လျှင်) -->
       ${art.directVideo ? `<div style="margin-bottom:18px; border-radius:10px; overflow:hidden;"><video src="${art.directVideo}" controls style="width:100%; max-height:380px; background:#000;"></video></div>` : ''}
@@ -1420,7 +1420,39 @@ async function verifyAdminPinNow() {
   }
 }
 
+window.ensureAdminScriptLoaded = function() {
+  if (window.__adminScriptLoaded) return Promise.resolve();
+  if (window.__adminScriptPromise) return window.__adminScriptPromise;
+  if (typeof showToast === 'function') showToast('⏳ Admin Dashboard ဖွင့်နေပါသည်...', 'info');
+  window.__adminScriptPromise = new Promise(function(resolve, reject) {
+    var s = document.createElement('script');
+    s.src = '/js/admin.js?v=20261205c';
+    s.onload = function() {
+      window.__adminScriptLoaded = true;
+      resolve();
+    };
+    s.onerror = function() {
+      window.__adminScriptPromise = null;
+      reject(new Error('Admin module load failed'));
+    };
+    document.head.appendChild(s);
+  });
+  return window.__adminScriptPromise;
+};
+
 function forceOpenAdminDashboard() {
+  if (!sessionStorage.getItem('admin_auth_token')) {
+    alert("Admin အဖြစ် ဝင်ရောက်ခွင့် မရှိပါ!");
+    return;
+  }
+  if (!window.__adminScriptLoaded) {
+    window.ensureAdminScriptLoaded().then(function() {
+      forceOpenAdminDashboard();
+    }).catch(function() {
+      alert("Admin Dashboard ဖွင့်၍မရပါ။ အင်တာနက်လိုင်း ပြန်စစ်ဆေးပေးပါ။");
+    });
+    return;
+  }
   if (!sessionStorage.getItem('admin_auth_token')) {
     alert("Admin အဖြစ် ဝင်ရောက်ခွင့် မရှိပါ");
     return;
@@ -2026,7 +2058,7 @@ function forceOpenAdminDashboard() {
       bodyContentHtml = `
         <div style="background:linear-gradient(145deg,#0f172a,#1e293b); border:1px solid rgba(253,224,71,0.45); border-radius:14px; overflow:hidden; width:235px; box-shadow:0 8px 20px rgba(0,0,0,0.45); margin-top:4px;">
           <div style="position:relative; width:100%; height:145px; background:#020617;">
-            <img src="${cd.image || mediaUrl}" style="width:100%; height:100%; object-fit:cover; display:block;">
+            <img src="${cd.image || mediaUrl}" style="width:100%; height:100%; object-fit:cover; display:block;" loading="lazy" decoding="async">
             <span style="position:absolute; top:8px; left:8px; background:rgba(15,23,42,0.85); color:#fde047; border:1px solid rgba(253,224,71,0.4); font-size:9.5px; font-weight:bold; padding:2px 7px; border-radius:20px; backdrop-filter:blur(4px);">✨ RECOMMENDED</span>
             <span style="position:absolute; bottom:8px; right:8px; background:rgba(0,0,0,0.75); color:#cbd5e1; font-size:9px; padding:2px 6px; border-radius:4px;">${cd.sku || 'IN STOCK'}</span>
           </div>
@@ -2067,7 +2099,7 @@ function forceOpenAdminDashboard() {
     } else if (mediaType === 'news_card' && cd.title) {
       bodyContentHtml = `
         <div style="background:linear-gradient(145deg,#1e1b4b,#0f172a); border:1px solid rgba(168,85,247,0.5); border-radius:12px; overflow:hidden; width:235px; margin-top:4px;">
-          ${cd.image ? `<img src="${cd.image}" style="width:100%; height:120px; object-fit:cover; display:block;">` : ''}
+          ${cd.image ? `<img src="${cd.image}" style="width:100%; height:120px; object-fit:cover; display:block;" loading="lazy" decoding="async">` : ''}
           <div style="padding:9px 11px; text-align:left;">
             <span style="background:rgba(168,85,247,0.25); color:#e9d5ff; font-size:9.5px; font-weight:bold; padding:2px 7px; border-radius:12px;">📰 သတင်းလွှာ / PROMO</span>
             <div style="color:#fff; font-weight:800; font-size:12.5px; margin:5px 0 4px;">${cd.title}</div>
@@ -2078,7 +2110,7 @@ function forceOpenAdminDashboard() {
       bodyContentHtml = `
         <div style="background:#0f172a; border:1px solid #38bdf8; border-radius:10px; padding:8px; width:210px; text-align:center;">
           <div style="font-weight:bold; color:#38bdf8; font-size:12.5px; margin-bottom:4px;">💳 ${cd.bank}</div>
-          <img src="${cd.qr || mediaUrl}" style="width:130px; height:130px; object-fit:contain; border-radius:6px; background:#fff; padding:4px; margin:0 auto 6px;">
+          <img src="${cd.qr || mediaUrl}" style="width:130px; height:130px; object-fit:contain; border-radius:6px; background:#fff; padding:4px; margin:0 auto 6px;" loading="lazy" decoding="async">
           <div style="font-size:11.5px; color:#fff;">${cd.name}</div>
           <div style="font-size:12px; font-weight:bold; color:#fde047; margin:3px 0;">${cd.phone}</div>
           <button type="button" onclick="event.stopPropagation(); navigator.clipboard.writeText('${cd.phone}'); alert('ဖုန်းနံပါတ် ${cd.phone} ကို Copy ကူးပြီးပါပြီ!');" style="width:100%; background:#38bdf8; color:#0f172a; border:none; border-radius:6px; padding:5px; font-weight:bold; font-size:11px; cursor:pointer;">📋 နံပါတ် Copy ကူးမည်</button>
@@ -2096,7 +2128,7 @@ function forceOpenAdminDashboard() {
     } else {
       bodyContentHtml = `${text ? `<span>${text}</span>` : ''}${extraData.isEdited ? ' <span style="font-size:9px;opacity:0.65;">(Edited)</span>' : ''}`;
       if (mediaUrl) {
-    bodyContentHtml += `<br><img src="${mediaUrl}" onclick="event.stopPropagation(); openAdminChatPhotoZoom(this.src)" style="max-width:100%; max-height:160px; border-radius:8px; margin-top:4px; cursor:pointer; display:block;" title="ပုံအကြီးချဲ့ကြည့်ရန်">`;
+    bodyContentHtml += `<br><img src="${mediaUrl}" onclick="event.stopPropagation(); openAdminChatPhotoZoom(this.src)" style="max-width:100%; max-height:160px; border-radius:8px; margin-top:4px; cursor:pointer; display:block;" title="ပုံအကြီးချဲ့ကြည့်ရန်" loading="lazy" decoding="async">`;
   }
     }
 
@@ -2432,7 +2464,7 @@ function forceOpenAdminDashboard() {
       const price = Number(p.price || 0);
       return `
         <div style="display:flex; align-items:center; gap:10px; background:#020617; border:1px solid #334155; border-radius:10px; padding:7px 9px; transition:0.15s;">
-          <img src="${img}" style="width:46px; height:46px; border-radius:8px; object-fit:cover; background:#1e293b; flex-shrink:0;">
+          <img src="${img}" style="width:46px; height:46px; border-radius:8px; object-fit:cover; background:#1e293b; flex-shrink:0;" loading="lazy" decoding="async">
           <div style="flex:1; min-width:0;">
             <div style="color:#f8fafc; font-size:0.78rem; font-weight:700; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${p.name}</div>
             <div style="display:flex; align-items:center; gap:8px; margin-top:2px;">
@@ -2707,7 +2739,7 @@ function inquireProductInLiveChat() {
   const prev = document.getElementById('chatProductInquiryPreview');
   const thumb = (Array.isArray(prod.images) && prod.images[0]) || prod.image || 'logo.png';
   if (prev) {
-    prev.innerHTML = `<div style="background:rgba(212,175,55,0.15); border:1px solid var(--gold); border-radius:8px; padding:6px 10px; margin-bottom:6px; font-size:0.73rem; display:flex; align-items:center; justify-content:space-between; gap:6px;"><div style="display:flex; align-items:center; gap:6px; min-width:0;"><img src="${thumb}" style="width:32px; height:32px; border-radius:4px; object-fit:cover;"><div style="min-width:0;"><b style="color:#fff; display:block; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${prod.name}</b><span style="color:var(--gold);">${Number(prod.price).toLocaleString()} MMK</span></div></div><button type="button" onclick="sendProductInquiryMessage()" style="background:var(--gold); color:#000; border:none; border-radius:5px; padding:4px 8px; font-weight:bold; font-size:11px; cursor:pointer;">မေးမည်</button></div>`;
+    prev.innerHTML = `<div style="background:rgba(212,175,55,0.15); border:1px solid var(--gold); border-radius:8px; padding:6px 10px; margin-bottom:6px; font-size:0.73rem; display:flex; align-items:center; justify-content:space-between; gap:6px;"><div style="display:flex; align-items:center; gap:6px; min-width:0;"><img src="${thumb}" style="width:32px; height:32px; border-radius:4px; object-fit:cover;" loading="lazy" decoding="async"><div style="min-width:0;"><b style="color:#fff; display:block; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${prod.name}</b><span style="color:var(--gold);">${Number(prod.price).toLocaleString()} MMK</span></div></div><button type="button" onclick="sendProductInquiryMessage()" style="background:var(--gold); color:#000; border:none; border-radius:5px; padding:4px 8px; font-weight:bold; font-size:11px; cursor:pointer;">မေးမည်</button></div>`;
   }
 }
 
