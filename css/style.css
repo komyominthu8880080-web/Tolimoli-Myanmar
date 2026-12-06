@@ -2053,7 +2053,7 @@ div[id^="companyTownsList_"]::-webkit-scrollbar-thumb {
 
   @media (min-width: 900px) {
     body { padding-bottom: 60px !important; }
-    .mobile-bottom-bar { display: none !important; }
+    .mobile-bottom-bar { display: flex !important; }
     .floating-action-container { bottom: 64px; right: 20px; }
   }
 
@@ -2436,4 +2436,10 @@ div[id^="companyTownsList_"]::-webkit-scrollbar-thumb {
 #memberCardModal,
 #luckyWheelModal {
   z-index: 2147483647 !important;
+}
+
+/* Desktop & MacBook Bottom Action Bar Offset */
+@media (min-width: 900px) {
+  body { padding-bottom: 112px !important; }
+  .floating-action-container { bottom: 112px !important; right: 20px !important; }
 }
