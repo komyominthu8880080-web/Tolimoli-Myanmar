@@ -3141,3 +3141,12 @@ function handleStationSelectAutoFill(typedText) {
         }
       });
     }
+
+// Expose and invoke renderAdminDeliverySettings on admin module load
+window.renderAdminDeliverySettings = renderAdminDeliverySettings;
+if (typeof renderAdminDeliverySettings === 'function') {
+  renderAdminDeliverySettings();
+  setTimeout(() => {
+    if (typeof renderAdminDeliverySettings === 'function') renderAdminDeliverySettings();
+  }, 500);
+}
