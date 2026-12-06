@@ -2876,6 +2876,12 @@ function renderAdminStationsDirectory() {
           <div style="font-size:10.5px; color:#94a3b8; line-height:1.4;">
             <i class="fas fa-location-arrow" style="font-size:10px; color:#64748b;"></i> ${st.address || '-'}
           </div>
+          ${(Number(st.deliFee) > 0 || st.deliNote) ? `
+          <div style="font-size:10.5px; color:#fbbf24; background:rgba(245,158,11,0.1); border:1px solid rgba(245,158,11,0.25); border-radius:6px; padding:3px 8px; margin-top:4px; display:inline-flex; align-items:center; gap:5px; flex-wrap:wrap;">
+            <i class="fas fa-coins"></i>
+            ${Number(st.deliFee) > 0 ? `<strong>${Number(st.deliFee).toLocaleString()} Ks</strong>` : ''}
+            ${st.deliNote ? `<span>${Number(st.deliFee) > 0 ? '• ' : ''}${st.deliNote}</span>` : ''}
+          </div>` : ''}
         </div>
 
         <div style="display:flex; gap:6px; align-items:center; flex-shrink:0;">
@@ -2925,6 +2931,10 @@ function editDeliveryStation(idx) {
   if (durInp) {
     durInp.value = st.duration || st.deliveryDays || st.estDays || '';
   }
+  const feeInp = document.getElementById('newStationDeliFee');
+  if (feeInp) feeInp.value = Number(st.deliFee) > 0 ? st.deliFee : '';
+  const noteInp = document.getElementById('newStationDeliNote');
+  if (noteInp) noteInp.value = st.deliNote || '';
 
   // ၄။ ဖုန်းနံပါတ်များ ပြန်လည်ပြသခြင်း
   let phones = [];
@@ -2977,6 +2987,10 @@ function cancelStationEdit() {
   if (townInp) townInp.value = '';
   const durInp = document.getElementById('newStationDuration');
   if (durInp) durInp.value = '';
+  const feeInp = document.getElementById('newStationDeliFee');
+  if (feeInp) feeInp.value = '';
+  const noteInp = document.getElementById('newStationDeliNote');
+  if (noteInp) noteInp.value = '';
 
   const phoneBox = document.getElementById('stationPhoneInputsContainer');
   if (phoneBox) {
@@ -3020,6 +3034,8 @@ const phone = phoneInputs.map(inp => inp.value.trim()).filter(Boolean).join(', '
   // မြို့နယ်နှင့် ကြာချိန် အသစ်ဖတ်ယူခြင်း
     const township = document.getElementById('newStationTownship')?.value.trim() || '';
     const duration = document.getElementById('newStationDuration')?.value.trim() || '';
+  const deliFee = Number(document.getElementById('newStationDeliFee')?.value || 0) || 0;
+  const deliNote = document.getElementById('newStationDeliNote')?.value.trim() || '';
     // မြို့နယ်များကို ကော်မာ (သို့မဟုတ်) ပုဒ်ဖြတ်များဖြင့် array အဖြစ် ခွဲထုတ်ခြင်း
     const destinations = township ? township.split(/[,၊\n]/).map(t => t.trim()).filter(Boolean) : [];
 
@@ -3034,12 +3050,14 @@ const phone = phoneInputs.map(inp => inp.value.trim()).filter(Boolean).join(', '
       deliveryStations[editingStationIdx].township = township;
       deliveryStations[editingStationIdx].destinations = destinations;
       deliveryStations[editingStationIdx].duration = duration;
+    deliveryStations[editingStationIdx].deliFee = deliFee;
+    deliveryStations[editingStationIdx].deliNote = deliNote;
       alert(`'${name}' ၏ အချက်အလက်များကို အောင်မြင်စွာ ပြင်ဆင်ပြီးပါပြီ!`);
   } else {
     // အသစ်ထည့်သွင်းခြင်း (Create Mode)
     deliveryStations.push({
       id: 'st_' + Date.now(),
-      type, name, phone, address, township, destinations, duration
+      type, name, phone, address, township, destinations, duration, deliFee, deliNote
     });
     alert(`[ ${name} ] ကို ဂိတ်/ရုံးခွဲ စာရင်းထဲ အောင်မြင်စွာ သိမ်းဆည်းပြီးပါပြီ!`);
   }

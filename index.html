@@ -41,10 +41,10 @@
   <script defer src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
   <script defer src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
   <script defer src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-    <script src="/js/helpers.js?v=20261206e"></script>
+    <script src="/js/helpers.js?v=20261206f"></script>
 
   
-  <link rel="stylesheet" href="/css/style.css?v=20261206e">
+  <link rel="stylesheet" href="/css/style.css?v=20261206f">
 </head>
 <body>
 
@@ -2502,6 +2502,17 @@
     <input type="text" id="newStationDuration" placeholder="ဥပမာ - ၁ မှ ၂ ရက်အတွင်း" style="width:100%; padding:8px; background:#1e293b; border:1.5px solid #334155; border-radius:6px; color:#fff; font-size:11px;">
   </div>
 </div>
+            <!-- Deli ခ နှုန်းထားနှင့် အသေးစိတ် -->
+            <div style="display:grid; grid-template-columns: 140px 1fr; gap:8px; margin-bottom:8px; background:rgba(245,158,11,0.06); border:1px dashed rgba(245,158,11,0.35); border-radius:8px; padding:8px;">
+              <div>
+                <label style="color:#fbbf24; font-size:10.5px; display:block; margin-bottom:2px; font-weight:700;"><i class="fas fa-coins"></i> Deli ခ (ကျပ်)</label>
+                <input type="number" id="newStationDeliFee" placeholder="ဥပမာ - 3000" style="width:100%; padding:8px 10px; background:#1e293b; border:1px solid #475569; border-radius:6px; color:#fff; font-size:12px;">
+              </div>
+              <div>
+                <label style="color:#fbbf24; font-size:10.5px; display:block; margin-bottom:2px; font-weight:700;"><i class="fas fa-receipt"></i> Deli ခ အသေးစိတ် / နှုန်းထားမှတ်ချက်</label>
+                <input type="text" id="newStationDeliNote" placeholder="ဥပမာ - ရန်ကုန်မြို့တွင်း ၂,၀၀၀ - ၃,၀၀၀ ကျပ် / နယ်မြို့ ၃,၅၀၀ ကျပ် (အိမ်အရောက်)" style="width:100%; padding:8px 10px; background:#1e293b; border:1px solid #475569; border-radius:6px; color:#fff; font-size:12px;">
+              </div>
+            </div>
             <!-- DYNAMIC PHONE NUMBERS SECTION -->
             <div style="background: rgba(16, 185, 129, 0.05); border: 1px dashed #10b981; border-radius: 8px; padding: 8px;">
               <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
@@ -2783,7 +2794,7 @@
   <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
 
-    <script src="/js/app-core.js?v=20261206e"></script>
+    <script src="/js/app-core.js?v=20261206f"></script>
 
   <!-- Category Selector Bottom Sheet Modal -->
 <div id="categorySheetModal" onclick="if(event.target===this) closeCategorySheet();">
@@ -2869,7 +2880,7 @@
   </div>
 </div>
 
-  <script src="/js/ui-features.js?v=20261206e"></script>
+  <script src="/js/ui-features.js?v=20261206f"></script>
 
 <!-- STOREFRONT KNOWLEDGE BASE LIST MODAL -->
 <div id="knowledgeListModal" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.85); z-index:9998; backdrop-filter:blur(6px); overflow-y:auto; padding:16px;">
@@ -2906,7 +2917,7 @@
 
 <!-- SMART AUTO BACK BUTTON FOR ALL MODALS -->
 
-  <script src="/js/perf-cache.js?v=20261206e"></script>
+  <script src="/js/perf-cache.js?v=20261206f"></script>
 
 <!-- DIGITAL STEALTH MEMBER CARD MODAL -->
 <div class="modal-overlay" id="memberCardModal" style="z-index:2147483647;">
@@ -3000,6 +3011,6 @@
   </div>
 </div>
 
-  <script id="tlmMemberSystemScript" src="/js/vip-member.js?v=20261206e"></script>
+  <script id="tlmMemberSystemScript" src="/js/vip-member.js?v=20261206f"></script>
 </body>
 </html>
