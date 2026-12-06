@@ -8,7 +8,7 @@ export async function onRequest(context) {
 
   const cache = caches.default;
   const cacheUrl = new URL(url.toString());
-  cacheUrl.searchParams.set('_cv', '4');
+  cacheUrl.searchParams.set('_cv', '5');
   const cacheKey = new Request(cacheUrl.toString(), { method: 'GET' });
   const cachedRes = await cache.match(cacheKey);
   if (cachedRes) return cachedRes;
@@ -74,9 +74,6 @@ const CATEGORY_IMAGES = {
   'ring': 'https://i.ibb.co/DHxVwGqg/Website-CR-20261123-170312-0000.png',
   'lube': 'https://i.ibb.co/NnY9Mrmt/Website-LUB-20261123-153626-0000.png',
   'lubricant': 'https://i.ibb.co/NnY9Mrmt/Website-LUB-20261123-153626-0000.png',
-  'condom': 'https://i.ibb.co/cKXMyhPj/Website-CC-20261129-224404-0000.png',
-  'sleeve': 'https://i.ibb.co/cKXMyhPj/Website-CC-20261129-224404-0000.png',
-  'စီလီကွန်အစွပ်': 'https://i.ibb.co/cKXMyhPj/Website-CC-20261129-224404-0000.png',
   'anal': 'https://i.ibb.co/WW0v7wZh/Website-AP-20261123-171537-0000.png',
   'enlarge': 'https://i.ibb.co/0PMxJ1r/Website-SP-20261106-182044-0000.png'
 };
@@ -104,7 +101,7 @@ function findCategoryImage(productsList, slugKey, targetMyName) {
       return Number(p.originalPrice) > Number(p.price) || p.isPromo === true;
     }
     if (normTarget.includes('codမရ') || normTarget === 'nocod' || normTarget === 'no-cod') {
-      return p.cod === false || p.isCod === false || p.noCod === true || String(p.codAvailable || '').toLowerCase() === 'false';
+      return p.isNonCod === true || p.cod === false || p.isCod === false || p.noCod === true || String(p.codAvailable || '').toLowerCase() === 'false';
     }
 
     const pCats = Array.isArray(p.categories) ? p.categories : (p.category ? [p.category] : []);
