@@ -5967,7 +5967,7 @@ window.openCustomerTimelineSheet = function(phoneStr) {
   const slug = getSlugForCategory(catName);
   const url = (catName === 'All')
     ? `${window.location.origin}/`
-    : `${window.location.origin}/api/share?cat=${encodeURIComponent(slug)}&v=3`;
+    : `${window.location.origin}/api/share?cat=${encodeURIComponent(slug)}&v=4`;
   copyTextToClipboard(url, `[${catName}] Link ကူးယူပြီးပါပြီ! Viber/Messenger တွင် ပို့နိုင်ပါပြီ`);
 }
 
