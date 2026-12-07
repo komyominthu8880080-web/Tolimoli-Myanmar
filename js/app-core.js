@@ -7756,45 +7756,83 @@ applySoundToggleUI(isAudioMuted);
     });
 
     // ၃။ ကူပွန်အသုံးပြုမှု စစ်ဆေးခြင်း (Paused, Limit & Expiry Check)
-applyDiscountCoupon = function() {
-  const code = (document.getElementById('couponCodeInput')?.value || '').trim().toUpperCase();
+window.applyDiscountCoupon = applyDiscountCoupon = function() {
+  const inputEl = document.getElementById('couponCodeInput');
+  const code = (inputEl ? inputEl.value : '').trim().toUpperCase();
   const notice = document.getElementById('couponNotice');
-  if (!code) { currentAppliedDiscount = 0; renderCartUI(); return; }
+  if (!code) {
+    currentAppliedDiscount = 0;
+    window.currentAppliedCouponCode = '';
+    window.currentAppliedCouponCategory = '';
+    if (notice) notice.innerHTML = '<span style="color:#fbbf24;">⚠️ ကူပွန်ကုဒ် အရင်ရိုက်ထည့်ပါ</span>';
+    if (typeof updateCheckoutGrandTotal === 'function') updateCheckoutGrandTotal();
+    renderCartUI();
+    return;
+  }
 
-  const dObj = discounts.find(d => (d.code || '').toUpperCase() === code);
+  const list = (typeof discounts !== 'undefined' && Array.isArray(discounts)) ? discounts : [];
+  const dObj = list.find(d => (d.code || '').trim().toUpperCase() === code);
   if (!dObj) {
     currentAppliedDiscount = 0;
-    notice.innerHTML = '<span style="color:#ef4444;">ကူပွန်ကုဒ် မှားယွင်းနေပါသည်</span>';
+    window.currentAppliedCouponCode = '';
+    window.currentAppliedCouponCategory = '';
+    if (notice) notice.innerHTML = '<span style="color:#ef4444;">❌ ကုဒ်နံပါတ် မှားယွင်းနေပါသည် (သို့) စာရင်းထဲ မရှိပါ</span>';
+    if (typeof updateCheckoutGrandTotal === 'function') updateCheckoutGrandTotal();
     renderCartUI();
     return;
   }
 
   if (dObj.paused) {
     currentAppliedDiscount = 0;
-    notice.innerHTML = '<span style="color:#f59e0b;">⏸️ ဤကူပွန်ကို လက်ရှိတွင် ခေတ္တပိတ်ထားပါသည်</span>';
+    if (notice) notice.innerHTML = '<span style="color:#f59e0b;">⏸️ ဤကူပွန်ကုဒ်ကို ခေတ္တပိတ်ထားပါသည်</span>';
+    if (typeof updateCheckoutGrandTotal === 'function') updateCheckoutGrandTotal();
     renderCartUI();
     return;
   }
 
   const todayStr = new Date().toISOString().split('T')[0];
   if (dObj.expiry && dObj.expiry < todayStr) {
-    notice.innerHTML = '<span style="color:#ef4444;">⚠️ ဤကူပွန်သည် သက်တမ်းကုန်ဆုံးသွားပါပြီ</span>';
     currentAppliedDiscount = 0;
+    if (notice) notice.innerHTML = '<span style="color:#ef4444;">⚠️ ဤကူပွန်ကုဒ် သက်တမ်းကုန်ဆုံးသွားပါပြီ</span>';
+    if (typeof updateCheckoutGrandTotal === 'function') updateCheckoutGrandTotal();
     renderCartUI();
     return;
   }
 
   const usedCnt = dObj.used || dObj.usedCount || 0;
   if (dObj.limit > 0 && usedCnt >= dObj.limit) {
-    notice.innerHTML = '<span style="color:#ef4444;">⚠️ ဤကူပွန်သည် အသုံးပြုနိုင်သည့် အကြိမ်ရေ ပြည့်သွားပါပြီ</span>';
     currentAppliedDiscount = 0;
+    if (notice) notice.innerHTML = '<span style="color:#ef4444;">⚠️ ဤကူပွန် အသုံးပြုနိုင်သည့် အကြိမ်ရေ ပြည့်သွားပါပြီ</span>';
+    if (typeof updateCheckoutGrandTotal === 'function') updateCheckoutGrandTotal();
     renderCartUI();
     return;
   }
 
-  let subTotal = cart.reduce((acc, c) => acc + (c.price * c.qty), 0);
-  currentAppliedDiscount = (dObj.type === 'percent') ? Math.round((subTotal * dObj.val) / 100) : (Number(dObj.val) || 0);
-  notice.innerHTML = `<span style="color:#00ff88;">Promo Code "${code}" အောင်မြင်ပါသည် (- ${currentAppliedDiscount.toLocaleString()} Ks)</span>`;
+  const subTotal = Array.isArray(cart) ? cart.reduce((acc, c) => acc + ((Number(c.price) || 0) * (Number(c.qty) || 1)), 0) : 0;
+  const deliFeeNow = (typeof currentDeliveryFee !== 'undefined') ? (Number(currentDeliveryFee) || 0) : 0;
+  const isDeliCoupon = (dObj.category === 'deli') || code.startsWith('DE') || code.includes('DELI');
+
+  let discVal = 0;
+  if (dObj.type === 'percent') {
+    const baseAmt = isDeliCoupon ? deliFeeNow : subTotal;
+    discVal = Math.round((baseAmt * (Number(dObj.val) || 0)) / 100);
+  } else {
+    discVal = Number(dObj.val) || 0;
+  }
+
+  if (isDeliCoupon && deliFeeNow > 0 && discVal > deliFeeNow) {
+    discVal = deliFeeNow;
+  }
+
+  currentAppliedDiscount = discVal;
+  window.currentAppliedCouponCode = code;
+  window.currentAppliedCouponCategory = dObj.category || (isDeliCoupon ? 'deli' : 'discount');
+
+  if (notice) {
+    const labelTxt = isDeliCoupon ? 'Deli ပို့ခ လျှော့ဈေး' : 'Promo Code';
+    notice.innerHTML = `<span style="color:#10b981; font-weight:600;">✅ ${labelTxt} "${code}" အသုံးပြုပြီးပါပြီ (- ${currentAppliedDiscount.toLocaleString()} Ks)</span>`;
+  }
+  if (typeof updateCheckoutGrandTotal === 'function') updateCheckoutGrandTotal();
   renderCartUI();
 };
 
@@ -8480,3 +8518,75 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   });
 });
+
+window.saveVipConfigSettings = function() {
+  const enabled = document.getElementById('cfgVipEnabled')?.checked ?? true;
+  const minSpend = Number(document.getElementById('cfgVipMinSpend')?.value || 0);
+  const discPct = Number(document.getElementById('cfgVipDiscountPercent')?.value || 0);
+  const freeDeli = document.getElementById('cfgVipFreeDelivery')?.checked ?? false;
+  const vipCfg = { enabled, minSpend, discountPercent: discPct, freeDelivery: freeDeli, updatedAt: Date.now() };
+  localStorage.setItem('tm_vip_config', JSON.stringify(vipCfg));
+  if (typeof fbDb !== 'undefined') {
+    fbDb.ref('vip_config_settings').set(vipCfg)
+      .then(() => alert('✅ VIP အဖွဲ့ဝင် စည်းမျဉ်းများကို Cloud သို့ သိမ်းဆည်းပြီးပါပြီ'))
+      .catch(err => alert('Firebase သိမ်းဆည်းရာတွင် အမှားဖြစ်ပါသည်- ' + err.message));
+  } else {
+    alert('✅ VIP အဖွဲ့ဝင် စည်းမျဉ်းများကို သိမ်းဆည်းပြီးပါပြီ');
+  }
+};
+
+window.addCustomManualFocGiftWithMedia = async function() {
+  const nameEl = document.getElementById('customFocGiftName');
+  const tierEl = document.getElementById('customFocGiftTier');
+  const urlEl = document.getElementById('customFocGiftImgUrl');
+  const fileEl = document.getElementById('customFocGiftImgFile');
+
+  const giftName = (nameEl?.value || '').trim();
+  if (!giftName) {
+    alert('⚠️ သီးသန့်လက်ဆောင်ပစ္စည်း အမည်ကို အရင်ဖြည့်သွင်းပါ');
+    return;
+  }
+  const tier = Number(tierEl?.value || 1);
+  let imgUrl = (urlEl?.value || '').trim();
+
+  if (!imgUrl && fileEl && fileEl.files && fileEl.files[0]) {
+    const file = fileEl.files[0];
+    imgUrl = await new Promise((resolve) => {
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        const img = new Image();
+        img.onload = () => {
+          const canvas = document.createElement('canvas');
+          const maxW = 320;
+          const scale = Math.min(1, maxW / img.width);
+          canvas.width = img.width * scale;
+          canvas.height = img.height * scale;
+          canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+          resolve(canvas.toDataURL('image/jpeg', 0.8));
+        };
+        img.onerror = () => resolve('');
+        img.src = e.target.result;
+      };
+      reader.onerror = () => resolve('');
+      reader.readAsDataURL(file);
+    });
+  }
+
+  if (typeof focConfig === 'undefined') window.focConfig = { enabled: true, mode: 'auto', minAmount: 30000, tier2Amount: 60000, selectedGifts: [] };
+  if (!Array.isArray(focConfig.selectedGifts)) focConfig.selectedGifts = [];
+
+  focConfig.selectedGifts.push({
+    id: 'custom_gift_' + Date.now(),
+    name: giftName,
+    tier: tier,
+    image: imgUrl || 'logo.png',
+    isCustom: true
+  });
+
+  if (nameEl) nameEl.value = '';
+  if (urlEl) urlEl.value = '';
+  if (fileEl) fileEl.value = '';
+
+  if (typeof renderSelectedFocGiftsList === 'function') renderSelectedFocGiftsList();
+  if (typeof saveFocCampaignSettings === 'function') saveFocCampaignSettings();
+};

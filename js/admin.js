@@ -3150,3 +3150,11 @@ if (typeof renderAdminDeliverySettings === 'function') {
     if (typeof renderAdminDeliverySettings === 'function') renderAdminDeliverySettings();
   }, 500);
 }
+
+window.addDiscountCode = addDiscountCode;
+window.addCustomCouponCategory = addCustomCouponCategory;
+window.deleteCustomCouponCategory = deleteCustomCouponCategory;
+window.setCouponFilterTab = setCouponFilterTab;
+window.toggleCouponActiveState = toggleCouponActiveState;
+window.copyCouponCodeAdmin = copyCouponCodeAdmin;
+window.renderDiscountsList = renderDiscountsList;
