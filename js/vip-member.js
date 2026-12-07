@@ -581,6 +581,7 @@
 
       const rawDeli = isFreeDeli ? 0 : (Number(window._rawSelectedDeliFee ?? currentDeliveryFee ?? 0) || 0);
       if (typeof currentDeliveryFee !== 'undefined') currentDeliveryFee = rawDeli;
+      if (isFreeDeli) { window._isCartMilestoneFreeDeli = true; }
 
       const finalTotal = Math.max(0, sub - extraDisc + rawDeli);
       window.currentCheckoutTotalAmount = finalTotal;

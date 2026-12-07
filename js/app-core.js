@@ -456,8 +456,8 @@ function getCheckoutAmounts() {
   const ptsDisc = Number(currentRedeemedPointsDiscount) || 0;
   const totalDiscount = promoDisc + vipDisc + ptsDisc;
 
-  const _freeGoal = Number(window.tlmMemberConfig?.cartFreeDeliTarget || 0);
-  const _hitFreeGoal = (_freeGoal > 0 && subTotal >= _freeGoal);
+  const _freeGoal = Number(window.tlmMemberConfig?.cartFreeDeliTarget || 100000);
+  const _hitFreeGoal = (subTotal > 0 && _freeGoal > 0 && subTotal >= _freeGoal);
   let deliFee = Number(currentDeliveryFee) || 0;
   if ((typeof currentVipStatus !== 'undefined' && currentVipStatus && currentVipStatus.isFreeDelivery) || _hitFreeGoal) {
     deliFee = 0;
@@ -477,6 +477,7 @@ function updateCheckoutGrandTotal(deliFee) {
   }
 
   const { subTotal, totalDiscount, deliFee: actualDeli, grandTotal } = getCheckoutAmounts();
+  if (actualDeli === 0) currentDeliveryFee = 0;
 
   const subTotalEl = document.getElementById('cartSubTotal');
   if (subTotalEl) subTotalEl.innerText = subTotal.toLocaleString() + ' Ks';
