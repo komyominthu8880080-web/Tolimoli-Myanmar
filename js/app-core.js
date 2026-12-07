@@ -8280,7 +8280,7 @@ function clearFlashSaleSearch() {
 }
 
     // Firebase Cloud သို့ အပြီးတိုင် သိမ်းဆည်းခြင်း
-window.saveFocCampaignSettings = saveFocCampaignSettings = function() {
+window.saveFocCampaignSettings = window.saveFocCampaignSettings = saveFocCampaignSettings = function() {
   if (typeof fbDb === 'undefined') return alert('Firebase ချိတ်ဆက်မထားပါ');
 
   focConfig.enabled = document.getElementById('cfgFocEnabled')?.checked || false;
