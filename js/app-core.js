@@ -8987,6 +8987,7 @@ window.computeUnifiedCheckoutTotals = function() {
   );
 
   const isTaxi = Boolean(window._isTaxiDeliverySelected && hasTownship);
+  // Taxi delivery never receives Free Deli regardless of VIP tier or cart milestone; all other deli modes do
   const isFreeDeli = Boolean(
     sub > 0 && !isTaxi && (
       (m && phoneValid && m.freeDelivery) ||
@@ -9000,7 +9001,6 @@ window.computeUnifiedCheckoutTotals = function() {
 
   return { sub, discount, rawDeli, isFreeDeli, isTaxi, hasTownship, grandTotal, freeDeliTarget };
 };
-
 window.syncAllCheckoutDisplays = function() {
   window.ensureYangonTaxiOption();
   window.applySmartCodGuard();
@@ -9109,12 +9109,36 @@ window.ensureYangonTaxiOption = function() {
 };
 
 window.renderStepMilestoneBar = function(subTotal) {
-  const container = document.getElementById('cartProgressContainer') || document.getElementById('tlmGamifiedMilestoneBar');
-  if (!container) return;
   const sub = Number(subTotal) || 0;
+  let host = document.getElementById('tlmTopMilestoneSlot');
+
+  if (!host) {
+    const itemsBox = document.getElementById('cartItemsContainer') || document.getElementById('cartItems') || document.querySelector('.cart-items');
+    if (itemsBox && itemsBox.parentElement) {
+      host = document.createElement('div');
+      host.id = 'tlmTopMilestoneSlot';
+      itemsBox.parentElement.insertBefore(host, itemsBox);
+    } else {
+      const cartModal = document.getElementById('cartModal') || document.getElementById('cartDrawer') || document.querySelector('.cart-modal, .cart-drawer, #cartSection');
+      if (cartModal) {
+        host = document.createElement('div');
+        host.id = 'tlmTopMilestoneSlot';
+        cartModal.prepend(host);
+      }
+    }
+  }
+
+  // Hide any duplicate progress bar further down so it stays cleanly right under "သင်၏ ခြင်းတောင်း"
+  const oldBox = document.getElementById('cartProgressContainer');
+  if (oldBox && host && oldBox.parentElement !== host) {
+    oldBox.style.setProperty('display', 'none', 'important');
+    oldBox.innerHTML = '';
+  }
+
+  if (!host) return;
   if (sub <= 0) {
-    container.style.display = 'none';
-    container.innerHTML = '';
+    host.style.display = 'none';
+    host.innerHTML = '';
     return;
   }
 
@@ -9127,41 +9151,39 @@ window.renderStepMilestoneBar = function(subTotal) {
   const gotDeli = sub >= deliGoal;
   const gotGift = sub >= giftGoal;
 
-  let statusText = '';
+  let bannerMsg = '';
   if (gotDeli && gotGift) {
-    statusText = '🎉 ဂုဏ်ယူပါတယ်! Free Delivery + Mystery Gift ရရှိပါပြီ!';
+    bannerMsg = '🎉 ဂုဏ်ယူပါတယ်! Free Delivery + 🎁 တန်ဖိုးကြီး Mystery Gift ၂ ခုလုံး အခမဲ့ ရရှိပါပြီ!';
   } else if (gotDeli) {
     const remGift = Math.max(0, giftGoal - sub);
-    statusText = remGift > 0
-      ? `🎉 Free Deli ရရှိပြီ! Mystery Gift အတွက် ${remGift.toLocaleString()} Ks ထပ်လိုပါသည်`
-      : '🎉 ဂုဏ်ယူပါတယ်! ပို့ဆောင်ခ အခမဲ့ (Free Delivery) ရရှိပါပြီ';
+    bannerMsg = remGift > 0
+      ? `🎉 Free Deli ရရှိပါပြီ! 🎁 Mystery Gift အတွက် ${remGift.toLocaleString()} Ks ထပ်လိုပါသည်`
+      : '🎉 ဂုဏ်ယူပါတယ်! Free Delivery + 🎁 တန်ဖိုးကြီး Mystery Gift ၂ ခုလုံး အခမဲ့ ရရှိပါပြီ!';
   } else {
     const remDeli = Math.max(0, deliGoal - sub);
-    statusText = `နောက်ထပ် ${remDeli.toLocaleString()} Ks ဝယ်ယူလျှင် Free Deli ရရှိပါမည်`;
+    bannerMsg = `နောက်ထပ် ${remDeli.toLocaleString()} Ks ဝယ်ယူလျှင် 🚚 Free Deli ရရှိပါမည်`;
   }
 
-  const deliLabel = `${Math.round(deliGoal / 1000)}k Free Deli`;
-  const giftLabel = `${Math.round(giftGoal / 1000)}k Mystery Gift`;
+  const deliLabel = `🚚 ${Math.round(deliGoal / 1000)}k Free Deli`;
+  const giftLabel = `🎁 ${Math.round(giftGoal / 1000)}k Mystery Gift`;
 
-  container.style.setProperty('display', 'block', 'important');
-  container.innerHTML = `
-    <div style="padding:9px 11px; border-radius:10px; background:rgba(16,185,129,0.08); border:1px solid rgba(16,185,129,0.28); margin:8px 0;">
-      <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; font-size:0.72rem; font-weight:700; color:#6ee7b7; margin-bottom:6px;">
-        <span>${statusText}</span>
-        <span style="color:#34d399;">${pct}%</span>
+  host.style.setProperty('display', 'block', 'important');
+  host.innerHTML = `
+    <div style="margin:6px 0 10px 0; padding:10px 12px; border-radius:10px; background:linear-gradient(180deg, rgba(16,185,129,0.14), rgba(15,23,42,0.88)); border:1px solid rgba(16,185,129,0.42);">
+      <div style="font-size:0.74rem; font-weight:700; color:#86efac; margin-bottom:7px; line-height:1.4;">
+        ${bannerMsg}
       </div>
-      <div style="width:100%; height:7px; border-radius:999px; background:rgba(255,255,255,0.12); overflow:hidden;">
-        <div style="width:${pct}%; height:100%; background:linear-gradient(90deg,#10b981,#34d399); transition:width 0.25s ease;"></div>
+      <div style="width:100%; height:8px; border-radius:999px; background:rgba(255,255,255,0.12); overflow:hidden;">
+        <div style="width:${pct}%; height:100%; background:linear-gradient(90deg,#16a34a,#22c55e,#4ade80); transition:width 0.25s ease;"></div>
       </div>
-      <div style="display:flex; justify-content:space-between; font-size:0.65rem; color:#94a3b8; margin-top:5px;">
+      <div style="display:flex; justify-content:space-between; align-items:center; font-size:0.66rem; color:#cbd5e1; margin-top:6px;">
         <span>0 Ks</span>
-        <span style="color:${gotDeli ? '#34d399' : '#cbd5e1'}; font-weight:${gotDeli ? '700' : '500'};">${deliLabel}</span>
-        <span style="color:${gotGift ? '#fbbf24' : '#cbd5e1'}; font-weight:${gotGift ? '700' : '500'};">${giftLabel}</span>
+        <span style="color:${gotDeli ? '#4ade80' : '#e2e8f0'}; font-weight:${gotDeli ? '700' : '500'};">${deliLabel}</span>
+        <span style="color:${gotGift ? '#facc15' : '#e2e8f0'}; font-weight:${gotGift ? '700' : '500'};">${giftLabel}</span>
       </div>
     </div>
   `;
 };
-
 window.renderVipTierProgressBanner = function() {
   const phoneInput = document.getElementById('custPhone');
   if (!phoneInput || !phoneInput.parentElement) return;
