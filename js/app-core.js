@@ -8746,3 +8746,4 @@ if (typeof addCustomManualFocGiftWithMedia === 'function') window.addCustomManua
 if (typeof addFocGiftItem === 'function') window.addFocGiftItem = addFocGiftItem;
 if (typeof saveFocCampaignSettings === 'function') window.saveFocCampaignSettings = saveFocCampaignSettings;
 if (typeof saveLoyaltySettingsToFirebase === 'function') window.saveLoyaltySettingsToFirebase = saveLoyaltySettingsToFirebase;
+if (typeof window.__initVipMemberHooks === 'function') window.__initVipMemberHooks();

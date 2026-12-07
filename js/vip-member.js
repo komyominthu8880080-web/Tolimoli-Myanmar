@@ -218,6 +218,7 @@
       const raw = document.getElementById(id)?.value;
       return (raw === '' || raw === undefined || raw === null) ? def : Number(raw);
     };
+    window.renderCartUI.__tlmVipWrapped = true;
     const chk = (id) => Boolean(document.getElementById(id)?.checked);
     const cfg = {
       silverPct: num('cfgSilverPct', 5),
@@ -510,8 +511,7 @@
 
   // Hook into renderCartUI & checkVipBenefitsOnPhoneInput so member discounts, wallet, restock & milestones apply automatically
   window.__initVipMemberHooks = function() {
-    if (window.__vipMemberHooksAttached) return;
-    window.__vipMemberHooksAttached = true;
+    if (typeof window.renderCartUI === 'function' && window.renderCartUI.__tlmVipWrapped) return;
   if (typeof window.checkVipBenefitsOnPhoneInput === 'function') {
     const origPhoneCheck = window.checkVipBenefitsOnPhoneInput;
     window.checkVipBenefitsOnPhoneInput = async function() {
@@ -601,7 +601,16 @@
       }
 
       const totEl = document.getElementById('cartTotalPrice');
-      if (totEl) totEl.innerText = finalTotal.toLocaleString() + ' MMK';
+      const exactStr = finalTotal.toLocaleString() + ' MMK';
+      if (totEl) totEl.innerText = exactStr;
+      const stTot = document.getElementById('stickyCartTotalPrice');
+      if (stTot) stTot.innerText = exactStr;
+      setTimeout(() => {
+        const t1 = document.getElementById('cartTotalPrice');
+        const t2 = document.getElementById('stickyCartTotalPrice');
+        if (t1 && t1.innerText !== exactStr) t1.innerText = exactStr;
+        if (t2 && t2.innerText !== exactStr) t2.innerText = exactStr;
+      }, 30);
 
       const stickyTotEl = document.getElementById('stickyCartTotalPrice');
       if (stickyTotEl) stickyTotEl.innerText = finalTotal.toLocaleString() + ' MMK';
@@ -623,7 +632,16 @@
       if (typeof updateCartProgressBar === 'function') {
         updateCartProgressBar(sub, freeDeliTarget > 0, freeDeliTarget, isFreeDeli);
       }
-      if (totEl) totEl.innerText = finalTotal.toLocaleString() + ' MMK';
+      const exactStr = finalTotal.toLocaleString() + ' MMK';
+      if (totEl) totEl.innerText = exactStr;
+      const stTot = document.getElementById('stickyCartTotalPrice');
+      if (stTot) stTot.innerText = exactStr;
+      setTimeout(() => {
+        const t1 = document.getElementById('cartTotalPrice');
+        const t2 = document.getElementById('stickyCartTotalPrice');
+        if (t1 && t1.innerText !== exactStr) t1.innerText = exactStr;
+        if (t2 && t2.innerText !== exactStr) t2.innerText = exactStr;
+      }, 30);
       if (typeof updateGamifiedMilestoneBar === 'function') {
         updateGamifiedMilestoneBar(sub);
       }
