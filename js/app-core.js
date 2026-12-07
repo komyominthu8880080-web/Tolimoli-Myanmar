@@ -8748,3 +8748,33 @@ if (typeof addFocGiftItem === 'function') window.addFocGiftItem = addFocGiftItem
 if (typeof saveFocCampaignSettings === 'function') window.saveFocCampaignSettings = saveFocCampaignSettings;
 if (typeof saveLoyaltySettingsToFirebase === 'function') window.saveLoyaltySettingsToFirebase = saveLoyaltySettingsToFirebase;
 if (typeof window.__initVipMemberHooks === 'function') window.__initVipMemberHooks();
+
+window.applyNaturalCheckoutLabels = function(isFreeDeli, deliAmt, hasTownship, subAmt) {
+  const feeEl = document.getElementById('cartDeliveryFeeText');
+  const stickyBadgeEl = document.getElementById('stickyDeliBadge');
+  const amt = Number(deliAmt) || 0;
+
+  if (feeEl) {
+    if ((subAmt || 0) > 0 && isFreeDeli) {
+      feeEl.innerHTML = `<span style="color:#10b981; font-weight:700;">0 Ks (Free Deli)</span>`;
+    } else {
+      feeEl.textContent = `${amt.toLocaleString()} Ks`;
+    }
+  }
+
+  if (stickyBadgeEl) {
+    if (!hasTownship) {
+      stickyBadgeEl.textContent = '(မြို့နယ် ရွေးပါ)';
+      stickyBadgeEl.style.color = '#f59e0b';
+    } else if ((subAmt || 0) > 0 && isFreeDeli) {
+      stickyBadgeEl.textContent = '(Free Deli)';
+      stickyBadgeEl.style.color = '#10b981';
+    } else if (amt > 0) {
+      stickyBadgeEl.textContent = `(Deli ${amt.toLocaleString()} Ks)`;
+      stickyBadgeEl.style.color = '#38bdf8';
+    } else {
+      stickyBadgeEl.textContent = '';
+    }
+  }
+};
+

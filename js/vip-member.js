@@ -592,43 +592,7 @@
       const discEl = document.getElementById('cartDiscountText');
       if (discEl) discEl.innerText = '- ' + extraDisc.toLocaleString() + ' Ks';
 
-      const feeEl = document.getElementById('cartDeliveryFeeText');
-      if (feeEl) {
-        if (isFreeDeli && sub > 0 && (currentSelectedTownship || freeDeliTarget > 0)) {
-          feeEl.innerHTML = `<span style="color:#10b981; font-weight:700;">0 Ks (${freeDeliTarget.toLocaleString()} Ks ပြည့် Free)</span>`;
-        } else {
-          feeEl.innerText = rawDeli.toLocaleString() + ' Ks';
-        }
-      }
-
-      const totEl = document.getElementById('cartTotalPrice');
-      const exactStr = finalTotal.toLocaleString() + ' MMK';
-      if (totEl) totEl.innerText = exactStr;
-      const stTot = document.getElementById('stickyCartTotalPrice');
-      if (stTot) stTot.innerText = exactStr;
-      setTimeout(() => {
-        const t1 = document.getElementById('cartTotalPrice');
-        const t2 = document.getElementById('stickyCartTotalPrice');
-        if (t1 && t1.innerText !== exactStr) t1.innerText = exactStr;
-        if (t2 && t2.innerText !== exactStr) t2.innerText = exactStr;
-      }, 30);
-
-      const stickyTotEl = document.getElementById('stickyCartTotalPrice');
-      if (stickyTotEl) stickyTotEl.innerText = finalTotal.toLocaleString() + ' MMK';
-
-      const stickyBadgeEl = document.getElementById('stickyDeliBadge');
-      if (stickyBadgeEl) {
-        if (isFreeDeli && sub > 0) {
-          stickyBadgeEl.innerText = '(Free Deli ပါပြီး)';
-          stickyBadgeEl.style.color = '#10b981';
-        } else if (rawDeli > 0) {
-          stickyBadgeEl.innerText = `(Deli ${rawDeli.toLocaleString()} Ks ပါပြီး)`;
-          stickyBadgeEl.style.color = '#38bdf8';
-        } else {
-          stickyBadgeEl.innerText = '(မြို့နယ် ရွေးပါ)';
-          stickyBadgeEl.style.color = '#f59e0b';
-        }
-      }
+      if (typeof window.applyNaturalCheckoutLabels === 'function') window.applyNaturalCheckoutLabels(isFreeDeli, rawDeli, Boolean((document.getElementById('custTownshipInput')?.value || '').trim() || currentSelectedTownship), sub);
 
       if (typeof updateCartProgressBar === 'function') {
         updateCartProgressBar(sub, freeDeliTarget > 0, freeDeliTarget, isFreeDeli);
