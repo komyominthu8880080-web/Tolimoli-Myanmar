@@ -281,28 +281,37 @@ function handleTownshipSelect() {
       return norm.includes(cleanVal) || cleanVal.includes(norm);
     }).slice(0, 12);
 
-    if (suggBox) {
-      if (matchingSuggestions.length > 0) {
+    // 1. စာရင်းထဲရှိ မြို့နယ်များနှင့် တစ်ဝက်တစ်ပျက် တိုက်ဆိုင်နေပါက Autocomplete စာရင်းပြပြီး Deli ကို ခေတ္တပိတ်ထားမည်
+    if (matchingSuggestions.length > 0) {
+      if (suggBox) {
         suggBox.style.display = 'block';
         suggBox.innerHTML = matchingSuggestions.map(tName => `
           <div onclick="selectQuickTownship('${tName.replace(/'/g, "\\'")}')" style="padding:8px 12px; font-size:12px; color:#f8fafc; border-bottom:1px solid rgba(255,255,255,0.06); cursor:pointer; display:flex; align-items:center; justify-content:space-between;">
             <span><i class="fas fa-map-marker-alt" style="color:#f59e0b; margin-right:6px;"></i>${tName}</span>
-            <span style="font-size:10px; color:#38bdf8;">Select -></span>
+            <span style="font-size:10px; color:#38bdf8;">ရွေးမည် →</span>
           </div>
         `).join('');
-      } else {
-        suggBox.style.display = 'block';
-        suggBox.innerHTML = `<div style="padding:8px 10px; font-size:11px; color:#fbbf24;"><i class="fas fa-info-circle"></i> "<b>${val}</b>" not found in list. Please select from suggestions.</div>`;
       }
+      currentDeliveryFee = 0;
+      currentDeliveryService = '';
+      currentEstimatedDays = '';
+      if (deliContainer) deliContainer.style.setProperty('display', 'none', 'important');
+      if (busGateSec) busGateSec.style.display = 'none';
+      updateCheckoutGrandTotal(0);
+      return;
     }
 
-    currentDeliveryFee = 0;
-    currentDeliveryService = '';
-    currentEstimatedDays = '';
-    if (deliContainer) deliContainer.style.setProperty('display', 'none', 'important');
-    if (busGateSec) busGateSec.style.display = 'none';
-    updateCheckoutGrandTotal(0);
-    return;
+    // 2. စာရင်းထဲ လုံးဝမပါသော နယ်မြို့နာမည် (အနည်းဆုံး ၂ လုံးအထက်) ဖြစ်ပါက ကားဂိတ်ချ Deli နှင့် မှတ်ချက်ကို ပြန်ဖွင့်ပေးမည်
+    if (suggBox) suggBox.style.display = 'none';
+    if (cleanVal.length < 2 || availableDeliOptions.length === 0) {
+      currentDeliveryFee = 0;
+      currentDeliveryService = '';
+      currentEstimatedDays = '';
+      if (deliContainer) deliContainer.style.setProperty('display', 'none', 'important');
+      if (busGateSec) busGateSec.style.display = 'none';
+      updateCheckoutGrandTotal(0);
+      return;
+    }
   } else if (suggBox) {
     suggBox.style.display = 'none';
   }
