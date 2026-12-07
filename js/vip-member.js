@@ -623,6 +623,7 @@
       if (typeof updateCartProgressBar === 'function') {
         updateCartProgressBar(sub, freeDeliTarget > 0, freeDeliTarget, isFreeDeli);
       }
+      if (totEl) totEl.innerText = finalTotal.toLocaleString() + ' MMK';
       if (typeof updateGamifiedMilestoneBar === 'function') {
         updateGamifiedMilestoneBar(sub);
       }

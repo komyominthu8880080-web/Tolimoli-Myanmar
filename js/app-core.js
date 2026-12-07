@@ -3259,7 +3259,7 @@ setTimeout(() => {
     box.innerHTML = '';
     return;
   }
-  box.style.display = 'block';
+  box.style.setProperty('display', 'block', 'important');
   const vipPct = (typeof vipConfig !== 'undefined' && vipConfig.vipDiscountPercent) ? vipConfig.vipDiscountPercent : 5;
 
   if (typeof currentVipStatus !== 'undefined' && currentVipStatus?.isFreeDelivery) {
@@ -3502,8 +3502,20 @@ function renderCartUI() {
     : Math.max(0, baseSubTotal - activeDisc) + deliAmount;
   window.currentCheckoutTotalAmount = grandTotal;
 
+  const _exactSubFinal = Array.isArray(cart) ? cart.reduce((s, c) => s + ((Number(c.price) || 0) * (Number(c.qty) || 1)), 0) : baseSubTotal;
+  const _exactDiscFinal = Number(currentAppliedDiscount || 0) + Number(currentVipStatus?.discountAmount || 0) + Number(currentRedeemedPointsDiscount || 0);
+  const _freeGoalFinal = Number(window.tlmMemberConfig?.cartFreeDeliTarget || minFreeAmount || 100000);
+  const _isFreeFinal = Boolean(currentVipStatus?.isFreeDelivery || (_freeGoalFinal > 0 && _exactSubFinal >= _freeGoalFinal));
+  const _exactDeliFinal = _isFreeFinal ? 0 : (Number(currentDeliveryFee) || 0);
+  const _exactGrandFinal = Math.max(0, _exactSubFinal - _exactDiscFinal) + _exactDeliFinal;
+
   const totalEl = document.getElementById('cartTotalPrice');
-  if (totalEl) totalEl.innerText = grandTotal.toLocaleString() + ' MMK';
+  if (totalEl) totalEl.innerText = _exactGrandFinal.toLocaleString() + ' MMK';
+  const _stEl = document.getElementById('stickyCartTotalPrice');
+  if (_stEl) _stEl.innerText = _exactGrandFinal.toLocaleString() + ' MMK';
+  if (typeof updateCartProgressBar === 'function') {
+    updateCartProgressBar(_exactSubFinal, _freeGoalFinal > 0, _freeGoalFinal, _isFreeFinal);
+  }
   if (typeof syncStickyCheckoutFooter === 'function') syncStickyCheckoutFooter();
   if (typeof renderQrBoxContent === 'function') renderQrBoxContent();
 
