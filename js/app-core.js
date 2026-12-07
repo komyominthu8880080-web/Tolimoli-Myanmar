@@ -406,7 +406,9 @@ function selectDeliSmartCard(idx) {
   const _subNow = Array.isArray(cart) ? cart.reduce((s, c) => s + ((Number(c.price) || 0) * (Number(c.qty) || 1)), 0) : 0;
   const _freeDeliGoal = Number(window.tlmMemberConfig?.cartFreeDeliTarget || 0);
   const _isCartFreeDeli = (_freeDeliGoal > 0 && _subNow >= _freeDeliGoal);
-  currentDeliveryFee = ((typeof currentVipStatus !== 'undefined' && currentVipStatus.isFreeDelivery) || _isCartFreeDeli) ? 0 : chosen.fee;
+  window._rawSelectedDeliFee = Number(chosen.fee) || 0;
+  window._isCartMilestoneFreeDeli = _isCartFreeDeli;
+  currentDeliveryFee = ((typeof currentVipStatus !== 'undefined' && currentVipStatus.isFreeDelivery) || _isCartFreeDeli) ? 0 : (Number(chosen.fee) || 0);
   currentDeliveryService = chosen.name;
   window.currentDeliveryService = chosen.name;
   currentEstimatedDays = chosen.duration;
@@ -454,8 +456,10 @@ function getCheckoutAmounts() {
   const ptsDisc = Number(currentRedeemedPointsDiscount) || 0;
   const totalDiscount = promoDisc + vipDisc + ptsDisc;
 
+  const _freeGoal = Number(window.tlmMemberConfig?.cartFreeDeliTarget || 0);
+  const _hitFreeGoal = (_freeGoal > 0 && subTotal >= _freeGoal);
   let deliFee = Number(currentDeliveryFee) || 0;
-  if (typeof currentVipStatus !== 'undefined' && currentVipStatus && currentVipStatus.isFreeDelivery) {
+  if ((typeof currentVipStatus !== 'undefined' && currentVipStatus && currentVipStatus.isFreeDelivery) || _hitFreeGoal) {
     deliFee = 0;
   }
 
@@ -481,9 +485,14 @@ function updateCheckoutGrandTotal(deliFee) {
   if (discEl) discEl.innerText = '- ' + totalDiscount.toLocaleString() + ' Ks';
 
   const feeText = document.getElementById('cartDeliveryFeeText');
+  const _freeGoal2 = Number(window.tlmMemberConfig?.cartFreeDeliTarget || 0);
+  const _isFreeNow = Boolean((typeof currentVipStatus !== 'undefined' && currentVipStatus && currentVipStatus.isFreeDelivery) || (_freeGoal2 > 0 && subTotal >= _freeGoal2));
   if (feeText) {
-    const isFree = (typeof currentVipStatus !== 'undefined' && currentVipStatus && currentVipStatus.isFreeDelivery);
-    feeText.innerText = actualDeli.toLocaleString() + ' Ks' + (isFree ? ' (Free)' : '');
+    if (_isFreeNow && currentSelectedTownship) {
+      feeText.innerHTML = '<span style="color:#10b981; font-weight:700;">0 Ks (Free Deli)</span>';
+    } else {
+      feeText.innerText = actualDeli.toLocaleString() + ' Ks';
+    }
   }
 
   if (typeof updateCartProgressBar === 'function') {
@@ -498,8 +507,7 @@ function updateCheckoutGrandTotal(deliFee) {
 
   const stickyBadgeEl = document.getElementById('stickyDeliBadge');
   if (stickyBadgeEl) {
-    const isFree = (typeof currentVipStatus !== 'undefined' && currentVipStatus && currentVipStatus.isFreeDelivery);
-    if (isFree) {
+    if (_isFreeNow && currentSelectedTownship) {
       stickyBadgeEl.innerText = '(Free Deli ပါပြီး)';
       stickyBadgeEl.style.color = '#10b981';
     } else if (actualDeli > 0) {
@@ -3456,7 +3464,14 @@ function renderCartUI() {
     if (discEl) discEl.innerText = '- ' + totalDiscount.toLocaleString() + ' Ks';
 
     const feeEl = document.getElementById('cartDeliveryFeeText');
-    if (feeEl) feeEl.innerText = effectiveFee.toLocaleString() + ' Ks' + (isFreeDeliveryApplied ? ' (Free)' : '');
+    if (feeEl) {
+      if (isFreeDeliveryApplied) {
+        const reasonTag = currentVipStatus?.isFreeDelivery ? ' (VIP Free)' : ` (${minFreeAmount.toLocaleString()} Ks ပြည့် Free)`;
+        feeEl.innerHTML = `<span style="color:#10b981; font-weight:700;">0 Ks${reasonTag}</span>`;
+      } else {
+        feeEl.innerText = effectiveFee.toLocaleString() + ' Ks';
+      }
+    }
 
 
    // subTotal (cart ထဲမှ တကယ့်ပစ္စည်းဖိုး) မှ တိုက်ရိုက် တွက်ချက်ခြင်း
