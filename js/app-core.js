@@ -210,6 +210,8 @@ function handleTownshipSelect() {
   if (alertEl) alertEl.style.display = 'none';
 
   if (!val) {
+    const sb = document.getElementById('townshipSuggestionsBox');
+    if (sb) sb.style.display = 'none';
     currentDeliveryFee = 0;
     currentSelectedTownship = '';
     currentDeliveryService = '';
@@ -230,13 +232,16 @@ function handleTownshipSelect() {
 
   let availableDeliOptions = [];
   let hasAnyTownMatch = false;
+  const suggBox = document.getElementById('townshipSuggestionsBox');
+  const allTownNamesSet = new Set();
 
   comps.forEach(comp => {
     const townList = comp.townDetails || (Array.isArray(comp.townships) ? comp.townships.map(t => ({ name: t, fee: comp.fee, duration: comp.days, cod: comp.isCod !== false })) : []);
     
     const matchedTown = townList.find(t => {
       const tName = (typeof t === 'string' ? t : t.name || '').toLowerCase().replace(/(မြို့နယ်|မြို့)/g, '').trim();
-      return tName && (cleanVal.includes(tName) || tName.includes(cleanVal));
+      if (tName) allTownNamesSet.add(typeof t === 'string' ? t.trim() : (t.name || '').trim());
+      return tName && (cleanVal === tName);
     });
 
     const isBus = (comp.name || '').includes('ကားဂိတ်') || comp.id === 'bus';
@@ -270,6 +275,38 @@ function handleTownshipSelect() {
   });
 
   // အကယ်၍ Admin ထဲတွင် မြို့မထည့်ရသေးပါက Default အဖြစ် အိမ်အရောက် Deli ကို ပြသခြင်း
+  if (!hasAnyTownMatch) {
+    const matchingSuggestions = Array.from(allTownNamesSet).filter(rawN => {
+      const norm = rawN.toLowerCase().replace(/\([^)]*\)/g, '').trim();
+      return norm.includes(cleanVal) || cleanVal.includes(norm);
+    }).slice(0, 12);
+
+    if (suggBox) {
+      if (matchingSuggestions.length > 0) {
+        suggBox.style.display = 'block';
+        suggBox.innerHTML = matchingSuggestions.map(tName => `
+          <div onclick="selectQuickTownship('${tName.replace(/'/g, "\\'")}')" style="padding:8px 12px; font-size:12px; color:#f8fafc; border-bottom:1px solid rgba(255,255,255,0.06); cursor:pointer; display:flex; align-items:center; justify-content:space-between;">
+            <span><i class="fas fa-map-marker-alt" style="color:#f59e0b; margin-right:6px;"></i>${tName}</span>
+            <span style="font-size:10px; color:#38bdf8;">Select -></span>
+          </div>
+        `).join('');
+      } else {
+        suggBox.style.display = 'block';
+        suggBox.innerHTML = `<div style="padding:8px 10px; font-size:11px; color:#fbbf24;"><i class="fas fa-info-circle"></i> "<b>${val}</b>" not found in list. Please select from suggestions.</div>`;
+      }
+    }
+
+    currentDeliveryFee = 0;
+    currentDeliveryService = '';
+    currentEstimatedDays = '';
+    if (deliContainer) deliContainer.style.setProperty('display', 'none', 'important');
+    if (busGateSec) busGateSec.style.display = 'none';
+    updateCheckoutGrandTotal(0);
+    return;
+  } else if (suggBox) {
+    suggBox.style.display = 'none';
+  }
+
   if (availableDeliOptions.length === 0 && comps.length > 0) {
     const firstComp = comps.find(c => !((c.name || '').includes('ကားဂိတ်') || c.id === 'bus')) || comps[0];
     if (firstComp) {
@@ -438,6 +475,24 @@ function updateCheckoutGrandTotal(deliFee) {
   }
   const totalEl = document.getElementById('cartTotalPrice');
   if (totalEl) totalEl.innerText = grandTotal.toLocaleString() + ' MMK';
+
+  const stickyTotalEl = document.getElementById('stickyCartTotalPrice');
+  if (stickyTotalEl) stickyTotalEl.innerText = grandTotal.toLocaleString() + ' MMK';
+
+  const stickyBadgeEl = document.getElementById('stickyDeliBadge');
+  if (stickyBadgeEl) {
+    const isFree = (typeof currentVipStatus !== 'undefined' && currentVipStatus && currentVipStatus.isFreeDelivery);
+    if (isFree) {
+      stickyBadgeEl.innerText = '(Free Deli)';
+      stickyBadgeEl.style.color = '#10b981';
+    } else if (actualDeli > 0) {
+      stickyBadgeEl.innerText = `(+ Deli ${actualDeli.toLocaleString()} Ks)`;
+      stickyBadgeEl.style.color = '#38bdf8';
+    } else {
+      stickyBadgeEl.innerText = '(Select Township)';
+      stickyBadgeEl.style.color = '#f59e0b';
+    }
+  }
 
   window.currentCheckoutTotalAmount = grandTotal;
   if (typeof renderQrBoxContent === 'function') renderQrBoxContent();
@@ -3454,7 +3509,8 @@ function handleTownshipSelectionIntegration(townshipInputVal) {
       // 🚚 မြို့နယ် မရွေးဘဲ ကျော်သွားခြင်း စစ်ဆေးတားမြစ်ချက်
     const townInput = document.getElementById('custTownshipInput');
     const townAlert = document.getElementById('townshipRequiredAlert');
-    const hasValidDelivery = typeof currentDeliveryFee !== 'undefined' && currentDeliveryFee > 0;
+    const isFreeDeliVip = (typeof currentVipStatus !== 'undefined' && currentVipStatus && currentVipStatus.isFreeDelivery);
+  const hasValidDelivery = (typeof currentDeliveryService !== 'undefined' && currentDeliveryService.trim().length > 0) && (isFreeDeliVip || (typeof currentDeliveryFee !== 'undefined' && currentDeliveryFee > 0));
 
     if (!township || !hasValidDelivery) {
       if (townAlert) townAlert.style.display = 'block';

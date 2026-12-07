@@ -41,10 +41,10 @@
   <script defer src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
   <script defer src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
   <script defer src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-    <script src="/js/helpers.js?v=20261206g"></script>
+    <script src="/js/helpers.js?v=20261207a"></script>
 
   
-  <link rel="stylesheet" href="/css/style.css?v=20261206g">
+  <link rel="stylesheet" href="/css/style.css?v=20261207a">
 </head>
 <body>
 
@@ -459,20 +459,6 @@
       <div id="couponNotice" style="font-size:0.7rem; margin-bottom:4px;"></div>
 
       <div id="cartProgressContainer" style="display:none; margin-bottom:8px;"></div>
-      <div style="background:rgba(255,255,255,0.03); padding:6px 10px; border-radius:8px; font-size:0.76rem;">
-        <div style="display:flex; justify-content:space-between; margin-bottom:2px;">
-          <span>ပစ္စည်းကျသင့်ငွေ:</span><span id="cartSubTotal">0 Ks</span>
-        </div>
-        <div style="display:flex; justify-content:space-between; margin-bottom:2px; color:#f87171;">
-          <span>လျှော့ဈေး (Promo/VIP):</span><span id="cartDiscountText">- 0 Ks</span>
-        </div>
-        <div style="display:flex; justify-content:space-between; margin-bottom:2px; color:#f59e0b;">
-          <span>ပို့ဆောင်ခ (Delivery Fee):</span><span id="cartDeliveryFeeText">0 Ks</span>
-        </div>
-        <div style="display:flex; justify-content:space-between; font-weight:700; font-size:0.88rem; border-top:1px dashed #475569; padding-top:3px; margin-top:2px;">
-          <span>စုစုပေါင်းကုန်ကျငွေ:</span><span id="cartTotalPrice" style="color:var(--gold);">0 MMK</span>
-        </div>
-      </div>
 
       <div id="checkoutFormSection" style="margin-top:8px; border-top:1px dashed rgba(255,255,255,0.15); padding-top:6px;">
         <h4 style="color:#fff; margin-bottom:4px; font-size:0.82rem;">မှာယူသူ အချက်အလက်များ</h4>
@@ -524,10 +510,11 @@
             <span style="font-size:10px; color:#94a3b8; font-weight:normal;">စာရိုက်၍ ရွေးချယ်ပါ</span>
           </label>
           <div class="township-input-wrapper">
-            <input list="townshipList" id="custTownshipInput" oninput="handleTownshipSelect()" placeholder="ဥပမာ- လှိုင်၊ မန္တလေး..." autocomplete="off">
+            <input id="custTownshipInput" oninput="handleTownshipSelect()" onfocus="handleTownshipSelect()" placeholder="ဥပမာ- လှိုင်၊ မန္တလေး..." autocomplete="off">
             <button type="button" id="btnTownshipClear" class="township-clear-btn" onclick="clearTownshipInput()"><i class="fas fa-times"></i></button>
           </div>
           <datalist id="townshipList"></datalist>
+            <div id="townshipSuggestionsBox" style="display:none; background:#0f172a; border:1.5px solid #38bdf8; border-radius:8px; margin-top:4px; margin-bottom:6px; max-height:175px; overflow-y:auto; box-shadow:0 8px 20px rgba(0,0,0,0.45);"></div>
 
           <!-- အသုံးများသော မြို့နယ် Quick Pills -->
           <div class="quick-town-pills-row" style="margin-bottom: 8px;">
@@ -593,6 +580,20 @@
           <label style="color:#38bdf8; font-size:0.72rem;"><i class="fas fa-pen-alt"></i> အထူးမှာကြားချက် / မှတ်ချက် (Optional Note)</label>
           <input type="text" id="custSpecialNote" placeholder="ဥပမာ - မပို့မီ ဖုန်း ၁ နာရီကြိုဆက်ပေးရန်" style="padding:6px;">
         </div>
+      <div style="background:rgba(255,255,255,0.03); padding:6px 10px; border-radius:8px; font-size:0.76rem;">
+        <div style="display:flex; justify-content:space-between; margin-bottom:2px;">
+          <span>ပစ္စည်းကျသင့်ငွေ:</span><span id="cartSubTotal">0 Ks</span>
+        </div>
+        <div style="display:flex; justify-content:space-between; margin-bottom:2px; color:#f87171;">
+          <span>လျှော့ဈေး (Promo/VIP):</span><span id="cartDiscountText">- 0 Ks</span>
+        </div>
+        <div style="display:flex; justify-content:space-between; margin-bottom:2px; color:#f59e0b;">
+          <span>ပို့ဆောင်ခ (Delivery Fee):</span><span id="cartDeliveryFeeText">0 Ks</span>
+        </div>
+        <div style="display:flex; justify-content:space-between; font-weight:700; font-size:0.88rem; border-top:1px dashed #475569; padding-top:3px; margin-top:2px;">
+          <span>စုစုပေါင်းကုန်ကျငွေ:</span><span id="cartTotalPrice" style="color:var(--gold);">0 MMK</span>
+        </div>
+      </div>
 
         <h4 style="color:#fff; margin:6px 0 3px; font-size:0.8rem;">ငွေပေးချေမှုပုံစံ ရွေးချယ်ပါ</h4>
         
@@ -635,9 +636,16 @@
           </div>
         <input type="text" id="slipTrxIdInput" style="display:none;" value="">
 
-        <button class="btn-gold" id="btnSubmitOrder" onclick="submitOrder()" style="margin-top:4px;">
-          <i class="fas fa-check-circle"></i> အော်ဒါ အတည်ပြုတင်မည်
-        </button>
+        <!-- Sticky Live Total & Submit Footer Bar -->
+          <div id="checkoutStickyFooterBar" style="position:sticky; bottom:-12px; z-index:30; margin:10px -10px -6px -10px; padding:10px 12px; background:rgba(15,23,42,0.97); backdrop-filter:blur(10px); border-top:1.5px solid rgba(212,175,55,0.45); border-radius:10px 10px 8px 8px; display:flex; align-items:center; justify-content:space-between; gap:10px; box-shadow:0 -6px 18px rgba(0,0,0,0.45);">
+            <div style="min-width:0;">
+              <div style="font-size:10px; color:#94a3b8; line-height:1.2;">Total <span id="stickyDeliBadge" style="color:#f59e0b; font-weight:600;">(Select Township)</span></div>
+              <div id="stickyCartTotalPrice" style="font-size:1.02rem; font-weight:800; color:var(--gold); letter-spacing:0.2px;">0 MMK</div>
+            </div>
+            <button class="btn-gold" id="btnSubmitOrder" onclick="submitOrder()" style="margin:0; width:auto; flex-shrink:0; padding:10px 16px; font-size:0.84rem; white-space:nowrap;">
+              <i class="fas fa-check-circle"></i> Order Now
+            </button>
+          </div>
       </div>
     </div>
   </div>
@@ -2794,7 +2802,7 @@
   <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
 
-    <script src="/js/app-core.js?v=20261206g"></script>
+    <script src="/js/app-core.js?v=20261207a"></script>
 
   <!-- Category Selector Bottom Sheet Modal -->
 <div id="categorySheetModal" onclick="if(event.target===this) closeCategorySheet();">
@@ -2880,7 +2888,7 @@
   </div>
 </div>
 
-  <script src="/js/ui-features.js?v=20261206g"></script>
+  <script src="/js/ui-features.js?v=20261207a"></script>
 
 <!-- STOREFRONT KNOWLEDGE BASE LIST MODAL -->
 <div id="knowledgeListModal" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.85); z-index:9998; backdrop-filter:blur(6px); overflow-y:auto; padding:16px;">
@@ -2917,7 +2925,7 @@
 
 <!-- SMART AUTO BACK BUTTON FOR ALL MODALS -->
 
-  <script src="/js/perf-cache.js?v=20261206g"></script>
+  <script src="/js/perf-cache.js?v=20261207a"></script>
 
 <!-- DIGITAL STEALTH MEMBER CARD MODAL -->
 <div class="modal-overlay" id="memberCardModal" style="z-index:2147483647;">
@@ -3011,6 +3019,6 @@
   </div>
 </div>
 
-  <script id="tlmMemberSystemScript" src="/js/vip-member.js?v=20261206g"></script>
+  <script id="tlmMemberSystemScript" src="/js/vip-member.js?v=20261207a"></script>
 </body>
 </html>
