@@ -8919,28 +8919,21 @@ window.applySmartCodGuard = function() {
   }
 
   let topItemNotice = document.getElementById('tlmCartTopNoCodNotice');
-  const milestoneHost = document.getElementById('tlmTopMilestoneSlot');
   const itemsBox = document.getElementById('cartItemsContainer') || document.getElementById('cartItems') || document.querySelector('.cart-items-list, .cart-items');
-  const targetParent = milestoneHost?.parentElement || itemsBox?.parentElement;
 
-  if (itemNoCod && targetParent) {
+  if (itemNoCod && itemsBox && itemsBox.parentElement) {
     if (!topItemNotice) {
       topItemNotice = document.createElement('div');
       topItemNotice.id = 'tlmCartTopNoCodNotice';
-      topItemNotice.style.cssText = 'width:100%; box-sizing:border-box; margin:4px 0 8px 0; padding:7px 10px; border-radius:8px; background:rgba(239,68,68,0.14); border:1px solid rgba(239,68,68,0.45); color:#fca5a5; font-size:0.71rem; font-weight:700; line-height:1.35;';
+      topItemNotice.style.cssText = 'width:100%; box-sizing:border-box; margin:0 0 8px 0; padding:7px 10px; border-radius:8px; background:rgba(239,68,68,0.16); border:1px solid rgba(239,68,68,0.5); color:#fca5a5; font-size:0.71rem; font-weight:700; line-height:1.35;';
     }
-    const anchor = milestoneHost || itemsBox;
-    if (anchor && anchor.parentElement === targetParent) {
-      if (topItemNotice.parentElement !== targetParent || topItemNotice.previousElementSibling !== anchor) {
-        anchor.insertAdjacentElement('afterend', topItemNotice);
-      }
-    } else if (topItemNotice.parentElement !== targetParent) {
-      targetParent.prepend(topItemNotice);
+    if (topItemNotice.parentElement !== itemsBox.parentElement || topItemNotice.nextElementSibling !== itemsBox) {
+      itemsBox.parentElement.insertBefore(topItemNotice, itemsBox);
     }
-    topItemNotice.style.display = 'block';
-    topItemNotice.innerHTML = '⚠️ ခြင်းတောင်းထဲတွင် <strong>COD မရသော ပစ္စည်း</strong> ပါဝင်နေပါသည် (COD ဖြင့် မှာယူလိုပါက ၎င်းပစ္စည်းကို ဖယ်ရှားပေးပါ)။';
+    topItemNotice.style.setProperty('display', 'block', 'important');
+    topItemNotice.innerHTML = '⚠️ <strong>COD မရ</strong> — ခြင်းတောင်းထဲတွင် COD မရသော ပစ္စည်းပါနေပါသည် (COD နဲ့မှာလိုပါက ဤပစ္စည်းကို ဖြုတ်ပေးပါ)။';
   } else if (topItemNotice) {
-    topItemNotice.style.display = 'none';
+    topItemNotice.style.setProperty('display', 'none', 'important');
   }
 };
 
@@ -9096,6 +9089,10 @@ window.syncAllCheckoutDisplays = function() {
 
   if (typeof window.renderStepMilestoneBar === 'function') window.renderStepMilestoneBar(t.sub);
   if (typeof window.renderVipTierProgressBanner === 'function') window.renderVipTierProgressBanner();
+  if (typeof window.applySmartCodGuard === 'function') {
+    window.applySmartCodGuard();
+    setTimeout(() => { if (typeof window.applySmartCodGuard === 'function') window.applySmartCodGuard(); }, 60);
+  }
 };
 document.addEventListener('input', function(e) {
   if (!e || !e.target) return;
