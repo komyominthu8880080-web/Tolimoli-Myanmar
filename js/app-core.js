@@ -483,13 +483,13 @@ function updateCheckoutGrandTotal(deliFee) {
   if (stickyBadgeEl) {
     const isFree = (typeof currentVipStatus !== 'undefined' && currentVipStatus && currentVipStatus.isFreeDelivery);
     if (isFree) {
-      stickyBadgeEl.innerText = '(Free Deli)';
+      stickyBadgeEl.innerText = '(Free Deli ပါပြီး)';
       stickyBadgeEl.style.color = '#10b981';
     } else if (actualDeli > 0) {
-      stickyBadgeEl.innerText = `(+ Deli ${actualDeli.toLocaleString()} Ks)`;
+      stickyBadgeEl.innerText = `(Deli ${actualDeli.toLocaleString()} Ks ပါပြီး)`;
       stickyBadgeEl.style.color = '#38bdf8';
     } else {
-      stickyBadgeEl.innerText = '(Select Township)';
+      stickyBadgeEl.innerText = '(မြို့နယ် ရွေးပါ)';
       stickyBadgeEl.style.color = '#f59e0b';
     }
   }
@@ -3244,6 +3244,16 @@ function renderCartUI() {
         list.innerHTML = '<p style="color:var(--text-muted); text-align:center; padding:12px; font-size:0.8rem;">ခြင်းတောင်းထဲတွင် ပစ္စည်းမရှိသေးပါ</p>';
         document.getElementById('cartSubTotal').innerText = '0 Ks';
         document.getElementById('cartTotalPrice').innerText = '0 MMK';
+  const _stTot = document.getElementById('stickyCartTotalPrice');
+  if (_stTot) _stTot.innerText = '0 MMK';
+  const _stBadge = document.getElementById('stickyDeliBadge');
+  if (_stBadge) {
+    const _dEl = document.getElementById('cartDeliveryFeeText');
+    const _dTxt = _dEl ? _dEl.innerText.trim() : '';
+    if (_dTxt.includes('Free')) { _stBadge.innerText = '(Free Deli ပါပြီး)'; _stBadge.style.color = '#10b981'; }
+    else if (_dTxt && !_dTxt.startsWith('0')) { _stBadge.innerText = '(Deli ' + _dTxt + ' ပါပြီး)'; _stBadge.style.color = '#38bdf8'; }
+    else { _stBadge.innerText = '(မြို့နယ် ရွေးပါ)'; _stBadge.style.color = '#f59e0b'; }
+  }
         return;
       }
 
