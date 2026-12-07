@@ -920,14 +920,25 @@ fetchArticles();
 }
     function saveDiscounts() {
       localStorage.setItem('tm_discounts', JSON.stringify(discounts));
+      const _db = (typeof database !== 'undefined') ? database : (typeof fbDb !== 'undefined' ? fbDb : null);
+      if (_db) {
+        _db.ref('shop_discounts').set(discounts).catch(e => console.warn('Discounts sync note:', e));
+      }
     }
 
     function saveVipConfigSettings() {
-      vipConfig.freeDeliveryThreshold = Number(document.getElementById('cfgFreeDeliveryThreshold').value) || 3;
-      vipConfig.vipThreshold = Number(document.getElementById('cfgVipThreshold').value) || 5;
-      vipConfig.vipDiscountPercent = Number(document.getElementById('cfgVipDiscountPercent').value) || 5;
+      vipConfig.freeDeliveryThreshold = Number(document.getElementById('cfgFreeDeliveryThreshold')?.value) || 3;
+      vipConfig.vipThreshold = Number(document.getElementById('cfgVipThreshold')?.value) || 5;
+      vipConfig.vipDiscountPercent = Number(document.getElementById('cfgVipDiscountPercent')?.value) || 5;
       localStorage.setItem('tm_vip_config', JSON.stringify(vipConfig));
-      alert('VIP & Repeat Customer စည်းမျဉ်းများကို သိမ်းဆည်းပြီးပါပြီ!');
+      const _db = (typeof database !== 'undefined') ? database : (typeof fbDb !== 'undefined' ? fbDb : null);
+      if (_db) {
+        _db.ref('shop_vip_config').set(vipConfig)
+          .then(() => alert('✅ VIP & Repeat Customer စည်းမျဉ်းများကို Cloud သို့ သိမ်းဆည်းပြီးပါပြီ!'))
+          .catch(err => alert('Firebase သိမ်းဆည်းရာတွင် အမှားဖြစ်ပါသည်: ' + err.message));
+      } else {
+        alert('✅ VIP & Repeat Customer စည်းမျဉ်းများကို သိမ်းဆည်းပြီးပါပြီ!');
+      }
     }
     // ==================== COMBO DEALS MANAGEMENT LOGIC ====================
 let comboDeals = [];
@@ -5825,7 +5836,7 @@ window.openCustomerTimelineSheet = function(phoneStr) {
 
       // Firebase Cloud ပေါ်သို့ ချက်ချင်း Auto Sync သိမ်းဆည်းမည် (Refresh ပြုလုပ်ပါက မပျောက်စေရန်)
       if (typeof fbDb !== 'undefined') {
-        _db.ref('foc_campaign_settings').set(focConfig).catch(err => {
+        (typeof database !== 'undefined' ? database : fbDb).ref('foc_campaign_settings').set(focConfig).catch(err => {
           console.warn('FOC Sync Error:', err);
         });
       }
@@ -5869,7 +5880,7 @@ window.openCustomerTimelineSheet = function(phoneStr) {
 
       localStorage.setItem('tm_foc_config', JSON.stringify(focConfig));
       if (typeof fbDb !== 'undefined') {
-        _db.ref('foc_campaign_settings').set(focConfig);
+        (typeof database !== 'undefined' ? database : fbDb).ref('foc_campaign_settings').set(focConfig);
       }
       alert('သီးသန့်လက်ဆောင်ပစ္စည်းကို အောင်မြင်စွာ ထည့်သွင်းသိမ်းဆည်းပြီးပါပြီ!');
     }
@@ -5882,7 +5893,7 @@ window.openCustomerTimelineSheet = function(phoneStr) {
 
       localStorage.setItem('tm_foc_config', JSON.stringify(focConfig));
       if (typeof fbDb !== 'undefined') {
-        _db.ref('foc_campaign_settings').set(focConfig);
+        (typeof database !== 'undefined' ? database : fbDb).ref('foc_campaign_settings').set(focConfig);
       }
     }
 
@@ -7699,6 +7710,7 @@ applySoundToggleUI(isAudioMuted);
           }
         }
       });
+      };
 
       // ၂။ CUSTOMER သီးသန့် NOTI - မိမိဖုန်းရှိ Guest Session သို့ Admin က စာပြန်မှသာ အသံမြည်စေခြင်း
       const mySessionId = localStorage.getItem('tm_chat_session_id') || (typeof currentGuestSessionId !== 'undefined' ? currentGuestSessionId : null);
@@ -8286,8 +8298,9 @@ function clearFlashSaleSearch() {
 }
 
     // Firebase Cloud သို့ အပြီးတိုင် သိမ်းဆည်းခြင်း
-window.saveFocCampaignSettings = window.saveFocCampaignSettings = saveFocCampaignSettings = function() {
-  if (typeof fbDb === 'undefined') return alert('Firebase ချိတ်ဆက်မထားပါ');
+window.saveFocCampaignSettings = saveFocCampaignSettings = function() {
+  const _db = (typeof database !== 'undefined') ? database : ((typeof fbDb !== 'undefined') ? fbDb : (typeof firebase !== 'undefined' ? firebase.database() : null));
+  if (!_db) return alert('Firebase ချိတ်ဆက်မထားပါ');
 
   focConfig.enabled = document.getElementById('cfgFocEnabled')?.checked || false;
   focConfig.mode = document.getElementById('cfgFocMode')?.value || 'auto';
@@ -8301,7 +8314,7 @@ window.saveFocCampaignSettings = window.saveFocCampaignSettings = saveFocCampaig
   // LocalStorage ရော Firebase Cloud ပါ လက်ဆောင်ပစ္စည်းစာရင်း (selectedGifts) ကို အပြည့်အစုံ သိမ်းဆည်းပေးခြင်း
   localStorage.setItem('tm_foc_config', JSON.stringify(focConfig));
 
-  _db.ref('foc_campaign_settings').set(focConfig).then(() => {
+  (typeof database !== 'undefined' ? database : fbDb).ref('foc_campaign_settings').set(focConfig).then(() => {
     alert('🎁 FOC အချက်အလက်များနှင့် လက်ဆောင်စာရင်းများကို Firebase Cloud ပေါ်သို့ အောင်မြင်စွာ သိမ်းဆည်းပြီးပါပြီ!');
   }).catch(err => {
     alert('Firebase သိမ်းဆည်းရာတွင် အမှားဖြစ်ပေါ်ပါသည်: ' + err.message);
@@ -8521,81 +8534,14 @@ document.addEventListener('DOMContentLoaded', () => {
   });
 });
 
-window.saveVipConfigSettings = function() {
-  const enabled = document.getElementById('cfgVipEnabled')?.checked ?? true;
-  const minSpend = Number(document.getElementById('cfgVipMinSpend')?.value || 0);
-  const discPct = Number(document.getElementById('cfgVipDiscountPercent')?.value || 0);
-  const freeDeli = document.getElementById('cfgVipFreeDelivery')?.checked ?? false;
-  const vipCfg = { enabled, minSpend, discountPercent: discPct, freeDelivery: freeDeli, updatedAt: Date.now() };
-  localStorage.setItem('tm_vip_config', JSON.stringify(vipCfg));
-  if (typeof fbDb !== 'undefined') {
-    fbDb.ref('vip_config_settings').set(vipCfg)
-      .then(() => alert('✅ VIP အဖွဲ့ဝင် စည်းမျဉ်းများကို Cloud သို့ သိမ်းဆည်းပြီးပါပြီ'))
-      .catch(err => alert('Firebase သိမ်းဆည်းရာတွင် အမှားဖြစ်ပါသည်- ' + err.message));
-  } else {
-    alert('✅ VIP အဖွဲ့ဝင် စည်းမျဉ်းများကို သိမ်းဆည်းပြီးပါပြီ');
-  }
-};
-
-window.addCustomManualFocGiftWithMedia = async function() {
-  const nameEl = document.getElementById('customFocGiftName');
-  const tierEl = document.getElementById('customFocGiftTier');
-  const urlEl = document.getElementById('customFocGiftImgUrl');
-  const fileEl = document.getElementById('customFocGiftImgFile');
-
-  const giftName = (nameEl?.value || '').trim();
-  if (!giftName) {
-    alert('⚠️ သီးသန့်လက်ဆောင်ပစ္စည်း အမည်ကို အရင်ဖြည့်သွင်းပါ');
-    return;
-  }
-  const tier = Number(tierEl?.value || 1);
-  let imgUrl = (urlEl?.value || '').trim();
-
-  if (!imgUrl && fileEl && fileEl.files && fileEl.files[0]) {
-    const file = fileEl.files[0];
-    imgUrl = await new Promise((resolve) => {
-      const reader = new FileReader();
-      reader.onload = (e) => {
-        const img = new Image();
-        img.onload = () => {
-          const canvas = document.createElement('canvas');
-          const maxW = 320;
-          const scale = Math.min(1, maxW / img.width);
-          canvas.width = img.width * scale;
-          canvas.height = img.height * scale;
-          canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
-          resolve(canvas.toDataURL('image/jpeg', 0.8));
-        };
-        img.onerror = () => resolve('');
-        img.src = e.target.result;
-      };
-      reader.onerror = () => resolve('');
-      reader.readAsDataURL(file);
-    });
-  }
-
-  if (typeof focConfig === 'undefined') window.focConfig = { enabled: true, mode: 'auto', minAmount: 30000, tier2Amount: 60000, selectedGifts: [] };
-  if (!Array.isArray(focConfig.selectedGifts)) focConfig.selectedGifts = [];
-
-  focConfig.selectedGifts.push({
-    id: 'custom_gift_' + Date.now(),
-    name: giftName,
-    tier: tier,
-    image: imgUrl || 'logo.png',
-    isCustom: true
-  });
-
-  if (nameEl) nameEl.value = '';
-  if (urlEl) urlEl.value = '';
-  if (fileEl) fileEl.value = '';
-
-  if (typeof renderSelectedFocGiftsList === 'function') renderSelectedFocGiftsList();
-  if (typeof saveFocCampaignSettings === 'function') saveFocCampaignSettings();
-};
-
-// Expose original Admin VIP & FOC functions globally
-if (typeof saveVipConfigSettings === 'function') window.saveVipConfigSettings = saveVipConfigSettings;
-if (typeof addCustomManualFocGiftWithMedia === 'function') window.addCustomManualFocGiftWithMedia = addCustomManualFocGiftWithMedia;
-if (typeof addFocGiftItem === 'function') window.addFocGiftItem = addFocGiftItem;
-if (typeof saveFocCampaignSettings === 'function') window.saveFocCampaignSettings = saveFocCampaignSettings;
-if (typeof saveLoyaltySettingsToFirebase === 'function') window.saveLoyaltySettingsToFirebase = saveLoyaltySettingsToFirebase;
+// Expose original Admin & Checkout functions globally
+window.applyDiscountCoupon = applyDiscountCoupon;
+window.saveVipConfigSettings = saveVipConfigSettings;
+window.addCustomManualFocGiftWithMedia = addCustomManualFocGiftWithMedia;
+window.addFocGiftItem = addFocGiftItem;
+window.removeFocGiftItem = removeFocGiftItem;
+window.saveFocCampaignSettings = saveFocCampaignSettings;
+window.toggleFocCampaignState = toggleFocCampaignState;
+window.saveLoyaltySettingsToFirebase = saveLoyaltySettingsToFirebase;
+window.toggleLoyaltyMasterSwitch = toggleLoyaltyMasterSwitch;
+window.saveDiscounts = saveDiscounts;

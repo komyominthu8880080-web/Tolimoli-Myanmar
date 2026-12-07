@@ -3158,3 +3158,4 @@ window.setCouponFilterTab = setCouponFilterTab;
 window.toggleCouponActiveState = toggleCouponActiveState;
 window.copyCouponCodeAdmin = copyCouponCodeAdmin;
 window.renderDiscountsList = renderDiscountsList;
+window.saveDiscounts = saveDiscounts;
