@@ -403,7 +403,10 @@ function selectDeliSmartCard(idx) {
     target.style.background = 'rgba(212, 175, 55, 0.15)';
   }
 
-  currentDeliveryFee = (typeof currentVipStatus !== 'undefined' && currentVipStatus.isFreeDelivery) ? 0 : chosen.fee;
+  const _subNow = Array.isArray(cart) ? cart.reduce((s, c) => s + ((Number(c.price) || 0) * (Number(c.qty) || 1)), 0) : 0;
+  const _freeDeliGoal = Number(window.tlmMemberConfig?.cartFreeDeliTarget || 0);
+  const _isCartFreeDeli = (_freeDeliGoal > 0 && _subNow >= _freeDeliGoal);
+  currentDeliveryFee = ((typeof currentVipStatus !== 'undefined' && currentVipStatus.isFreeDelivery) || _isCartFreeDeli) ? 0 : chosen.fee;
   currentDeliveryService = chosen.name;
   window.currentDeliveryService = chosen.name;
   currentEstimatedDays = chosen.duration;
@@ -3180,15 +3183,49 @@ setTimeout(() => {
       });
 
       const count = pastOrders.length;
-      const isFreeDelivery = count >= (vipConfig.freeDeliveryThreshold || 3);
-      const isVip = count >= (vipConfig.vipThreshold || 5);
+      const totalPastSpent = pastOrders.reduce((s, o) => s + (Number(o.total) || 0), 0);
+      const mCfg = window.tlmMemberConfig || {};
+
+      const sOrd = Number(mCfg.silverOrders ?? 2), sTgt = Number(mCfg.silverTarget ?? 100000), sPct = Number(mCfg.silverPct ?? 2), sDeli = Boolean(mCfg.silverFreeDeli);
+      const gOrd = Number(mCfg.goldOrders ?? 5), gTgt = Number(mCfg.goldTarget ?? 250000), gPct = Number(mCfg.goldPct ?? 3), gDeli = mCfg.goldFreeDeli !== false;
+      const pOrd = Number(mCfg.platinumOrders ?? 10), pTgt = Number(mCfg.platinumTarget ?? 500000), pPct = Number(mCfg.platinumPct ?? 5), pDeli = mCfg.platinumFreeDeli !== false;
+
+      let matchedTierName = '';
+      let matchedPct = 0;
+      let matchedFreeDeli = false;
+
+      if ((pOrd > 0 && count >= pOrd) || (pTgt > 0 && totalPastSpent >= pTgt)) {
+        matchedTierName = 'Platinum VIP';
+        matchedPct = pPct;
+        matchedFreeDeli = pDeli;
+      } else if ((gOrd > 0 && count >= gOrd) || (gTgt > 0 && totalPastSpent >= gTgt)) {
+        matchedTierName = 'Gold VIP';
+        matchedPct = gPct;
+        matchedFreeDeli = gDeli;
+      } else if ((sOrd > 0 && count >= sOrd) || (sTgt > 0 && totalPastSpent >= sTgt)) {
+        matchedTierName = 'Silver Member';
+        matchedPct = sPct;
+        matchedFreeDeli = sDeli;
+      } else {
+        matchedFreeDeli = count >= (vipConfig.freeDeliveryThreshold || 3);
+        if (count >= (vipConfig.vipThreshold || 5)) {
+          matchedTierName = 'VIP Member';
+          matchedPct = Number(vipConfig.vipDiscountPercent || 5);
+          matchedFreeDeli = true;
+        }
+      }
+
+      const isFreeDelivery = matchedFreeDeli;
+      const isVip = matchedPct > 0;
 
       currentVipStatus.isFreeDelivery = isFreeDelivery;
       currentVipStatus.isVip = isVip;
+      currentVipStatus.tierName = matchedTierName;
+      currentVipStatus.discountPercent = matchedPct;
 
       let msgHtml = '';
       if (isVip) {
-        msgHtml = `<span style="color:#00ff88; font-weight:bold;"><i class="fas fa-crown"></i> VIP Member (${count} ကြိမ်ဝယ်ယူဖူးသူ): ${vipConfig.vipDiscountPercent || 5}% VIP လျှော့စျေး + အခမဲ့ ပို့ဆောင်ခ ရရှိပါသည်!</span>`;
+        msgHtml = `<span style="color:#00ff88; font-weight:bold;"><i class="fas fa-crown"></i> ${matchedTierName} (${count} ကြိမ် / ${totalPastSpent.toLocaleString()} Ks): ${matchedPct}% လျှော့စျေး${isFreeDelivery ? ' + အခမဲ့ ပို့ဆောင်ခ' : ''} ရရှိပါသည်!</span>`;
       } else if (isFreeDelivery) {
         msgHtml = `<span style="color:#38bdf8; font-weight:bold;"><i class="fas fa-truck"></i> Repeat Customer (${count} ကြိမ်ဝယ်ယူဖူးသူ): အခမဲ့ ပို့ဆောင်ခ (Free Delivery) ရရှိပါသည်!</span>`;
       }
@@ -3311,7 +3348,7 @@ function renderCartUI() {
 
       let vipDiscountAmount = 0;
       if (currentVipStatus.isVip) {
-        const pct = vipConfig.vipDiscountPercent || 5;
+        const pct = Number(currentVipStatus.discountPercent || vipConfig.vipDiscountPercent || 5);
         vipDiscountAmount = Math.round((subTotal * pct) / 100);
       }
       currentVipStatus.discountAmount = vipDiscountAmount;
@@ -3336,8 +3373,9 @@ function renderCartUI() {
     } catch(e) {}
 
     const isMultiCityEnabled = !!logisticsConfig?.multiCity?.enabled;
-    const isFreeDeliveryEnabled = !!logisticsConfig?.freeDelivery?.enabled;
-    const minFreeAmount = Number(logisticsConfig?.freeDelivery?.minAmount) || 50000;
+    const _cfgCartFreeDeli = Number(window.tlmMemberConfig?.cartFreeDeliTarget || 0);
+    const isFreeDeliveryEnabled = !!logisticsConfig?.freeDelivery?.enabled || _cfgCartFreeDeli > 0;
+    const minFreeAmount = _cfgCartFreeDeli > 0 ? _cfgCartFreeDeli : (Number(logisticsConfig?.freeDelivery?.minAmount) || 50000);
 
     const selectedTownship = (document.getElementById('custTownshipInput')?.value || '').trim();
     const isYgn = /ရန်ကုန်|yangon|ygn/i.test(selectedTownship);
