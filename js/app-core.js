@@ -8326,7 +8326,6 @@ window.saveFocCampaignSettings = saveFocCampaignSettings = function() {
       if (adminEl.classList.contains('active')) attachAdminChatNoti();
     }).observe(adminEl, { attributes: true, attributeFilter: ['class'] });
   }
-};
 
     // --- CATEGORY BOTTOM SHEET MODAL LOGIC ---
 function openCategorySheet() {
