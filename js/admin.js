@@ -3325,3 +3325,70 @@ window.toggleCouponActiveState = toggleCouponActiveState;
 window.copyCouponCodeAdmin = copyCouponCodeAdmin;
 window.renderDiscountsList = renderDiscountsList;
 window.saveDiscounts = saveDiscounts;
+
+window.saveOrderActualTaxiFare = function(orderId) {
+  const inputEl = document.getElementById('editOrderActualTaxiInput');
+  const payToCustomerEl = document.getElementById('editOrderTaxiChargeCustomer');
+  if (!inputEl) return;
+  const actualTaxi = Math.max(0, Number(inputEl.value) || 0);
+  const chargeCustomer = Boolean(payToCustomerEl?.checked);
+
+  if (typeof orders !== 'undefined' && Array.isArray(orders)) {
+    const idx = orders.findIndex(o => String(o.id) === String(orderId));
+    if (idx !== -1) {
+      const ord = orders[idx];
+      const prevTaxi = Number(ord.actualTaxiFare || 0);
+      const prevCharged = Boolean(ord.taxiChargedToCustomer);
+      const baseWithoutPrevTaxi = prevCharged ? Math.max(0, (Number(ord.total) || 0) - prevTaxi) : (Number(ord.total) || 0);
+
+      ord.actualTaxiFare = actualTaxi;
+      ord.taxiChargedToCustomer = chargeCustomer;
+      ord.deliveryFee = chargeCustomer ? actualTaxi : (Number(ord.deliveryFee) || 0);
+      ord.total = chargeCustomer ? (baseWithoutPrevTaxi + actualTaxi) : baseWithoutPrevTaxi;
+
+      if (typeof fbDb !== 'undefined' && ord.firebaseKey) {
+        fbDb.ref('orders/' + ord.firebaseKey).update({
+          actualTaxiFare: ord.actualTaxiFare,
+          taxiChargedToCustomer: ord.taxiChargedToCustomer,
+          deliveryFee: ord.deliveryFee,
+          total: ord.total
+        }).catch(() => {});
+      }
+      if (typeof renderAdminOrders === 'function') renderAdminOrders();
+    }
+  }
+};
+
+(function injectTaxiInputIntoEditOrderModal() {
+  const origOpenEdit = window.openOrderEditModal;
+  if (typeof origOpenEdit !== 'function' || origOpenEdit.__taxiWrapped) return;
+  window.openOrderEditModal = function(orderId) {
+    origOpenEdit.apply(this, arguments);
+    setTimeout(() => {
+      const ord = (typeof orders !== 'undefined' && Array.isArray(orders))
+        ? orders.find(o => String(o.id) === String(orderId))
+        : null;
+      if (!ord) return;
+      const modalBody = document.querySelector('#orderEditModal .modal-content, #orderEditModal');
+      if (!modalBody || document.getElementById('tlmAdminTaxiEditorBox')) return;
+
+      const box = document.createElement('div');
+      box.id = 'tlmAdminTaxiEditorBox';
+      box.style.cssText = 'margin:10px 0; padding:10px; border-radius:8px; background:rgba(56,189,248,0.08); border:1px solid rgba(56,189,248,0.35);';
+      box.innerHTML = `
+        <div style="font-size:0.75rem; font-weight:700; color:#38bdf8; margin-bottom:6px;">🚕 အမှန်တကယ် Taxi / Deli ကျသင့်ငွေ (Ks)</div>
+        <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
+          <input type="number" id="editOrderActualTaxiInput" value="${Number(ord.actualTaxiFare || 0)}" placeholder="ဥပမာ - 6500" style="flex:1; min-width:120px; padding:6px 8px; border-radius:6px; background:#0f172a; color:#fff; border:1px solid #475569; font-size:0.78rem;">
+          <button type="button" onclick="window.saveOrderActualTaxiFare('${String(ord.id).replace(/'/g, "\\'")}')" style="background:#10b981; color:#000; border:none; border-radius:6px; padding:6px 12px; font-size:0.75rem; font-weight:800; cursor:pointer;">သိမ်းမည်</button>
+        </div>
+        <label style="display:flex; align-items:center; gap:6px; margin-top:6px; font-size:0.72rem; color:#cbd5e1; cursor:pointer;">
+          <input type="checkbox" id="editOrderTaxiChargeCustomer" ${ord.taxiChargedToCustomer ? 'checked' : ''} style="cursor:pointer;">
+          <span>ဝယ်သူထံမှ တောင်းခံမည် (မရွေးပါက ဆိုင်စရိတ် / Delivery Expense အဖြစ် မှတ်မည်)</span>
+        </label>
+      `;
+      modalBody.appendChild(box);
+    }, 40);
+  };
+  window.openOrderEditModal.__taxiWrapped = true;
+})();
+

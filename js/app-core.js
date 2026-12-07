@@ -3519,6 +3519,7 @@ function renderCartUI() {
   }
   if (typeof syncStickyCheckoutFooter === 'function') syncStickyCheckoutFooter();
   if (typeof renderQrBoxContent === 'function') renderQrBoxContent();
+  if (typeof window.syncAllCheckoutDisplays === 'function') window.syncAllCheckoutDisplays();
 
     }
     // မြို့နယ်ရွေးချယ်ချိန်တွင် စနစ်ဟောင်း Deli / ဂိတ်များနှင့် စနစ်သစ်ကို ပေါင်းစပ်ပေးသည့် Function
@@ -8778,3 +8779,273 @@ window.applyNaturalCheckoutLabels = function(isFreeDeli, deliAmt, hasTownship, s
   }
 };
 
+window.isCartCodRestricted = function() {
+  try {
+    if (!Array.isArray(window.cart) || window.cart.length === 0) return false;
+    const prods = (typeof products !== 'undefined' && Array.isArray(products)) ? products : [];
+    for (const item of window.cart) {
+      if (!item) continue;
+      if (item.noCod === true || item.codDisabled === true) return true;
+      const p = prods.find(x => (item.id && x.id === item.id) || (item.sku && x.sku === item.sku) || (item.name && x.name === item.name));
+      if (p) {
+        if (p.noCod === true || p.codDisabled === true) return true;
+        const cats = Array.isArray(p.categories) ? p.categories : (p.category ? [p.category] : []);
+        const codBlockedCats = (typeof window.codBlockedCategories !== 'undefined' && Array.isArray(window.codBlockedCategories))
+          ? window.codBlockedCategories
+          : (window.tlmMemberConfig?.codBlockedCategories || []);
+        for (const c of cats) {
+          if (String(c).toLowerCase().includes('no cod') || String(c).includes('COD မရ') || codBlockedCats.includes(c)) {
+            return true;
+          }
+        }
+      }
+    }
+  } catch (_) {}
+  return false;
+};
+
+window.isPhoneCodRiskFlagged = function(rawPhone) {
+  const digits = String(rawPhone || '').replace(/[^0-9]/g, '');
+  if (!digits || digits.length < 7) return false;
+  try {
+    const notesMap = JSON.parse(localStorage.getItem('tm_admin_cust_notes') || '{}');
+    for (const [k, v] of Object.entries(notesMap)) {
+      const kDigits = String(k || '').replace(/[^0-9]/g, '');
+      if (kDigits && (kDigits === digits || kDigits.endsWith(digits.slice(-8)) || digits.endsWith(kDigits.slice(-8)))) {
+        if (v && v.isRisk) return true;
+      }
+    }
+  } catch (_) {}
+  try {
+    if (typeof orders !== 'undefined' && Array.isArray(orders)) {
+      let cancelCnt = 0;
+      orders.forEach(o => {
+        if (!o) return;
+        const oDigits = String(o.phone || '').replace(/[^0-9]/g, '');
+        if (oDigits && (oDigits === digits || oDigits.endsWith(digits.slice(-8)) || digits.endsWith(oDigits.slice(-8)))) {
+          const st = String(o.status || '');
+          if (st.includes('Cancel') || st.includes('Returned') || st.includes('ပယ်ဖျက်')) cancelCnt += 1;
+        }
+      });
+      if (cancelCnt >= 2) return true;
+    }
+  } catch (_) {}
+  return false;
+};
+
+window.applySmartCodGuard = function() {
+  const phoneVal = document.getElementById('custPhone')?.value || '';
+  const itemNoCod = window.isCartCodRestricted();
+  const phoneNoCod = window.isPhoneCodRiskFlagged(phoneVal);
+  const blockCod = itemNoCod || phoneNoCod;
+
+  const codInputs = Array.from(document.querySelectorAll('input[name="paymentMethod"], input[type="radio"]')).filter(el => {
+    const v = String(el.value || '').toLowerCase();
+    const lbl = String(el.parentElement?.innerText || el.closest('label')?.innerText || '').toLowerCase();
+    return v.includes('cod') || lbl.includes('cod') || lbl.includes('ပစ္စည်းရောက်မှငွေချေ');
+  });
+
+  codInputs.forEach(inp => {
+    const wrapper = inp.closest('label') || inp.parentElement;
+    if (blockCod) {
+      inp.disabled = true;
+      if (inp.checked) inp.checked = false;
+      if (wrapper) {
+        wrapper.style.opacity = '0.45';
+        wrapper.style.pointerEvents = 'none';
+        wrapper.title = 'COD မရရှိနိုင်ပါ';
+      }
+    } else {
+      inp.disabled = false;
+      if (wrapper) {
+        wrapper.style.opacity = '';
+        wrapper.style.pointerEvents = '';
+        wrapper.title = '';
+      }
+    }
+  });
+
+  let guardBanner = document.getElementById('tlmCodGuardNotice');
+  const anchorEl = codInputs[0]?.closest('div')?.parentElement || document.getElementById('paymentMethodsContainer') || document.getElementById('cartTotalPrice')?.parentElement;
+  if (blockCod && anchorEl) {
+    if (!guardBanner) {
+      guardBanner = document.createElement('div');
+      guardBanner.id = 'tlmCodGuardNotice';
+      guardBanner.style.cssText = 'margin:8px 0; padding:8px 10px; border-radius:8px; background:rgba(239,68,68,0.14); border:1px solid rgba(239,68,68,0.55); color:#fca5a5; font-size:0.74rem; font-weight:600;';
+      anchorEl.insertAdjacentElement('beforebegin', guardBanner);
+    }
+    guardBanner.style.display = 'block';
+    guardBanner.innerHTML = phoneNoCod && !itemNoCod
+      ? '<i class="fas fa-shield-alt"></i> ဤဖုန်းနံပါတ်အတွက် COD ခေတ္တပိတ်ထားပါသည် — KPay / Wave / Banking ဖြင့် ငွေကြိုလွှဲပေးပါ။'
+      : '<i class="fas fa-ban"></i> ခြင်းတောင်းထဲရှိ ပစ္စည်းအတွက် COD မရပါ — KPay / Wave / Banking ဖြင့်သာ မှာယူနိုင်ပါသည်။';
+  } else if (guardBanner) {
+    guardBanner.style.display = 'none';
+  }
+};
+
+window.ensureYangonTaxiOption = function() {
+  const townVal = String(document.getElementById('custTownshipInput')?.value || (typeof currentSelectedTownship !== 'undefined' ? currentSelectedTownship : '') || '').toLowerCase();
+  const isYangon = townVal.includes('ရန်ကုန်') || townVal.includes('yangon') || townVal.includes('လှိုင်') || townVal.includes('ကမာရွတ်') || townVal.includes('စမ်းချောင်း') || townVal.includes('တာမွေ') || townVal.includes('ဗဟန်း') || townVal.includes('သင်္ဃန်းကျွန်း') || townVal.includes('တောင်ဥက္ကလာ') || townVal.includes('မြောက်ဥက္ကလာ') || townVal.includes('မရမ်းကုန်း') || townVal.includes('အလုံ') || townVal.includes('ကြည့်မြင်တိုင်') || townVal.includes('ပန်းဘဲတန်း') || townVal.includes('လသာ') || townVal.includes('ကျောက်တံတား') || townVal.includes('ဗိုလ်တထောင်') || townVal.includes('ဒေါပုံ') || townVal.includes('သာကေတ') || townVal.includes('မင်္ဂလာတောင်ညွန့်') || townVal.includes('လှည်းကူး') || townVal.includes('မှော်ဘီ') || townVal.includes('ထန်းတပင်') || townVal.includes('တိုက်ကြီး') || townVal.includes('အင်းစိန်') || townVal.includes('မင်္ဂလာဒုံ') || townVal.includes('ဒဂုံ');
+
+  let box = document.getElementById('tlmYangonTaxiBox');
+  const townInput = document.getElementById('custTownshipInput');
+  if (!isYangon) {
+    window._isTaxiDeliverySelected = false;
+    if (box) box.style.display = 'none';
+    return;
+  }
+
+  if (!box && townInput && townInput.parentElement) {
+    box = document.createElement('div');
+    box.id = 'tlmYangonTaxiBox';
+    box.style.cssText = 'margin-top:6px; padding:8px 10px; border-radius:8px; background:rgba(56,189,248,0.08); border:1px solid rgba(56,189,248,0.3); display:flex; align-items:center; justify-content:space-between; gap:8px; font-size:0.74rem;';
+    townInput.parentElement.insertAdjacentElement('afterend', box);
+  }
+
+  if (box) {
+    box.style.display = 'flex';
+    const checked = Boolean(window._isTaxiDeliverySelected);
+    box.innerHTML = `
+      <label style="display:flex; align-items:center; gap:7px; margin:0; cursor:pointer; color:#e0f2fe; font-weight:600;">
+        <input type="checkbox" id="chkYangonTaxiMode" ${checked ? 'checked' : ''} onchange="window._isTaxiDeliverySelected = this.checked; if (typeof renderCartUI === 'function') renderCartUI();" style="transform:scale(1.15); cursor:pointer;">
+        <span>🚕 Taxi / အမြန်ပို့ (Actual Taxi Fare)</span>
+      </label>
+      <span style="color:#fde047; font-size:0.68rem;">${checked ? 'ပို့ဆောင်ချိန် ရှင်းရန်' : 'ပုံမှန် Deli'}</span>
+    `;
+  }
+};
+
+window.computeUnifiedCheckoutTotals = function() {
+  const sub = Array.isArray(window.cart)
+    ? window.cart.reduce((s, it) => s + ((Number(it.price) || 0) * (Number(it.qty) || 1)), 0)
+    : 0;
+
+  const m = window.tlmActiveMember;
+  const cfg = window.tlmMemberConfig || {};
+  const freeDeliTarget = Number(cfg.cartFreeDeliTarget || 100000);
+  const enteredPhone = (document.getElementById('custPhone')?.value || '').trim();
+  const phoneValid = !m || !m.phone || !enteredPhone ||
+    String(m.phone).replace(/[^0-9]/g, '').endsWith(enteredPhone.replace(/[^0-9]/g, '').slice(-7));
+
+  let memberDisc = 0;
+  if (m && phoneValid) {
+    const tier = String(m.tier || '').toLowerCase();
+    let pct = 0;
+    if (tier.includes('plat')) pct = Number(cfg.platinumPct ?? 5);
+    else if (tier.includes('gold')) pct = Number(cfg.goldPct ?? 3);
+    else pct = Number(cfg.silverPct ?? 2);
+    memberDisc = Math.round((sub * pct) / 100);
+  } else if (!m && window.tlmActiveReferral) {
+    memberDisc = Math.round((sub * (Number(cfg.referralFriendPct ?? 5))) / 100);
+  }
+
+  const useWallet = Boolean(document.getElementById('chkUseMemberWallet')?.checked);
+  const walletAvail = Number(m?.wallet || 0);
+  const walletDisc = (useWallet && m && phoneValid && walletAvail > 0)
+    ? Math.min(walletAvail, Math.max(0, sub - memberDisc))
+    : 0;
+
+  const promoDisc = Number(typeof currentAppliedDiscount !== 'undefined' ? currentAppliedDiscount : 0) || 0;
+  const vipPhoneDisc = (phoneValid && typeof currentVipStatus !== 'undefined' && currentVipStatus?.discountAmount)
+    ? Number(currentVipStatus.discountAmount)
+    : 0;
+  const ptsDisc = Number(typeof currentRedeemedPointsDiscount !== 'undefined' ? currentRedeemedPointsDiscount : 0) || 0;
+
+  const discount = Math.max(memberDisc, vipPhoneDisc) + promoDisc + walletDisc + ptsDisc;
+
+  const hasTownship = Boolean(
+    String(document.getElementById('custTownshipInput')?.value || '').trim() ||
+    (typeof currentSelectedTownship !== 'undefined' && currentSelectedTownship)
+  );
+
+  const isTaxi = Boolean(window._isTaxiDeliverySelected && hasTownship);
+  const isFreeDeli = Boolean(
+    sub > 0 && !isTaxi && (
+      (m && phoneValid && m.freeDelivery) ||
+      (typeof currentVipStatus !== 'undefined' && currentVipStatus?.isFreeDelivery) ||
+      (freeDeliTarget > 0 && sub >= freeDeliTarget)
+    )
+  );
+
+  const rawDeli = (sub <= 0 || isFreeDeli || isTaxi) ? 0 : (Number(window._rawSelectedDeliFee ?? currentDeliveryFee ?? 0) || 0);
+  const grandTotal = Math.max(0, sub - discount) + rawDeli;
+
+  return { sub, discount, rawDeli, isFreeDeli, isTaxi, hasTownship, grandTotal, freeDeliTarget };
+};
+
+window.syncAllCheckoutDisplays = function() {
+  window.ensureYangonTaxiOption();
+  window.applySmartCodGuard();
+
+  const t = window.computeUnifiedCheckoutTotals();
+  if (typeof currentDeliveryFee !== 'undefined') currentDeliveryFee = t.rawDeli;
+  window.currentCheckoutTotalAmount = t.grandTotal;
+
+  const subEl = document.getElementById('cartSubTotal');
+  if (subEl) subEl.textContent = `${t.sub.toLocaleString()} Ks`;
+
+  const discEl = document.getElementById('cartDiscountText');
+  if (discEl) discEl.textContent = `- ${t.discount.toLocaleString()} Ks`;
+
+  const feeEl = document.getElementById('cartDeliveryFeeText');
+  if (feeEl) {
+    if (t.sub <= 0) {
+      feeEl.textContent = '0 Ks';
+    } else if (t.isTaxi) {
+      feeEl.innerHTML = `<span style="color:#38bdf8; font-weight:700;">Taxi ခ ကျသင့်ငွေအတိုင်း (ပို့ဆောင်ချိန် ရှင်းရန်)</span>`;
+    } else if (t.isFreeDeli) {
+      feeEl.innerHTML = `<span style="color:#10b981; font-weight:700;">0 Ks (Free Deli)</span>`;
+    } else if (!t.hasTownship) {
+      feeEl.innerHTML = `<span style="color:#f59e0b; font-weight:600;">မြို့နယ် ရွေးပါ</span>`;
+    } else {
+      feeEl.textContent = `${t.rawDeli.toLocaleString()} Ks`;
+    }
+  }
+
+  const totalText = `${t.grandTotal.toLocaleString()} MMK`;
+  const totEl = document.getElementById('cartTotalPrice');
+  if (totEl) totEl.textContent = totalText;
+
+  const stickyTotEl = document.getElementById('stickyCartTotalPrice');
+  if (stickyTotEl) stickyTotEl.textContent = totalText;
+
+  const stickyBadgeEl = document.getElementById('stickyDeliBadge');
+  if (stickyBadgeEl) {
+    if (t.sub <= 0) {
+      stickyBadgeEl.textContent = '';
+    } else if (!t.hasTownship) {
+      stickyBadgeEl.textContent = '(မြို့နယ် ရွေးပါ)';
+      stickyBadgeEl.style.color = '#f59e0b';
+    } else if (t.isTaxi) {
+      stickyBadgeEl.textContent = '(Taxi ခ ပို့ချိန်ရှင်းရန်)';
+      stickyBadgeEl.style.color = '#38bdf8';
+    } else if (t.isFreeDeli) {
+      stickyBadgeEl.textContent = '(Free Deli)';
+      stickyBadgeEl.style.color = '#10b981';
+    } else if (t.rawDeli > 0) {
+      stickyBadgeEl.textContent = `(Deli ${t.rawDeli.toLocaleString()} Ks)`;
+      stickyBadgeEl.style.color = '#38bdf8';
+    } else {
+      stickyBadgeEl.textContent = '';
+    }
+  }
+
+  if (typeof updateCartProgressBar === 'function') {
+    updateCartProgressBar(t.sub, t.freeDeliTarget > 0, t.freeDeliTarget, t.isFreeDeli);
+  }
+  if (typeof updateGamifiedMilestoneBar === 'function') {
+    updateGamifiedMilestoneBar(t.sub);
+  }
+};
+document.addEventListener('input', function(e) {
+  if (!e || !e.target) return;
+  if (e.target.id === 'custPhone' || e.target.id === 'custTownshipInput') {
+    if (typeof window.syncAllCheckoutDisplays === 'function') window.syncAllCheckoutDisplays();
+  }
+});
+document.addEventListener('change', function(e) {
+  if (!e || !e.target) return;
+  if (e.target.id === 'custTownshipInput' || e.target.name === 'paymentMethod') {
+    if (typeof window.syncAllCheckoutDisplays === 'function') window.syncAllCheckoutDisplays();
+  }
+});
