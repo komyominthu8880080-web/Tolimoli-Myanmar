@@ -8534,14 +8534,9 @@ document.addEventListener('DOMContentLoaded', () => {
   });
 });
 
-// Expose original Admin & Checkout functions globally
-window.applyDiscountCoupon = applyDiscountCoupon;
-window.saveVipConfigSettings = saveVipConfigSettings;
-window.addCustomManualFocGiftWithMedia = addCustomManualFocGiftWithMedia;
-window.addFocGiftItem = addFocGiftItem;
-window.removeFocGiftItem = removeFocGiftItem;
-window.saveFocCampaignSettings = saveFocCampaignSettings;
-window.toggleFocCampaignState = toggleFocCampaignState;
-window.saveLoyaltySettingsToFirebase = saveLoyaltySettingsToFirebase;
-window.toggleLoyaltyMasterSwitch = toggleLoyaltyMasterSwitch;
-window.saveDiscounts = saveDiscounts;
+// Expose original Admin VIP & FOC functions globally
+if (typeof saveVipConfigSettings === 'function') window.saveVipConfigSettings = saveVipConfigSettings;
+if (typeof addCustomManualFocGiftWithMedia === 'function') window.addCustomManualFocGiftWithMedia = addCustomManualFocGiftWithMedia;
+if (typeof addFocGiftItem === 'function') window.addFocGiftItem = addFocGiftItem;
+if (typeof saveFocCampaignSettings === 'function') window.saveFocCampaignSettings = saveFocCampaignSettings;
+if (typeof saveLoyaltySettingsToFirebase === 'function') window.saveLoyaltySettingsToFirebase = saveLoyaltySettingsToFirebase;
