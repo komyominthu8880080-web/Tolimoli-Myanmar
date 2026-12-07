@@ -456,7 +456,11 @@ function getCheckoutAmounts() {
     deliFee = 0;
   }
 
-  const grandTotal = Math.max(0, subTotal - totalDiscount) + deliFee;
+  const isDeliPromo = (window.currentAppliedCouponCategory === 'deli') ||
+    (typeof window.currentAppliedCouponCode === 'string' && (window.currentAppliedCouponCode.startsWith('DE') || window.currentAppliedCouponCode.includes('DELI')));
+  const grandTotal = isDeliPromo
+    ? Math.max(0, subTotal - (vipDisc + ptsDisc) + Math.max(0, deliFee - promoDisc))
+    : Math.max(0, subTotal - totalDiscount) + deliFee;
   return { subTotal, totalDiscount, deliFee, grandTotal };
 }
 
@@ -3432,7 +3436,13 @@ function renderCartUI() {
 
   const deliAmount = Number(typeof currentDeliveryFee !== 'undefined' && currentDeliveryFee > 0 ? currentDeliveryFee : (feeEl2 ? (Number(feeEl2.innerText.replace(/[^0-9]/g, '')) || 0) : 0)) || 0;
 
-  const grandTotal = Math.max(0, baseSubTotal - activeDisc) + deliAmount;
+  const _isDeliCpn = (window.currentAppliedCouponCategory === 'deli') ||
+    (typeof window.currentAppliedCouponCode === 'string' && (window.currentAppliedCouponCode.startsWith('DE') || window.currentAppliedCouponCode.includes('DELI')));
+  const _promoPart = Number(typeof currentAppliedDiscount !== 'undefined' ? currentAppliedDiscount : 0) || 0;
+  const _nonPromoDisc = Math.max(0, activeDisc - _promoPart);
+  const grandTotal = _isDeliCpn
+    ? Math.max(0, baseSubTotal - _nonPromoDisc + Math.max(0, deliAmount - _promoPart))
+    : Math.max(0, baseSubTotal - activeDisc) + deliAmount;
   window.currentCheckoutTotalAmount = grandTotal;
 
   const totalEl = document.getElementById('cartTotalPrice');
@@ -3626,7 +3636,7 @@ function handleTownshipSelectionIntegration(townshipInputVal) {
 
       let slipUrl = '';
       if (file) {
-        slipUrl = await uploadToImgBB(file);
+        try { slipUrl = await uploadToImgBB(file); } catch (_) { slipUrl = ''; }
       }
 
      // Stock လျှော့ချခြင်း (ID / SKU / Combo အားလုံး ကိုက်ညီအောင် ရှာပြီး Firebase နှင့် Sync လုပ်ခြင်း)
@@ -3773,67 +3783,82 @@ function handleTownshipSelectionIntegration(townshipInputVal) {
       createdAtFormatted: formatExactDateTime(new Date())
     };
 
-      // ✈️ Telegram သို့ စလစ်ဓာတ်ပုံ တိုက်ရိုက်ပို့ခြင်း
-      sendTelegramNotificationWithExactTime(newOrder);
-      
-      // ပစ္စည်းလက်ကျန်နည်းပါက Telegram သို့ သတိပေးချက်ပို့ခြင်း
-if (typeof checkAndTriggerLowStockAlert === 'function') {
-  checkAndTriggerLowStockAlert(newOrder.items);
-}
-      // Voucher ဓာတ်ပုံ Auto-Download ပြုလုပ်ခြင်း
-      autoDownloadVoucherCapture(newOrder);
+      try {
+        // ✈️ Telegram သို့ စလစ်ဓာတ်ပုံ တိုက်ရိုက်ပို့ခြင်း
+        sendTelegramNotificationWithExactTime(newOrder);
 
-      const exists = orders.some(o => o.id === newOrder.id);
-      if (!exists) {
-        orders.unshift(newOrder);
+        // ပစ္စည်းလက်ကျန်နည်းပါက Telegram သို့ သတိပေးချက်ပို့ခြင်း
+        if (typeof checkAndTriggerLowStockAlert === 'function') {
+          checkAndTriggerLowStockAlert(newOrder.items);
+        }
+
+        // Voucher ဓာတ်ပုံ Auto-Download ပြုလုပ်ခြင်း
+        try { autoDownloadVoucherCapture(newOrder); } catch (vErr) { console.warn('Voucher capture note:', vErr); }
+
+        const exists = orders.some(o => o.id === newOrder.id);
+        if (!exists) {
+          orders.unshift(newOrder);
+        }
+        try { saveOrders(); } catch (soErr) { console.warn('saveOrders note:', soErr); }
+
+        fetch('/api/orders', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(newOrder)
+        }).catch(e => console.error('Order API error:', e));
+
+        lastSubmittedOrder = newOrder;
+        cart = [];
+        currentAppliedDiscount = 0;
+        window.currentAppliedCouponCode = '';
+        window.currentAppliedCouponCategory = '';
+        currentDeliveryFee = 0;
+        currentSelectedTownship = '';
+        currentDeliveryService = '';
+        currentEstimatedDays = '';
+        currentCustomerSelectedFocGift = null;
+
+        if (window.currentRedeemedPointsUsedCount > 0 && newOrder?.phone && typeof database !== 'undefined') {
+          const usedPhone = String(newOrder.phone).replace(/[^0-9]/g, '');
+          const prevAdj = Number(customerPointsAdjustments[usedPhone]) || 0;
+          database.ref('customer_points_adjustments/' + usedPhone).set(prevAdj - Number(window.currentRedeemedPointsUsedCount)).catch(() => {});
+          window.currentRedeemedPointsUsedCount = 0;
+        }
+        if (typeof currentRedeemedPointsDiscount !== 'undefined') currentRedeemedPointsDiscount = 0;
+
+        // Promo Code နှင့် ဖောင်အကွက်အဟောင်းများ အားလုံးကို အလိုအလျောက် ပြန်ရှင်းလင်းခြင်း
+        const clearIds = ['couponCodeInput', 'couponInput', 'custName', 'custPhone', 'custAddress', 'custTownshipInput', 'custBusGate', 'custSpecialNote', 'slipTrxIdInput', 'slipFileInput'];
+        clearIds.forEach(elId => {
+          const el = document.getElementById(elId);
+          if (el) el.value = '';
+        });
+        const couponNotice = document.getElementById('couponNotice');
+        if (couponNotice) couponNotice.innerHTML = '';
+        const slipPreview = document.getElementById('slipPreviewImg') || document.getElementById('paymentSlipPreview');
+        if (slipPreview) { slipPreview.src = ''; slipPreview.style.display = 'none'; }
+        const deliBox = document.getElementById('dynamicDeliOptionsContainer');
+        if (deliBox) deliBox.style.setProperty('display', 'none', 'important');
+        const gateBox = document.getElementById('customerBusGateSection');
+        if (gateBox) gateBox.style.display = 'none';
+        const chkPoints = document.getElementById('chkUsePoints');
+        if (chkPoints) chkPoints.checked = false;
+
+        saveCart();
+        if (typeof renderCartUI === 'function') renderCartUI();
+        closeModal('cartModal');
+        showOrderSuccessScreen(newOrder);
+      } catch (submitErr) {
+        console.error('Submit order post-step error:', submitErr);
+        closeModal('cartModal');
+        if (typeof showOrderSuccessScreen === 'function') {
+          try { showOrderSuccessScreen(newOrder); } catch (_) {}
+        }
+      } finally {
+        if (btn) {
+          btn.disabled = false;
+          btn.innerHTML = '<i class="fas fa-check-circle"></i> အော်ဒါ တင်လိုက်မည်';
+        }
       }
-      saveOrders();
-
-      fetch('/api/orders', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(newOrder)
-      }).catch(e => console.error('Order API error:', e));
-
-      lastSubmittedOrder = newOrder;
-  cart = [];
-  currentAppliedDiscount = 0;
-  currentDeliveryFee = 0;
-  currentSelectedTownship = '';
-  currentDeliveryService = '';
-  currentEstimatedDays = '';
-  currentCustomerSelectedFocGift = null;
-  if (window.currentRedeemedPointsUsedCount > 0 && newOrder?.phone && typeof database !== 'undefined') {
-      const usedPhone = String(newOrder.phone).replace(/[^0-9]/g, '');
-      const prevAdj = Number(customerPointsAdjustments[usedPhone]) || 0;
-      database.ref('customer_points_adjustments/' + usedPhone).set(prevAdj - Number(window.currentRedeemedPointsUsedCount));
-      window.currentRedeemedPointsUsedCount = 0;
-    }
-  if (typeof currentRedeemedPointsDiscount !== 'undefined') currentRedeemedPointsDiscount = 0;
-
-  // Promo Code နှင့် ဖောင်အကွက်အဟောင်းများ အားလုံးကို အလိုအလျောက် ပြန်ရှင်းလင်းခြင်း
-  const clearIds = ['couponCodeInput', 'couponInput', 'custName', 'custPhone', 'custAddress', 'custTownshipInput', 'custBusGate', 'custSpecialNote', 'slipTrxIdInput', 'slipFileInput'];
-  clearIds.forEach(elId => {
-    const el = document.getElementById(elId);
-    if (el) el.value = '';
-  });
-  const couponNotice = document.getElementById('couponNotice');
-  if (couponNotice) couponNotice.innerHTML = '';
-  const slipPreview = document.getElementById('slipPreviewImg') || document.getElementById('paymentSlipPreview');
-  if (slipPreview) { slipPreview.src = ''; slipPreview.style.display = 'none'; }
-  const deliBox = document.getElementById('dynamicDeliOptionsContainer');
-  if (deliBox) deliBox.style.setProperty('display', 'none', 'important');
-  const gateBox = document.getElementById('customerBusGateSection');
-  if (gateBox) gateBox.style.display = 'none';
-  const chkPoints = document.getElementById('chkUsePoints');
-  if (chkPoints) chkPoints.checked = false;
-
-  saveCart();
-  if (typeof renderCartUI === 'function') renderCartUI();
-  btn.disabled = false;
-  btn.innerHTML = '<i class="fas fa-check-circle"></i> အော်ဒါ အတည်ပြုတင်မည်';
-  closeModal('cartModal');
-  showOrderSuccessScreen(newOrder);
 }
 
 // စာမျက်နှာ Refresh လုပ်တိုင်း ဖောင်အကွက်အဟောင်းများ မကျန်စေရန် အလိုအလျောက် ရှင်းလင်းခြင်း
