@@ -495,8 +495,12 @@ function updateCheckoutGrandTotal(deliFee) {
     }
   }
 
+  const _exactSub = Array.isArray(cart) ? cart.reduce((s, c) => s + ((Number(c.price) || 0) * (Number(c.qty) || 1)), 0) : 0;
+  const _vipFreeGoal = Number(window.tlmMemberConfig?.cartFreeDeliTarget || 0);
+  const _useFreeGoal = _vipFreeGoal > 0 ? _vipFreeGoal : minFreeAmount;
+  const _hitFreeGoalNow = Boolean(currentVipStatus?.isFreeDelivery || (_useFreeGoal > 0 && _exactSub >= _useFreeGoal));
   if (typeof updateCartProgressBar === 'function') {
-    updateCartProgressBar(baseSubTotal, isFreeDeliveryEnabled, minFreeAmount, isFreeDeliveryApplied);
+    updateCartProgressBar(_exactSub, _useFreeGoal > 0, _useFreeGoal, _hitFreeGoalNow);
   }
   const totalEl = document.getElementById('cartTotalPrice');
   if (totalEl) totalEl.innerText = grandTotal.toLocaleString() + ' MMK';

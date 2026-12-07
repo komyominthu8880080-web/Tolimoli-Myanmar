@@ -541,73 +541,92 @@
   if (typeof window.renderCartUI === 'function') {
     const origRenderCart = window.renderCartUI;
     window.renderCartUI = function() {
-      const r = origRenderCart.apply(this, arguments);
-      if (typeof cart === 'undefined' || !Array.isArray(cart)) return r;
-      const subTotal = cart.reduce((acc, c) => acc + (Number(c.price || 0) * Number(c.qty || 1)), 0);
-      updateGamifiedMilestoneBar(subTotal);
-      if (cart.length === 0) return r;
-
+      origRenderCart.apply(this, arguments);
+      const sub = Array.isArray(window.cart)
+        ? window.cart.reduce((s, it) => s + ((Number(it.price) || 0) * (Number(it.qty) || 1)), 0)
+        : 0;
       const m = window.tlmActiveMember;
-      const enteredPhone = (document.getElementById('custPhone')?.value || m?._enteredPhone || '').replace(/[^0-9]/g, '');
-      const phoneValidForMember = m && (!m.hasBoundPhone || m.phoneVerified || (enteredPhone.length >= 8 && m.phoneMasked === (enteredPhone.slice(0,4) + '****' + enteredPhone.slice(-3))));
+      const cfg = window.tlmMemberConfig || {};
+      const freeDeliTarget = Number(cfg.cartFreeDeliTarget || 100000);
 
+      // Compute Member Card / Referral discount if applicable
       let memberDiscount = 0;
-      let eligibleRegularSub = 0;
-      let restockBonusSub = 0;
+      const enteredPhone = (document.getElementById('custPhone')?.value || '').trim();
+      const phoneValid = !m || !m.phone || !enteredPhone ||
+        String(m.phone).replace(/[^0-9]/g, '').endsWith(enteredPhone.replace(/[^0-9]/g, '').slice(-7));
 
-      cart.forEach(it => {
-        const prod = (typeof products !== 'undefined' && Array.isArray(products)) ? products.find(p => p && String(p.id) === String(it.id)) : null;
-        if (!isProductOnPromo(prod || it)) {
-          const lineAmt = Number(it.price || 0) * Number(it.qty || 1);
-          eligibleRegularSub += lineAmt;
-          if (phoneValidForMember && hasRestockBonusForProduct(prod || it)) {
-            restockBonusSub += lineAmt;
-          }
-        }
-      });
-
-      if (phoneValidForMember) {
-        memberDiscount += Math.round(eligibleRegularSub * (Number(m.discountPct || 5) / 100));
-        if (restockBonusSub > 0) memberDiscount += Math.round(restockBonusSub * (Number(window.tlmMemberConfig?.restockBonusPct || 3) / 100));
+      if (m && phoneValid) {
+        const tier = String(m.tier || '').toLowerCase();
+        let pct = 0;
+        if (tier.includes('plat')) pct = Number(cfg.platinumPct ?? 5);
+        else if (tier.includes('gold')) pct = Number(cfg.goldPct ?? 3);
+        else pct = Number(cfg.silverPct ?? 2);
+        memberDiscount += Math.round((sub * pct) / 100);
       } else if (!m && window.tlmActiveReferral) {
-        memberDiscount += Math.round(eligibleRegularSub * (Number(window.tlmMemberConfig?.referralFriendPct || 5) / 100));
+        memberDiscount += Math.round((sub * (Number(cfg.referralFriendPct ?? 5))) / 100);
       }
 
-      let walletDiscount = 0;
-      if (phoneValidForMember && document.getElementById('chkUseMemberWallet')?.checked) {
-        walletDiscount = Math.min(Number(m.walletCredit || 0), Math.max(0, subTotal - memberDiscount));
-      }
+      const useWallet = Boolean(document.getElementById('chkUseMemberWallet')?.checked);
+      const walletAvail = Number(m?.wallet || 0);
+      const walletDiscount = (useWallet && m && phoneValid && walletAvail > 0) ? Math.min(walletAvail, Math.max(0, sub - memberDiscount)) : 0;
 
-      const legacyVipDisc = (phoneValidForMember || (!m && window.tlmActiveReferral)) ? 0 : (Number(typeof currentVipStatus !== 'undefined' ? currentVipStatus.discountAmount : 0));
-      const baseDiscount = (Number(typeof currentAppliedDiscount !== 'undefined' ? currentAppliedDiscount : 0)) + legacyVipDisc + (Number(typeof currentRedeemedPointsDiscount !== 'undefined' ? currentRedeemedPointsDiscount : 0));
-      const totalDiscount = Math.min(subTotal, baseDiscount + memberDiscount + walletDiscount);
+      const legacyDisc = phoneValid ? (Number(typeof currentVipStatus !== 'undefined' && currentVipStatus?.discountAmount) || 0) : 0;
+      const extraDisc = Math.max(memberDiscount, legacyDisc) + walletDiscount;
 
-      window.tlmComputedMemberDiscount = memberDiscount;
-      window.tlmComputedWalletUsed = walletDiscount;
-      window.tlmComputedTotalDiscount = totalDiscount;
+      const isFreeDeli = Boolean(
+        (m && phoneValid && m.freeDelivery) ||
+        (typeof currentVipStatus !== 'undefined' && currentVipStatus?.isFreeDelivery) ||
+        (freeDeliTarget > 0 && sub >= freeDeliTarget)
+      );
+
+      const rawDeli = isFreeDeli ? 0 : (Number(window._rawSelectedDeliFee ?? currentDeliveryFee ?? 0) || 0);
+      if (typeof currentDeliveryFee !== 'undefined') currentDeliveryFee = rawDeli;
+
+      const finalTotal = Math.max(0, sub - extraDisc + rawDeli);
+      window.currentCheckoutTotalAmount = finalTotal;
+
+      const subEl = document.getElementById('cartSubTotal');
+      if (subEl) subEl.innerText = sub.toLocaleString() + ' Ks';
 
       const discEl = document.getElementById('cartDiscountText');
-      if (discEl) discEl.innerText = '- ' + totalDiscount.toLocaleString() + ' Ks';
+      if (discEl) discEl.innerText = '- ' + extraDisc.toLocaleString() + ' Ks';
 
       const feeEl = document.getElementById('cartDeliveryFeeText');
-      let feeNum = 0;
       if (feeEl) {
-        const parsedFee = parseInt(feeEl.innerText.replace(/[^0-9]/g, ''), 10);
-        feeNum = isNaN(parsedFee) ? 0 : parsedFee;
-        const hasMemberFreeDeli = (phoneValidForMember && (m.freeDelivery || document.getElementById('chkUseMemberFreeDeli')?.checked)) || subTotal >= Number(window.tlmMemberConfig?.cartFreeDeliTarget || 50000);
-        if (hasMemberFreeDeli && feeNum > 0) {
-          feeNum = 0;
-          feeEl.innerText = '0 Ks (VIP/50k Free)';
+        if (isFreeDeli && sub > 0 && (currentSelectedTownship || freeDeliTarget > 0)) {
+          feeEl.innerHTML = `<span style="color:#10b981; font-weight:700;">0 Ks (${freeDeliTarget.toLocaleString()} Ks ပြည့် Free)</span>`;
+        } else {
+          feeEl.innerText = rawDeli.toLocaleString() + ' Ks';
         }
       }
 
-      const totalEl = document.getElementById('cartTotalPrice');
-      if (totalEl) {
-        const finalTot = Math.max(0, subTotal - totalDiscount) + feeNum;
-        totalEl.innerText = finalTot.toLocaleString() + ' MMK';
+      const totEl = document.getElementById('cartTotalPrice');
+      if (totEl) totEl.innerText = finalTotal.toLocaleString() + ' MMK';
+
+      const stickyTotEl = document.getElementById('stickyCartTotalPrice');
+      if (stickyTotEl) stickyTotEl.innerText = finalTotal.toLocaleString() + ' MMK';
+
+      const stickyBadgeEl = document.getElementById('stickyDeliBadge');
+      if (stickyBadgeEl) {
+        if (isFreeDeli && sub > 0) {
+          stickyBadgeEl.innerText = '(Free Deli ပါပြီး)';
+          stickyBadgeEl.style.color = '#10b981';
+        } else if (rawDeli > 0) {
+          stickyBadgeEl.innerText = `(Deli ${rawDeli.toLocaleString()} Ks ပါပြီး)`;
+          stickyBadgeEl.style.color = '#38bdf8';
+        } else {
+          stickyBadgeEl.innerText = '(မြို့နယ် ရွေးပါ)';
+          stickyBadgeEl.style.color = '#f59e0b';
+        }
       }
-      return r;
-    };
+
+      if (typeof updateCartProgressBar === 'function') {
+        updateCartProgressBar(sub, freeDeliTarget > 0, freeDeliTarget, isFreeDeli);
+      }
+      if (typeof updateGamifiedMilestoneBar === 'function') {
+        updateGamifiedMilestoneBar(sub);
+      }
+    };;
   }
 
   // Wrap fetch to inject Member Discount, Mystery Gift note & recordOrder update when /api/orders is called
