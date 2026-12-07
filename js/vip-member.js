@@ -509,20 +509,32 @@
   }
 
   // Hook into renderCartUI & checkVipBenefitsOnPhoneInput so member discounts, wallet, restock & milestones apply automatically
+  window.__initVipMemberHooks = function() {
+    if (window.__vipMemberHooksAttached) return;
+    window.__vipMemberHooksAttached = true;
   if (typeof window.checkVipBenefitsOnPhoneInput === 'function') {
     const origPhoneCheck = window.checkVipBenefitsOnPhoneInput;
     window.checkVipBenefitsOnPhoneInput = async function() {
-      const r = origPhoneCheck.apply(this, arguments);
-      const phone = (document.getElementById('custPhone')?.value || '').replace(/[^0-9]/g, '');
-      if (phone.length >= 9) {
-        if (window.tlmActiveMember) {
-          await refreshMemberFromServer(window.tlmActiveMember.code, phone);
-        } else {
-          await refreshMemberFromServer('', phone);
-        }
+      await origPhoneCheck.apply(this, arguments);
+      const rawPhone = (document.getElementById('custPhone')?.value || '').trim();
+      const digits = rawPhone.replace(/[^0-9]/g, '');
+      if (!window.tlmActiveMember && digits.length >= 8) {
+        try {
+          const res = await fetch('/api/vip-member?phone=' + encodeURIComponent(digits));
+          if (res.ok) {
+            const d = await res.json();
+            if (d && d.member && d.member.code) {
+              d.member._enteredPhone = rawPhone;
+              saveMemberSession(d.member);
+            }
+          }
+        } catch (_) {}
+      }
+      if (window.tlmActiveMember) {
+        await refreshMemberFromServer(window.tlmActiveMember.code, rawPhone);
       }
       updateMemberHeaderAndCheckoutUI();
-      return r;
+      if (typeof window.renderCartUI === 'function') window.renderCartUI();
     };
   }
 
@@ -599,6 +611,9 @@
   }
 
   // Wrap fetch to inject Member Discount, Mystery Gift note & recordOrder update when /api/orders is called
+  };
+  window.__initVipMemberHooks();
+
   const origFetch = window.fetch;
   window.fetch = async function(resource, init) {
     const urlStr = typeof resource === 'string' ? resource : (resource && resource.url) || '';
