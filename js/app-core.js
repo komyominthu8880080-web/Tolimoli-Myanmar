@@ -8935,7 +8935,7 @@ window.ensureYangonTaxiOption = function() {
     const checked = Boolean(window._isTaxiDeliverySelected);
     box.innerHTML = `
       <label style="display:flex; align-items:center; gap:7px; margin:0; cursor:pointer; color:#e0f2fe; font-weight:600;">
-        <input type="checkbox" id="chkYangonTaxiMode" ${checked ? 'checked' : ''} onchange="window._isTaxiDeliverySelected = this.checked; if (typeof renderCartUI === 'function') renderCartUI();" style="transform:scale(1.15); cursor:pointer;">
+        <input type="checkbox" id="chkYangonTaxiMode" ${checked ? 'checked' : ''} onchange="window._isTaxiDeliverySelected = Boolean(this.checked); if (typeof window.syncAllCheckoutDisplays === 'function') window.syncAllCheckoutDisplays(); if (typeof renderCartUI === 'function') renderCartUI();" style="transform:scale(1.15); cursor:pointer;">
         <span>🚕 Taxi / အမြန်ပို့ (Actual Taxi Fare)</span>
       </label>
       <span style="color:#fde047; font-size:0.68rem;">${checked ? 'ပို့ဆောင်ချိန် ရှင်းရန်' : 'ပုံမှန် Deli'}</span>
@@ -9100,7 +9100,7 @@ window.ensureYangonTaxiOption = function() {
     const checked = Boolean(window._isTaxiDeliverySelected);
     box.innerHTML = `
       <label style="display:inline-flex; align-items:center; gap:6px; margin:0; cursor:pointer; color:#e0f2fe; font-weight:600; white-space:nowrap;">
-        <input type="checkbox" id="chkYangonTaxiMode" ${checked ? 'checked' : ''} onchange="window._isTaxiDeliverySelected = this.checked; if (typeof renderCartUI === 'function') renderCartUI();" style="margin:0; cursor:pointer;">
+        <input type="checkbox" id="chkYangonTaxiMode" ${checked ? 'checked' : ''} onchange="window._isTaxiDeliverySelected = Boolean(this.checked); if (typeof window.syncAllCheckoutDisplays === 'function') window.syncAllCheckoutDisplays(); if (typeof renderCartUI === 'function') renderCartUI();" style="margin:0; cursor:pointer;">
         <span>🚕 Taxi / အမြန်ပို့</span>
       </label>
       <span style="color:${checked ? '#38bdf8' : '#94a3b8'}; font-size:0.68rem; text-align:right;">${checked ? 'ပို့ဆောင်ချိန် ရှင်းရန်' : 'ပုံမှန် Deli'}</span>
@@ -9113,22 +9113,15 @@ window.renderStepMilestoneBar = function(subTotal) {
   let host = document.getElementById('tlmTopMilestoneSlot');
 
   if (!host) {
-    const itemsBox = document.getElementById('cartItemsContainer') || document.getElementById('cartItems') || document.querySelector('.cart-items');
-    if (itemsBox && itemsBox.parentElement) {
+    const cartItemsEl = document.getElementById('cartItemsContainer') || document.getElementById('cartItems') || document.querySelector('.cart-items-list, .cart-items');
+    if (cartItemsEl && cartItemsEl.parentElement) {
       host = document.createElement('div');
       host.id = 'tlmTopMilestoneSlot';
-      itemsBox.parentElement.insertBefore(host, itemsBox);
-    } else {
-      const cartModal = document.getElementById('cartModal') || document.getElementById('cartDrawer') || document.querySelector('.cart-modal, .cart-drawer, #cartSection');
-      if (cartModal) {
-        host = document.createElement('div');
-        host.id = 'tlmTopMilestoneSlot';
-        cartModal.prepend(host);
-      }
+      host.style.cssText = 'width:100%; max-width:100%; box-sizing:border-box; position:static; float:none; clear:both;';
+      cartItemsEl.parentElement.insertBefore(host, cartItemsEl);
     }
   }
 
-  // Hide any duplicate progress bar further down so it stays cleanly right under "သင်၏ ခြင်းတောင်း"
   const oldBox = document.getElementById('cartProgressContainer');
   if (oldBox && host && oldBox.parentElement !== host) {
     oldBox.style.setProperty('display', 'none', 'important');
@@ -9168,8 +9161,10 @@ window.renderStepMilestoneBar = function(subTotal) {
   const giftLabel = `🎁 ${Math.round(giftGoal / 1000)}k Mystery Gift`;
 
   host.style.setProperty('display', 'block', 'important');
+  host.style.setProperty('width', '100%', 'important');
+  host.style.setProperty('position', 'static', 'important');
   host.innerHTML = `
-    <div style="margin:6px 0 10px 0; padding:10px 12px; border-radius:10px; background:linear-gradient(180deg, rgba(16,185,129,0.14), rgba(15,23,42,0.88)); border:1px solid rgba(16,185,129,0.42);">
+    <div style="width:100%; box-sizing:border-box; margin:4px 0 10px 0; padding:10px 12px; border-radius:10px; background:linear-gradient(180deg, rgba(16,185,129,0.14), rgba(15,23,42,0.88)); border:1px solid rgba(16,185,129,0.42);">
       <div style="font-size:0.74rem; font-weight:700; color:#86efac; margin-bottom:7px; line-height:1.4;">
         ${bannerMsg}
       </div>
