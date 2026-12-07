@@ -8779,35 +8779,47 @@ window.applyNaturalCheckoutLabels = function(isFreeDeli, deliAmt, hasTownship, s
   }
 };
 
+window.isItemNoCod = function(item) {
+  if (!item || typeof item !== 'object') return false;
+  const prods = (typeof products !== 'undefined' && Array.isArray(products)) ? products : [];
+  const p = prods.find(x =>
+    (item.id !== undefined && x.id !== undefined && String(x.id) === String(item.id)) ||
+    (item.sku && x.sku && String(x.sku).toLowerCase() === String(item.sku).toLowerCase()) ||
+    (item.name && x.name && String(x.name).trim() === String(item.name).trim())
+  );
+  const candidates = [item, p].filter(Boolean);
+  for (const obj of candidates) {
+    if (obj.noCod === true || obj.codDisabled === true || obj.cod === false || obj.allowCod === false || obj.prepaidOnly === true) return true;
+    const payMode = String(obj.paymentMode || obj.paymentType || obj.codStatus || obj.deliveryType || '').toLowerCase();
+    if (payMode.includes('no_cod') || payMode.includes('nocod') || payMode.includes('prepaid') || payMode.includes('ငွေကြိုလွှဲ')) return true;
+    const fields = [obj.category, obj.categoryName, obj.cat, obj.badge, obj.tag, obj.note, obj.description, ...(Array.isArray(obj.categories) ? obj.categories : [])];
+    for (const f of fields) {
+      if (!f) continue;
+      const s = String(f).toLowerCase();
+      if (s.includes('no cod') || s.includes('no-cod') || s.includes('nocod') || s.includes('cod မရ') || s.includes('ငွေကြိုလွှဲ') || s.includes('prepaid')) {
+        return true;
+      }
+    }
+  }
+  // Fallback check against DOM product cards if SKU/name matches a card showing ငွေကြိုလွှဲ / COD မရ
+  const skuOrName = String(item.sku || item.name || '').trim();
+  if (skuOrName) {
+    const cards = Array.from(document.querySelectorAll('.product-card, .item-card, [class*="product"]'));
+    for (const c of cards) {
+      const cTxt = String(c.textContent || '');
+      if (cTxt.includes(skuOrName) && (cTxt.includes('ငွေကြိုလွှဲ') || cTxt.toLowerCase().includes('no cod') || cTxt.includes('COD မရ'))) {
+        return true;
+      }
+    }
+  }
+  return false;
+};
+
 window.isCartCodRestricted = function() {
   try {
     if (!Array.isArray(window.cart) || window.cart.length === 0) return false;
-    const prods = (typeof products !== 'undefined' && Array.isArray(products)) ? products : [];
-    const checkObjNoCod = (obj) => {
-      if (!obj || typeof obj !== 'object') return false;
-      if (obj.noCod === true || obj.codDisabled === true || obj.cod === false || obj.allowCod === false || obj.prepaidOnly === true) return true;
-      const payMode = String(obj.paymentMode || obj.paymentType || obj.codStatus || '').toLowerCase();
-      if (payMode.includes('no_cod') || payMode.includes('nocod') || payMode.includes('prepaid') || payMode.includes('ငွေကြိုလွှဲ')) return true;
-      const fields = [obj.category, obj.categoryName, obj.cat, obj.badge, obj.tag, ...(Array.isArray(obj.categories) ? obj.categories : [])];
-      for (const f of fields) {
-        if (!f) continue;
-        const s = String(f).toLowerCase();
-        if (s.includes('no cod') || s.includes('no-cod') || s.includes('nocod') || s.includes('cod မရ') || s.includes('ငွေကြိုလွှဲ') || s.includes('prepaid')) {
-          return true;
-        }
-      }
-      return false;
-    };
-
     for (const item of window.cart) {
-      if (!item) continue;
-      if (checkObjNoCod(item)) return true;
-      const p = prods.find(x =>
-        (item.id !== undefined && x.id !== undefined && String(x.id) === String(item.id)) ||
-        (item.sku && x.sku && String(x.sku).toLowerCase() === String(item.sku).toLowerCase()) ||
-        (item.name && x.name && String(x.name).trim() === String(item.name).trim())
-      );
-      if (p && checkObjNoCod(p)) return true;
+      if (item && window.isItemNoCod(item)) return true;
     }
   } catch (_) {}
   return false;
@@ -8918,20 +8930,38 @@ window.applySmartCodGuard = function() {
     guardBanner.style.display = 'none';
   }
 
-  let topItemNotice = document.getElementById('tlmCartTopNoCodNotice');
   const itemsBox = document.getElementById('cartItemsContainer') || document.getElementById('cartItems') || document.querySelector('.cart-items-list, .cart-items');
+  let topItemNotice = document.getElementById('tlmCartTopNoCodNotice');
 
-  if (itemNoCod && itemsBox && itemsBox.parentElement) {
+  if (itemNoCod && itemsBox) {
     if (!topItemNotice) {
       topItemNotice = document.createElement('div');
       topItemNotice.id = 'tlmCartTopNoCodNotice';
-      topItemNotice.style.cssText = 'width:100%; box-sizing:border-box; margin:0 0 8px 0; padding:7px 10px; border-radius:8px; background:rgba(239,68,68,0.16); border:1px solid rgba(239,68,68,0.5); color:#fca5a5; font-size:0.71rem; font-weight:700; line-height:1.35;';
+      topItemNotice.style.cssText = 'width:100%; box-sizing:border-box; margin:0 0 8px 0; padding:7px 10px; border-radius:8px; background:rgba(239,68,68,0.18); border:1px solid rgba(239,68,68,0.55); color:#fca5a5; font-size:0.71rem; font-weight:700; line-height:1.35;';
     }
-    if (topItemNotice.parentElement !== itemsBox.parentElement || topItemNotice.nextElementSibling !== itemsBox) {
-      itemsBox.parentElement.insertBefore(topItemNotice, itemsBox);
-    }
+    itemsBox.prepend(topItemNotice);
     topItemNotice.style.setProperty('display', 'block', 'important');
-    topItemNotice.innerHTML = '⚠️ <strong>COD မရ</strong> — ခြင်းတောင်းထဲတွင် COD မရသော ပစ္စည်းပါနေပါသည် (COD နဲ့မှာလိုပါက ဤပစ္စည်းကို ဖြုတ်ပေးပါ)။';
+    topItemNotice.innerHTML = '⚠️ <strong>COD မရ</strong> — ခြင်းတောင်းထဲတွင် COD မရသော ပစ္စည်းပါနေပါသည် (COD ဖြင့် မှာယူလိုပါက ဤပစ္စည်းကို ဖြုတ်ပေးပါ)။';
+
+    // Also tag individual cart item rows that are no-COD
+    if (Array.isArray(window.cart)) {
+      const rows = Array.from(itemsBox.children).filter(el => el.id !== 'tlmCartTopNoCodNotice');
+      rows.forEach((row, idx) => {
+        const it = window.cart[idx];
+        const existingTag = row.querySelector('.tlm-item-nocod-tag');
+        if (it && typeof window.isItemNoCod === 'function' && window.isItemNoCod(it)) {
+          if (!existingTag) {
+            const tag = document.createElement('div');
+            tag.className = 'tlm-item-nocod-tag';
+            tag.style.cssText = 'display:inline-block; margin-top:4px; padding:2px 7px; border-radius:5px; background:rgba(239,68,68,0.2); border:1px solid rgba(239,68,68,0.5); color:#fca5a5; font-size:0.65rem; font-weight:700;';
+            tag.textContent = '🚫 COD မရ';
+            row.appendChild(tag);
+          }
+        } else if (existingTag) {
+          existingTag.remove();
+        }
+      });
+    }
   } else if (topItemNotice) {
     topItemNotice.style.setProperty('display', 'none', 'important');
   }
