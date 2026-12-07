@@ -395,6 +395,88 @@ function confirmStockAdjustment() {
 }
     var currentActiveOrderForDetail = null;
 
+    function parseAdminOrderMonthKey(o) {
+      let ts = 0;
+      if (o.timestamp && !isNaN(Number(o.timestamp))) ts = Number(o.timestamp);
+      else if (o.createdAt && !isNaN(Number(o.createdAt))) ts = Number(o.createdAt);
+      else if (o.date) {
+        const parsed = Date.parse(o.date);
+        if (!isNaN(parsed)) ts = parsed;
+        else {
+          const m = String(o.date).match(/(\d{1,2})[-/](\d{1,2})[-/](\d{4})/);
+          if (m) ts = new Date(parseInt(m[3], 10), parseInt(m[2], 10) - 1, parseInt(m[1], 10)).getTime();
+        }
+      }
+      if (!ts) return '';
+      const d = new Date(ts);
+      if (isNaN(d.getTime())) return '';
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+    }
+
+    function formatAdminMonthText(ym) {
+      if (!ym || !ym.includes('-')) return ym;
+      const [y, m] = ym.split('-');
+      const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+      return `${months[parseInt(m, 10) - 1] || m} ${y}`;
+    }
+
+    function openDailyPackingListModal() {
+      const pendingOrders = (window._latestFilteredAdminOrders || orders || []).filter(o => {
+        const st = String(o.status || '');
+        return !st.includes('Returned') && !st.includes('Cancelled') && !st.includes('ဝယ်သူ ပစ္စည်းလက်ခံရရှိပြီး') && !st.includes('COD Settled') && !st.includes('ငွေစာရင်းရှင်းပြီး');
+      });
+
+      const itemTotals = {};
+      pendingOrders.forEach(o => {
+        (o.items || []).forEach(it => {
+          const key = `${it.name || 'ပစ္စည်း'}${it.color ? ' (' + it.color + ')' : ''}`;
+          if (!itemTotals[key]) {
+            itemTotals[key] = { name: key, sku: it.sku || '', qty: 0 };
+          }
+          itemTotals[key].qty += (Number(it.qty) || 1);
+        });
+      });
+
+      const rows = Object.values(itemTotals).sort((a, b) => b.qty - a.qty);
+      const totalPieces = rows.reduce((s, r) => s + r.qty, 0);
+
+      let modal = document.getElementById('dailyPackingListModal');
+      if (!modal) {
+        modal = document.createElement('div');
+        modal.id = 'dailyPackingListModal';
+        modal.style.cssText = 'position:fixed; inset:0; z-index:2147483647; background:rgba(2,6,23,0.82); backdrop-filter:blur(6px); display:flex; align-items:center; justify-content:center; padding:14px;';
+        modal.onclick = (e) => { if (e.target === modal) modal.remove(); };
+        document.body.appendChild(modal);
+      }
+
+      modal.innerHTML = `
+        <div style="width:100%; max-width:460px; max-height:84vh; background:#0f172a; border:1.5px solid var(--gold); border-radius:14px; padding:16px; display:flex; flex-direction:column; color:#fff;">
+          <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid #334155; padding-bottom:8px; margin-bottom:10px;">
+            <div>
+              <h4 style="margin:0; color:var(--gold); font-size:0.95rem;"><i class="fas fa-box-open"></i> ပစ္စည်းထုပ်ပိုးရန် စုစည်းစာရင်း (Packing List)</h4>
+              <span style="font-size:0.72rem; color:#94a3b8;">ပို့ဆောင်ရန်ကျန် အော်ဒါ ${pendingOrders.length} ခု • စုစုပေါင်း ${totalPieces} ခု</span>
+            </div>
+            <button type="button" onclick="document.getElementById('dailyPackingListModal')?.remove()" style="background:#ef4444; color:#fff; border:none; border-radius:6px; padding:4px 9px; font-weight:bold; cursor:pointer;">✕</button>
+          </div>
+
+          <div style="overflow-y:auto; flex:1; display:flex; flex-direction:column; gap:6px;">
+            ${rows.length === 0 ? '<div style="text-align:center; padding:20px; color:#94a3b8; font-size:0.8rem;">ထုပ်ပိုးရန် ကျန်ရှိသော ပစ္စည်း မရှိပါ</div>' :
+              rows.map((r, i) => `
+                <div style="display:flex; justify-content:space-between; align-items:center; background:rgba(255,255,255,0.04); border:1px solid #1e293b; border-radius:8px; padding:8px 10px;">
+                  <div>
+                    <span style="color:#fde047; font-weight:700; font-size:0.74rem; margin-right:6px;">#${i + 1}</span>
+                    <b style="font-size:0.8rem; color:#f8fafc;">${r.name}</b>
+                    ${r.sku ? `<span style="font-size:0.68rem; color:#38bdf8; margin-left:6px;">[${r.sku}]</span>` : ''}
+                  </div>
+                  <span style="background:#10b981; color:#000; font-weight:800; font-size:0.78rem; padding:2px 9px; border-radius:999px;">${r.qty} ခု</span>
+                </div>
+              `).join('')}
+          </div>
+        </div>
+      `;
+    }
+    window.openDailyPackingListModal = openDailyPackingListModal;
+
     function renderAdminOrders() {
       const container = document.getElementById('adminOrdersContainer');
       if (!container) return;
@@ -403,91 +485,172 @@ function confirmStockAdjustment() {
         return;
       }
 
-      const searchVal = (document.getElementById('adminOrderSearchInput')?.value || '').toLowerCase().trim();
+      const searchInputEl = document.getElementById('adminOrderSearchInput');
+      const searchVal = (searchInputEl?.value || '').toLowerCase().trim();
+
+      // Inject Month + Status + Delivery Batch Filter Bar right below Order Search
+      let ordFilterBar = document.getElementById('tmOrdersSmartFilterBar');
+      if (!ordFilterBar && searchInputEl) {
+        ordFilterBar = document.createElement('div');
+        ordFilterBar.id = 'tmOrdersSmartFilterBar';
+        ordFilterBar.style.cssText = 'margin: 8px 0 10px 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 6px;';
+        searchInputEl.insertAdjacentElement('afterend', ordFilterBar);
+      }
+
+      const monthsSet = new Set();
+      orders.forEach(o => {
+        if (!o) return;
+        const ym = parseAdminOrderMonthKey(o);
+        if (ym) monthsSet.add(ym);
+      });
+      const sortedMonths = Array.from(monthsSet).sort((a, b) => b.localeCompare(a));
+      const selMonth = window._ordFilterMonth || 'all';
+      const selStatus = window._ordFilterStatus || 'all';
+      const selDeli = window._ordFilterDeli || 'all';
+
+      if (ordFilterBar) {
+        const mOpts = `<option value="all" ${selMonth === 'all' ? 'selected' : ''}>📅 လအားလုံး (All)</option>` +
+          sortedMonths.map(ym => `<option value="${ym}" ${selMonth === ym ? 'selected' : ''}>🗓️ ${formatAdminMonthText(ym)}</option>`).join('');
+
+        ordFilterBar.innerHTML = `
+          <select onchange="window._ordFilterMonth = this.value; renderAdminOrders();" style="padding:7px 8px; background:#0f172a; border:1.5px solid #38bdf8; color:#e0f2fe; border-radius:8px; font-size:0.74rem; font-weight:700; outline:none; cursor:pointer;">
+            ${mOpts}
+          </select>
+          <select onchange="window._ordFilterStatus = this.value; renderAdminOrders();" style="padding:7px 8px; background:#0f172a; border:1px solid #475569; color:#fde047; border-radius:8px; font-size:0.74rem; font-weight:600; outline:none; cursor:pointer;">
+            <option value="all" ${selStatus === 'all' ? 'selected' : ''}>📋 အခြေအနေ အားလုံး</option>
+            <option value="pending" ${selStatus === 'pending' ? 'selected' : ''}>🟡 Pending / ပို့ရန်ကျန်</option>
+            <option value="cod_pending" ${selStatus === 'cod_pending' ? 'selected' : ''}>💵 COD ရရန်ကျန်</option>
+            <option value="settled" ${selStatus === 'settled' ? 'selected' : ''}>🟢 ငွေရှင်းပြီး (Settled)</option>
+            <option value="cancel" ${selStatus === 'cancel' ? 'selected' : ''}>🔴 Cancel / Returned</option>
+          </select>
+          <select onchange="window._ordFilterDeli = this.value; renderAdminOrders();" style="padding:7px 8px; background:#0f172a; border:1px solid #475569; color:#a7f3d0; border-radius:8px; font-size:0.74rem; font-weight:600; outline:none; cursor:pointer;">
+            <option value="all" ${selDeli === 'all' ? 'selected' : ''}>🚚 ပို့ဆောင်ရေး အားလုံး</option>
+            <option value="yangon" ${selDeli === 'yangon' ? 'selected' : ''}>🏙️ ရန်ကုန်မြို့တွင်း Deli</option>
+            <option value="royal" ${selDeli === 'royal' ? 'selected' : ''}>📦 Royal Express</option>
+            <option value="bus" ${selDeli === 'bus' ? 'selected' : ''}>🚌 ကားဂိတ်ချ</option>
+          </select>
+          <button type="button" onclick="openDailyPackingListModal()" style="background:linear-gradient(135deg,#0284c7,#2563eb); color:#fff; border:none; border-radius:8px; padding:7px 10px; font-size:0.74rem; font-weight:700; cursor:pointer;">
+            <i class="fas fa-boxes"></i> Packing List
+          </button>
+        `;
+      }
 
       let codPendingTot = 0, codSettledTot = 0, codReturnedTot = 0;
 
       const filteredOrders = orders.filter(o => {
         if (!o) return false;
+        const ym = parseAdminOrderMonthKey(o);
+        if (selMonth !== 'all' && ym !== selMonth) return false;
+
+        const st = String(o.status || '');
+        const isCancel = st.includes('Returned') || st.includes('Cancelled') || st.includes('ပယ်ဖျက်');
+        const isSettled = st.includes('COD Settled') || st.includes('ငွေစာရင်းရှင်းပြီး');
+        if (selStatus === 'pending' && (isCancel || isSettled || st.includes('ဝယ်သူ ပစ္စည်းလက်ခံရရှိပြီး'))) return false;
+        if (selStatus === 'cod_pending' && (isCancel || isSettled)) return false;
+        if (selStatus === 'settled' && !isSettled) return false;
+        if (selStatus === 'cancel' && !isCancel) return false;
+
+        const deliStr = `${o.deliveryService || ''} ${o.deliveryType || ''} ${o.township || ''} ${o.busGate || ''}`.toLowerCase();
+        if (selDeli === 'yangon' && !deliStr.includes('ရန်ကုန်') && !deliStr.includes('yangon')) return false;
+        if (selDeli === 'royal' && !deliStr.includes('royal')) return false;
+        if (selDeli === 'bus' && !deliStr.includes('ကားဂိတ်') && !deliStr.includes('ဂိတ်') && !deliStr.includes('bus')) return false;
+
         const matchId = String(o.id || '').toLowerCase().includes(searchVal);
         const matchName = String(o.customer || '').toLowerCase().includes(searchVal);
         const matchPhone = String(o.phone || '').includes(searchVal);
-        return matchId || matchName || matchPhone;
+        const matchTown = String(o.township || '').toLowerCase().includes(searchVal);
+        return matchId || matchName || matchPhone || matchTown;
       });
 
-      // Bulk Action Toolbar + Order Cards Rendering
-  const bulkToolbarHtml = `
-    <div style="background:#1e293b; border:1px solid #334155; border-radius:8px; padding:8px 10px; margin-bottom:10px; display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px;">
-      <div style="display:flex; align-items:center; gap:8px;">
-        <label style="display:flex; align-items:center; gap:6px; cursor:pointer; font-size:12px; color:#f8fafc; font-weight:600; margin:0;">
-          <input type="checkbox" id="adminBulkSelectAll" onchange="toggleSelectAllAdminOrders(this)" style="transform:scale(1.15); cursor:pointer;">
-          အားလုံးရွေးမည်
-        </label>
-        <span id="adminSelectedCountBadge" style="background:#3b82f6; color:#fff; font-size:11px; padding:2px 8px; border-radius:12px; font-weight:bold; display:none;">0 ခုရွေးထားသည်</span>
-      </div>
-      <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
-        <select id="adminBulkStatusSelect" style="padding:4px 8px; border-radius:6px; background:#0f172a; color:#fff; border:1px solid #475569; font-size:11px;">
-          <option value="">အခြေအနေ ရွေးချယ်ရန်</option>
-          <option value="အော်ဒါလက်ခံရရှိ (Pending)">အော်ဒါလက်ခံရရှိ (Pending)</option>
-          <option value="အတည်ပြုပြီး (Confirmed)">အတည်ပြုပြီး (Confirmed)</option>
-          <option value="ပို့ဆောင်နေဆဲ (In Transit)">ပို့ဆောင်နေဆဲ (In Transit)</option>
-          <option value="ပစ္စည်းရောက်ရှိ (Delivered)">ပစ္စည်းရောက်ရှိ (Delivered)</option>
-          <option value="ပယ်ဖျက် (Cancelled)">ပယ်ဖျက် (Cancelled)</option>
-        </select>
-        <button type="button" onclick="executeAdminBulkStatusUpdate()" style="background:#10b981; color:#fff; border:none; border-radius:6px; padding:4px 10px; font-size:11px; cursor:pointer; font-weight:600;">
-          <i class="fas fa-sync-alt"></i> ပြောင်းမည်
-        </button>
-        <button type="button" onclick="exportOrdersCSV()" style="background:#f59e0b; color:#000; border:none; border-radius:6px; padding:4px 10px; font-size:11px; cursor:pointer; font-weight:bold;">
-          <i class="fas fa-file-excel"></i> Export CSV
-        </button>
-      </div>
-    </div>
-  `;
+      window._latestFilteredAdminOrders = filteredOrders;
 
-  const ordersCardsHtml = filteredOrders.map((o, idx) => {
-    const oId = o.id || 'ORD-' + idx;
-    const tot = Number(o.total || 0);
+      let adminCustNotesMap = {};
+      try { adminCustNotesMap = JSON.parse(localStorage.getItem('tm_admin_cust_notes') || '{}'); } catch (_) {}
 
-    if (String(o.status).includes('Returned') || String(o.status).includes('Cancelled')) {
-      codReturnedTot += tot;
-    } else if (String(o.status).includes('COD Settled') || String(o.status).includes('ငွေစာရင်းရှင်းပြီး')) {
-      codSettledTot += tot;
-    } else {
-      codPendingTot += tot;
-    }
-
-    const itemsTxt = (o.items || []).map(i => `${i.name} (x${i.qty})`).join(', ');
-
-    return `
-      <div style="background:rgba(255,255,255,0.04); border-radius:8px; padding:10px; margin-bottom:8px; border:1px solid rgba(255,255,255,0.08); position:relative;">
-        <div style="display:flex; justify-content:space-between; align-items:center;">
+      const bulkToolbarHtml = `
+        <div style="background:#1e293b; border:1px solid #334155; border-radius:8px; padding:8px 10px; margin-bottom:10px; display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px;">
           <div style="display:flex; align-items:center; gap:8px;">
-            <input type="checkbox" class="admin-order-chk" value="${oId}" onchange="updateAdminSelectedOrdersCount()" style="transform:scale(1.2); cursor:pointer;">
-            <b style="color:var(--gold); font-size:0.85rem;">${oId} - ${o.customer || ''}</b>
+            <label style="display:flex; align-items:center; gap:6px; cursor:pointer; font-size:12px; color:#f8fafc; font-weight:600; margin:0;">
+              <input type="checkbox" id="adminBulkSelectAll" onchange="toggleSelectAllAdminOrders(this)" style="transform:scale(1.15); cursor:pointer;">
+              အားလုံးရွေးမည် (${filteredOrders.length} ခု)
+            </label>
+            <span id="adminSelectedCountBadge" style="background:#3b82f6; color:#fff; font-size:11px; padding:2px 8px; border-radius:12px; font-weight:bold; display:none;">0 ခုရွေးထားသည်</span>
           </div>
-          <span style="font-size:0.72rem; color:#94a3b8;">${formatExactDateTime(o.date)}</span>
-        </div>
-        <div style="font-size:0.75rem; margin:4px 0 2px 24px; color:#cbd5e1;">📞 ဖုန်း: ${o.phone || ''} | 🏠 လိပ်စာ: ${o.address || ''}</div>
-        ${o.specialNote ? `<div style="font-size:0.75rem; color:#f59e0b; margin:2px 0 2px 24px;">🚩 မှတ်ချက်: ${o.specialNote}</div>` : ''}
-        ${o.cancelRemark ? `<div style="font-size:0.75rem; color:#ef4444; margin:2px 0 2px 24px;">⚠️ Cancel အကြောင်းရင်း: ${o.cancelRemark}</div>` : ''}
-        <div style="font-size:0.75rem; color:#ddd; margin:2px 0 4px 24px;">📦 ${itemsTxt}</div>
-        <div style="display:flex; justify-content:space-between; align-items:center; margin-top:5px; flex-wrap:wrap; gap:6px;">
-          <span style="color:#38bdf8; font-weight:bold; font-size:0.8rem; margin-left:24px;">${tot.toLocaleString()} Ks (${o.payment || ''})</span>
-          <span style="font-size:0.72rem; padding:2px 6px; border-radius:4px; background:rgba(255,255,255,0.08);">${o.status || 'အော်ဒါလက်ခံရရှိ'}</span>
-          <div style="display:flex; gap:4px;">
-            <button class="action-badge" style="background:#0284c7; color:#fff;" onclick="openOrderEditModal('${oId}')">
-              <i class="fas fa-edit"></i> ပြင်
+          <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+            <select id="adminBulkStatusSelect" style="padding:4px 8px; border-radius:6px; background:#0f172a; color:#fff; border:1px solid #475569; font-size:11px;">
+              <option value="">အခြေအနေ ရွေးချယ်ရန်</option>
+              <option value="အော်ဒါလက်ခံရရှိ (Pending)">အော်ဒါလက်ခံရရှိ (Pending)</option>
+              <option value="ပို့ဆောင်ရေးသို့ လွှဲပြောင်းပြီး">📦 ပို့ဆောင်ရေးသို့ လွှဲပြောင်းပြီး</option>
+              <option value="ဝယ်သူ ပစ္စည်းလက်ခံရရှိပြီး">✅ ဝယ်သူ ပစ္စည်းလက်ခံရရှိပြီး</option>
+              <option value="ငွေစာရင်းရှင်းပြီး (COD Settled)">💰 ငွေစာရင်းရှင်းပြီး (COD Settled)</option>
+              <option value="ပစ္စည်းငြင်းပယ်/Cancel (Returned)">❌ ပစ္စည်းငြင်းပယ် (Returned)</option>
+            </select>
+            <button type="button" onclick="executeAdminBulkStatusUpdate()" style="background:#10b981; color:#fff; border:none; border-radius:6px; padding:4px 10px; font-size:11px; cursor:pointer; font-weight:600;">
+              <i class="fas fa-sync-alt"></i> ပြောင်းမည်
             </button>
-            <button class="action-badge" style="background:#2563eb; color:#fff;" onclick="openOrderDetailModal('${oId}')">
-              <i class="fas fa-file-invoice"></i> ဘောင်ချာ ပြင်/ထုတ်
+            <button type="button" onclick="exportOrdersCSV()" style="background:#f59e0b; color:#000; border:none; border-radius:6px; padding:4px 10px; font-size:11px; cursor:pointer; font-weight:bold;">
+              <i class="fas fa-file-excel"></i> Export CSV
             </button>
           </div>
         </div>
-      </div>
-    `;
-  }).join('');
+      `;
 
-  container.innerHTML = bulkToolbarHtml + ordersCardsHtml;
+      const ordersCardsHtml = filteredOrders.length === 0
+        ? '<div style="text-align:center; padding:20px; color:#94a3b8; font-size:0.8rem;">ရွေးချယ်ထားသော စစ်ထုတ်မှုနှင့် ကိုက်ညီသည့် အော်ဒါ မရှိပါ</div>'
+        : filteredOrders.map((o, idx) => {
+            const rowNum = idx + 1;
+            const oId = o.id || 'ORD-' + idx;
+            const tot = Number(o.total || 0);
+            const phoneDigits = String(o.phone || '').replace(/[^0-9]/g, '');
+            const custNoteObj = adminCustNotesMap[phoneDigits] || {};
+
+            if (String(o.status).includes('Returned') || String(o.status).includes('Cancelled')) {
+              codReturnedTot += tot;
+            } else if (String(o.status).includes('COD Settled') || String(o.status).includes('ငွေစာရင်းရှင်းပြီး')) {
+              codSettledTot += tot;
+            } else {
+              codPendingTot += tot;
+            }
+
+            const itemsTxt = (o.items || []).map(i => `${i.name} (x${i.qty})`).join(', ');
+            const deliBadgeTxt = o.deliveryService || o.deliveryType || '';
+
+            return `
+              <div style="background:rgba(255,255,255,0.04); border-radius:8px; padding:10px; margin-bottom:8px; border:1px solid ${custNoteObj.isRisk ? 'rgba(239,68,68,0.55)' : 'rgba(255,255,255,0.08)'}; position:relative;">
+                <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; flex-wrap:wrap;">
+                  <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+                    <input type="checkbox" class="admin-order-chk" value="${oId}" onchange="updateAdminSelectedOrdersCount()" style="transform:scale(1.15); cursor:pointer;">
+                    <span style="background:rgba(212,175,55,0.16); border:1px solid rgba(212,175,55,0.45); color:#fde047; font-size:0.68rem; font-weight:800; padding:1px 6px; border-radius:5px;">#${rowNum}</span>
+                    <b style="color:var(--gold); font-size:0.84rem;">${oId} - ${o.customer || ''}</b>
+                    ${custNoteObj.isRisk ? '<span style="background:rgba(239,68,68,0.22); border:1px solid #ef4444; color:#fca5a5; font-size:0.62rem; font-weight:700; padding:1px 6px; border-radius:999px;">⚠️ COD သတိ</span>' : ''}
+                  </div>
+                  <span style="font-size:0.72rem; color:#94a3b8;">${formatExactDateTime(o.date)}</span>
+                </div>
+                <div style="font-size:0.75rem; margin:4px 0 2px 24px; color:#cbd5e1;">
+                  📞 ဖုန်း: ${o.phone || ''} | 🏠 လိပ်စာ: ${o.address || ''} ${o.township ? `(${o.township})` : ''}
+                  ${deliBadgeTxt ? `<span style="background:rgba(56,189,248,0.14); color:#7dd3fc; font-size:0.66rem; padding:1px 6px; border-radius:4px; margin-left:4px;">🚚 ${deliBadgeTxt}</span>` : ''}
+                </div>
+                ${custNoteObj.note ? `<div style="font-size:0.72rem; color:#fde68a; margin:2px 0 2px 24px;">📝 Admin မှတ်ချက်: ${custNoteObj.note}</div>` : ''}
+                ${o.specialNote ? `<div style="font-size:0.75rem; color:#f59e0b; margin:2px 0 2px 24px;">🚩 မှတ်ချက်: ${o.specialNote}</div>` : ''}
+                ${o.cancelRemark ? `<div style="font-size:0.75rem; color:#ef4444; margin:2px 0 2px 24px;">⚠️ Cancel အကြောင်းရင်း: ${o.cancelRemark}</div>` : ''}
+                <div style="font-size:0.75rem; color:#ddd; margin:2px 0 4px 24px;">📦 ${itemsTxt}</div>
+                <div style="display:flex; justify-content:space-between; align-items:center; margin-top:5px; flex-wrap:wrap; gap:6px;">
+                  <span style="color:#38bdf8; font-weight:bold; font-size:0.8rem; margin-left:24px;">${tot.toLocaleString()} Ks (${o.payment || ''})</span>
+                  <span style="font-size:0.72rem; padding:2px 6px; border-radius:4px; background:rgba(255,255,255,0.08);">${o.status || 'အော်ဒါလက်ခံရရှိ'}</span>
+                  <div style="display:flex; gap:4px;">
+                    <button class="action-badge" style="background:#0284c7; color:#fff;" onclick="openOrderEditModal('${oId}')">
+                      <i class="fas fa-edit"></i> ပြင်
+                    </button>
+                    <button class="action-badge" style="background:#2563eb; color:#fff;" onclick="openOrderDetailModal('${oId}')">
+                      <i class="fas fa-file-invoice"></i> ဘောင်ချာ ပြင်/ထုတ်
+                    </button>
+                  </div>
+                </div>
+              </div>
+            `;
+          }).join('');
+
+      container.innerHTML = bulkToolbarHtml + ordersCardsHtml;
 
       document.getElementById('summaryCodPending').innerText = codPendingTot.toLocaleString() + ' Ks';
       document.getElementById('summaryCodSettled').innerText = codSettledTot.toLocaleString() + ' Ks';
@@ -938,7 +1101,7 @@ function exportOrdersCSV() {
   }
 
   const selectedCbs = document.querySelectorAll('.admin-order-chk:checked');
-  let targetOrders = orders;
+  let targetOrders = Array.isArray(window._latestFilteredAdminOrders) ? window._latestFilteredAdminOrders : orders;
 
   if (selectedCbs.length > 0) {
     const ids = Array.from(selectedCbs).map(cb => cb.value);
@@ -1901,7 +2064,10 @@ function onSearchCompanyTown(cIdx, query) {
     }
 
     function exportOrdersExcel() {
-      const data = orders.map(o => ({
+      const targetList = Array.isArray(window._latestFilteredAdminOrders) ? window._latestFilteredAdminOrders : orders;
+      const monthTag = (window._ordFilterMonth && window._ordFilterMonth !== 'all') ? `_${window._ordFilterMonth}` : '';
+      const data = targetList.map((o, idx) => ({
+        No: idx + 1,
         OrderID: o.id, Date: formatExactDateTime(o.date), Customer: o.customer,
         Phone: o.phone, Township: o.township || '', Address: o.address,
         DeliveryService: o.deliveryService || '', Payment: o.payment,
@@ -1911,30 +2077,30 @@ function onSearchCompanyTown(cIdx, query) {
       const ws = XLSX.utils.json_to_sheet(data);
       const wb = XLSX.utils.book_new();
       XLSX.utils.book_append_sheet(wb, ws, "Orders");
-      XLSX.writeFile(wb, "Tolimoli_Orders.xlsx");
+      XLSX.writeFile(wb, `Tolimoli_Orders${monthTag}.xlsx`);
     }
 
     function exportCustomersExcel() {
-      const custMap = {};
-      orders.forEach(o => {
-        if (!o || !o.phone) return;
-        const p = String(o.phone).trim();
-        if (!custMap[p]) {
-          custMap[p] = { name: o.customer, phone: p, address: o.address, total: 0, count: 0, lastDate: o.date, cancels: [] };
-        }
-        custMap[p].total += Number(o.total || 0);
-        custMap[p].count++;
-        if (o.cancelRemark) custMap[p].cancels.push(o.cancelRemark);
-      });
-      const data = Object.values(custMap).map(c => ({
-        CustomerName: c.name, Phone: c.phone, Address: c.address,
-        OrderCount: c.count, TotalSpentMMK: c.total, LastOrderDateTime: formatExactDateTime(c.lastDate),
-        CancelHistory: c.cancels.join('; ')
+      const targetList = Array.isArray(window._latestAdminCustList) ? window._latestAdminCustList : [];
+      const monthTag = (window._custFilterMonth && window._custFilterMonth !== 'all') ? `_${window._custFilterMonth}` : '';
+      const data = targetList.map((c, idx) => ({
+        No: idx + 1,
+        CustomerName: c.name,
+        Phone: c.phone,
+        Township: c.township || '',
+        Address: c.address,
+        Type: c.isVip ? 'VIP' : (c.isNewInPeriod ? 'New' : 'Repeat'),
+        FavoriteCategory: c.favCategory || '-',
+        OrderCount: c.orderCount,
+        TotalSpentMMK: c.totalSpent,
+        AdminNote: c.adminNote || '',
+        RiskFlag: c.isRiskFlagged ? 'COD Warning' : 'Normal',
+        LastOrderDateTime: formatExactDateTime(c.lastDate)
       }));
       const ws = XLSX.utils.json_to_sheet(data);
       const wb = XLSX.utils.book_new();
       XLSX.utils.book_append_sheet(wb, ws, "Customers");
-      XLSX.writeFile(wb, "Customer_Directory.xlsx");
+      XLSX.writeFile(wb, `Customer_Directory${monthTag}.xlsx`);
     }
 
     function exportAnalyticsExcel() {

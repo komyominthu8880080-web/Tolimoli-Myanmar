@@ -4863,8 +4863,17 @@ window.closeModal = closeModal;
   const container = document.getElementById('adminCustomerContainer');
   if (!container) return;
 
-  const searchVal = (document.getElementById('adminCustomerSearchInput')?.value || '').toLowerCase().trim();
-  const custMap = {};
+  const searchInputEl = document.getElementById('adminCustomerSearchInput');
+  const searchVal = (searchInputEl?.value || '').toLowerCase().trim();
+
+  // Inject Modern CRM Filter & Monthly KPI Toolbar right below search input if not present
+  let crmToolbar = document.getElementById('tmCustomerCrmToolbar');
+  if (!crmToolbar && searchInputEl && searchInputEl.parentElement) {
+    crmToolbar = document.createElement('div');
+    crmToolbar.id = 'tmCustomerCrmToolbar';
+    crmToolbar.style.cssText = 'margin: 8px 0 12px 0; display: flex; flex-direction: column; gap: 8px;';
+    searchInputEl.insertAdjacentElement('afterend', crmToolbar);
+  }
 
   function parseOrderTimestamp(o) {
     if (o.timestamp && !isNaN(Number(o.timestamp))) return Number(o.timestamp);
@@ -4889,30 +4898,104 @@ window.closeModal = closeModal;
     return 0;
   }
 
+  function getMonthKeyFromTs(ts) {
+    if (!ts) return '';
+    const d = new Date(ts);
+    if (isNaN(d.getTime())) return '';
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+  }
+
+  function formatMonthLabel(ym) {
+    if (!ym || !ym.includes('-')) return ym;
+    const [y, m] = ym.split('-');
+    const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+    const mName = months[parseInt(m, 10) - 1] || m;
+    return `${mName} ${y}`;
+  }
+
+  // Load saved Admin Private Notes & Risk Flags
+  let adminCustNotesMap = {};
+  try {
+    adminCustNotesMap = JSON.parse(localStorage.getItem('tm_admin_cust_notes') || '{}');
+  } catch (_) {}
+
+  // Collect all unique months & first-ever order timestamp per customer
+  const allMonthsSet = new Set();
+  const globalFirstOrderTs = {};
+  const globalOrderCountMap = {};
+
   (orders || []).forEach(o => {
     if (!o) return;
     const phoneKey = String(o.phone || '').replace(/[^0-9]/g, '') || (o.customer || 'Unknown');
     const oTime = parseOrderTimestamp(o);
+    const ym = getMonthKeyFromTs(oTime);
+    if (ym) allMonthsSet.add(ym);
+
+    const statusStr = String(o.status || '');
+    const isCancelled = statusStr.includes('Cancel') || statusStr.includes('Returned') || statusStr.includes('ပယ်ဖျက်');
+    if (!isCancelled) {
+      globalOrderCountMap[phoneKey] = (globalOrderCountMap[phoneKey] || 0) + 1;
+      if (!globalFirstOrderTs[phoneKey] || (oTime > 0 && oTime < globalFirstOrderTs[phoneKey])) {
+        globalFirstOrderTs[phoneKey] = oTime;
+      }
+    }
+  });
+
+  const sortedMonths = Array.from(allMonthsSet).sort((a, b) => b.localeCompare(a));
+  const selectedMonth = window._custFilterMonth || 'all';
+  const selectedType = window._custFilterType || 'all';
+  const selectedSort = window._custSortBy || 'latest';
+
+  // Build customer map scoped to selectedMonth (or all time)
+  const custMap = {};
+  const nowTs = Date.now();
+  const thirtyDaysMs = 30 * 24 * 60 * 60 * 1000;
+
+  (orders || []).forEach(o => {
+    if (!o) return;
+    const phoneKey = String(o.phone || '').replace(/[^0-9]/g, '') || (o.customer || 'Unknown');
+    const oTime = parseOrderTimestamp(o);
+    const ym = getMonthKeyFromTs(oTime);
+
+    if (selectedMonth !== 'all' && ym !== selectedMonth) return;
 
     if (!custMap[phoneKey]) {
       custMap[phoneKey] = {
+        phoneKey,
         name: o.customer || 'အမည်မသိ',
         phone: o.phone || '-',
         address: o.address || '-',
         township: o.township || '',
         orderCount: 0,
+        cancelCount: 0,
         totalSpent: 0,
         lastDate: o.date || '',
         lastTimestamp: oTime,
-        ordersList: []
+        ordersList: [],
+        catCounts: {}
       };
     }
 
     const statusStr = String(o.status || '');
     const isCancelled = statusStr.includes('Cancel') || statusStr.includes('Returned') || statusStr.includes('ပယ်ဖျက်');
     custMap[phoneKey].orderCount += 1;
-    if (!isCancelled) {
+    if (isCancelled) {
+      custMap[phoneKey].cancelCount += 1;
+    } else {
       custMap[phoneKey].totalSpent += (Number(o.total) || 0);
+    }
+
+    // Track favorite product category
+    if (Array.isArray(o.items)) {
+      o.items.forEach(it => {
+        const prod = (typeof products !== 'undefined' && Array.isArray(products))
+          ? products.find(p => p.id === it.id || p.sku === it.sku || p.name === it.name)
+          : null;
+        const cat = (prod && (Array.isArray(prod.categories) && prod.categories[0] ? prod.categories[0] : prod.category)) || '';
+        if (cat) {
+          custMap[phoneKey].catCounts[cat] = (custMap[phoneKey].catCounts[cat] || 0) + (Number(it.qty) || 1);
+        }
+      });
     }
 
     if (oTime >= custMap[phoneKey].lastTimestamp) {
@@ -4926,21 +5009,124 @@ window.closeModal = closeModal;
     custMap[phoneKey].ordersList.push(o);
   });
 
-  let custList = Object.values(custMap).sort((a, b) => b.lastTimestamp - a.lastTimestamp);
-  window._latestAdminCustList = custList;
+  let custList = Object.values(custMap).map(c => {
+    const firstTs = globalFirstOrderTs[c.phoneKey] || c.lastTimestamp;
+    const firstYm = getMonthKeyFromTs(firstTs);
+    const totalAllTimeOrders = globalOrderCountMap[c.phoneKey] || c.orderCount;
+    const isNewInPeriod = selectedMonth !== 'all'
+      ? (firstYm === selectedMonth)
+      : (totalAllTimeOrders <= 1);
+    const isRepeat = !isNewInPeriod && totalAllTimeOrders >= 2;
+    const isInactive30d = c.lastTimestamp > 0 && (nowTs - c.lastTimestamp) > thirtyDaysMs;
+    const isVip = totalAllTimeOrders >= (vipConfig?.vipThreshold || 5);
 
+    let favCategory = '';
+    let maxCatQty = 0;
+    Object.entries(c.catCounts).forEach(([catName, q]) => {
+      if (q > maxCatQty) { maxCatQty = q; favCategory = catName; }
+    });
+
+    const noteObj = adminCustNotesMap[c.phoneKey] || {};
+    const isRiskFlagged = Boolean(noteObj.isRisk) || c.cancelCount >= 2;
+
+    return {
+      ...c,
+      totalAllTimeOrders,
+      isNewInPeriod,
+      isRepeat,
+      isInactive30d,
+      isVip,
+      favCategory,
+      adminNote: noteObj.note || '',
+      isRiskFlagged
+    };
+  });
+
+  // Calculate KPI Summary before type/search filter for accurate monthly overview
+  const kpiTotalCust = custList.length;
+  const kpiNewCust = custList.filter(c => c.isNewInPeriod).length;
+  const kpiRepeatCust = custList.filter(c => !c.isNewInPeriod).length;
+  const kpiTotalOrders = custList.reduce((s, c) => s + c.orderCount, 0);
+  const kpiTotalSpent = custList.reduce((s, c) => s + c.totalSpent, 0);
+
+  // Filter by Customer Type
+  if (selectedType === 'vip') custList = custList.filter(c => c.isVip);
+  else if (selectedType === 'new') custList = custList.filter(c => c.isNewInPeriod);
+  else if (selectedType === 'repeat') custList = custList.filter(c => c.isRepeat);
+  else if (selectedType === 'inactive') custList = custList.filter(c => c.isInactive30d);
+  else if (selectedType === 'risk') custList = custList.filter(c => c.isRiskFlagged);
+
+  // Filter by Search Query
   if (searchVal) {
     custList = custList.filter(c =>
       (c.name || '').toLowerCase().includes(searchVal) ||
       (c.phone || '').toLowerCase().includes(searchVal) ||
       (c.address || '').toLowerCase().includes(searchVal) ||
       (c.township || '').toLowerCase().includes(searchVal) ||
-      (c.lastDate || '').toLowerCase().includes(searchVal)
+      (c.favCategory || '').toLowerCase().includes(searchVal) ||
+      (c.adminNote || '').toLowerCase().includes(searchVal)
     );
   }
 
+  // Sort Customer List
+  if (selectedSort === 'spent') {
+    custList.sort((a, b) => b.totalSpent - a.totalSpent);
+  } else if (selectedSort === 'freq') {
+    custList.sort((a, b) => b.orderCount - a.orderCount || b.totalSpent - a.totalSpent);
+  } else {
+    custList.sort((a, b) => b.lastTimestamp - a.lastTimestamp);
+  }
+
+  window._latestAdminCustList = custList;
+
+  // Render CRM Toolbar (Month Select + Type Filter + Sort + Monthly KPI Cards)
+  if (crmToolbar) {
+    const monthOptionsHtml = `<option value="all" ${selectedMonth === 'all' ? 'selected' : ''}>📅 လအားလုံး (All Months)</option>` +
+      sortedMonths.map(ym => `<option value="${ym}" ${selectedMonth === ym ? 'selected' : ''}>🗓️ ${formatMonthLabel(ym)}</option>`).join('');
+
+    crmToolbar.innerHTML = `
+      <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(135px, 1fr)); gap:6px;">
+        <select onchange="window._custFilterMonth = this.value; renderAdminCustomers();" style="padding:7px 9px; background:#0f172a; border:1.5px solid #38bdf8; color:#e0f2fe; border-radius:8px; font-size:0.75rem; font-weight:700; outline:none; cursor:pointer;">
+          ${monthOptionsHtml}
+        </select>
+        <select onchange="window._custFilterType = this.value; renderAdminCustomers();" style="padding:7px 9px; background:#0f172a; border:1px solid #475569; color:#fde047; border-radius:8px; font-size:0.75rem; font-weight:600; outline:none; cursor:pointer;">
+          <option value="all" ${selectedType === 'all' ? 'selected' : ''}>👥 ဝယ်သူအားလုံး</option>
+          <option value="vip" ${selectedType === 'vip' ? 'selected' : ''}>👑 VIP Members</option>
+          <option value="new" ${selectedType === 'new' ? 'selected' : ''}>🆕 ဝယ်သူအသစ် (New)</option>
+          <option value="repeat" ${selectedType === 'repeat' ? 'selected' : ''}>🔁 ပြန်ဝယ်သူ (Repeat)</option>
+          <option value="inactive" ${selectedType === 'inactive' ? 'selected' : ''}>💤 ရက် ၃၀ ကျော် မဝယ်သေးသူ</option>
+          <option value="risk" ${selectedType === 'risk' ? 'selected' : ''}>⚠️ COD သတိပြုရန်</option>
+        </select>
+        <select onchange="window._custSortBy = this.value; renderAdminCustomers();" style="padding:7px 9px; background:#0f172a; border:1px solid #475569; color:#a7f3d0; border-radius:8px; font-size:0.75rem; font-weight:600; outline:none; cursor:pointer;">
+          <option value="latest" ${selectedSort === 'latest' ? 'selected' : ''}>🕒 နောက်ဆုံးဝယ်ယူမှု</option>
+          <option value="spent" ${selectedSort === 'spent' ? 'selected' : ''}>💰 ဝယ်ငွေ အများဆုံး</option>
+          <option value="freq" ${selectedSort === 'freq' ? 'selected' : ''}>🔢 အကြိမ်ရေ အများဆုံး</option>
+        </select>
+      </div>
+
+      <div style="display:grid; grid-template-columns: repeat(4, 1fr); gap:6px; background:rgba(15,23,42,0.85); border:1px solid rgba(56,189,248,0.3); border-radius:10px; padding:8px;">
+        <div style="text-align:center; border-right:1px solid rgba(255,255,255,0.08);">
+          <div style="font-size:0.64rem; color:#94a3b8;">စုစုပေါင်း ဝယ်သူ</div>
+          <div style="font-size:0.88rem; font-weight:800; color:#38bdf8;">${kpiTotalCust} ဦး</div>
+        </div>
+        <div style="text-align:center; border-right:1px solid rgba(255,255,255,0.08);">
+          <div style="font-size:0.64rem; color:#94a3b8;">အသစ် / ပြန်ဝယ်</div>
+          <div style="font-size:0.82rem; font-weight:800; color:#fde047;">${kpiNewCust} / ${kpiRepeatCust}</div>
+        </div>
+        <div style="text-align:center; border-right:1px solid rgba(255,255,255,0.08);">
+          <div style="font-size:0.64rem; color:#94a3b8;">အော်ဒါအကြိမ်</div>
+          <div style="font-size:0.88rem; font-weight:800; color:#c084fc;">${kpiTotalOrders} ခု</div>
+        </div>
+        <div style="text-align:center;">
+          <div style="font-size:0.64rem; color:#94a3b8;">စုစုပေါင်း ဝယ်ငွေ</div>
+          <div style="font-size:0.82rem; font-weight:800; color:#34d399;">${kpiTotalSpent.toLocaleString()} Ks</div>
+        </div>
+      </div>
+    `;
+  }
+
   if (custList.length === 0) {
-    container.innerHTML = '<div style="text-align:center; padding:28px; color:var(--text-muted); font-size:0.84rem;">Customer စာရင်း မတွေ့ရှိပါ</div>';
+    container.innerHTML = '<div style="text-align:center; padding:28px; color:var(--text-muted); font-size:0.84rem;">ရွေးချယ်ထားသော အချက်အလက်နှင့် ကိုက်ညီသည့် Customer မတွေ့ရှိပါ</div>';
     return;
   }
 
@@ -4954,7 +5140,7 @@ window.closeModal = closeModal;
   ];
 
   container.innerHTML = custList.map((c, idx) => {
-    const isVip = c.orderCount >= (vipConfig?.vipThreshold || 5);
+    const rowNum = idx + 1;
     const formattedDateTime = c.lastDate ? formatExactDateTime(c.lastDate) : '-';
     const sortedOrders = (c.ordersList || []).slice().sort((a, b) => parseOrderTimestamp(b) - parseOrderTimestamp(a));
     const latestOrder = sortedOrders[0];
@@ -4965,7 +5151,7 @@ window.closeModal = closeModal;
     const initials = parts.length >= 2
       ? (parts[0][0] + parts[1][0]).toUpperCase()
       : cleanName.slice(0, 2).toUpperCase();
-    const avatarBg = isVip
+    const avatarBg = c.isVip
       ? 'linear-gradient(135deg,#f59e0b,#d97706)'
       : avatarGradients[idx % avatarGradients.length];
 
@@ -4985,34 +5171,45 @@ window.closeModal = closeModal;
     const safeAddrAttr = fullAddr.replace(/'/g, "\\'");
     const safeNameAttr = (c.name || '').replace(/'/g, "\\'");
     const safePhoneAttr = (c.phone || '').replace(/'/g, "\\'");
+    const cleanPhoneDigits = String(c.phone || '').replace(/[^0-9]/g, '');
+    const viberPhone = cleanPhoneDigits.startsWith('09') ? ('95' + cleanPhoneDigits.slice(1)) : cleanPhoneDigits;
     const expandId = `custPeek_${idx}`;
     const chevId = `custChev_${idx}`;
 
     return `
-      <div style="background:linear-gradient(180deg,rgba(30,41,59,0.78),rgba(15,23,42,0.88)); border:1px solid ${isVip ? 'rgba(245,158,11,0.55)' : 'rgba(148,163,184,0.18)'}; border-radius:14px; margin-bottom:8px; overflow:hidden; transition:border-color 0.2s;">
-        <!-- 1. COMPACT CRM ROW -->
-        <div onclick="toggleCustomerPeek('${expandId}','${chevId}')" style="display:flex; align-items:center; justify-content:space-between; gap:10px; padding:10px 12px; cursor:pointer;">
-          <div style="display:flex; align-items:center; gap:10px; min-width:0; flex:1;">
-            <div style="width:38px; height:38px; border-radius:50%; background:${avatarBg}; color:${isVip ? '#000' : '#fff'}; font-weight:800; font-size:0.8rem; display:flex; align-items:center; justify-content:center; flex-shrink:0; box-shadow:0 3px 10px rgba(0,0,0,0.25);">
+      <div style="background:linear-gradient(180deg,rgba(30,41,59,0.78),rgba(15,23,42,0.88)); border:1px solid ${c.isRiskFlagged ? 'rgba(239,68,68,0.65)' : c.isVip ? 'rgba(245,158,11,0.55)' : 'rgba(148,163,184,0.18)'}; border-radius:14px; margin-bottom:8px; overflow:hidden; transition:border-color 0.2s;">
+        <!-- 1. COMPACT CRM ROW WITH ROW NUMBERING -->
+        <div onclick="toggleCustomerPeek('${expandId}','${chevId}')" style="display:flex; align-items:center; justify-content:space-between; gap:8px; padding:10px 12px; cursor:pointer;">
+          <div style="display:flex; align-items:center; gap:8px; min-width:0; flex:1;">
+            <span style="min-width:26px; height:22px; padding:0 5px; border-radius:6px; background:rgba(212,175,55,0.15); border:1px solid rgba(212,175,55,0.4); color:#fde047; font-size:0.68rem; font-weight:800; display:inline-flex; align-items:center; justify-content:center; flex-shrink:0;">#${rowNum}</span>
+            <div style="width:36px; height:36px; border-radius:50%; background:${avatarBg}; color:${c.isVip ? '#000' : '#fff'}; font-weight:800; font-size:0.78rem; display:flex; align-items:center; justify-content:center; flex-shrink:0; box-shadow:0 3px 10px rgba(0,0,0,0.25);">
               ${initials}
             </div>
             <div style="min-width:0; flex:1;">
-              <div style="display:flex; align-items:center; gap:5px;">
-                <span style="font-weight:700; color:#f8fafc; font-size:0.86rem; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${c.name}</span>
-                ${isVip ? '<span style="background:var(--gold); color:#000; font-size:0.6rem; font-weight:800; padding:1px 6px; border-radius:999px; flex-shrink:0;">VIP</span>' : ''}
+              <div style="display:flex; align-items:center; gap:4px; flex-wrap:wrap;">
+                <span style="font-weight:700; color:#f8fafc; font-size:0.85rem; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${c.name}</span>
+                ${c.isVip ? '<span style="background:var(--gold); color:#000; font-size:0.58rem; font-weight:800; padding:1px 5px; border-radius:999px;">VIP</span>' : ''}
+                ${c.isNewInPeriod ? '<span style="background:rgba(16,185,129,0.2); border:1px solid #10b981; color:#6ee7b7; font-size:0.58rem; font-weight:700; padding:0px 5px; border-radius:999px;">NEW</span>' : ''}
+                ${c.isRiskFlagged ? '<span style="background:rgba(239,68,68,0.22); border:1px solid #ef4444; color:#fca5a5; font-size:0.58rem; font-weight:700; padding:0px 5px; border-radius:999px;">⚠️ COD သတိ</span>' : ''}
               </div>
-              <div style="font-size:0.73rem; color:#94a3b8; margin-top:2px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">
+              <div style="font-size:0.72rem; color:#94a3b8; margin-top:2px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">
                 <span style="color:#38bdf8; font-weight:600;">${c.phone}</span>${c.township ? ` • <span>${c.township}</span>` : ''}
               </div>
+              ${(c.favCategory || c.adminNote) ? `
+                <div style="display:flex; gap:4px; flex-wrap:wrap; margin-top:3px;">
+                  ${c.favCategory ? `<span style="background:rgba(168,85,247,0.16); border:1px solid rgba(168,85,247,0.35); color:#d8b4fe; font-size:0.62rem; padding:1px 6px; border-radius:6px;">❤️ ${c.favCategory}</span>` : ''}
+                  ${c.adminNote ? `<span style="background:rgba(245,158,11,0.14); border:1px solid rgba(245,158,11,0.35); color:#fde68a; font-size:0.62rem; padding:1px 6px; border-radius:6px;">📝 ${c.adminNote}</span>` : ''}
+                </div>
+              ` : ''}
             </div>
           </div>
 
-          <div style="display:flex; align-items:center; gap:8px; flex-shrink:0;">
+          <div style="display:flex; align-items:center; gap:7px; flex-shrink:0;">
             <div style="text-align:right;">
-              <div style="font-size:0.86rem; font-weight:800; color:#34d399; letter-spacing:0.2px;">${c.totalSpent.toLocaleString()} Ks</div>
+              <div style="font-size:0.84rem; font-weight:800; color:#34d399;">${c.totalSpent.toLocaleString()} Ks</div>
               <div style="display:flex; align-items:center; justify-content:flex-end; gap:4px; margin-top:3px;">
-                <span style="background:rgba(148,163,184,0.14); color:#cbd5e1; font-size:0.66rem; font-weight:600; padding:1px 6px; border-radius:999px;">${c.orderCount}x</span>
-                <span style="background:rgba(245,158,11,0.14); border:1px solid rgba(245,158,11,0.35); color:#fbbf24; font-size:0.66rem; font-weight:700; padding:1px 6px; border-radius:999px;">${custPoints} pts</span>
+                <span style="background:rgba(148,163,184,0.14); color:#cbd5e1; font-size:0.65rem; font-weight:600; padding:1px 6px; border-radius:999px;">${c.orderCount}x</span>
+                <span style="background:rgba(245,158,11,0.14); border:1px solid rgba(245,158,11,0.35); color:#fbbf24; font-size:0.65rem; font-weight:700; padding:1px 6px; border-radius:999px;">${custPoints} pts</span>
               </div>
             </div>
             <i id="${chevId}" class="fas fa-chevron-down" style="color:#64748b; font-size:0.72rem; transition:transform 0.2s;"></i>
@@ -5021,7 +5218,6 @@ window.closeModal = closeModal;
 
         <!-- 2. INLINE QUICK-PEEK DRAWER -->
         <div id="${expandId}" style="display:none; padding:10px 12px 12px; border-top:1px solid rgba(148,163,184,0.12); background:rgba(9,13,24,0.55);">
-          <!-- Address Full-Width Box -->
           <div style="display:flex; align-items:flex-start; justify-content:space-between; gap:8px; background:rgba(30,41,59,0.55); border:1px solid rgba(148,163,184,0.14); border-radius:10px; padding:8px 10px;">
             <div style="font-size:0.74rem; color:#cbd5e1; line-height:1.45; flex:1;">
               <i class="fas fa-map-marker-alt" style="color:#f43f5e; margin-right:4px;"></i>${fullAddr}
@@ -5031,7 +5227,6 @@ window.closeModal = closeModal;
             </button>
           </div>
 
-          <!-- Latest Order Product Chips -->
           <div style="margin-top:8px;">
             <div style="display:flex; align-items:center; justify-content:space-between; font-size:0.69rem; color:#94a3b8; margin-bottom:5px;">
               <span><i class="fas fa-shopping-bag" style="color:#a78bfa; margin-right:4px;"></i>နောက်ဆုံးဝယ်ယူမှု</span>
@@ -5042,15 +5237,24 @@ window.closeModal = closeModal;
             </div>
           </div>
 
-          <!-- Quick Action Bar -->
-          <div style="display:grid; grid-template-columns:1fr 1fr 1.25fr; gap:6px; margin-top:10px;" onclick="event.stopPropagation();">
-            <a href="tel:${c.phone}" style="display:flex; align-items:center; justify-content:center; gap:5px; background:rgba(16,185,129,0.14); border:1px solid rgba(16,185,129,0.35); color:#34d399; text-decoration:none; border-radius:8px; padding:7px 6px; font-size:0.72rem; font-weight:700;">
+          <!-- 1-Click Follow-up Action Bar (Call, Viber, SMS, Note/Risk, Points, Timeline) -->
+          <div style="display:grid; grid-template-columns:repeat(3, 1fr); gap:6px; margin-top:10px;" onclick="event.stopPropagation();">
+            <a href="tel:${c.phone}" style="display:flex; align-items:center; justify-content:center; gap:4px; background:rgba(16,185,129,0.14); border:1px solid rgba(16,185,129,0.35); color:#34d399; text-decoration:none; border-radius:8px; padding:7px 5px; font-size:0.71rem; font-weight:700;">
               <i class="fas fa-phone-alt"></i> ဖုန်းခေါ်
             </a>
-            <button type="button" onclick="openAdminPointAdjustModal('${safePhoneAttr}', '${safeNameAttr}')" style="display:flex; align-items:center; justify-content:center; gap:5px; background:rgba(245,158,11,0.14); border:1px solid rgba(245,158,11,0.38); color:#fbbf24; border-radius:8px; padding:7px 6px; font-size:0.72rem; font-weight:700; cursor:pointer;">
+            <a href="viber://chat?number=%2B${viberPhone}" style="display:flex; align-items:center; justify-content:center; gap:4px; background:rgba(139,92,246,0.16); border:1px solid rgba(139,92,246,0.4); color:#c4b5fd; text-decoration:none; border-radius:8px; padding:7px 5px; font-size:0.71rem; font-weight:700;">
+              <i class="fab fa-viber"></i> Viber
+            </a>
+            <a href="sms:${c.phone}" style="display:flex; align-items:center; justify-content:center; gap:4px; background:rgba(56,189,248,0.14); border:1px solid rgba(56,189,248,0.35); color:#7dd3fc; text-decoration:none; border-radius:8px; padding:7px 5px; font-size:0.71rem; font-weight:700;">
+              <i class="fas fa-sms"></i> SMS
+            </a>
+            <button type="button" onclick="editAdminCustomerNote('${c.phoneKey}', '${safeNameAttr}')" style="display:flex; align-items:center; justify-content:center; gap:4px; background:rgba(244,63,94,0.14); border:1px solid rgba(244,63,94,0.38); color:#fda4af; border-radius:8px; padding:7px 5px; font-size:0.71rem; font-weight:700; cursor:pointer;">
+              <i class="fas fa-tag"></i> မှတ်ချက်/သတိ
+            </button>
+            <button type="button" onclick="openAdminPointAdjustModal('${safePhoneAttr}', '${safeNameAttr}')" style="display:flex; align-items:center; justify-content:center; gap:4px; background:rgba(245,158,11,0.14); border:1px solid rgba(245,158,11,0.38); color:#fbbf24; border-radius:8px; padding:7px 5px; font-size:0.71rem; font-weight:700; cursor:pointer;">
               <i class="fas fa-coins"></i> +/- Pts
             </button>
-            <button type="button" onclick="openCustomerTimelineSheet('${safePhoneAttr}')" style="display:flex; align-items:center; justify-content:center; gap:5px; background:linear-gradient(135deg,rgba(56,189,248,0.22),rgba(99,102,241,0.22)); border:1px solid rgba(56,189,248,0.45); color:#e0f2fe; border-radius:8px; padding:7px 6px; font-size:0.72rem; font-weight:700; cursor:pointer;">
+            <button type="button" onclick="openCustomerTimelineSheet('${safePhoneAttr}')" style="display:flex; align-items:center; justify-content:center; gap:4px; background:linear-gradient(135deg,rgba(56,189,248,0.22),rgba(99,102,241,0.22)); border:1px solid rgba(56,189,248,0.45); color:#e0f2fe; border-radius:8px; padding:7px 5px; font-size:0.71rem; font-weight:700; cursor:pointer;">
               <i class="fas fa-history"></i> မှတ်တမ်း (${c.orderCount})
             </button>
           </div>
@@ -5060,119 +5264,28 @@ window.closeModal = closeModal;
   }).join('');
 }
 
-window.toggleCustomerPeek = function(boxId, chevId) {
-  const box = document.getElementById(boxId);
-  const chev = document.getElementById(chevId);
-  if (!box) return;
-  const isOpen = box.style.display === 'block';
-  box.style.display = isOpen ? 'none' : 'block';
-  if (chev) chev.style.transform = isOpen ? 'rotate(0deg)' : 'rotate(180deg)';
-};
+window.editAdminCustomerNote = function(phoneKey, custName) {
+  let notesMap = {};
+  try { notesMap = JSON.parse(localStorage.getItem('tm_admin_cust_notes') || '{}'); } catch (_) {}
+  const existing = notesMap[phoneKey] || { note: '', isRisk: false };
 
-window.copyCustomerText = function(txt, msg) {
-  if (navigator.clipboard && navigator.clipboard.writeText) {
-    navigator.clipboard.writeText(txt).catch(() => {});
+  const newNote = prompt(`📝 [${custName}] အတွက် Admin သီးသန့် မှတ်ချက် ရေးထည့်ပါ (ဖျက်လိုပါက အလွတ်ထားပါ):`, existing.note || '');
+  if (newNote === null) return;
+
+  const isRisk = confirm(`⚠️ [${custName}] ကို "COD သတိပြုရန် (Risk Flag)" အဖြစ် သတ်မှတ်ထားလိုပါသလား?
+(OK = သတိပြုရန် မှတ်မည် / Cancel = ပုံမှန်ထားမည်)`);
+
+  if (!newNote.trim() && !isRisk) {
+    delete notesMap[phoneKey];
+  } else {
+    notesMap[phoneKey] = { note: newNote.trim(), isRisk, updatedAt: Date.now() };
   }
-  if (typeof showToast === 'function') showToast(msg || 'Copy ကူးပြီးပါပြီ', 'success');
+  localStorage.setItem('tm_admin_cust_notes', JSON.stringify(notesMap));
+  if (typeof fbDb !== 'undefined') {
+    fbDb.ref('admin_customer_notes').set(notesMap).catch(() => {});
+  }
+  renderAdminCustomers();
 };
-
-window.openCustomerTimelineSheet = function(phoneStr) {
-  const cleanTarget = String(phoneStr || '').replace(/[^0-9]/g, '');
-  const list = window._latestAdminCustList || [];
-  const cust = list.find(item => String(item.phone || '').replace(/[^0-9]/g, '') === cleanTarget || item.phone === phoneStr);
-  if (!cust) return;
-
-  const existing = document.getElementById('tmCustomerTimelineSheet');
-  if (existing) existing.remove();
-
-  const custPoints = typeof calculateCustomerPoints === 'function' ? calculateCustomerPoints(cust.phone) : 0;
-  const isVip = cust.orderCount >= (vipConfig?.vipThreshold || 5);
-  const tierLabel = cust.totalSpent >= 300000 ? 'PLATINUM VIP' : (cust.totalSpent >= 100000 || isVip ? 'GOLD VIP' : 'MEMBER');
-
-  const sortedOrders = (cust.ordersList || []).slice().sort((a, b) => {
-    const ta = a.timestamp ? Number(a.timestamp) : (Date.parse(a.date) || 0);
-    const tb = b.timestamp ? Number(b.timestamp) : (Date.parse(b.date) || 0);
-    return tb - ta;
-  });
-
-  const timelineHtml = sortedOrders.map((ord, i) => {
-    const ordTime = ord.date ? formatExactDateTime(ord.date) : '-';
-    const ordTotal = Number(ord.total || 0).toLocaleString();
-    const ordStatus = ord.status || 'Pending';
-    const isCancel = String(ordStatus).includes('Cancel') || String(ordStatus).includes('Returned') || String(ordStatus).includes('ပယ်ဖျက်');
-    const isDone = String(ordStatus).includes('Deliver') || String(ordStatus).includes('Complete') || String(ordStatus).includes('ပို့ပြီး');
-    const badgeBg = isCancel ? 'rgba(239,68,68,0.16)' : (isDone ? 'rgba(16,185,129,0.16)' : 'rgba(245,158,11,0.16)');
-    const badgeColor = isCancel ? '#f87171' : (isDone ? '#34d399' : '#fbbf24');
-
-    const itemTags = Array.isArray(ord.items) && ord.items.length > 0
-      ? ord.items.map(it => `<span style="display:inline-block; background:rgba(255,255,255,0.06); border:1px solid rgba(255,255,255,0.1); border-radius:6px; padding:2px 7px; font-size:0.71rem; color:#e2e8f0; margin:2px 4px 2px 0;">${it.name} <b>×${it.qty || 1}</b></span>`).join('')
-      : `<span style="font-size:0.73rem; color:#cbd5e1;">${ord.itemsSummary || '-'}</span>`;
-
-    return `
-      <div style="position:relative; padding-left:18px; padding-bottom:14px; border-left:2px solid ${i === sortedOrders.length - 1 ? 'transparent' : 'rgba(56,189,248,0.3)'};">
-        <span style="position:absolute; left:-6px; top:3px; width:10px; height:10px; border-radius:50%; background:${isCancel ? '#ef4444' : '#38bdf8'}; box-shadow:0 0 0 3px rgba(15,23,42,0.95);"></span>
-        <div style="background:rgba(30,41,59,0.65); border:1px solid rgba(148,163,184,0.16); border-radius:12px; padding:10px 12px;">
-          <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:6px;">
-            <span style="font-size:0.72rem; font-weight:700; color:#fde047;">#${sortedOrders.length - i} • ${ordTime}</span>
-            <span style="background:${badgeBg}; color:${badgeColor}; font-size:0.66rem; font-weight:700; padding:2px 8px; border-radius:999px;">${ordStatus}</span>
-          </div>
-          <div style="margin-bottom:6px;">${itemTags}</div>
-          <div style="display:flex; align-items:center; justify-content:space-between; font-size:0.72rem; color:#94a3b8; border-top:1px dashed rgba(148,163,184,0.16); padding-top:6px;">
-            <span style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap; max-width:65%;">${ord.address || ''}</span>
-            <b style="color:#34d399; font-size:0.8rem;">${ordTotal} Ks</b>
-          </div>
-        </div>
-      </div>
-    `;
-  }).join('');
-
-  const overlay = document.createElement('div');
-  overlay.id = 'tmCustomerTimelineSheet';
-  overlay.style.cssText = 'position:fixed; inset:0; z-index:2147483647; background:rgba(2,6,23,0.75); backdrop-filter:blur(6px); display:flex; align-items:flex-end; justify-content:center;';
-  overlay.onclick = function(e) { if (e.target === overlay) overlay.remove(); };
-
-  overlay.innerHTML = `
-    <div style="width:100%; max-width:540px; max-height:86vh; background:linear-gradient(180deg,#0f172a,#090d16); border-top:1.5px solid rgba(56,189,248,0.4); border-radius:22px 22px 0 0; display:flex; flex-direction:column; overflow:hidden; box-shadow:0 -12px 40px rgba(0,0,0,0.65);">
-      <div style="width:40px; height:4px; border-radius:999px; background:rgba(148,163,184,0.35); margin:10px auto 4px;"></div>
-      <div style="padding:10px 16px 12px; display:flex; align-items:center; justify-content:space-between; border-bottom:1px solid rgba(148,163,184,0.14);">
-        <div>
-          <div style="display:flex; align-items:center; gap:6px;">
-            <span style="font-size:0.98rem; font-weight:800; color:#fff;">${cust.name}</span>
-            <span style="background:rgba(245,158,11,0.18); border:1px solid rgba(245,158,11,0.45); color:#fbbf24; font-size:0.62rem; font-weight:800; padding:1px 7px; border-radius:999px;">${tierLabel}</span>
-          </div>
-          <div style="font-size:0.75rem; color:#38bdf8; margin-top:2px;">${cust.phone}</div>
-        </div>
-        <button type="button" onclick="document.getElementById('tmCustomerTimelineSheet')?.remove()" style="width:32px; height:32px; border-radius:50%; background:rgba(239,68,68,0.16); border:1px solid rgba(239,68,68,0.35); color:#f87171; font-size:0.9rem; cursor:pointer;">
-          <i class="fas fa-times"></i>
-        </button>
-      </div>
-
-      <!-- Summary Metric Strip -->
-      <div style="display:grid; grid-template-columns:repeat(3,1fr); gap:8px; padding:12px 16px; background:rgba(30,41,59,0.4);">
-        <div style="background:rgba(15,23,42,0.7); border:1px solid rgba(148,163,184,0.14); border-radius:10px; padding:8px; text-align:center;">
-          <div style="font-size:0.65rem; color:#94a3b8;">စုစုပေါင်းသုံးငွေ</div>
-          <div style="font-size:0.84rem; font-weight:800; color:#34d399; margin-top:2px;">${cust.totalSpent.toLocaleString()} Ks</div>
-        </div>
-        <div style="background:rgba(15,23,42,0.7); border:1px solid rgba(148,163,184,0.14); border-radius:10px; padding:8px; text-align:center;">
-          <div style="font-size:0.65rem; color:#94a3b8;">အော်ဒါအကြိမ်</div>
-          <div style="font-size:0.84rem; font-weight:800; color:#38bdf8; margin-top:2px;">${cust.orderCount} ကြိမ်</div>
-        </div>
-        <div style="background:rgba(15,23,42,0.7); border:1px solid rgba(148,163,184,0.14); border-radius:10px; padding:8px; text-align:center;">
-          <div style="font-size:0.65rem; color:#94a3b8;">လက်ကျန် Points</div>
-          <div style="font-size:0.84rem; font-weight:800; color:#fbbf24; margin-top:2px;">${custPoints} pts</div>
-        </div>
-      </div>
-
-      <!-- Timeline List -->
-      <div style="padding:14px 16px 24px; overflow-y:auto; flex:1;">
-        <div style="font-size:0.74rem; font-weight:700; color:#94a3b8; margin-bottom:10px;">အော်ဒါမှတ်တမ်း Timeline (${sortedOrders.length})</div>
-        ${timelineHtml}
-      </div>
-    </div>
-  `;
-  document.body.appendChild(overlay);
-};
-
     // ========================================================
     // 📊 MODERN SALES ANALYTICS ENGINE (CHARTS, FILTERS, KPIs)
     // ========================================================
