@@ -9115,32 +9115,25 @@ window.renderStepMilestoneBar = function(subTotal) {
   const sub = Number(subTotal) || 0;
   let host = document.getElementById('tlmTopMilestoneSlot');
 
-  if (!host) {
-    // Find the header containing "သင်၏ ခြင်းတောင်း" and place right after it
-    const allNodes = Array.from(document.querySelectorAll('h1, h2, h3, h4, div, span'));
-    const cartTitleNode = allNodes.find(el => {
-      const t = (el.textContent || '').trim();
-      return t === 'သင်၏ ခြင်းတောင်း' || t.startsWith('သင်၏ ခြင်းတောင်း');
-    });
-
-    if (cartTitleNode) {
-      const headerRow = cartTitleNode.closest('.modal-header, .cart-header, [class*="header"]') || cartTitleNode.parentElement;
-      if (headerRow && headerRow.parentElement) {
-        host = document.createElement('div');
-        host.id = 'tlmTopMilestoneSlot';
-        host.style.cssText = 'width:100%; box-sizing:border-box; padding:0 14px;';
-        headerRow.insertAdjacentElement('afterend', host);
-      }
-    }
-
+  // Always locate the visible cart items / scroll container right below "သင်၏ ခြင်းတောင်း"
+  const itemsBox = document.getElementById('cartItemsContainer') || document.getElementById('cartItems') || document.querySelector('.cart-items-list, .cart-items');
+  if (itemsBox && itemsBox.parentElement) {
     if (!host) {
-      const cartItemsEl = document.getElementById('cartItemsContainer') || document.getElementById('cartItems') || document.querySelector('.cart-items-list, .cart-items');
-      if (cartItemsEl && cartItemsEl.parentElement) {
-        host = document.createElement('div');
-        host.id = 'tlmTopMilestoneSlot';
-        host.style.cssText = 'width:100%; box-sizing:border-box;';
-        cartItemsEl.parentElement.insertBefore(host, cartItemsEl);
-      }
+      host = document.createElement('div');
+      host.id = 'tlmTopMilestoneSlot';
+    }
+    host.style.cssText = 'width:100%; box-sizing:border-box; display:block;';
+    if (host.parentElement !== itemsBox.parentElement || host.nextElementSibling !== itemsBox) {
+      itemsBox.parentElement.insertBefore(host, itemsBox);
+    }
+  } else if (!host) {
+    const allNodes = Array.from(document.querySelectorAll('h1, h2, h3, h4, div, span, p'));
+    const titleEl = allNodes.find(el => (el.textContent || '').trim().startsWith('သင်၏ ခြင်းတောင်း') && el.children.length === 0);
+    if (titleEl && titleEl.parentElement && titleEl.parentElement.parentElement) {
+      host = document.createElement('div');
+      host.id = 'tlmTopMilestoneSlot';
+      host.style.cssText = 'width:100%; box-sizing:border-box; display:block;';
+      titleEl.parentElement.insertAdjacentElement('afterend', host);
     }
   }
 
@@ -9184,14 +9177,14 @@ window.renderStepMilestoneBar = function(subTotal) {
 
   host.style.setProperty('display', 'block', 'important');
   host.innerHTML = `
-    <div style="width:100%; box-sizing:border-box; margin:6px 0 8px 0; padding:9px 12px; border-radius:10px; background:linear-gradient(180deg, rgba(16,185,129,0.14), rgba(15,23,42,0.88)); border:1px solid rgba(16,185,129,0.42);">
-      <div style="font-size:0.73rem; font-weight:700; color:#86efac; margin-bottom:6px; line-height:1.35;">
+    <div style="width:100%; box-sizing:border-box; margin:4px 0 10px 0; padding:10px 12px; border-radius:10px; background:linear-gradient(180deg, rgba(16,185,129,0.14), rgba(15,23,42,0.88)); border:1px solid rgba(16,185,129,0.42);">
+      <div style="font-size:0.74rem; font-weight:700; color:#86efac; margin-bottom:7px; line-height:1.4;">
         ${bannerMsg}
       </div>
-      <div style="width:100%; height:7px; border-radius:999px; background:rgba(255,255,255,0.12); overflow:hidden;">
+      <div style="width:100%; height:8px; border-radius:999px; background:rgba(255,255,255,0.12); overflow:hidden;">
         <div style="width:${pct}%; height:100%; background:linear-gradient(90deg,#16a34a,#22c55e,#4ade80); transition:width 0.25s ease;"></div>
       </div>
-      <div style="display:flex; justify-content:space-between; align-items:center; font-size:0.65rem; color:#cbd5e1; margin-top:5px;">
+      <div style="display:flex; justify-content:space-between; align-items:center; font-size:0.66rem; color:#cbd5e1; margin-top:6px;">
         <span>0 Ks</span>
         <span style="color:${gotDeli ? '#4ade80' : '#e2e8f0'}; font-weight:${gotDeli ? '700' : '500'};">${deliLabel}</span>
         <span style="color:${gotGift ? '#facc15' : '#e2e8f0'}; font-weight:${gotGift ? '700' : '500'};">${giftLabel}</span>
