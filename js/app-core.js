@@ -8838,6 +8838,34 @@ window.applySmartCodGuard = function() {
   const itemNoCod = window.isCartCodRestricted();
   const phoneNoCod = window.isPhoneCodRiskFlagged(phoneVal);
   const blockCod = itemNoCod || phoneNoCod;
+  window._isCodBlockedByGuard = blockCod;
+
+  // Target payment cards / buttons / containers that represent COD
+  const allPayEls = Array.from(document.querySelectorAll('[onclick*="COD"], [data-payment*="COD"], [data-method*="COD"], .payment-option, .payment-card, button, div'));
+  const codCards = allPayEls.filter(el => {
+    if (el.id === 'tlmCodGuardNotice') return false;
+    const oc = String(el.getAttribute('onclick') || '');
+    const txt = String(el.textContent || '').trim();
+    const isDirectCodCard = (oc.includes('COD') || oc.includes('cod')) && (txt.includes('COD') || txt.includes('ပစ္စည်းရောက်မှငွေချေ'));
+    return isDirectCodCard;
+  });
+
+  codCards.forEach(card => {
+    if (blockCod) {
+      card.style.setProperty('opacity', '0.35', 'important');
+      card.style.setProperty('pointer-events', 'none', 'important');
+      card.style.setProperty('filter', 'grayscale(100%)', 'important');
+      card.style.setProperty('cursor', 'not-allowed', 'important');
+      card.setAttribute('aria-disabled', 'true');
+      card.classList.remove('selected', 'active');
+    } else {
+      card.style.removeProperty('opacity');
+      card.style.removeProperty('pointer-events');
+      card.style.removeProperty('filter');
+      card.style.removeProperty('cursor');
+      card.removeAttribute('aria-disabled');
+    }
+  });
 
   const codInputs = Array.from(document.querySelectorAll('input[name="paymentMethod"], input[type="radio"]')).filter(el => {
     const v = String(el.value || '').toLowerCase();

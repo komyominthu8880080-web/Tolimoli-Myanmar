@@ -1,18 +1,18 @@
-const STATIC_CACHE = 'tolimoli-static-v141';
-const DYNAMIC_CACHE = 'tolimoli-dynamic-v141';
+const STATIC_CACHE = 'tolimoli-static-v142';
+const DYNAMIC_CACHE = 'tolimoli-dynamic-v142';
 
 const STATIC_ASSETS = [
   '/',
   '/index.html',
   '/manifest.json',
   '/logo.png',
-  '/css/style.css?v=20261207x',
-  '/js/helpers.js?v=20261207x',
-  '/js/app-core.js?v=20261207x',
-  '/js/ui-features.js?v=20261207x',
-  '/js/perf-cache.js?v=20261207x',
-  '/js/vip-member.js?v=20261207x',
-  '/js/admin.js?v=20261207x'
+  '/css/style.css?v=20261207y',
+  '/js/helpers.js?v=20261207y',
+  '/js/app-core.js?v=20261207y',
+  '/js/ui-features.js?v=20261207y',
+  '/js/perf-cache.js?v=20261207y',
+  '/js/vip-member.js?v=20261207y',
+  '/js/admin.js?v=20261207y'
 ];
 
 self.addEventListener('install', (e) => {
