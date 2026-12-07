@@ -740,8 +740,8 @@ function confirmStockAdjustment() {
 
       // Firebase Realtime Database ပေါ်ရှိ shop_orders status ကို တိုက်ရိုက် Update ပြုလုပ်ခြင်း
       try {
-        if (typeof fbDb !== 'undefined' && currentActiveOrderForDetail.id) {
-          fbDb.ref('shop_orders/' + currentActiveOrderForDetail.id).update({
+        if ((typeof database !== 'undefined' || typeof fbDb !== 'undefined') && currentActiveOrderForDetail.id) {
+          (typeof database !== 'undefined' ? database : fbDb).ref('shop_orders/' + currentActiveOrderForDetail.id).update({
             status: newStatus,
             cancelRemark: currentActiveOrderForDetail.cancelRemark || ''
           });
@@ -915,8 +915,8 @@ async function executeAdminBulkStatusUpdate() {
         updatedCount++;
         // Firebase Realtime Database (shop_orders) သို့ Update ပြုလုပ်ခြင်း
         try {
-          if (typeof fbDb !== 'undefined' && o.id) {
-            fbDb.ref('shop_orders/' + o.id).update({ status: newStatus });
+          if ((typeof database !== 'undefined' || typeof fbDb !== 'undefined') && o.id) {
+            (typeof database !== 'undefined' ? database : fbDb).ref('shop_orders/' + o.id).update({ status: newStatus });
           }
         } catch (err) {
           console.warn("Bulk status sync error:", err);
@@ -1343,13 +1343,13 @@ function parseDMYToISO(str) {
 
     function saveCustomCouponCategoriesCloud() {
       localStorage.setItem('tm_coupon_categories', JSON.stringify(customCouponCategories));
-      if (typeof fbDb !== 'undefined') {
-        fbDb.ref('shop_coupon_categories').set(customCouponCategories);
+      if ((typeof database !== 'undefined' || typeof fbDb !== 'undefined')) {
+        (typeof database !== 'undefined' ? database : fbDb).ref('shop_coupon_categories').set(customCouponCategories);
       }
     }
 
-    if (typeof fbDb !== 'undefined') {
-      fbDb.ref('shop_coupon_categories').on('value', snap => {
+    if ((typeof database !== 'undefined' || typeof fbDb !== 'undefined')) {
+      (typeof database !== 'undefined' ? database : fbDb).ref('shop_coupon_categories').on('value', snap => {
         const val = snap.val();
         if (Array.isArray(val)) {
           customCouponCategories = val;
@@ -1813,7 +1813,7 @@ function onSearchCompanyTown(cIdx, query) {
 
     function saveDeliveryConfig() {
   localStorage.setItem('tm_delivery_config', JSON.stringify(deliveryConfig));
-  if (typeof fbDb !== 'undefined') fbDb.ref('shop_delivery_config').set(deliveryConfig);
+  if ((typeof database !== 'undefined' || typeof fbDb !== 'undefined')) (typeof database !== 'undefined' ? database : fbDb).ref('shop_delivery_config').set(deliveryConfig);
   if (typeof initTownshipDatalist === 'function') initTownshipDatalist();
   if (typeof renderAdminDeliverySettings === 'function') renderAdminDeliverySettings();
   alert('✅ Deli အချက်အလက်များကို အောင်မြင်စွာ သိမ်းဆည်းပြီးပါပြီခင်ဗျာ။');
@@ -1975,7 +1975,7 @@ function onSearchCompanyTown(cIdx, query) {
   botConfig.autoHideOutOfStock = (stockModeVal === 'hide');
 
       localStorage.setItem('tm_bot_config', JSON.stringify(botConfig));
-      if (typeof fbDb !== 'undefined') fbDb.ref('shop_bot_config').set(botConfig);
+      if ((typeof database !== 'undefined' || typeof fbDb !== 'undefined')) (typeof database !== 'undefined' ? database : fbDb).ref('shop_bot_config').set(botConfig);
       
       saveDeliveryConfig();
       applyCentralSettingsUI();
@@ -2001,9 +2001,9 @@ function onSearchCompanyTown(cIdx, query) {
 
     async function changeAdminPinWithVerification() {
       let cur = localStorage.getItem('tm_admin_pin');
-      if (typeof fbDb !== 'undefined') {
+      if ((typeof database !== 'undefined' || typeof fbDb !== 'undefined')) {
         try {
-          const snap = await fbDb.ref('shop_admin_pin').once('value');
+          const snap = await (typeof database !== 'undefined' ? database : fbDb).ref('shop_admin_pin').once('value');
           if (snap.val()) cur = String(snap.val()).trim();
         } catch(e) {}
       }
@@ -2015,8 +2015,8 @@ function onSearchCompanyTown(cIdx, query) {
       if (!n || n.length < 4) return alert('PIN အသစ် အနည်းဆုံး ၄ လုံး ရိုက်ထည့်ပါ');
       
       localStorage.setItem('tm_admin_pin', n);
-      if (typeof fbDb !== 'undefined') {
-        await fbDb.ref('shop_admin_pin').set(n);
+      if ((typeof database !== 'undefined' || typeof fbDb !== 'undefined')) {
+        await (typeof database !== 'undefined' ? database : fbDb).ref('shop_admin_pin').set(n);
       }
       alert('Admin PIN အောင်မြင်စွာ ပြောင်းလဲပြီးပါပြီ (ဖုန်းအားလုံး Sync ဖြစ်သွားပါပြီ)');
       document.getElementById('cfgOldPin').value = '';
@@ -2121,7 +2121,7 @@ function onSearchCompanyTown(cIdx, query) {
 
     function toggleAdminChatStatus(sessionId, newStatus) {
       if (typeof fbDb === 'undefined' || !sessionId) return;
-      fbDb.ref(`support_chats/${sessionId}/status`).set(newStatus);
+      (typeof database !== 'undefined' ? database : fbDb).ref(`support_chats/${sessionId}/status`).set(newStatus);
       selectAdminChatSession(sessionId);
     }
 
@@ -2267,7 +2267,7 @@ function onSearchCompanyTown(cIdx, query) {
       renderChatMsgsFromObj(initialMsgs);
 
       if (!initialMsgs) {
-        fbDb.ref(`support_chats/${sessionId}`).once('value', snap => {
+        (typeof database !== 'undefined' ? database : fbDb).ref(`support_chats/${sessionId}`).once('value', snap => {
           const sVal = snap.val();
           if (sVal) {
             if (!_adminChatsCache || typeof _adminChatsCache !== 'object') _adminChatsCache = {};
@@ -2348,12 +2348,12 @@ function onSearchCompanyTown(cIdx, query) {
         timeStr: formatExactDateTime(new Date())
       };
 
-      if (typeof fbDb !== 'undefined') {
-        fbDb.ref(`support_chats/${adminActiveSelectedSession}/messages`).push(msgObj);
-        fbDb.ref(`support_chats/${adminActiveSelectedSession}/lastUpdate`).set(Date.now());
-        fbDb.ref(`support_chats/${adminActiveSelectedSession}/lastMessage`).set(`Admin: ${text || (mType === 'video' ? '🎥 ဗီဒီယို' : '📷 ဓာတ်ပုံ')}`);
+      if ((typeof database !== 'undefined' || typeof fbDb !== 'undefined')) {
+        (typeof database !== 'undefined' ? database : fbDb).ref(`support_chats/${adminActiveSelectedSession}/messages`).push(msgObj);
+        (typeof database !== 'undefined' ? database : fbDb).ref(`support_chats/${adminActiveSelectedSession}/lastUpdate`).set(Date.now());
+        (typeof database !== 'undefined' ? database : fbDb).ref(`support_chats/${adminActiveSelectedSession}/lastMessage`).set(`Admin: ${text || (mType === 'video' ? '🎥 ဗီဒီယို' : '📷 ဓာတ်ပုံ')}`);
 
-        fbDb.ref(`support_chats/${adminActiveSelectedSession}/telegramThreadId`).once('value', snap => {
+        (typeof database !== 'undefined' ? database : fbDb).ref(`support_chats/${adminActiveSelectedSession}/telegramThreadId`).once('value', snap => {
           const tId = snap.val() || localStorage.getItem('tm_tg_topic_' + adminActiveSelectedSession);
           const adminMsg = `👑 <b>[ဆိုင်ရှင် / Admin ပြန်ကြားချက်]</b>\n` +
             `💬 <b>စာသား:</b> ${text || '(မီဒီယာဖိုင်)'}\n` +
@@ -2464,9 +2464,9 @@ function onSearchCompanyTown(cIdx, query) {
     function saveBotConfigRules() {
       localStorage.setItem('tm_faq_chips', JSON.stringify(faqChipsList));
       localStorage.setItem('tm_keyword_rules', JSON.stringify(keywordRulesList));
-      if (typeof fbDb !== 'undefined') {
-        fbDb.ref('shop_bot_faq_chips').set(faqChipsList);
-        fbDb.ref('shop_bot_keyword_rules').set(keywordRulesList);
+      if ((typeof database !== 'undefined' || typeof fbDb !== 'undefined')) {
+        (typeof database !== 'undefined' ? database : fbDb).ref('shop_bot_faq_chips').set(faqChipsList);
+        (typeof database !== 'undefined' ? database : fbDb).ref('shop_bot_keyword_rules').set(keywordRulesList);
       }
     }
 
@@ -2476,8 +2476,8 @@ function onSearchCompanyTown(cIdx, query) {
     function notifyCustomerOrderStatusChange(order) {
       if (!order) return;
       // Record in Firebase for user realtime tracking
-      if (typeof fbDb !== 'undefined') {
-        fbDb.ref(`order_updates/${order.id}`).set({
+      if ((typeof database !== 'undefined' || typeof fbDb !== 'undefined')) {
+        (typeof database !== 'undefined' ? database : fbDb).ref(`order_updates/${order.id}`).set({
           orderId: order.id,
           status: order.status || '',
           voucherNo: order.voucherNo || '',
@@ -2493,7 +2493,7 @@ function onSearchCompanyTown(cIdx, query) {
       if (mySavedOrders.length === 0) return;
 
       mySavedOrders.forEach(oId => {
-        fbDb.ref(`order_updates/${oId}`).on('value', snap => {
+        (typeof database !== 'undefined' ? database : fbDb).ref(`order_updates/${oId}`).on('value', snap => {
           const val = snap.val();
           if (val) {
             const lastNotifiedKey = 'tm_notified_status_' + oId;
@@ -2515,7 +2515,7 @@ function onSearchCompanyTown(cIdx, query) {
     function toggleAutoApproveCommunity(val) {
       isAutoApproveCommunity = val;
       localStorage.setItem('tm_auto_approve_comm', val ? 'true' : 'false');
-      if (typeof fbDb !== 'undefined') fbDb.ref('shop_auto_approve_comm').set(val);
+      if ((typeof database !== 'undefined' || typeof fbDb !== 'undefined')) (typeof database !== 'undefined' ? database : fbDb).ref('shop_auto_approve_comm').set(val);
       showClipboardToast(val ? 'Auto-Approve ဖွင့်လိုက်ပါပြီ' : 'Admin စစ်ဆေးပြီးမှ ပြပါမည်');
     }
 
@@ -2550,7 +2550,7 @@ function onSearchCompanyTown(cIdx, query) {
 
       communityPosts.unshift(newPost);
       localStorage.setItem('tm_community_posts', JSON.stringify(communityPosts));
-      if (typeof fbDb !== 'undefined') fbDb.ref('shop_community_threads').set(communityPosts);
+      if ((typeof database !== 'undefined' || typeof fbDb !== 'undefined')) (typeof database !== 'undefined' ? database : fbDb).ref('shop_community_threads').set(communityPosts);
 
       document.getElementById('commTopicInput').value = '';
       document.getElementById('commBodyInput').value = '';
@@ -2635,7 +2635,7 @@ function onSearchCompanyTown(cIdx, query) {
       });
 
       localStorage.setItem('tm_community_posts', JSON.stringify(communityPosts));
-      if (typeof fbDb !== 'undefined') fbDb.ref('shop_community_threads').set(communityPosts);
+      if ((typeof database !== 'undefined' || typeof fbDb !== 'undefined')) (typeof database !== 'undefined' ? database : fbDb).ref('shop_community_threads').set(communityPosts);
 
       if (input) input.value = '';
       renderCommunityPostsUI();
@@ -2670,16 +2670,16 @@ function onSearchCompanyTown(cIdx, query) {
             </div>
 
             <div style="display:flex; gap:6px; justify-content:flex-end; margin-top:4px;">
-              ${!p.approved ? `<button class="action-badge" style="background:#10b981; color:#fff;" onclick="communityPosts[${i}].approved = true; localStorage.setItem('tm_community_posts', JSON.stringify(communityPosts)); if(typeof fbDb!=='undefined') fbDb.ref('shop_community_threads').set(communityPosts); renderAdminCommunityPosts(); renderCommunityPostsUI();">Approve ပြုမည်</button>` : ''}
-              <button class="action-badge" style="background:#ef4444; color:#fff;" onclick="communityPosts.splice(${i},1); localStorage.setItem('tm_community_posts', JSON.stringify(communityPosts)); if(typeof fbDb!=='undefined') fbDb.ref('shop_community_threads').set(communityPosts); renderAdminCommunityPosts(); renderCommunityPostsUI();">Delete</button>
+              ${!p.approved ? `<button class="action-badge" style="background:#10b981; color:#fff;" onclick="communityPosts[${i}].approved = true; localStorage.setItem('tm_community_posts', JSON.stringify(communityPosts)); if(typeof fbDb!=='undefined') (typeof database !== 'undefined' ? database : fbDb).ref('shop_community_threads').set(communityPosts); renderAdminCommunityPosts(); renderCommunityPostsUI();">Approve ပြုမည်</button>` : ''}
+              <button class="action-badge" style="background:#ef4444; color:#fff;" onclick="communityPosts.splice(${i},1); localStorage.setItem('tm_community_posts', JSON.stringify(communityPosts)); if(typeof fbDb!=='undefined') (typeof database !== 'undefined' ? database : fbDb).ref('shop_community_threads').set(communityPosts); renderAdminCommunityPosts(); renderCommunityPostsUI();">Delete</button>
             </div>
           </div>
         `;
       }).join('');
     }
       // Community Posts Cloud Sync
-    if (typeof fbDb !== 'undefined') {
-      fbDb.ref('shop_community_threads').on('value', snap => {
+    if ((typeof database !== 'undefined' || typeof fbDb !== 'undefined')) {
+      (typeof database !== 'undefined' ? database : fbDb).ref('shop_community_threads').on('value', snap => {
         const val = snap.val();
         if (val) {
           communityPosts = Array.isArray(val) ? val : Object.values(val);
@@ -2772,7 +2772,7 @@ function onSearchCompanyTown(cIdx, query) {
 
     function saveStationTypesStorage() {
       localStorage.setItem('tm_station_types', JSON.stringify(stationTypes));
-      if (typeof fbDb !== 'undefined') fbDb.ref('shop_station_types').set(stationTypes);
+      if ((typeof database !== 'undefined' || typeof fbDb !== 'undefined')) (typeof database !== 'undefined' ? database : fbDb).ref('shop_station_types').set(stationTypes);
     }
 
     function getStationTypeMeta(typeId) {
@@ -3082,7 +3082,7 @@ const phone = phoneInputs.map(inp => inp.value.trim()).filter(Boolean).join(', '
 
     function saveDeliveryStationsStorage() {
       localStorage.setItem('tm_delivery_stations', JSON.stringify(deliveryStations));
-      if (typeof fbDb !== 'undefined') fbDb.ref('shop_delivery_stations').set(deliveryStations);
+      if ((typeof database !== 'undefined' || typeof fbDb !== 'undefined')) (typeof database !== 'undefined' ? database : fbDb).ref('shop_delivery_stations').set(deliveryStations);
     }
 
     function populateStationSelectOptions() {
@@ -3118,8 +3118,8 @@ function handleStationSelectAutoFill(typedText) {
 }
 
     // Firebase real-time listener for delivery stations directory
-    if (typeof fbDb !== 'undefined') {
-      fbDb.ref('shop_station_types').on('value', snap => {
+    if ((typeof database !== 'undefined' || typeof fbDb !== 'undefined')) {
+      (typeof database !== 'undefined' ? database : fbDb).ref('shop_station_types').on('value', snap => {
         const val = snap.val();
         if (Array.isArray(val) && val.length > 0) {
           stationTypes = val;
@@ -3130,7 +3130,7 @@ function handleStationSelectAutoFill(typedText) {
       renderAdminStationsDirectory();
         }
       });
-      fbDb.ref('shop_delivery_stations').on('value', snap => {
+      (typeof database !== 'undefined' ? database : fbDb).ref('shop_delivery_stations').on('value', snap => {
         const val = snap.val();
         if (Array.isArray(val) && val.length > 0) {
           deliveryStations = val;

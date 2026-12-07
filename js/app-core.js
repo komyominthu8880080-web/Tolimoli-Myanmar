@@ -5825,7 +5825,7 @@ window.openCustomerTimelineSheet = function(phoneStr) {
 
       // Firebase Cloud ပေါ်သို့ ချက်ချင်း Auto Sync သိမ်းဆည်းမည် (Refresh ပြုလုပ်ပါက မပျောက်စေရန်)
       if (typeof fbDb !== 'undefined') {
-        fbDb.ref('foc_campaign_settings').set(focConfig).catch(err => {
+        _db.ref('foc_campaign_settings').set(focConfig).catch(err => {
           console.warn('FOC Sync Error:', err);
         });
       }
@@ -5869,7 +5869,7 @@ window.openCustomerTimelineSheet = function(phoneStr) {
 
       localStorage.setItem('tm_foc_config', JSON.stringify(focConfig));
       if (typeof fbDb !== 'undefined') {
-        fbDb.ref('foc_campaign_settings').set(focConfig);
+        _db.ref('foc_campaign_settings').set(focConfig);
       }
       alert('သီးသန့်လက်ဆောင်ပစ္စည်းကို အောင်မြင်စွာ ထည့်သွင်းသိမ်းဆည်းပြီးပါပြီ!');
     }
@@ -5882,7 +5882,7 @@ window.openCustomerTimelineSheet = function(phoneStr) {
 
       localStorage.setItem('tm_foc_config', JSON.stringify(focConfig));
       if (typeof fbDb !== 'undefined') {
-        fbDb.ref('foc_campaign_settings').set(focConfig);
+        _db.ref('foc_campaign_settings').set(focConfig);
       }
     }
 
@@ -7814,12 +7814,13 @@ window.applyDiscountCoupon = window.applyDiscountCoupon = applyDiscountCoupon = 
 
   let discVal = 0;
   if (dObj.type === 'percent') {
-    const baseAmt = isDeliCoupon ? deliFeeNow : subTotal;
+    const baseAmt = isDeliCoupon ? (deliFeeNow > 0 ? deliFeeNow : 5000) : subTotal;
     discVal = Math.round((baseAmt * (Number(dObj.val) || 0)) / 100);
   } else {
     discVal = Number(dObj.val) || 0;
   }
 
+  // Deli ကူပွန်ဖြစ်ပါက ပို့ဆောင်ခထက် ပိုမနုတ်မိစေရန် (မြို့နယ် မရွေးရသေးပါက ကူပွန်တန်ဖိုး မှတ်ထားမည်)
   if (isDeliCoupon && deliFeeNow > 0 && discVal > deliFeeNow) {
     discVal = deliFeeNow;
   }
@@ -7827,10 +7828,15 @@ window.applyDiscountCoupon = window.applyDiscountCoupon = applyDiscountCoupon = 
   currentAppliedDiscount = discVal;
   window.currentAppliedCouponCode = code;
   window.currentAppliedCouponCategory = dObj.category || (isDeliCoupon ? 'deli' : 'discount');
+  window.currentAppliedCouponObj = dObj;
 
   if (notice) {
-    const labelTxt = isDeliCoupon ? 'Deli ပို့ခ လျှော့ဈေး' : 'Promo Code';
-    notice.innerHTML = `<span style="color:#10b981; font-weight:600;">✅ ${labelTxt} "${code}" အသုံးပြုပြီးပါပြီ (- ${currentAppliedDiscount.toLocaleString()} Ks)</span>`;
+    if (isDeliCoupon && deliFeeNow === 0) {
+      notice.innerHTML = `<span style="color:#10b981; font-weight:600;">✅ Deli ပို့ခ လျှော့ဈေး "${code}" (- ${discVal.toLocaleString()} Ks) အသက်ဝင်ပါပြီ (မြို့နယ် ရွေးလိုက်ပါက Deli ခထဲမှ နုတ်ပေးပါမည်)</span>`;
+    } else {
+      const labelTxt = isDeliCoupon ? 'Deli ပို့ခ လျှော့ဈေး' : 'Promo Code';
+      notice.innerHTML = `<span style="color:#10b981; font-weight:600;">✅ ${labelTxt} "${code}" အသုံးပြုပြီးပါပြီ (- ${currentAppliedDiscount.toLocaleString()} Ks)</span>`;
+    }
   }
   if (typeof updateCheckoutGrandTotal === 'function') updateCheckoutGrandTotal();
   renderCartUI();
@@ -8295,7 +8301,7 @@ window.saveFocCampaignSettings = window.saveFocCampaignSettings = saveFocCampaig
   // LocalStorage ရော Firebase Cloud ပါ လက်ဆောင်ပစ္စည်းစာရင်း (selectedGifts) ကို အပြည့်အစုံ သိမ်းဆည်းပေးခြင်း
   localStorage.setItem('tm_foc_config', JSON.stringify(focConfig));
 
-  fbDb.ref('foc_campaign_settings').set(focConfig).then(() => {
+  _db.ref('foc_campaign_settings').set(focConfig).then(() => {
     alert('🎁 FOC အချက်အလက်များနှင့် လက်ဆောင်စာရင်းများကို Firebase Cloud ပေါ်သို့ အောင်မြင်စွာ သိမ်းဆည်းပြီးပါပြီ!');
   }).catch(err => {
     alert('Firebase သိမ်းဆည်းရာတွင် အမှားဖြစ်ပေါ်ပါသည်: ' + err.message);
@@ -8586,3 +8592,10 @@ window.addCustomManualFocGiftWithMedia = async function() {
   if (typeof renderSelectedFocGiftsList === 'function') renderSelectedFocGiftsList();
   if (typeof saveFocCampaignSettings === 'function') saveFocCampaignSettings();
 };
+
+// Expose original Admin VIP & FOC functions globally
+if (typeof saveVipConfigSettings === 'function') window.saveVipConfigSettings = saveVipConfigSettings;
+if (typeof addCustomManualFocGiftWithMedia === 'function') window.addCustomManualFocGiftWithMedia = addCustomManualFocGiftWithMedia;
+if (typeof addFocGiftItem === 'function') window.addFocGiftItem = addFocGiftItem;
+if (typeof saveFocCampaignSettings === 'function') window.saveFocCampaignSettings = saveFocCampaignSettings;
+if (typeof saveLoyaltySettingsToFirebase === 'function') window.saveLoyaltySettingsToFirebase = saveLoyaltySettingsToFirebase;
