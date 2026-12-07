@@ -9058,12 +9058,8 @@ window.syncAllCheckoutDisplays = function() {
     }
   }
 
-  if (typeof updateCartProgressBar === 'function') {
-    updateCartProgressBar(t.sub, t.freeDeliTarget > 0, t.freeDeliTarget, t.isFreeDeli);
-  }
-  if (typeof updateGamifiedMilestoneBar === 'function') {
-    updateGamifiedMilestoneBar(t.sub);
-  }
+  if (typeof window.renderStepMilestoneBar === 'function') window.renderStepMilestoneBar(t.sub);
+  if (typeof window.renderVipTierProgressBanner === 'function') window.renderVipTierProgressBanner();
 };
 document.addEventListener('input', function(e) {
   if (!e || !e.target) return;
@@ -9077,3 +9073,131 @@ document.addEventListener('change', function(e) {
     if (typeof window.syncAllCheckoutDisplays === 'function') window.syncAllCheckoutDisplays();
   }
 });
+
+window.ensureYangonTaxiOption = function() {
+  const townInput = document.getElementById('custTownshipInput');
+  const townVal = String(townInput?.value || (typeof currentSelectedTownship !== 'undefined' ? currentSelectedTownship : '') || '').toLowerCase();
+  const isYangon = ['ရန်ကုန်','yangon','လှိုင်','ကမာရွတ်','စမ်းချောင်း','တာမွေ','ဗဟန်း','သင်္ဃန်းကျွန်း','တောင်ဥက္ကလာ','မြောက်ဥက္ကလာ','မရမ်းကုန်း','အလုံ','ကြည့်မြင်တိုင်','ပန်းဘဲတန်း','လသာ','ကျောက်တံတား','ဗိုလ်တထောင်','ဒေါပုံ','သာကေတ','မင်္ဂလာတောင်ညွန့်','လှည်းကူး','မှော်ဘီ','ထန်းတပင်','တိုက်ကြီး','အင်းစိန်','မင်္ဂလာဒုံ','ဒဂုံ'].some(k => townVal.includes(k));
+
+  let box = document.getElementById('tlmYangonTaxiBox');
+  if (!isYangon) {
+    window._isTaxiDeliverySelected = false;
+    if (box) box.style.display = 'none';
+    return;
+  }
+
+  if (!box && townInput && townInput.parentElement) {
+    box = document.createElement('div');
+    box.id = 'tlmYangonTaxiBox';
+    box.style.cssText = 'margin-top:8px; margin-bottom:6px; padding:7px 10px; border-radius:8px; background:rgba(56,189,248,0.08); border:1px solid rgba(56,189,248,0.28); display:flex; align-items:center; justify-content:space-between; gap:8px; font-size:0.72rem; position:relative; z-index:2;';
+    const quickChips = townInput.parentElement.nextElementSibling;
+    const insertTarget = (quickChips && quickChips.className && String(quickChips.className).includes('township')) ? quickChips : townInput.parentElement;
+    insertTarget.insertAdjacentElement('afterend', box);
+  }
+
+  if (box) {
+    box.style.display = 'flex';
+    const checked = Boolean(window._isTaxiDeliverySelected);
+    box.innerHTML = `
+      <label style="display:inline-flex; align-items:center; gap:6px; margin:0; cursor:pointer; color:#e0f2fe; font-weight:600; white-space:nowrap;">
+        <input type="checkbox" id="chkYangonTaxiMode" ${checked ? 'checked' : ''} onchange="window._isTaxiDeliverySelected = this.checked; if (typeof renderCartUI === 'function') renderCartUI();" style="margin:0; cursor:pointer;">
+        <span>🚕 Taxi / အမြန်ပို့</span>
+      </label>
+      <span style="color:${checked ? '#38bdf8' : '#94a3b8'}; font-size:0.68rem; text-align:right;">${checked ? 'ပို့ဆောင်ချိန် ရှင်းရန်' : 'ပုံမှန် Deli'}</span>
+    `;
+  }
+};
+
+window.renderStepMilestoneBar = function(subTotal) {
+  const container = document.getElementById('cartProgressContainer') || document.getElementById('tlmGamifiedMilestoneBar');
+  if (!container) return;
+  const sub = Number(subTotal) || 0;
+  if (sub <= 0) {
+    container.style.display = 'none';
+    container.innerHTML = '';
+    return;
+  }
+
+  const cfg = window.tlmMemberConfig || {};
+  const deliGoal = Math.max(1000, Number(cfg.cartFreeDeliTarget || 100000));
+  const giftGoal = Math.max(deliGoal, Number(cfg.cartMysteryGiftTarget || 100000));
+  const maxGoal = Math.max(deliGoal, giftGoal);
+  const pct = Math.min(100, Math.round((sub / maxGoal) * 100));
+
+  const gotDeli = sub >= deliGoal;
+  const gotGift = sub >= giftGoal;
+
+  let statusText = '';
+  if (gotDeli && gotGift) {
+    statusText = '🎉 ဂုဏ်ယူပါတယ်! Free Delivery + Mystery Gift ရရှိပါပြီ!';
+  } else if (gotDeli) {
+    const remGift = Math.max(0, giftGoal - sub);
+    statusText = remGift > 0
+      ? `🎉 Free Deli ရရှိပြီ! Mystery Gift အတွက် ${remGift.toLocaleString()} Ks ထပ်လိုပါသည်`
+      : '🎉 ဂုဏ်ယူပါတယ်! ပို့ဆောင်ခ အခမဲ့ (Free Delivery) ရရှိပါပြီ';
+  } else {
+    const remDeli = Math.max(0, deliGoal - sub);
+    statusText = `နောက်ထပ် ${remDeli.toLocaleString()} Ks ဝယ်ယူလျှင် Free Deli ရရှိပါမည်`;
+  }
+
+  const deliLabel = `${Math.round(deliGoal / 1000)}k Free Deli`;
+  const giftLabel = `${Math.round(giftGoal / 1000)}k Mystery Gift`;
+
+  container.style.setProperty('display', 'block', 'important');
+  container.innerHTML = `
+    <div style="padding:9px 11px; border-radius:10px; background:rgba(16,185,129,0.08); border:1px solid rgba(16,185,129,0.28); margin:8px 0;">
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; font-size:0.72rem; font-weight:700; color:#6ee7b7; margin-bottom:6px;">
+        <span>${statusText}</span>
+        <span style="color:#34d399;">${pct}%</span>
+      </div>
+      <div style="width:100%; height:7px; border-radius:999px; background:rgba(255,255,255,0.12); overflow:hidden;">
+        <div style="width:${pct}%; height:100%; background:linear-gradient(90deg,#10b981,#34d399); transition:width 0.25s ease;"></div>
+      </div>
+      <div style="display:flex; justify-content:space-between; font-size:0.65rem; color:#94a3b8; margin-top:5px;">
+        <span>0 Ks</span>
+        <span style="color:${gotDeli ? '#34d399' : '#cbd5e1'}; font-weight:${gotDeli ? '700' : '500'};">${deliLabel}</span>
+        <span style="color:${gotGift ? '#fbbf24' : '#cbd5e1'}; font-weight:${gotGift ? '700' : '500'};">${giftLabel}</span>
+      </div>
+    </div>
+  `;
+};
+
+window.renderVipTierProgressBanner = function() {
+  const phoneInput = document.getElementById('custPhone');
+  if (!phoneInput || !phoneInput.parentElement) return;
+  let banner = document.getElementById('tlmVipTierStatusBanner');
+  const m = window.tlmActiveMember;
+  const st = (typeof currentVipStatus !== 'undefined') ? currentVipStatus : null;
+
+  if (!m && (!st || !st.isVip)) {
+    if (banner) banner.style.display = 'none';
+    return;
+  }
+
+  if (!banner) {
+    banner = document.createElement('div');
+    banner.id = 'tlmVipTierStatusBanner';
+    banner.style.cssText = 'margin-top:6px; padding:7px 10px; border-radius:8px; background:rgba(245,158,11,0.1); border:1px solid rgba(245,158,11,0.35); color:#fde68a; font-size:0.71rem; line-height:1.45;';
+    phoneInput.parentElement.insertAdjacentElement('afterend', banner);
+  }
+
+  const cfg = window.tlmMemberConfig || {};
+  const tierName = m?.tier || st?.tierName || 'Member';
+  let pct = 0;
+  let nextHint = '';
+  const tLow = String(tierName).toLowerCase();
+  if (tLow.includes('plat')) {
+    pct = Number(cfg.platinumPct ?? 5);
+    nextHint = 'အမြင့်ဆုံး VIP အဆင့် ရရှိထားပါသည်';
+  } else if (tLow.includes('gold')) {
+    pct = Number(cfg.goldPct ?? 3);
+    nextHint = `Platinum (${Number(cfg.platinumPct ?? 5)}% OFF) အတွက် ${Number(cfg.platinumOrders ?? 10)} ကြိမ် / ${Number(cfg.platinumTarget ?? 500000).toLocaleString()} Ks`;
+  } else {
+    pct = Number(cfg.silverPct ?? 2);
+    nextHint = `Gold (${Number(cfg.goldPct ?? 3)}% OFF) အတွက် ${Number(cfg.goldOrders ?? 5)} ကြိမ် / ${Number(cfg.goldTarget ?? 250000).toLocaleString()} Ks`;
+  }
+
+  banner.style.display = 'block';
+  banner.innerHTML = `<strong>👑 ${tierName}</strong> (${pct}% လျှော့ဈေး) • <span style="color:#cbd5e1;">${nextHint}</span>`;
+};
+

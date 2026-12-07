@@ -3392,3 +3392,44 @@ window.saveOrderActualTaxiFare = function(orderId) {
   window.openOrderEditModal.__taxiWrapped = true;
 })();
 
+window.renderMonthlyTaxiDeliSummary = function() {
+  const host = document.getElementById('ordersSummaryCards') || document.getElementById('ordersCodSummary') || document.querySelector('#tab-orders .kpi-grid, #ordersSection');
+  if (!host || !Array.isArray(typeof orders !== 'undefined' ? orders : null)) return;
+
+  const monthFilter = String(document.getElementById('orderMonthFilter')?.value || 'all');
+  const filtered = orders.filter(o => {
+    if (!o) return false;
+    if (monthFilter === 'all') return true;
+    const dStr = String(o.date || o.createdAt || '');
+    return dStr.includes(monthFilter);
+  });
+
+  let totalTaxiCost = 0;
+  let totalDeliFee = 0;
+  filtered.forEach(o => {
+    totalTaxiCost += Number(o.actualTaxiFare || 0);
+    totalDeliFee += Number(o.deliveryFee || 0);
+  });
+
+  let badge = document.getElementById('tlmMonthlyTaxiSummaryBadge');
+  if (!badge) {
+    badge = document.createElement('div');
+    badge.id = 'tlmMonthlyTaxiSummaryBadge';
+    badge.style.cssText = 'margin:8px 0; padding:8px 12px; border-radius:8px; background:rgba(56,189,248,0.1); border:1px solid rgba(56,189,248,0.3); color:#e0f2fe; font-size:0.75rem; display:flex; justify-content:space-between; flex-wrap:wrap; gap:8px;';
+    host.insertAdjacentElement('afterend', badge);
+  }
+  badge.innerHTML = `
+    <span>🚕 <strong>Taxi / Deli စရိတ် စုစုပေါင်း:</strong> ${totalTaxiCost.toLocaleString()} Ks</span>
+    <span>📦 <strong>အော်ဒါ ပို့ဆောင်ခ စုစုပေါင်း:</strong> ${totalDeliFee.toLocaleString()} Ks (${filtered.length} ခု)</span>
+  `;
+};
+
+if (typeof window.renderAdminOrders === 'function' && !window.renderAdminOrders.__taxiSumWrapped) {
+  const _origRenderOrders = window.renderAdminOrders;
+  window.renderAdminOrders = function() {
+    _origRenderOrders.apply(this, arguments);
+    if (typeof window.renderMonthlyTaxiDeliSummary === 'function') window.renderMonthlyTaxiDeliSummary();
+  };
+  window.renderAdminOrders.__taxiSumWrapped = true;
+}
+
