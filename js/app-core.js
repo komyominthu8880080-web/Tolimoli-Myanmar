@@ -7756,7 +7756,7 @@ applySoundToggleUI(isAudioMuted);
     });
 
     // ၃။ ကူပွန်အသုံးပြုမှု စစ်ဆေးခြင်း (Paused, Limit & Expiry Check)
-window.applyDiscountCoupon = applyDiscountCoupon = function() {
+window.applyDiscountCoupon = window.applyDiscountCoupon = applyDiscountCoupon = function() {
   const inputEl = document.getElementById('couponCodeInput');
   const code = (inputEl ? inputEl.value : '').trim().toUpperCase();
   const notice = document.getElementById('couponNotice');
@@ -7836,11 +7836,7 @@ window.applyDiscountCoupon = applyDiscountCoupon = function() {
   renderCartUI();
 };
 
-    // ၄။ Live In-Stock Reservation Timer (၁၀ မိနစ်)
-    var cartReservationTimer = null;
-    var cartReservationSeconds = 600;
-
-    function checkCartStockReservation() {
+function checkCartStockReservation() {
       const hasLowStockItem = cart.some(item => {
         const p = products.find(prod => prod.id === item.id);
         return p && Number(p.stock) <= 2;
@@ -8284,7 +8280,7 @@ function clearFlashSaleSearch() {
 }
 
     // Firebase Cloud သို့ အပြီးတိုင် သိမ်းဆည်းခြင်း
-saveFocCampaignSettings = function() {
+window.saveFocCampaignSettings = saveFocCampaignSettings = function() {
   if (typeof fbDb === 'undefined') return alert('Firebase ချိတ်ဆက်မထားပါ');
 
   focConfig.enabled = document.getElementById('cfgFocEnabled')?.checked || false;
