@@ -475,6 +475,7 @@ function updateCheckoutGrandTotal(deliFee) {
   }
   const totalEl = document.getElementById('cartTotalPrice');
   if (totalEl) totalEl.innerText = grandTotal.toLocaleString() + ' MMK';
+  if (typeof syncStickyCheckoutFooter === 'function') syncStickyCheckoutFooter();
 
   const stickyTotalEl = document.getElementById('stickyCartTotalPrice');
   if (stickyTotalEl) stickyTotalEl.innerText = grandTotal.toLocaleString() + ' MMK';
@@ -3416,6 +3417,7 @@ function renderCartUI() {
 
   const totalEl = document.getElementById('cartTotalPrice');
   if (totalEl) totalEl.innerText = grandTotal.toLocaleString() + ' MMK';
+  if (typeof syncStickyCheckoutFooter === 'function') syncStickyCheckoutFooter();
   if (typeof renderQrBoxContent === 'function') renderQrBoxContent();
 
     }
@@ -8433,3 +8435,39 @@ function quickAddToCart(productId, event) {
     console.log('Added product to cart:', productId);
   }
 }
+
+// Sync Sticky Bottom Checkout Total & Deli Badge with Price Breakdown Box
+function syncStickyCheckoutFooter() {
+  const totalEl = document.getElementById('cartTotalPrice');
+  const deliEl = document.getElementById('cartDeliveryFeeText');
+  const stickyTotalEl = document.getElementById('stickyCartTotalPrice');
+  const stickyBadgeEl = document.getElementById('stickyDeliBadge');
+  if (!totalEl || !stickyTotalEl) return;
+
+  stickyTotalEl.innerText = totalEl.innerText || '0 MMK';
+
+  if (stickyBadgeEl && deliEl) {
+    const dTxt = (deliEl.innerText || '').trim();
+    if (dTxt.includes('Free')) {
+      stickyBadgeEl.innerText = '(Free Deli ပါပြီး)';
+      stickyBadgeEl.style.color = '#10b981';
+    } else if (dTxt && !dTxt.startsWith('0')) {
+      stickyBadgeEl.innerText = `(Deli ${dTxt} ပါပြီး)`;
+      stickyBadgeEl.style.color = '#38bdf8';
+    } else {
+      stickyBadgeEl.innerText = '(မြို့နယ် ရွေးပါ)';
+      stickyBadgeEl.style.color = '#f59e0b';
+    }
+  }
+}
+window.syncStickyCheckoutFooter = syncStickyCheckoutFooter;
+
+document.addEventListener('DOMContentLoaded', () => {
+  syncStickyCheckoutFooter();
+  ['cartTotalPrice', 'cartDeliveryFeeText', 'cartSubTotal'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) {
+      new MutationObserver(() => syncStickyCheckoutFooter()).observe(el, { childList: true, characterData: true, subtree: true });
+    }
+  });
+});
