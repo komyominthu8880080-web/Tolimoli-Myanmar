@@ -8783,27 +8783,35 @@ window.isCartCodRestricted = function() {
   try {
     if (!Array.isArray(window.cart) || window.cart.length === 0) return false;
     const prods = (typeof products !== 'undefined' && Array.isArray(products)) ? products : [];
-    for (const item of window.cart) {
-      if (!item) continue;
-      if (item.noCod === true || item.codDisabled === true) return true;
-      const p = prods.find(x => (item.id && x.id === item.id) || (item.sku && x.sku === item.sku) || (item.name && x.name === item.name));
-      if (p) {
-        if (p.noCod === true || p.codDisabled === true) return true;
-        const cats = Array.isArray(p.categories) ? p.categories : (p.category ? [p.category] : []);
-        const codBlockedCats = (typeof window.codBlockedCategories !== 'undefined' && Array.isArray(window.codBlockedCategories))
-          ? window.codBlockedCategories
-          : (window.tlmMemberConfig?.codBlockedCategories || []);
-        for (const c of cats) {
-          if (String(c).toLowerCase().includes('no cod') || String(c).includes('COD မရ') || codBlockedCats.includes(c)) {
-            return true;
-          }
+    const checkObjNoCod = (obj) => {
+      if (!obj || typeof obj !== 'object') return false;
+      if (obj.noCod === true || obj.codDisabled === true || obj.cod === false || obj.allowCod === false || obj.prepaidOnly === true) return true;
+      const payMode = String(obj.paymentMode || obj.paymentType || obj.codStatus || '').toLowerCase();
+      if (payMode.includes('no_cod') || payMode.includes('nocod') || payMode.includes('prepaid') || payMode.includes('ငွေကြိုလွှဲ')) return true;
+      const fields = [obj.category, obj.categoryName, obj.cat, obj.badge, obj.tag, ...(Array.isArray(obj.categories) ? obj.categories : [])];
+      for (const f of fields) {
+        if (!f) continue;
+        const s = String(f).toLowerCase();
+        if (s.includes('no cod') || s.includes('no-cod') || s.includes('nocod') || s.includes('cod မရ') || s.includes('ငွေကြိုလွှဲ') || s.includes('prepaid')) {
+          return true;
         }
       }
+      return false;
+    };
+
+    for (const item of window.cart) {
+      if (!item) continue;
+      if (checkObjNoCod(item)) return true;
+      const p = prods.find(x =>
+        (item.id !== undefined && x.id !== undefined && String(x.id) === String(item.id)) ||
+        (item.sku && x.sku && String(x.sku).toLowerCase() === String(item.sku).toLowerCase()) ||
+        (item.name && x.name && String(x.name).trim() === String(item.name).trim())
+      );
+      if (p && checkObjNoCod(p)) return true;
     }
   } catch (_) {}
   return false;
 };
-
 window.isPhoneCodRiskFlagged = function(rawPhone) {
   const digits = String(rawPhone || '').replace(/[^0-9]/g, '');
   if (!digits || digits.length < 7) return false;
@@ -8908,6 +8916,31 @@ window.applySmartCodGuard = function() {
       : '<i class="fas fa-ban"></i> ခြင်းတောင်းထဲရှိ ပစ္စည်းအတွက် COD မရပါ — KPay / Wave / Banking ဖြင့်သာ မှာယူနိုင်ပါသည်။';
   } else if (guardBanner) {
     guardBanner.style.display = 'none';
+  }
+
+  let topItemNotice = document.getElementById('tlmCartTopNoCodNotice');
+  const milestoneHost = document.getElementById('tlmTopMilestoneSlot');
+  const itemsBox = document.getElementById('cartItemsContainer') || document.getElementById('cartItems') || document.querySelector('.cart-items-list, .cart-items');
+  const targetParent = milestoneHost?.parentElement || itemsBox?.parentElement;
+
+  if (itemNoCod && targetParent) {
+    if (!topItemNotice) {
+      topItemNotice = document.createElement('div');
+      topItemNotice.id = 'tlmCartTopNoCodNotice';
+      topItemNotice.style.cssText = 'width:100%; box-sizing:border-box; margin:4px 0 8px 0; padding:7px 10px; border-radius:8px; background:rgba(239,68,68,0.14); border:1px solid rgba(239,68,68,0.45); color:#fca5a5; font-size:0.71rem; font-weight:700; line-height:1.35;';
+    }
+    const anchor = milestoneHost || itemsBox;
+    if (anchor && anchor.parentElement === targetParent) {
+      if (topItemNotice.parentElement !== targetParent || topItemNotice.previousElementSibling !== anchor) {
+        anchor.insertAdjacentElement('afterend', topItemNotice);
+      }
+    } else if (topItemNotice.parentElement !== targetParent) {
+      targetParent.prepend(topItemNotice);
+    }
+    topItemNotice.style.display = 'block';
+    topItemNotice.innerHTML = '⚠️ ခြင်းတောင်းထဲတွင် <strong>COD မရသော ပစ္စည်း</strong> ပါဝင်နေပါသည် (COD ဖြင့် မှာယူလိုပါက ၎င်းပစ္စည်းကို ဖယ်ရှားပေးပါ)။';
+  } else if (topItemNotice) {
+    topItemNotice.style.display = 'none';
   }
 };
 
