@@ -623,7 +623,7 @@ function confirmStockAdjustment() {
       const ordersCardsHtml = filteredOrders.length === 0
         ? '<div style="text-align:center; padding:20px; color:#94a3b8; font-size:0.8rem;">ရွေးချယ်ထားသော စစ်ထုတ်မှုနှင့် ကိုက်ညီသည့် အော်ဒါ မရှိပါ</div>'
         : filteredOrders.map((o, idx) => {
-            const rowNum = idx + 1;
+            const rowNum = filteredOrders.length - idx;
             const oId = o.id || 'ORD-' + idx;
             const tot = Number(o.total || 0);
             const phoneDigits = String(o.phone || '').replace(/[^0-9]/g, '');
