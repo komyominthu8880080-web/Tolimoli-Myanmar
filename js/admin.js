@@ -1,3 +1,24 @@
+
+function __tlmParseOrderTs(o) {
+  if (!o) return 0;
+  if (o.timestamp && !isNaN(Number(o.timestamp))) return Number(o.timestamp);
+  if (o.createdAt && !isNaN(Number(o.createdAt))) return Number(o.createdAt);
+  if (o.date) {
+    const d1 = Date.parse(o.date);
+    if (!isNaN(d1)) return d1;
+    const m = String(o.date).match(/(\d{1,2})[-/](\d{1,2})[-/](\d{4})(?:.*?(\d{1,2}):(\d{2})(?::(\d{2}))?\s*(AM|PM)?)?/i);
+    if (m) {
+      let day = parseInt(m[1], 10), mon = parseInt(m[2], 10) - 1, yr = parseInt(m[3], 10);
+      let hr = m[4] ? parseInt(m[4], 10) : 0, min = m[5] ? parseInt(m[5], 10) : 0, sec = m[6] ? parseInt(m[6], 10) : 0;
+      const ap = (m[7] || '').toUpperCase();
+      if (ap === 'PM' && hr < 12) hr += 12;
+      if (ap === 'AM' && hr === 12) hr = 0;
+      return new Date(yr, mon, day, hr, min, sec).getTime();
+    }
+  }
+  return 0;
+}
+
 // Tolimoli Myanmar - Lazy-Loaded Admin Dashboard Controller
 window.__adminScriptLoaded = true;
 
@@ -464,7 +485,7 @@ function confirmStockAdjustment() {
               rows.map((r, i) => `
                 <div style="display:flex; justify-content:space-between; align-items:center; background:rgba(255,255,255,0.04); border:1px solid #1e293b; border-radius:8px; padding:8px 10px;">
                   <div>
-                    <span style="color:#fde047; font-weight:700; font-size:0.74rem; margin-right:6px;">#${i + 1}</span>
+                    <span style="color:#fde047; font-weight:700; font-size:0.74rem; margin-right:6px;">#${filteredOrders.length - i}</span>
                     <b style="font-size:0.8rem; color:#f8fafc;">${r.name}</b>
                     ${r.sku ? `<span style="font-size:0.68rem; color:#38bdf8; margin-left:6px;">[${r.sku}]</span>` : ''}
                   </div>
@@ -478,6 +499,10 @@ function confirmStockAdjustment() {
     window.openDailyPackingListModal = openDailyPackingListModal;
 
     function renderAdminOrders() {
+  if (typeof orders !== 'undefined' && Array.isArray(orders)) {
+    orders.sort((a, b) => __tlmParseOrderTs(b) - __tlmParseOrderTs(a));
+  }
+
       const container = document.getElementById('adminOrdersContainer');
       if (!container) return;
       if (orders.length === 0) {
