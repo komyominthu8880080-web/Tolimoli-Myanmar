@@ -3578,6 +3578,7 @@ function handleTownshipSelectionIntegration(townshipInputVal) {
     }
 
     function selectPayment(m, el) {
+  if (window._isCodBlockedByGuard && String(m || '').toUpperCase() === 'COD') return;
   selectedPaymentMethod = m;
   document.querySelectorAll('.payment-card').forEach(c => c.classList.remove('selected'));
   if (el) el.classList.add('selected');
@@ -8856,7 +8857,8 @@ window.applySmartCodGuard = function() {
   const phoneVal = document.getElementById('custPhone')?.value || '';
   const itemNoCod = window.isCartCodRestricted();
   const phoneNoCod = window.isPhoneCodRiskFlagged(phoneVal);
-  const blockCod = itemNoCod || phoneNoCod;
+  const taxiNoCod = Boolean(window._isTaxiDeliverySelected);
+  const blockCod = itemNoCod || phoneNoCod || taxiNoCod;
   window._isCodBlockedByGuard = blockCod;
 
   const cartRoot = document.getElementById('cartModal') || document.getElementById('cartDrawer') || document.querySelector('.cart-modal, .cart-drawer, #checkoutSection') || document.body;
@@ -8880,6 +8882,9 @@ window.applySmartCodGuard = function() {
       card.style.setProperty('filter', 'grayscale(100%)', 'important');
       card.style.setProperty('cursor', 'not-allowed', 'important');
       card.setAttribute('aria-disabled', 'true');
+      if ((card.classList.contains('selected') || card.classList.contains('active')) && typeof selectPaymentMethod === 'function') {
+        selectPaymentMethod('kpay');
+      }
       card.classList.remove('selected', 'active');
     } else {
       card.style.removeProperty('opacity');
@@ -8900,9 +8905,11 @@ window.applySmartCodGuard = function() {
       anchorEl.insertAdjacentElement('beforebegin', guardBanner);
     }
     guardBanner.style.display = 'block';
-    guardBanner.innerHTML = phoneNoCod && !itemNoCod
-      ? '<i class="fas fa-shield-alt"></i> ဤဖုန်းနံပါတ်အတွက် COD ခေတ္တပိတ်ထားပါသည် — KPay / Wave / Banking ဖြင့် ငွေကြိုလွှဲပေးပါ။'
-      : '<i class="fas fa-ban"></i> ခြင်းတောင်းထဲရှိ ပစ္စည်းအတွက် COD မရပါ — KPay / Wave / Banking ဖြင့်သာ မှာယူနိုင်ပါသည်။';
+    guardBanner.innerHTML = taxiNoCod && !itemNoCod && !phoneNoCod
+      ? '<i class="fas fa-taxi"></i> Taxi အမြန်ပို့စနစ်ဖြင့် မှာယူပါက COD မရပါ — ပစ္စည်းဖိုးကို KPay / Wave / Banking ဖြင့် ငွေကြိုလွှဲပေးပါ (Taxi ခကိုသာ ပို့ဆောင်ချိန် ရှင်းရပါမည်)။'
+      : (phoneNoCod && !itemNoCod
+        ? '<i class="fas fa-shield-alt"></i> ဤဖုန်းနံပါတ်အတွက် COD ခေတ္တပိတ်ထားပါသည် — KPay / Wave / Banking ဖြင့် ငွေကြိုလွှဲပေးပါ။'
+        : '<i class="fas fa-ban"></i> ခြင်းတောင်းထဲရှိ ပစ္စည်းအတွက် COD မရပါ — KPay / Wave / Banking ဖြင့်သာ မှာယူနိုင်ပါသည်။');
   } else if (guardBanner) {
     guardBanner.style.display = 'none';
   }
