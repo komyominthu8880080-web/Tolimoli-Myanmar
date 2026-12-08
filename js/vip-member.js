@@ -1090,31 +1090,101 @@
     };
   }
 
+  function parseVipDateTs(val) {
+    if (!val) return 0;
+    if (typeof val === 'number') return val;
+    const d1 = Date.parse(val);
+    if (!isNaN(d1)) return d1;
+    const m = String(val).match(/(\d{1,2})[-/](\d{1,2})[-/](\d{4})(?:.*?(\d{1,2}):(\d{2})(?::(\d{2}))?\s*(AM|PM)?)?/i);
+    if (m) {
+      let day = parseInt(m[1], 10), mon = parseInt(m[2], 10) - 1, yr = parseInt(m[3], 10);
+      let hr = m[4] ? parseInt(m[4], 10) : 0, min = m[5] ? parseInt(m[5], 10) : 0, sec = m[6] ? parseInt(m[6], 10) : 0;
+      const ap = (m[7] ? m[7] : '').toUpperCase();
+      if (ap === 'PM' && hr < 12) hr += 12;
+      if (ap === 'AM' && hr === 12) hr = 0;
+      return new Date(yr, mon, day, hr, min, sec).getTime();
+    }
+    return 0;
+  }
+
+  function getMemberLatestActivity(m) {
+    const mp = String(m.phone ? m.phone : '').replace(/[^0-9]/g, '');
+    let bestTs = Math.max(parseVipDateTs(m.lastOrderAt), parseVipDateTs(m.updatedAt), parseVipDateTs(m.createdAt));
+    let bestDateStr = m.lastOrderDate ? m.lastOrderDate : '';
+    if (mp && typeof orders !== 'undefined' && Array.isArray(orders)) {
+      orders.forEach(o => {
+        if (!o) return;
+        if (!o.phone) return;
+        const op = String(o.phone).replace(/[^0-9]/g, '');
+        if (!op) return;
+        if (op === mp || op.endsWith(mp.slice(-8)) || mp.endsWith(op.slice(-8))) {
+          const ts = Math.max(parseVipDateTs(o.timestamp), parseVipDateTs(o.createdAt), parseVipDateTs(o.date));
+          if (ts >= bestTs) {
+            bestTs = ts;
+            bestDateStr = o.createdAtFormatted ? o.createdAtFormatted : (typeof formatExactDateTime === 'function' ? formatExactDateTime(o.date ? o.date : ts) : (o.date ? o.date : ''));
+          }
+        }
+      });
+    }
+    if (!bestDateStr && bestTs > 0 && typeof formatExactDateTime === 'function') {
+      bestDateStr = formatExactDateTime(bestTs);
+    }
+    const codeNum = parseInt(String(m.code ? m.code : '').replace(/[^0-9]/g, ''), 10) || 0;
+    return { ts: bestTs, dateStr: bestDateStr, codeNum };
+  }
+
   window.renderAdminMembersList = function() {
     const container = document.getElementById('adminMembersListContainer');
     if (!container) return;
-    const q = (document.getElementById('admMemSearch')?.value || '').toLowerCase().trim();
-    const list = window.adminMembersCache.filter(m => !q || String(m.code).toLowerCase().includes(q) || String(m.phone || '').includes(q) || String(m.name || '').toLowerCase().includes(q));
-    if (list.length === 0) {
+    const searchEl = document.getElementById('admMemSearch');
+    const q = (searchEl ? searchEl.value : '').toLowerCase().trim();
+    const cacheList = Array.isArray(window.adminMembersCache) ? window.adminMembersCache : [];
+    const enriched = cacheList
+      .filter(m => {
+        if (!q) return true;
+        const cMatch = String(m.code ? m.code : '').toLowerCase().includes(q);
+        const pMatch = String(m.phone ? m.phone : '').includes(q);
+        const nMatch = String(m.name ? m.name : '').toLowerCase().includes(q);
+        return cMatch ? true : (pMatch ? true : nMatch);
+      })
+      .map(m => ({ m, meta: getMemberLatestActivity(m) }));
+
+    enriched.sort((a, b) => {
+      if (b.meta.ts !== a.meta.ts) return b.meta.ts - a.meta.ts;
+      return b.meta.codeNum - a.meta.codeNum;
+    });
+
+    if (enriched.length === 0) {
       container.innerHTML = '<div style="text-align:center; padding:16px; color:#94a3b8;">Member Card စာရင်း မရှိသေးပါ</div>';
       return;
     }
-    container.innerHTML = list.map(m => `
+    container.innerHTML = enriched.map(({ m, meta }) => {
+      const tierLabel = m.tier ? m.tier : (m.manualTier ? m.manualTier : 'Silver');
+      const nameLabel = m.name ? m.name : 'VIP Member';
+      const phoneLabel = m.phone ? m.phone : 'မချိတ်ဆက်ရသေး';
+      const spentVal = Number(m.totalSpent ? m.totalSpent : 0).toLocaleString();
+      const walletVal = Number(m.walletCredit ? m.walletCredit : 0).toLocaleString();
+      const ptsVal = Number(m.points ? m.points : 0);
+      const dateBadge = meta.dateStr ? `<span style="font-size:0.68rem; font-weight:600; color:#94a3b8;">📅 ${meta.dateStr}</span>` : '';
+      return `
       <div style="background:rgba(255,255,255,0.04); border:1px solid rgba(255,255,255,0.08); border-radius:8px; padding:9px 10px; margin-bottom:6px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px;">
         <div>
-          <div style="font-size:0.84rem; font-weight:800; color:#fde047;">${m.code} <span style="background:#312e81; color:#fff; padding:1px 6px; border-radius:4px; font-size:0.68rem;">${m.tier || m.manualTier || 'Silver'}</span></div>
-          <div style="font-size:0.72rem; color:#cbd5e1;">👤 ${m.name || 'VIP Member'} | 📞 ${m.phone || 'မချိတ်ဆက်ရသေး'}</div>
-          <div style="font-size:0.7rem; color:#34d399;">Spent: ${Number(m.totalSpent || 0).toLocaleString()} Ks | Wallet: ${Number(m.walletCredit || 0).toLocaleString()} Ks | Pts: ${Number(m.points || 0)}</div>
+          <div style="font-size:0.84rem; font-weight:800; color:#fde047; display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+            <span>${m.code}</span>
+            <span style="background:#312e81; color:#fff; padding:1px 6px; border-radius:4px; font-size:0.68rem;">${tierLabel}</span>
+            ${dateBadge}
+          </div>
+          <div style="font-size:0.72rem; color:#cbd5e1;">👤 ${nameLabel} | 📞 ${phoneLabel}</div>
+          <div style="font-size:0.7rem; color:#34d399;">Spent: ${spentVal} Ks | Wallet: ${walletVal} Ks | Pts: ${ptsVal}</div>
         </div>
         <div style="display:flex; gap:5px; flex-wrap:wrap;">
           <button type="button" onclick="editAdminMember('${m.code}')" style="background:#38bdf8; color:#000; border:none; border-radius:6px; padding:5px 8px; font-size:0.72rem; font-weight:800; cursor:pointer;"><i class="fas fa-edit"></i> Edit</button>
           <button type="button" onclick="printSingleMemberSticker('${m.code}')" style="background:#10b981; color:#000; border:none; border-radius:6px; padding:5px 9px; font-size:0.72rem; font-weight:800; cursor:pointer;"><i class="fas fa-print"></i> Aprinter 30×20mm</button>
           <button type="button" onclick="deleteAdminMember('${m.code}')" style="background:#ef4444; color:#fff; border:none; border-radius:6px; padding:5px 8px; font-size:0.72rem; cursor:pointer;"><i class="fas fa-trash"></i></button>
         </div>
-      </div>
-    `).join('');
+      </div>`;
+    }).join('');
   };
-
   window.adminSaveMemberCard = async function() {
     const code = document.getElementById('admMemCode')?.value.trim();
     const phone = document.getElementById('admMemPhone')?.value.trim();
@@ -1221,6 +1291,13 @@ Aprinter (30×20mm) QR Sticker တစ်ခါတည်း ထုတ်မလာ
   if (typeof window.renderAdminOrders === 'function') {
     const origRenderOrders = window.renderAdminOrders;
     window.renderAdminOrders = function() {
+      if (typeof orders !== 'undefined' && Array.isArray(orders)) {
+        orders.sort((a, b) => {
+          const ta = Math.max(parseVipDateTs(a && a.timestamp), parseVipDateTs(a && a.createdAt), parseVipDateTs(a && a.date));
+          const tb = Math.max(parseVipDateTs(b && b.timestamp), parseVipDateTs(b && b.createdAt), parseVipDateTs(b && b.date));
+          return tb - ta;
+        });
+      }
       const r = origRenderOrders.apply(this, arguments);
       setTimeout(() => {
         const container = document.getElementById('ordersTab');
