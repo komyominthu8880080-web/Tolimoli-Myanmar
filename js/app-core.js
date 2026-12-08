@@ -5113,7 +5113,36 @@ window.closeModal = closeModal;
       : (totalAllTimeOrders <= 1);
     const isRepeat = !isNewInPeriod && totalAllTimeOrders >= 2;
     const isInactive30d = c.lastTimestamp > 0 && (nowTs - c.lastTimestamp) > thirtyDaysMs;
-    const isVip = totalAllTimeOrders >= (vipConfig?.vipThreshold || 5);
+    if ((!Array.isArray(window.adminMembersCache) || window.adminMembersCache.length === 0) && !window._tlmCustMembersFetching) {
+      window._tlmCustMembersFetching = true;
+      const pin = localStorage.getItem('tm_admin_pin') || sessionStorage.getItem('tlm_verified_pin') || '';
+      if (pin) {
+        fetch('/api/members?all=1', { headers: { 'x-admin-pin': pin } })
+          .then(r => r.ok ? r.json() : null)
+          .then(d => {
+            if (d && Array.isArray(d.members)) {
+              window.adminMembersCache = d.members;
+              if (typeof renderAdminCustomers === 'function') renderAdminCustomers();
+            }
+          })
+          .catch(() => {})
+          .finally(() => { window._tlmCustMembersFetching = false; });
+      } else {
+        window._tlmCustMembersFetching = false;
+      }
+    }
+
+    const matchedVipMember = (Array.isArray(window.adminMembersCache) ? window.adminMembersCache : []).find(m => {
+      if (!m || !m.phone || !c.phoneKey) return false;
+      const mp = String(m.phone).replace(/[^0-9]/g, '');
+      return mp && (mp === c.phoneKey || mp.endsWith(c.phoneKey.slice(-8)) || c.phoneKey.endsWith(mp.slice(-8)));
+    });
+
+    const mCfg = window.tlmMemberConfig || {};
+    const sAmt = Number(mCfg.silverTarget || 50000), sOrd = Number(mCfg.silverOrders || 2);
+    const qualifiesBySpendOrOrders = (sAmt > 0 && c.totalSpent >= sAmt) || (sOrd > 0 && totalAllTimeOrders >= sOrd);
+    const isVip = Boolean(matchedVipMember) || qualifiesBySpendOrOrders || (totalAllTimeOrders >= (vipConfig?.vipThreshold || 5));
+    const vipBadgeLabel = matchedVipMember ? `${matchedVipMember.code} • ${matchedVipMember.tier || matchedVipMember.manualTier || 'VIP'}` : 'VIP';
 
     let favCategory = '';
     let maxCatQty = 0;
@@ -5131,6 +5160,7 @@ window.closeModal = closeModal;
       isRepeat,
       isInactive30d,
       isVip,
+      vipBadgeLabel,
       favCategory,
       adminNote: noteObj.note || '',
       isRiskFlagged
@@ -5283,7 +5313,7 @@ window.closeModal = closeModal;
             <div style="min-width:0; flex:1;">
               <div style="display:flex; align-items:center; gap:4px; flex-wrap:wrap;">
                 <span style="font-weight:700; color:#f8fafc; font-size:0.85rem; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${c.name}</span>
-                ${c.isVip ? '<span style="background:var(--gold); color:#000; font-size:0.58rem; font-weight:800; padding:1px 5px; border-radius:999px;">VIP</span>' : ''}
+                ${c.isVip ? `<span style="background:var(--gold); color:#000; font-size:0.58rem; font-weight:800; padding:1px 6px; border-radius:999px;">👑 ${c.vipBadgeLabel || 'VIP'}</span>` : ''}
                 ${c.isNewInPeriod ? '<span style="background:rgba(16,185,129,0.2); border:1px solid #10b981; color:#6ee7b7; font-size:0.58rem; font-weight:700; padding:0px 5px; border-radius:999px;">NEW</span>' : ''}
                 ${c.isRiskFlagged ? '<span style="background:rgba(239,68,68,0.22); border:1px solid #ef4444; color:#fca5a5; font-size:0.58rem; font-weight:700; padding:0px 5px; border-radius:999px;">⚠️ COD သတိ</span>' : ''}
               </div>
