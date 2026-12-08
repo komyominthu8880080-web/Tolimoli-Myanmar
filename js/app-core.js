@@ -5790,11 +5790,13 @@ window.editAdminCustomerNote = function(phoneKey, custName) {
           <div style="text-align:center; padding:18px; color:#94a3b8; font-size:0.78rem;">
             ကိုက်ညီသော အော်ဒါမတွေ့ရှိပါ
           </div>
-        ` : shownOrders.map(o => {
+        ` : shownOrders.map((o, idx) => {
           const payLabel = o.payment || o.paymentMethod || 'COD';
+          const anRowNum = validOrders.length - idx;
           return `
             <div class="tm-an-order-row">
               <div style="display:flex; align-items:center; flex-wrap:wrap; gap:8px; font-size:0.76rem;">
+                <span style="background:rgba(212,175,55,0.16); border:1px solid rgba(212,175,55,0.45); color:#fde047; font-size:0.68rem; font-weight:800; padding:2px 6px; border-radius:5px;">#${anRowNum}</span>
                 <span class="tm-an-order-id" title="နှိပ်ပြီး Copy ကူးရန်" onclick="window._tmCopyAnOrderId('${String(o.id || '').replace(/'/g, '')}')">
                   ${o.id || '-'}
                 </span>
