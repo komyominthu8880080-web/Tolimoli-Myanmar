@@ -331,6 +331,19 @@ function handleTownshipSelect() {
     }
   }
 
+  if (isYangon && !availableDeliOptions.some(o => o.isTaxi)) {
+    availableDeliOptions.push({
+      id: 'yangon_taxi_express',
+      name: 'Taxi / အမြန်ပို့ (Yangon Express)',
+      fee: 0,
+      duration: '၁ – ၂ နာရီအတွင်း အမြန်ပို့ဆောင်ပေးပါသည်',
+      cod: false,
+      isBus: false,
+      isTaxi: true,
+      notice: 'Taxi ခကို ပစ္စည်းရောက်ချိန် ရှင်းပေးရပါမည် (ပစ္စည်းဖိုး ငွေကြိုလွှဲသီးသန့်)'
+    });
+  }
+
   window.currentAvailableDeliList = availableDeliOptions;
   // ဝယ်သူဘက်ခြမ်း UI Cards တည်ဆောက်ပြသခြင်း
   if (deliContainer && cardsList) {
@@ -350,28 +363,36 @@ function handleTownshipSelect() {
       : '';
     cardsList.innerHTML = unknownTownBanner + availableDeliOptions.map((opt, idx) => {
       const isBus = opt.isBus;
+      const isTaxi = Boolean(opt.isTaxi);
+      const iconStr = isTaxi ? '🚕' : (isBus ? '🚌' : '🚚');
+      const priceBadge = isTaxi
+        ? '<span style="color:#38bdf8; font-size:11.5px;">Taxi ခ ကျသင့်ငွေအတိုင်း</span>'
+        : `${Number(opt.fee).toLocaleString()} Ks`;
+      const codTagText = isTaxi
+        ? '💳 ငွေကြိုလွှဲသီးသန့် (COD မရပါ)'
+        : (opt.cod ? '💵 COD ရရှိသည်' : '💳 ငွေကြိုရှင်းရပါမည်');
       return `
         <div class="deli-option-card-smart ${idx === defaultIdx ? 'active-selected' : ''}" 
              id="deliSmartCard_${idx}" 
              onclick="selectDeliSmartCard(${idx})"
-             style="background:rgba(255,255,255,0.06); border:1.5px solid ${idx === defaultIdx ? '#d4af37' : 'rgba(255,255,255,0.15)'}; border-radius:10px; padding:10px 12px; margin-bottom:8px; cursor:pointer;">
+             style="background:${idx === defaultIdx ? 'rgba(212, 175, 55, 0.15)' : 'rgba(255,255,255,0.06)'}; border:1.5px solid ${idx === defaultIdx ? '#d4af37' : 'rgba(255,255,255,0.15)'}; border-radius:10px; padding:10px 12px; margin-bottom:8px; cursor:pointer;">
           
-          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; margin-bottom:4px;">
             <span style="font-weight:bold; font-size:12.5px; color:#fff;">
-              ${isBus ? '🚌' : '🚚'} ${opt.name}
+              ${iconStr} ${opt.name}
             </span>
-            <span style="font-weight:bold; font-size:13px; color:#d4af37;">
-              ${Number(opt.fee).toLocaleString()} Ks
+            <span style="font-weight:bold; font-size:13px; color:#d4af37; text-align:right;">
+              ${priceBadge}
             </span>
           </div>
 
-          <div style="font-size:11px; color:#cbd5e1; margin-bottom:4px;">
-            <i class="fas fa-clock" style="color:#fbbf24;"></i> ပုံမှန်ကြာချိန်: <b style="color:#fff;">${opt.duration}</b>
+          <div style="font-size:11px; color:#cbd5e1; margin-bottom:5px;">
+            <i class="fas fa-clock" style="color:#fbbf24;"></i> ${isTaxi ? 'ပို့ဆောင်ချိန်:' : 'ပုံမှန်ကြာချိန်:'} <b style="color:#fff;">${opt.duration}</b>
           </div>
 
           <div>
-            <span style="background:${opt.cod ? '#10b981' : '#ef4444'}; color:#fff; font-size:10px; padding:2px 6px; border-radius:4px; font-weight:bold;">
-              ${opt.cod ? '💵 COD ရရှိသည်' : '💳 ငွေကြိုရှင်းရပါမည်'}
+            <span style="background:${opt.cod ? '#10b981' : '#ef4444'}; color:#fff; font-size:10px; padding:2px 7px; border-radius:4px; font-weight:bold;">
+              ${codTagText}
             </span>
           </div>
           ${opt.notice ? `<div style="font-size:10px; color:#fde047; margin-top:4px;">📢 ${opt.notice}</div>` : ''}
@@ -406,9 +427,11 @@ function selectDeliSmartCard(idx) {
   const _subNow = Array.isArray(cart) ? cart.reduce((s, c) => s + ((Number(c.price) || 0) * (Number(c.qty) || 1)), 0) : 0;
   const _freeDeliGoal = Number(window.tlmMemberConfig?.cartFreeDeliTarget || 0);
   const _isCartFreeDeli = (_freeDeliGoal > 0 && _subNow >= _freeDeliGoal);
-  window._rawSelectedDeliFee = Number(chosen.fee) || 0;
-  window._isCartMilestoneFreeDeli = _isCartFreeDeli;
-  currentDeliveryFee = ((typeof currentVipStatus !== 'undefined' && currentVipStatus.isFreeDelivery) || _isCartFreeDeli) ? 0 : (Number(chosen.fee) || 0);
+  const isTaxiChoice = Boolean(chosen.isTaxi);
+  window._isTaxiDeliverySelected = isTaxiChoice;
+  window._rawSelectedDeliFee = isTaxiChoice ? 0 : (Number(chosen.fee) || 0);
+  window._isCartMilestoneFreeDeli = !isTaxiChoice && _isCartFreeDeli;
+  currentDeliveryFee = (isTaxiChoice || (typeof currentVipStatus !== 'undefined' && currentVipStatus.isFreeDelivery) || _isCartFreeDeli) ? 0 : (Number(chosen.fee) || 0);
   currentDeliveryService = chosen.name;
   window.currentDeliveryService = chosen.name;
   currentEstimatedDays = chosen.duration;
@@ -441,6 +464,7 @@ function selectDeliSmartCard(idx) {
 
   localStorage.setItem('tm_saved_deliservice', chosen.name);
   updateCheckoutGrandTotal(currentDeliveryFee);
+  if (typeof window.syncAllCheckoutDisplays === 'function') window.syncAllCheckoutDisplays();
 }
 
 // ၄။ ပို့ခနှင့် စုစုပေါင်းငွေကို တိုက်ရိုက်တွက်ချက်ပေးသည့် Function
@@ -513,10 +537,10 @@ function updateCheckoutGrandTotal(deliFee) {
   const stickyBadgeEl = document.getElementById('stickyDeliBadge');
   if (stickyBadgeEl) {
     if (_isFreeNow && currentSelectedTownship) {
-      stickyBadgeEl.innerText = '(Free Deli ပါပြီး)';
+      stickyBadgeEl.innerText = '(Free Deli)';
       stickyBadgeEl.style.color = '#10b981';
     } else if (actualDeli > 0) {
-      stickyBadgeEl.innerText = `(Deli ${actualDeli.toLocaleString()} Ks ပါပြီး)`;
+      stickyBadgeEl.innerText = `(+ Deli ${actualDeli.toLocaleString()} Ks)`;
       stickyBadgeEl.style.color = '#38bdf8';
     } else {
       stickyBadgeEl.innerText = '(မြို့နယ် ရွေးပါ)';
@@ -3623,7 +3647,7 @@ function handleTownshipSelectionIntegration(townshipInputVal) {
     const townInput = document.getElementById('custTownshipInput');
     const townAlert = document.getElementById('townshipRequiredAlert');
     const isFreeDeliVip = (typeof currentVipStatus !== 'undefined' && currentVipStatus && currentVipStatus.isFreeDelivery);
-  const hasValidDelivery = (typeof currentDeliveryService !== 'undefined' && currentDeliveryService.trim().length > 0) && (isFreeDeliVip || (typeof currentDeliveryFee !== 'undefined' && currentDeliveryFee > 0));
+  const hasValidDelivery = (typeof currentDeliveryService !== 'undefined' && currentDeliveryService.trim().length > 0) && (Boolean(window._isTaxiDeliverySelected) || isFreeDeliVip || (typeof currentDeliveryFee !== 'undefined' && currentDeliveryFee >= 0));
 
     if (!township || !hasValidDelivery) {
       if (townAlert) townAlert.style.display = 'block';
@@ -8708,25 +8732,27 @@ function quickAddToCart(productId, event) {
 
 // Sync Sticky Bottom Checkout Total & Deli Badge with Price Breakdown Box
 function syncStickyCheckoutFooter() {
-  const totalEl = document.getElementById('cartTotalPrice');
-  const deliEl = document.getElementById('cartDeliveryFeeText');
-  const stickyTotalEl = document.getElementById('stickyCartTotalPrice');
-  const stickyBadgeEl = document.getElementById('stickyDeliBadge');
-  if (!totalEl || !stickyTotalEl) return;
-
-  stickyTotalEl.innerText = totalEl.innerText || '0 MMK';
-
-  if (stickyBadgeEl && deliEl) {
-    const dTxt = (deliEl.innerText || '').trim();
-    if (dTxt.includes('Free')) {
-      stickyBadgeEl.innerText = '(Free Deli ပါပြီး)';
-      stickyBadgeEl.style.color = '#10b981';
-    } else if (dTxt && !dTxt.startsWith('0')) {
-      stickyBadgeEl.innerText = `(Deli ${dTxt} ပါပြီး)`;
-      stickyBadgeEl.style.color = '#38bdf8';
-    } else {
-      stickyBadgeEl.innerText = '(မြို့နယ် ရွေးပါ)';
-      stickyBadgeEl.style.color = '#f59e0b';
+  if (typeof window.syncAllCheckoutDisplays === 'function') {
+    const t = window.computeUnifiedCheckoutTotals();
+    const stickyTotalEl = document.getElementById('stickyCartTotalPrice');
+    if (stickyTotalEl) stickyTotalEl.textContent = `${t.grandTotal.toLocaleString()} MMK`;
+    const stickyBadgeEl = document.getElementById('stickyDeliBadge');
+    if (stickyBadgeEl) {
+      if (t.sub <= 0 || !t.hasTownship) {
+        stickyBadgeEl.textContent = '(မြို့နယ် ရွေးပါ)';
+        stickyBadgeEl.style.color = '#f59e0b';
+      } else if (t.isTaxi) {
+        stickyBadgeEl.textContent = '(Taxi ခ ပို့ချိန်ရှင်းရန်)';
+        stickyBadgeEl.style.color = '#38bdf8';
+      } else if (t.isFreeDeli) {
+        stickyBadgeEl.textContent = '(Free Deli)';
+        stickyBadgeEl.style.color = '#10b981';
+      } else if (t.rawDeli > 0) {
+        stickyBadgeEl.textContent = `(+ Deli ${t.rawDeli.toLocaleString()} Ks)`;
+        stickyBadgeEl.style.color = '#38bdf8';
+      } else {
+        stickyBadgeEl.textContent = '';
+      }
     }
   }
 }
@@ -8921,35 +8947,10 @@ window.applySmartCodGuard = function() {
   }
 };
 window.ensureYangonTaxiOption = function() {
-  const townVal = String(document.getElementById('custTownshipInput')?.value || (typeof currentSelectedTownship !== 'undefined' ? currentSelectedTownship : '') || '').toLowerCase();
-  const isYangon = townVal.includes('ရန်ကုန်') || townVal.includes('yangon') || townVal.includes('လှိုင်') || townVal.includes('ကမာရွတ်') || townVal.includes('စမ်းချောင်း') || townVal.includes('တာမွေ') || townVal.includes('ဗဟန်း') || townVal.includes('သင်္ဃန်းကျွန်း') || townVal.includes('တောင်ဥက္ကလာ') || townVal.includes('မြောက်ဥက္ကလာ') || townVal.includes('မရမ်းကုန်း') || townVal.includes('အလုံ') || townVal.includes('ကြည့်မြင်တိုင်') || townVal.includes('ပန်းဘဲတန်း') || townVal.includes('လသာ') || townVal.includes('ကျောက်တံတား') || townVal.includes('ဗိုလ်တထောင်') || townVal.includes('ဒေါပုံ') || townVal.includes('သာကေတ') || townVal.includes('မင်္ဂလာတောင်ညွန့်') || townVal.includes('လှည်းကူး') || townVal.includes('မှော်ဘီ') || townVal.includes('ထန်းတပင်') || townVal.includes('တိုက်ကြီး') || townVal.includes('အင်းစိန်') || townVal.includes('မင်္ဂလာဒုံ') || townVal.includes('ဒဂုံ');
-
-  let box = document.getElementById('tlmYangonTaxiBox');
-  const townInput = document.getElementById('custTownshipInput');
-  if (!isYangon) {
-    window._isTaxiDeliverySelected = false;
-    if (box) box.style.display = 'none';
-    return;
-  }
-
-  if (!box && townInput && townInput.parentElement) {
-    box = document.createElement('div');
-    box.id = 'tlmYangonTaxiBox';
-    box.style.cssText = 'margin-top:6px; padding:8px 10px; border-radius:8px; background:rgba(56,189,248,0.08); border:1px solid rgba(56,189,248,0.3); display:flex; align-items:center; justify-content:space-between; gap:8px; font-size:0.74rem;';
-    townInput.parentElement.insertAdjacentElement('afterend', box);
-  }
-
-  if (box) {
-    box.style.display = 'flex';
-    const checked = Boolean(window._isTaxiDeliverySelected);
-    box.innerHTML = `
-      <label style="display:flex; align-items:center; gap:7px; margin:0; cursor:pointer; color:#e0f2fe; font-weight:600;">
-        <input type="checkbox" id="chkYangonTaxiMode" ${checked ? 'checked' : ''} onchange="window._isTaxiDeliverySelected = Boolean(this.checked); if (typeof window.syncAllCheckoutDisplays === 'function') window.syncAllCheckoutDisplays(); if (typeof renderCartUI === 'function') renderCartUI();" style="transform:scale(1.15); cursor:pointer;">
-        <span>🚕 Taxi / အမြန်ပို့ (Actual Taxi Fare)</span>
-      </label>
-      <span style="color:#fde047; font-size:0.68rem;">${checked ? 'ပို့ဆောင်ချိန် ရှင်းရန်' : 'ပုံမှန် Deli'}</span>
-    `;
-  }
+  const oldBox = document.getElementById('tlmYangonTaxiBox');
+  if (oldBox) oldBox.remove();
+  const townVal = String(document.getElementById('custTownshipInput')?.value || (typeof currentSelectedTownship !== 'undefined' ? currentSelectedTownship : '') || '').trim();
+  if (!townVal) window._isTaxiDeliverySelected = false;
 };
 
 window.computeUnifiedCheckoutTotals = function() {
@@ -9090,37 +9091,10 @@ document.addEventListener('change', function(e) {
 });
 
 window.ensureYangonTaxiOption = function() {
-  const townInput = document.getElementById('custTownshipInput');
-  const townVal = String(townInput?.value || (typeof currentSelectedTownship !== 'undefined' ? currentSelectedTownship : '') || '').toLowerCase();
-  const isYangon = ['ရန်ကုန်','yangon','လှိုင်','ကမာရွတ်','စမ်းချောင်း','တာမွေ','ဗဟန်း','သင်္ဃန်းကျွန်း','တောင်ဥက္ကလာ','မြောက်ဥက္ကလာ','မရမ်းကုန်း','အလုံ','ကြည့်မြင်တိုင်','ပန်းဘဲတန်း','လသာ','ကျောက်တံတား','ဗိုလ်တထောင်','ဒေါပုံ','သာကေတ','မင်္ဂလာတောင်ညွန့်','လှည်းကူး','မှော်ဘီ','ထန်းတပင်','တိုက်ကြီး','အင်းစိန်','မင်္ဂလာဒုံ','ဒဂုံ'].some(k => townVal.includes(k));
-
-  let box = document.getElementById('tlmYangonTaxiBox');
-  if (!isYangon) {
-    window._isTaxiDeliverySelected = false;
-    if (box) box.style.display = 'none';
-    return;
-  }
-
-  if (!box && townInput && townInput.parentElement) {
-    box = document.createElement('div');
-    box.id = 'tlmYangonTaxiBox';
-    box.style.cssText = 'margin-top:8px; margin-bottom:6px; padding:7px 10px; border-radius:8px; background:rgba(56,189,248,0.08); border:1px solid rgba(56,189,248,0.28); display:flex; align-items:center; justify-content:space-between; gap:8px; font-size:0.72rem; position:relative; z-index:2;';
-    const quickChips = townInput.parentElement.nextElementSibling;
-    const insertTarget = (quickChips && quickChips.className && String(quickChips.className).includes('township')) ? quickChips : townInput.parentElement;
-    insertTarget.insertAdjacentElement('afterend', box);
-  }
-
-  if (box) {
-    box.style.display = 'flex';
-    const checked = Boolean(window._isTaxiDeliverySelected);
-    box.innerHTML = `
-      <label style="display:inline-flex; align-items:center; gap:6px; margin:0; cursor:pointer; color:#e0f2fe; font-weight:600; white-space:nowrap;">
-        <input type="checkbox" id="chkYangonTaxiMode" ${checked ? 'checked' : ''} onchange="window._isTaxiDeliverySelected = Boolean(this.checked); if (typeof window.syncAllCheckoutDisplays === 'function') window.syncAllCheckoutDisplays(); if (typeof renderCartUI === 'function') renderCartUI();" style="margin:0; cursor:pointer;">
-        <span>🚕 Taxi / အမြန်ပို့</span>
-      </label>
-      <span style="color:${checked ? '#38bdf8' : '#94a3b8'}; font-size:0.68rem; text-align:right;">${checked ? 'ပို့ဆောင်ချိန် ရှင်းရန်' : 'ပုံမှန် Deli'}</span>
-    `;
-  }
+  const oldBox = document.getElementById('tlmYangonTaxiBox');
+  if (oldBox) oldBox.remove();
+  const townVal = String(document.getElementById('custTownshipInput')?.value || (typeof currentSelectedTownship !== 'undefined' ? currentSelectedTownship : '') || '').trim();
+  if (!townVal) window._isTaxiDeliverySelected = false;
 };
 
 window.renderStepMilestoneBar = function(subTotal) {
