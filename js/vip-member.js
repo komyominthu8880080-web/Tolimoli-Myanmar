@@ -1158,7 +1158,9 @@
       container.innerHTML = '<div style="text-align:center; padding:16px; color:#94a3b8;">Member Card စာရင်း မရှိသေးပါ</div>';
       return;
     }
-    container.innerHTML = enriched.map(({ m, meta }) => {
+    const totalVipCount = enriched.length;
+    container.innerHTML = enriched.map(({ m, meta }, idx) => {
+      const vipRowNum = totalVipCount - idx;
       const tierLabel = m.tier ? m.tier : (m.manualTier ? m.manualTier : 'Silver');
       const nameLabel = m.name ? m.name : 'VIP Member';
       const phoneLabel = m.phone ? m.phone : 'မချိတ်ဆက်ရသေး';
@@ -1170,7 +1172,7 @@
       <div style="background:rgba(255,255,255,0.04); border:1px solid rgba(255,255,255,0.08); border-radius:8px; padding:9px 10px; margin-bottom:6px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px;">
         <div>
           <div style="font-size:0.84rem; font-weight:800; color:#fde047; display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
-            <span>${m.code}</span>
+            <span style="background:rgba(212,175,55,0.16); border:1px solid rgba(212,175,55,0.45); color:#fde047; font-size:0.68rem; font-weight:800; padding:1px 6px; border-radius:5px;">#${vipRowNum}</span> <span>${m.code}</span>
             <span style="background:#312e81; color:#fff; padding:1px 6px; border-radius:4px; font-size:0.68rem;">${tierLabel}</span>
             ${dateBadge}
           </div>

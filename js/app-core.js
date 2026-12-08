@@ -5235,7 +5235,7 @@ window.closeModal = closeModal;
   ];
 
   container.innerHTML = custList.map((c, idx) => {
-    const rowNum = idx + 1;
+    const rowNum = custList.length - idx;
     const formattedDateTime = c.lastDate ? formatExactDateTime(c.lastDate) : '-';
     const sortedOrders = (c.ordersList || []).slice().sort((a, b) => parseOrderTimestamp(b) - parseOrderTimestamp(a));
     const latestOrder = sortedOrders[0];
