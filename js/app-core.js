@@ -8930,7 +8930,7 @@ window.applySmartCodGuard = function() {
     guardBanner.style.display = 'none';
   }
 
-  const itemsBox = document.getElementById('cartItemsContainer') || document.getElementById('cartItems') || document.querySelector('.cart-items-list, .cart-items');
+  const itemsBox = document.getElementById('cartItemsList') || document.getElementById('cartItemsList') || document.getElementById('cartItemsContainer') || document.getElementById('cartItems') || document.querySelector('.cart-items-list, .cart-items');
   let topItemNotice = document.getElementById('tlmCartTopNoCodNotice');
 
   if (itemNoCod && itemsBox) {
@@ -8943,19 +8943,22 @@ window.applySmartCodGuard = function() {
     topItemNotice.style.setProperty('display', 'block', 'important');
     topItemNotice.innerHTML = '⚠️ <strong>COD မရ</strong> — ခြင်းတောင်းထဲတွင် COD မရသော ပစ္စည်းပါနေပါသည် (COD ဖြင့် မှာယူလိုပါက ဤပစ္စည်းကို ဖြုတ်ပေးပါ)။';
 
-    // Also tag individual cart item rows that are no-COD
+    // Tag individual cart item rows matching any no-COD cart item by SKU or name
     if (Array.isArray(window.cart)) {
+      const noCodItems = window.cart.filter(it => it && typeof window.isItemNoCod === 'function' && window.isItemNoCod(it));
       const rows = Array.from(itemsBox.children).filter(el => el.id !== 'tlmCartTopNoCodNotice');
-      rows.forEach((row, idx) => {
-        const it = window.cart[idx];
+      rows.forEach((row) => {
+        const rTxt = String(row.textContent || '');
+        const matched = noCodItems.some(it => (it.sku && rTxt.includes(String(it.sku))) || (it.name && rTxt.includes(String(it.name))));
         const existingTag = row.querySelector('.tlm-item-nocod-tag');
-        if (it && typeof window.isItemNoCod === 'function' && window.isItemNoCod(it)) {
+        if (matched) {
           if (!existingTag) {
             const tag = document.createElement('div');
             tag.className = 'tlm-item-nocod-tag';
-            tag.style.cssText = 'display:inline-block; margin-top:4px; padding:2px 7px; border-radius:5px; background:rgba(239,68,68,0.2); border:1px solid rgba(239,68,68,0.5); color:#fca5a5; font-size:0.65rem; font-weight:700;';
+            tag.style.cssText = 'display:inline-block; margin-top:4px; padding:2px 8px; border-radius:5px; background:rgba(239,68,68,0.22); border:1px solid rgba(239,68,68,0.55); color:#fca5a5; font-size:0.66rem; font-weight:700;';
             tag.textContent = '🚫 COD မရ';
-            row.appendChild(tag);
+            const infoCol = row.querySelector('div') || row;
+            infoCol.appendChild(tag);
           }
         } else if (existingTag) {
           existingTag.remove();
@@ -9095,25 +9098,25 @@ window.syncAllCheckoutDisplays = function() {
 
   const stickyBadgeEl = document.getElementById('stickyDeliBadge');
   if (stickyBadgeEl) {
+    const wrap = stickyBadgeEl.parentElement;
+    let labelHtml = '';
     if (t.sub <= 0) {
-      stickyBadgeEl.textContent = '';
+      labelHtml = '';
     } else if (!t.hasTownship) {
-      stickyBadgeEl.textContent = '(မြို့နယ် ရွေးပါ)';
-      stickyBadgeEl.style.color = '#f59e0b';
+      labelHtml = '<span id="stickyDeliBadge" style="color:#f59e0b;">(မြို့နယ် ရွေးပါ)</span>';
     } else if (t.isTaxi) {
-      stickyBadgeEl.textContent = '(Taxi ခ ပို့ချိန်ရှင်းရန်)';
-    if (stickyBadgeEl.parentElement) {
-      stickyBadgeEl.parentElement.innerHTML = `<span id="stickyDeliBadge" style="color:#38bdf8; font-size:0.72rem; font-weight:600;">(Taxi ခ ပို့ချိန်ရှင်းရန်)</span>`;
-    }
-      stickyBadgeEl.style.color = '#38bdf8';
+      labelHtml = '<span id="stickyDeliBadge" style="color:#38bdf8;">(Taxi ခ ပို့ချိန်ရှင်းရန်)</span>';
     } else if (t.isFreeDeli) {
-      stickyBadgeEl.textContent = '(Free Deli)';
-      stickyBadgeEl.style.color = '#10b981';
+      labelHtml = '<span id="stickyDeliBadge" style="color:#10b981;">(Free Deli)</span>';
     } else if (t.rawDeli > 0) {
-      stickyBadgeEl.textContent = `(Deli ${t.rawDeli.toLocaleString()} Ks)`;
-      stickyBadgeEl.style.color = '#38bdf8';
+      labelHtml = `<span id="stickyDeliBadge" style="color:#38bdf8;">(Deli ${t.rawDeli.toLocaleString()} Ks)</span>`;
     } else {
-      stickyBadgeEl.textContent = '';
+      labelHtml = '<span id="stickyDeliBadge"></span>';
+    }
+    if (wrap && wrap.textContent && wrap.textContent.includes('ပါပြီး')) {
+      wrap.innerHTML = `စုစုပေါင်းကျသင့်ငွေ ${labelHtml}`;
+    } else {
+      stickyBadgeEl.outerHTML = labelHtml || '<span id="stickyDeliBadge"></span>';
     }
   }
 
@@ -9181,23 +9184,19 @@ window.renderStepMilestoneBar = function(subTotal) {
   }
 
   if (!host) return;
-  if (sub <= 0) {
-    host.style.display = 'none';
-    host.innerHTML = '';
-    return;
-  }
-
   const cfg = window.tlmMemberConfig || {};
   const deliGoal = Math.max(1000, Number(cfg.cartFreeDeliTarget || 100000));
   const giftGoal = Math.max(deliGoal, Number(cfg.cartMysteryGiftTarget || 100000));
   const maxGoal = Math.max(deliGoal, giftGoal);
-  const pct = Math.min(100, Math.round((sub / maxGoal) * 100));
+  const pct = sub <= 0 ? 0 : Math.min(100, Math.round((sub / maxGoal) * 100));
 
   const gotDeli = sub >= deliGoal;
   const gotGift = sub >= giftGoal;
 
   let bannerMsg = '';
-  if (gotDeli && gotGift) {
+  if (sub <= 0) {
+    bannerMsg = `နောက်ထပ် ${deliGoal.toLocaleString()} Ks ဝယ်ယူလျှင် 🚚 Free Deli ရရှိပါမည်`;
+  } else if (gotDeli && gotGift) {
     bannerMsg = '🎉 ဂုဏ်ယူပါတယ်! Free Delivery + 🎁 တန်ဖိုးကြီး Mystery Gift ၂ ခုလုံး အခမဲ့ ရရှိပါပြီ!';
   } else if (gotDeli) {
     const remGift = Math.max(0, giftGoal - sub);
