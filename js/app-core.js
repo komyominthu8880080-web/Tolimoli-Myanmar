@@ -8790,31 +8790,17 @@ window.isItemNoCod = function(item) {
   const candidates = [item, p].filter(Boolean);
   for (const obj of candidates) {
     if (obj.isNonCod === true || obj.noCod === true || obj.codDisabled === true || obj.cod === false || obj.allowCod === false || obj.prepaidOnly === true) return true;
-    const payMode = String(obj.paymentMode || obj.paymentType || obj.codStatus || obj.deliveryType || '').toLowerCase();
-    if (payMode.includes('no_cod') || payMode.includes('nocod') || payMode.includes('prepaid') || payMode.includes('ငွေကြိုလွှဲ')) return true;
-    const fields = [obj.category, obj.categoryName, obj.cat, obj.badge, obj.tag, obj.note, obj.description, ...(Array.isArray(obj.categories) ? obj.categories : [])];
-    for (const f of fields) {
-      if (!f) continue;
-      const s = String(f).toLowerCase();
-      if (s.includes('no cod') || s.includes('no-cod') || s.includes('nocod') || s.includes('cod မရ') || s.includes('codမရ') || s.includes('ငွေချေမရ') || s.includes('ငွေကြိုလွှဲ') || s.includes('prepaid')) {
-        return true;
-      }
-    }
-  }
-  // Fallback check against DOM product cards if SKU/name matches a card showing ငွေကြိုလွှဲ / COD မရ
-  const skuOrName = String(item.sku || item.name || '').trim();
-  if (skuOrName) {
-    const cards = Array.from(document.querySelectorAll('.product-card, .item-card, [class*="product"]'));
-    for (const c of cards) {
-      const cTxt = String(c.textContent || '');
-      if (cTxt.includes(skuOrName) && (cTxt.includes('ငွေကြိုလွှဲ') || cTxt.toLowerCase().includes('no cod') || cTxt.includes('COD မရ'))) {
+    const cats = Array.isArray(obj.categories) ? obj.categories : (obj.category ? [obj.category] : []);
+    for (const c of cats) {
+      if (!c) continue;
+      const s = String(c).toLowerCase();
+      if (s.includes('no cod') || s.includes('no-cod') || s.includes('non-cod') || s.includes('nocod') || s.includes('cod မရ') || s.includes('codမရ') || s.includes('ငွေချေမရ') || s.includes('ငွေကြိုလွှဲ') || s.includes('prepaid')) {
         return true;
       }
     }
   }
   return false;
 };
-
 window.isCartCodRestricted = function() {
   try {
     if (!Array.isArray(window.cart) || window.cart.length === 0) return false;
@@ -8929,25 +8915,7 @@ window.applySmartCodGuard = function() {
     topItemNotice.style.setProperty('display', 'block', 'important');
     topItemNotice.innerHTML = '⚠️ <strong>COD မရ</strong> — ခြင်းတောင်းထဲတွင် COD မရသော ပစ္စည်းပါနေပါသည် (COD ဖြင့် မှာယူလိုပါက ဤပစ္စည်းကို ဖြုတ်ပေးပါ)။';
 
-    const noCodItems = window.cart.filter(it => it && typeof window.isItemNoCod === 'function' && window.isItemNoCod(it));
-    const rows = Array.from(itemsBox.children).filter(el => el.id !== 'tlmCartTopNoCodNotice');
-    rows.forEach((row) => {
-      const rTxt = String(row.textContent || '');
-      const matched = noCodItems.some(it => (it.sku && rTxt.includes(String(it.sku))) || (it.name && rTxt.includes(String(it.name))));
-      const existingTag = row.querySelector('.tlm-item-nocod-tag');
-      if (matched) {
-        if (!existingTag) {
-          const tag = document.createElement('div');
-          tag.className = 'tlm-item-nocod-tag';
-          tag.style.cssText = 'display:inline-block; margin-top:4px; padding:2px 8px; border-radius:5px; background:rgba(239,68,68,0.22); border:1px solid rgba(239,68,68,0.55); color:#fca5a5; font-size:0.66rem; font-weight:700;';
-          tag.textContent = '🚫 COD မရ';
-          const infoCol = row.querySelector('div') || row;
-          infoCol.appendChild(tag);
-        }
-      } else if (existingTag) {
-        existingTag.remove();
-      }
-    });
+    document.querySelectorAll('.tlm-item-nocod-tag').forEach(el => el.remove());
   } else if (topItemNotice) {
     topItemNotice.style.setProperty('display', 'none', 'important');
   }
