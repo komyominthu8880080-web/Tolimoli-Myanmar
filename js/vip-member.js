@@ -617,6 +617,92 @@
   };
   window.__initVipMemberHooks();
 
+  function getQualifyingVipTier(totalSpent, orderCount) {
+    const c = window.tlmMemberConfig || {};
+    const sAmt = Number(c.silverTarget || 50000), sOrd = Number(c.silverOrders || 2);
+    const gAmt = Number(c.goldTarget || 250000), gOrd = Number(c.goldOrders || 5);
+    const pAmt = Number(c.platinumTarget || 500000), pOrd = Number(c.platinumOrders || 10);
+
+    if ((pAmt > 0 && totalSpent >= pAmt) || (pOrd > 0 && orderCount >= pOrd)) return 'Platinum';
+    if ((gAmt > 0 && totalSpent >= gAmt) || (gOrd > 0 && orderCount >= gOrd)) return 'Gold';
+    if ((sAmt > 0 && totalSpent >= sAmt) || (sOrd > 0 && orderCount >= sOrd)) return 'Silver';
+    return null;
+  }
+
+  async function autoEnrollOrSyncCustomerVip(phoneRaw, custName, extraSubTotal, extraTotal, recordPayload) {
+    const cleanPhone = String(phoneRaw || '').replace(/[^0-9]/g, '');
+    if (!cleanPhone || cleanPhone.length < 7) return null;
+
+    let pastSpent = 0;
+    let pastCount = 0;
+    if (typeof orders !== 'undefined' && Array.isArray(orders)) {
+      orders.forEach(o => {
+        if (!o || !o.phone) return;
+        const op = String(o.phone).replace(/[^0-9]/g, '');
+        if (!op) return;
+        const samePhone = op === cleanPhone || op.endsWith(cleanPhone.slice(-8)) || cleanPhone.endsWith(op.slice(-8));
+        const st = String(o.status || '');
+        if (samePhone && !st.includes('Cancel') && !st.includes('Returned') && !st.includes('ပယ်ဖျက်')) {
+          pastSpent += (Number(o.total) || 0);
+          pastCount += 1;
+        }
+      });
+    }
+
+    const totalSpent = pastSpent + (Number(extraTotal) || 0);
+    const totalCount = pastCount + ((Number(extraTotal) || 0) > 0 ? 1 : 0);
+    const qualTier = getQualifyingVipTier(totalSpent, totalCount);
+
+    let memberObj = window.tlmActiveMember;
+    if (!memberObj || !memberObj.code) {
+      memberObj = await refreshMemberFromServer('', cleanPhone);
+    }
+
+    if (!memberObj && qualTier) {
+      try {
+        const res = await origFetch('/api/members', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            action: 'issueCard',
+            phone: cleanPhone,
+            name: custName || 'VIP Member',
+            manualTier: qualTier,
+            walletCredit: 0
+          })
+        });
+        const d = await res.json();
+        if (d && d.member) {
+          memberObj = d.member;
+          memberObj._enteredPhone = cleanPhone;
+          saveMemberSession(memberObj);
+        }
+      } catch (_) {}
+    }
+
+    if (memberObj && memberObj.code && recordPayload) {
+      try {
+        const r2 = await origFetch('/api/members', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            ...recordPayload,
+            memberCode: memberObj.code,
+            phone: cleanPhone,
+            customerName: custName || memberObj.name || ''
+          })
+        });
+        const d2 = await r2.json();
+        if (d2 && d2.member) {
+          d2.member._enteredPhone = cleanPhone;
+          saveMemberSession(d2.member);
+          return d2.member;
+        }
+      } catch (_) {}
+    }
+    return memberObj;
+  }
+
   const origFetch = window.fetch;
   window.fetch = async function(resource, init) {
     const urlStr = typeof resource === 'string' ? resource : (resource && resource.url) || '';
@@ -655,24 +741,16 @@
           (payload.items || []).forEach(it => {
             if (isConsumableProduct(it)) consumableCats.push(it.category || 'consumable');
           });
-          origFetch('/api/members', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-              action: 'recordOrder',
-              memberCode: m ? m.code : '',
-              phone: payload.phone || '',
-              customerName: payload.customer || '',
-              subTotal: sub,
-              total: finalTot,
-              walletUsed: window.tlmComputedWalletUsed || 0,
-              pointsUsed: window.currentRedeemedPointsUsedCount || 0,
-              usedFreeDeliVoucher: Boolean(document.getElementById('chkUseMemberFreeDeli')?.checked),
-              referralCode: window.tlmActiveReferral || '',
-              consumableCategories: consumableCats
-            })
-          }).then(r => r.json()).then(d => {
-            if (d && d.member) saveMemberSession(d.member);
+          autoEnrollOrSyncCustomerVip(payload.phone || '', payload.customer || '', sub, finalTot, {
+            action: 'recordOrder',
+            subTotal: sub,
+            total: finalTot,
+            walletUsed: window.tlmComputedWalletUsed || 0,
+            pointsUsed: window.currentRedeemedPointsUsedCount || 0,
+            usedFreeDeliVoucher: Boolean(document.getElementById('chkUseMemberFreeDeli')?.checked),
+            referralCode: window.tlmActiveReferral || '',
+            consumableCategories: consumableCats
+          }).then(() => {
             if (window.tlmActiveReferral) {
               localStorage.removeItem('tlm_referral_code');
               window.tlmActiveReferral = '';
@@ -898,6 +976,97 @@
     return pin;
   }
 
+  window.syncOrdersToVipMembers = async function(silent) {
+    const pin = getAdminPinHeader(!silent);
+    if (!pin) return;
+    const allOrders = (typeof orders !== 'undefined' && Array.isArray(orders)) ? orders : [];
+    const byPhone = {};
+    allOrders.forEach(o => {
+      if (!o || !o.phone) return;
+      const cleanP = String(o.phone).replace(/[^0-9]/g, '');
+      if (cleanP.length < 7) return;
+      const st = String(o.status || '');
+      if (st.includes('Cancel') || st.includes('Returned') || st.includes('ပယ်ဖျက်')) return;
+      if (!byPhone[cleanP]) byPhone[cleanP] = { phone: cleanP, name: o.customer || 'VIP Member', spent: 0, count: 0 };
+      byPhone[cleanP].spent += (Number(o.total) || 0);
+      byPhone[cleanP].count += 1;
+      if (o.customer) byPhone[cleanP].name = o.customer;
+    });
+
+    const ptsPer = Math.max(1, Number(window.tlmMemberConfig?.pointsPerKs || 1000));
+    let addedCount = 0;
+
+    for (const cust of Object.values(byPhone)) {
+      const qualTier = getQualifyingVipTier(cust.spent, cust.count);
+      if (!qualTier) continue;
+      const existing = (window.adminMembersCache || []).find(m => {
+        const mp = String(m.phone || '').replace(/[^0-9]/g, '');
+        return mp && (mp === cust.phone || mp.endsWith(cust.phone.slice(-8)) || cust.phone.endsWith(mp.slice(-8)));
+      });
+
+      if (!existing) {
+        try {
+          const r1 = await origFetch('/api/members', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'x-admin-pin': pin },
+            body: JSON.stringify({
+              action: 'issueCard',
+              phone: cust.phone,
+              name: cust.name,
+              manualTier: qualTier,
+              walletCredit: 0
+            })
+          });
+          const d1 = await r1.json();
+          if (d1 && d1.member && d1.member.code) {
+            await origFetch('/api/members', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json', 'x-admin-pin': pin },
+              body: JSON.stringify({
+                action: 'recordOrder',
+                memberCode: d1.member.code,
+                phone: cust.phone,
+                customerName: cust.name,
+                subTotal: cust.spent,
+                total: cust.spent
+              })
+            });
+            addedCount += 1;
+          }
+        } catch (_) {}
+      } else if (Number(existing.totalSpent || 0) < cust.spent) {
+        const diff = cust.spent - Number(existing.totalSpent || 0);
+        try {
+          await origFetch('/api/members', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'x-admin-pin': pin },
+            body: JSON.stringify({
+              action: 'recordOrder',
+              memberCode: existing.code,
+              phone: cust.phone,
+              customerName: cust.name,
+              subTotal: diff,
+              total: diff
+            })
+          });
+          addedCount += 1;
+        } catch (_) {}
+      }
+    }
+
+    if (addedCount > 0) {
+      const res2 = await origFetch('/api/members?all=1', { headers: { 'x-admin-pin': pin } });
+      const data2 = await res2.json();
+      window.adminMembersCache = data2.members || [];
+      renderAdminMembersList();
+    }
+    if (!silent) {
+      alert(addedCount > 0
+        ? `✅ အော်ဒါစာရင်းမှ VIP Member ${addedCount} ဦး အလိုအလျောက် စာရင်းသွင်းပြီးပါပြီ!`
+        : '✅ VIP Member စာရင်းများ အားလုံး ကိုက်ညီပြီးသား ဖြစ်ပါသည်။');
+    }
+  };
+
   window.loadAdminMembers = async function() {
     const container = document.getElementById('adminMembersListContainer');
     if (container) container.innerHTML = '<div style="text-align:center; padding:16px; color:#94a3b8;">Loading VIP Members...</div>';
@@ -906,6 +1075,7 @@
       const data = await res.json();
       window.adminMembersCache = data.members || [];
       renderAdminMembersList();
+      await window.syncOrdersToVipMembers(true);
     } catch (e) {
       if (container) container.innerHTML = `<div style="color:#f87171;">Error: ${e.message}</div>`;
     }
@@ -932,7 +1102,7 @@
     container.innerHTML = list.map(m => `
       <div style="background:rgba(255,255,255,0.04); border:1px solid rgba(255,255,255,0.08); border-radius:8px; padding:9px 10px; margin-bottom:6px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px;">
         <div>
-          <div style="font-size:0.84rem; font-weight:800; color:#fde047;">${m.code} <span style="background:#312e81; color:#fff; padding:1px 6px; border-radius:4px; font-size:0.68rem;">${m.manualTier || 'Silver'}</span></div>
+          <div style="font-size:0.84rem; font-weight:800; color:#fde047;">${m.code} <span style="background:#312e81; color:#fff; padding:1px 6px; border-radius:4px; font-size:0.68rem;">${m.tier || m.manualTier || 'Silver'}</span></div>
           <div style="font-size:0.72rem; color:#cbd5e1;">👤 ${m.name || 'VIP Member'} | 📞 ${m.phone || 'မချိတ်ဆက်ရသေး'}</div>
           <div style="font-size:0.7rem; color:#34d399;">Spent: ${Number(m.totalSpent || 0).toLocaleString()} Ks | Wallet: ${Number(m.walletCredit || 0).toLocaleString()} Ks | Pts: ${Number(m.points || 0)}</div>
         </div>
