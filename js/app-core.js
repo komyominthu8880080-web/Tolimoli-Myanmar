@@ -3323,12 +3323,10 @@ function renderCartUI() {
   if (_stTot) _stTot.innerText = '0 MMK';
   const _stBadge = document.getElementById('stickyDeliBadge');
   if (_stBadge) {
-    const _dEl = document.getElementById('cartDeliveryFeeText');
-    const _dTxt = _dEl ? _dEl.innerText.trim() : '';
-    if (_dTxt.includes('Free')) { _stBadge.innerText = '(Free Deli ပါပြီး)'; _stBadge.style.color = '#10b981'; }
-    else if (_dTxt && !_dTxt.startsWith('0')) { _stBadge.innerText = '(Deli ' + _dTxt + ' ပါပြီး)'; _stBadge.style.color = '#38bdf8'; }
-    else { _stBadge.innerText = '(မြို့နယ် ရွေးပါ)'; _stBadge.style.color = '#f59e0b'; }
+    _stBadge.innerText = '(မြို့နယ် ရွေးပါ)';
+    _stBadge.style.color = '#f59e0b';
   }
+  if (typeof window.syncAllCheckoutDisplays === 'function') window.syncAllCheckoutDisplays();
         return;
       }
 
@@ -3345,6 +3343,7 @@ function renderCartUI() {
               <h4 style="font-size:0.8rem; color:#fff;">${it.name}</h4>
               <div style="font-size:0.68rem; color:#38bdf8;">SKU: ${it.sku || '-'} ${it.color ? '| ' + it.color : ''}</div>
               <div style="font-size:0.75rem; color:var(--gold);">${Number(it.price).toLocaleString()} Ks</div>
+              ${(typeof window.isItemNoCod === 'function' && window.isItemNoCod(it)) ? '<div style="display:inline-block; margin-top:3px; padding:2px 7px; border-radius:5px; background:rgba(239,68,68,0.22); border:1px solid rgba(239,68,68,0.55); color:#fca5a5; font-size:0.65rem; font-weight:700;">🚫 COD မရ (ငွေကြိုလွှဲသီးသန့်)</div>' : ''}
               <div class="qty-controls">
                 <button class="qty-btn" onclick="changeCartQty(${idx}, -1)">-</button>
                 <span style="font-size:0.75rem;">${it.qty}</span>
@@ -8789,14 +8788,14 @@ window.isItemNoCod = function(item) {
   );
   const candidates = [item, p].filter(Boolean);
   for (const obj of candidates) {
-    if (obj.noCod === true || obj.codDisabled === true || obj.cod === false || obj.allowCod === false || obj.prepaidOnly === true) return true;
+    if (obj.isNonCod === true || obj.noCod === true || obj.codDisabled === true || obj.cod === false || obj.allowCod === false || obj.prepaidOnly === true) return true;
     const payMode = String(obj.paymentMode || obj.paymentType || obj.codStatus || obj.deliveryType || '').toLowerCase();
     if (payMode.includes('no_cod') || payMode.includes('nocod') || payMode.includes('prepaid') || payMode.includes('ငွေကြိုလွှဲ')) return true;
     const fields = [obj.category, obj.categoryName, obj.cat, obj.badge, obj.tag, obj.note, obj.description, ...(Array.isArray(obj.categories) ? obj.categories : [])];
     for (const f of fields) {
       if (!f) continue;
       const s = String(f).toLowerCase();
-      if (s.includes('no cod') || s.includes('no-cod') || s.includes('nocod') || s.includes('cod မရ') || s.includes('ငွေကြိုလွှဲ') || s.includes('prepaid')) {
+      if (s.includes('no cod') || s.includes('no-cod') || s.includes('nocod') || s.includes('cod မရ') || s.includes('codမရ') || s.includes('ငွေချေမရ') || s.includes('ငွေကြိုလွှဲ') || s.includes('prepaid')) {
         return true;
       }
     }
@@ -8864,14 +8863,15 @@ window.applySmartCodGuard = function() {
 
   // Target ONLY payment cards inside the cart/checkout container (never storefront category/filter buttons)
   const payCandidates = Array.from(cartRoot.querySelectorAll('[onclick*="selectPayment"], [onclick*="Payment"], [data-payment], .payment-option, .payment-card, div[onclick*="COD"], button[onclick*="COD"]'));
-  const codCards = payCandidates.filter(el => {
+  const directCodBtn = document.getElementById('payMethod_cod');
+  const codCards = (directCodBtn ? [directCodBtn] : []).concat(payCandidates.filter(el => {
     if (el.id === 'tlmCodGuardNotice' || el.id === 'tlmCartTopNoCodNotice') return false;
     if (el.closest('.category-list, .categories-scroll, .filter-bar, #categoryContainer, #filterContainer')) return false;
     const oc = String(el.getAttribute('onclick') || '');
     const txt = String(el.textContent || '').trim();
     if (txt.includes('COD မရပစ္စည်း') || txt.includes('COD ရပစ္စည်း')) return false;
-    return (oc.toUpperCase().includes('COD')) && (txt.toUpperCase().includes('COD') || txt.includes('ပစ္စည်းရောက်မှငွေချေ'));
-  });
+    return el.id !== 'payMethod_cod' && (oc.toUpperCase().includes('COD')) && (txt.toUpperCase().includes('COD') || txt.includes('ပစ္စည်းရောက်မှငွေချေ'));
+  }));
 
   codCards.forEach(card => {
     if (blockCod) {
@@ -8978,9 +8978,8 @@ window.ensureYangonTaxiOption = function() {
 };
 
 window.computeUnifiedCheckoutTotals = function() {
-  const sub = Array.isArray(window.cart)
-    ? window.cart.reduce((s, it) => s + ((Number(it.price) || 0) * (Number(it.qty) || 1)), 0)
-    : 0;
+  const _liveCart = (typeof cart !== 'undefined' && Array.isArray(cart)) ? cart : (Array.isArray(window.cart) ? window.cart : []);
+  const sub = _liveCart.reduce((s, it) => s + ((Number(it.price) || 0) * (Number(it.qty) || 1)), 0);
 
   const m = window.tlmActiveMember;
   const cfg = window.tlmMemberConfig || {};
