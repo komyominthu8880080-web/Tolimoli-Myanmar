@@ -166,7 +166,7 @@ var currentAdjProductId = null;
         });
       }
 
-      const rowsHtml = filteredProducts.map(p => {
+      const rowsHtml = filteredProducts.map((p, __sIdx) => {
         let soldCount = 0;
         orders.forEach(o => {
           if (!String(o.status).includes('Returned') && !String(o.status).includes('Cancelled')) {
@@ -194,7 +194,7 @@ var currentAdjProductId = null;
           <div style="background: rgba(255,255,255,0.03); border: 1px solid ${expInfo.isExpired ? '#ef4444' : expInfo.isExpiring6m ? '#f59e0b' : 'rgba(255,255,255,0.08)'}; border-radius: 10px; padding: 10px; margin-bottom: 8px;">
             <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 6px;">
               <div>
-                <span style="background: rgba(56, 189, 248, 0.15); color: #38bdf8; border: 1px solid #0284c7; padding: 1px 5px; border-radius: 4px; font-size: 10.5px; font-family: monospace;">SKU: ${p.sku || '-'}</span>
+                <span style="background: rgba(56, 189, 248, 0.15); color: #38bdf8; border: 1px solid #0284c7; padding: 1px 5px; border-radius: 4px; font-size: 10.5px; font-family: monospace;"><span style="background:rgba(212,175,55,0.18); border:1px solid rgba(212,175,55,0.5); color:#fde047; font-weight:800; padding:1px 6px; border-radius:4px; margin-right:5px;">#${__sIdx + 1}</span>SKU: ${p.sku || '-'}</span>
                 <h4 style="margin: 4px 0 2px 0; color: #fff; font-size: 13px; font-weight: 600;">${p.name}</h4>
                 <div style="display:flex; flex-wrap:wrap; gap:4px; margin-top:3px;">
                   <span style="background: rgba(255,255,255,0.06); color: var(--text-muted); padding: 2px 6px; border-radius: 8px; font-size: 10.5px;">🏷 ${Array.isArray(p.categories) && p.categories.length > 0 ? p.categories.join(', ') : (p.category || '-')}</span>
@@ -1412,11 +1412,12 @@ function renderAdminColorInputs() {
         return true;
       });
 
-      box.innerHTML = `
+      const __hdrEl = document.querySelector('#productsTab h4:last-of-type'); if (__hdrEl) __hdrEl.innerHTML = `လက်ရှိ ကုန်ပစ္စည်းများ စာရင်း <span style="color:#38bdf8; font-size:0.78rem; font-weight:700;">(စုစုပေါင်း: ${filtered.length} မျိုး)</span>`;
+  box.innerHTML = `
         <table style="width:100%; border-collapse:collapse; font-size:0.75rem; text-align:left;">
           <thead>
             <tr style="border-bottom:1px solid #475569; color:var(--gold);">
-              <th style="padding:5px;">ပုံ</th>
+              <th style="width:38px; text-align:center;">စဉ်</th><th style="padding:5px;">ပုံ</th>
               <th style="padding:5px;">SKU</th>
               <th style="padding:5px;">အမည်</th>
               <th style="padding:5px;">ရောင်းဈေး / မူရင်းဈေး</th>
@@ -1425,14 +1426,14 @@ function renderAdminColorInputs() {
             </tr>
           </thead>
           <tbody>
-            ${filtered.length === 0 ? '<tr><td colspan="6" style="text-align:center; padding:15px; color:var(--text-muted);">ပစ္စည်း မတွေ့ရှိပါ</td></tr>' : filtered.map(p => {
+            ${filtered.length === 0 ? '<tr><td colspan="6" style="text-align:center; padding:15px; color:var(--text-muted);">ပစ္စည်း မတွေ့ရှိပါ</td></tr>' : filtered.map((p, __pIdx) => {
               const thumb = (Array.isArray(p.images) && p.images[0]) || p.image || 'logo.png';
               const isPromo = isProductPromo(p);
               const stockNum = Number(p.stock !== undefined ? p.stock : 10);
               const isOutOfStock = stockNum <= 0;
               return `
                 <tr style="border-bottom:1px solid rgba(255,255,255,0.05); ${isOutOfStock ? 'background:rgba(239,68,68,0.06);' : p.isHidden ? 'background:rgba(100,116,139,0.08);' : isPromo ? 'background:rgba(239,68,68,0.03);' : ''}">
-                  <td style="padding:4px;"><img src="${thumb}" style="width:34px; height:34px; object-fit:cover; border-radius:4px;" onerror="if(!this.dataset.fb){this.dataset.fb='1';this.src='/logo.png';}else{this.onerror=null;}"></td>
+                  <td style="text-align:center; font-weight:800; color:#fde047; font-size:0.74rem;">#${__pIdx + 1}</td><td style="padding:4px;"><img src="${thumb}" style="width:34px; height:34px; object-fit:cover; border-radius:4px;" onerror="if(!this.dataset.fb){this.dataset.fb='1';this.src='/logo.png';}else{this.onerror=null;}"></td>
                   <td style="padding:4px; color:#38bdf8; font-family:monospace;">${p.sku||'-'}</td>
                   <td style="padding:4px; font-weight:600;">
                     ${p.name}
