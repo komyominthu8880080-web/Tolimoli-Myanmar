@@ -8860,14 +8860,17 @@ window.applySmartCodGuard = function() {
   const blockCod = itemNoCod || phoneNoCod;
   window._isCodBlockedByGuard = blockCod;
 
-  // Target payment cards / buttons / containers that represent COD
-  const allPayEls = Array.from(document.querySelectorAll('[onclick*="COD"], [data-payment*="COD"], [data-method*="COD"], .payment-option, .payment-card, button, div'));
-  const codCards = allPayEls.filter(el => {
-    if (el.id === 'tlmCodGuardNotice') return false;
+  const cartRoot = document.getElementById('cartModal') || document.getElementById('cartDrawer') || document.querySelector('.cart-modal, .cart-drawer, #checkoutSection') || document.body;
+
+  // Target ONLY payment cards inside the cart/checkout container (never storefront category/filter buttons)
+  const payCandidates = Array.from(cartRoot.querySelectorAll('[onclick*="selectPayment"], [onclick*="Payment"], [data-payment], .payment-option, .payment-card, div[onclick*="COD"], button[onclick*="COD"]'));
+  const codCards = payCandidates.filter(el => {
+    if (el.id === 'tlmCodGuardNotice' || el.id === 'tlmCartTopNoCodNotice') return false;
+    if (el.closest('.category-list, .categories-scroll, .filter-bar, #categoryContainer, #filterContainer')) return false;
     const oc = String(el.getAttribute('onclick') || '');
     const txt = String(el.textContent || '').trim();
-    const isDirectCodCard = (oc.includes('COD') || oc.includes('cod')) && (txt.includes('COD') || txt.includes('ပစ္စည်းရောက်မှငွေချေ'));
-    return isDirectCodCard;
+    if (txt.includes('COD မရပစ္စည်း') || txt.includes('COD ရပစ္စည်း')) return false;
+    return (oc.toUpperCase().includes('COD')) && (txt.toUpperCase().includes('COD') || txt.includes('ပစ္စည်းရောက်မှငွေချေ'));
   });
 
   codCards.forEach(card => {
@@ -8887,34 +8890,8 @@ window.applySmartCodGuard = function() {
     }
   });
 
-  const codInputs = Array.from(document.querySelectorAll('input[name="paymentMethod"], input[type="radio"]')).filter(el => {
-    const v = String(el.value || '').toLowerCase();
-    const lbl = String(el.parentElement?.innerText || el.closest('label')?.innerText || '').toLowerCase();
-    return v.includes('cod') || lbl.includes('cod') || lbl.includes('ပစ္စည်းရောက်မှငွေချေ');
-  });
-
-  codInputs.forEach(inp => {
-    const wrapper = inp.closest('label') || inp.parentElement;
-    if (blockCod) {
-      inp.disabled = true;
-      if (inp.checked) inp.checked = false;
-      if (wrapper) {
-        wrapper.style.opacity = '0.45';
-        wrapper.style.pointerEvents = 'none';
-        wrapper.title = 'COD မရရှိနိုင်ပါ';
-      }
-    } else {
-      inp.disabled = false;
-      if (wrapper) {
-        wrapper.style.opacity = '';
-        wrapper.style.pointerEvents = '';
-        wrapper.title = '';
-      }
-    }
-  });
-
   let guardBanner = document.getElementById('tlmCodGuardNotice');
-  const anchorEl = codInputs[0]?.closest('div')?.parentElement || document.getElementById('paymentMethodsContainer') || document.getElementById('cartTotalPrice')?.parentElement;
+  const anchorEl = codCards[0]?.parentElement || document.getElementById('paymentMethodsContainer') || document.getElementById('cartTotalPrice')?.parentElement;
   if (blockCod && anchorEl) {
     if (!guardBanner) {
       guardBanner = document.createElement('div');
@@ -8930,10 +8907,12 @@ window.applySmartCodGuard = function() {
     guardBanner.style.display = 'none';
   }
 
-  const itemsBox = document.getElementById('cartItemsList') || document.getElementById('cartItemsList') || document.getElementById('cartItemsContainer') || document.getElementById('cartItems') || document.querySelector('.cart-items-list, .cart-items');
+  // Show ⚠️ COD မရ banner & 🚫 COD မရ item badge inside the cart item list
+  const emptyMsgEl = Array.from(cartRoot.querySelectorAll('div, p, span')).find(el => (el.textContent || '').trim() === 'ခြင်းတောင်းထဲတွင် ပစ္စည်းမရှိသေးပါ');
+  const itemsBox = document.getElementById('cartItemsList') || document.getElementById('cartItemsContainer') || document.getElementById('cartItems') || emptyMsgEl?.parentElement;
   let topItemNotice = document.getElementById('tlmCartTopNoCodNotice');
 
-  if (itemNoCod && itemsBox) {
+  if (itemNoCod && itemsBox && Array.isArray(window.cart) && window.cart.length > 0) {
     if (!topItemNotice) {
       topItemNotice = document.createElement('div');
       topItemNotice.id = 'tlmCartTopNoCodNotice';
@@ -8943,33 +8922,29 @@ window.applySmartCodGuard = function() {
     topItemNotice.style.setProperty('display', 'block', 'important');
     topItemNotice.innerHTML = '⚠️ <strong>COD မရ</strong> — ခြင်းတောင်းထဲတွင် COD မရသော ပစ္စည်းပါနေပါသည် (COD ဖြင့် မှာယူလိုပါက ဤပစ္စည်းကို ဖြုတ်ပေးပါ)။';
 
-    // Tag individual cart item rows matching any no-COD cart item by SKU or name
-    if (Array.isArray(window.cart)) {
-      const noCodItems = window.cart.filter(it => it && typeof window.isItemNoCod === 'function' && window.isItemNoCod(it));
-      const rows = Array.from(itemsBox.children).filter(el => el.id !== 'tlmCartTopNoCodNotice');
-      rows.forEach((row) => {
-        const rTxt = String(row.textContent || '');
-        const matched = noCodItems.some(it => (it.sku && rTxt.includes(String(it.sku))) || (it.name && rTxt.includes(String(it.name))));
-        const existingTag = row.querySelector('.tlm-item-nocod-tag');
-        if (matched) {
-          if (!existingTag) {
-            const tag = document.createElement('div');
-            tag.className = 'tlm-item-nocod-tag';
-            tag.style.cssText = 'display:inline-block; margin-top:4px; padding:2px 8px; border-radius:5px; background:rgba(239,68,68,0.22); border:1px solid rgba(239,68,68,0.55); color:#fca5a5; font-size:0.66rem; font-weight:700;';
-            tag.textContent = '🚫 COD မရ';
-            const infoCol = row.querySelector('div') || row;
-            infoCol.appendChild(tag);
-          }
-        } else if (existingTag) {
-          existingTag.remove();
+    const noCodItems = window.cart.filter(it => it && typeof window.isItemNoCod === 'function' && window.isItemNoCod(it));
+    const rows = Array.from(itemsBox.children).filter(el => el.id !== 'tlmCartTopNoCodNotice');
+    rows.forEach((row) => {
+      const rTxt = String(row.textContent || '');
+      const matched = noCodItems.some(it => (it.sku && rTxt.includes(String(it.sku))) || (it.name && rTxt.includes(String(it.name))));
+      const existingTag = row.querySelector('.tlm-item-nocod-tag');
+      if (matched) {
+        if (!existingTag) {
+          const tag = document.createElement('div');
+          tag.className = 'tlm-item-nocod-tag';
+          tag.style.cssText = 'display:inline-block; margin-top:4px; padding:2px 8px; border-radius:5px; background:rgba(239,68,68,0.22); border:1px solid rgba(239,68,68,0.55); color:#fca5a5; font-size:0.66rem; font-weight:700;';
+          tag.textContent = '🚫 COD မရ';
+          const infoCol = row.querySelector('div') || row;
+          infoCol.appendChild(tag);
         }
-      });
-    }
+      } else if (existingTag) {
+        existingTag.remove();
+      }
+    });
   } else if (topItemNotice) {
     topItemNotice.style.setProperty('display', 'none', 'important');
   }
 };
-
 window.ensureYangonTaxiOption = function() {
   const townVal = String(document.getElementById('custTownshipInput')?.value || (typeof currentSelectedTownship !== 'undefined' ? currentSelectedTownship : '') || '').toLowerCase();
   const isYangon = townVal.includes('ရန်ကုန်') || townVal.includes('yangon') || townVal.includes('လှိုင်') || townVal.includes('ကမာရွတ်') || townVal.includes('စမ်းချောင်း') || townVal.includes('တာမွေ') || townVal.includes('ဗဟန်း') || townVal.includes('သင်္ဃန်းကျွန်း') || townVal.includes('တောင်ဥက္ကလာ') || townVal.includes('မြောက်ဥက္ကလာ') || townVal.includes('မရမ်းကုန်း') || townVal.includes('အလုံ') || townVal.includes('ကြည့်မြင်တိုင်') || townVal.includes('ပန်းဘဲတန်း') || townVal.includes('လသာ') || townVal.includes('ကျောက်တံတား') || townVal.includes('ဗိုလ်တထောင်') || townVal.includes('ဒေါပုံ') || townVal.includes('သာကေတ') || townVal.includes('မင်္ဂလာတောင်ညွန့်') || townVal.includes('လှည်းကူး') || townVal.includes('မှော်ဘီ') || townVal.includes('ထန်းတပင်') || townVal.includes('တိုက်ကြီး') || townVal.includes('အင်းစိန်') || townVal.includes('မင်္ဂလာဒုံ') || townVal.includes('ဒဂုံ');
@@ -9266,4 +9241,18 @@ window.renderVipTierProgressBanner = function() {
   banner.style.display = 'block';
   banner.innerHTML = `<strong>👑 ${tierName}</strong> (${pct}% လျှော့ဈေး) • <span style="color:#cbd5e1;">${nextHint}</span>`;
 };
+
+(function ensureRenderCartAlwaysSyncs() {
+  if (typeof window.renderCartUI === 'function' && !window.renderCartUI.__alwaysSyncWrapped) {
+    const _origRenderCartUI = window.renderCartUI;
+    window.renderCartUI = function() {
+      const res = _origRenderCartUI.apply(this, arguments);
+      if (typeof window.syncAllCheckoutDisplays === 'function') {
+        window.syncAllCheckoutDisplays();
+      }
+      return res;
+    };
+    window.renderCartUI.__alwaysSyncWrapped = true;
+  }
+})();
 
