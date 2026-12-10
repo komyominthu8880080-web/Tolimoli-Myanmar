@@ -1426,7 +1426,7 @@ window.ensureAdminScriptLoaded = function(silent) {
   if (!silent && typeof showToast === 'function') showToast('⏳ Admin Dashboard ဖွင့်နေပါသည်...', 'info');
   window.__adminScriptPromise = new Promise(function(resolve, reject) {
     var s = document.createElement('script');
-    s.src = '/js/admin.js?v=20261210v';
+    s.src = '/js/admin.js?v=20261210w';
     s.onload = function() {
       window.__adminScriptLoaded = true;
       resolve();
@@ -3409,35 +3409,35 @@ window.addEventListener('DOMContentLoaded', () => {
 
   window.tlmResetTownshipAndDelivery = function() {
     try {
-      // Clear township inputs
-      const ids = ['custTownship', 'townshipInput', 'orderTownship', 'checkoutTownship'];
-      ids.forEach(id => {
-        const el = document.getElementById(id);
-        if (el) {
+      document.querySelectorAll('#cartModal input, #cartModal textarea').forEach(el => {
+        if (el.type !== 'hidden' && el.type !== 'radio' && el.type !== 'checkbox') {
           el.value = '';
-          el.dispatchEvent(new Event('input', { bubbles: true }));
         }
       });
-      document.querySelectorAll('input[placeholder*="မြို့နယ်"], input[placeholder*="ကားဂိတ်"]').forEach(inp => {
-        inp.value = '';
-      });
-
-      // Reset global township & delivery selection variables
       if (typeof window.selectedTownship !== 'undefined') window.selectedTownship = '';
       if (typeof window.currentTownship !== 'undefined') window.currentTownship = '';
       if (typeof window.selectedDeliveryMethod !== 'undefined') window.selectedDeliveryMethod = null;
       if (typeof window.selectedDeliveryFee !== 'undefined') window.selectedDeliveryFee = 0;
       if (typeof window.currentDeliveryFee !== 'undefined') window.currentDeliveryFee = 0;
+      if (typeof window.appliedPromo !== 'undefined') window.appliedPromo = null;
+      if (typeof window.appliedPromoCode !== 'undefined') window.appliedPromoCode = '';
+      if (typeof window.promoDiscount !== 'undefined') window.promoDiscount = 0;
+      if (typeof window.activeVipMember !== 'undefined') window.activeVipMember = null;
+      if (typeof window.currentVipMember !== 'undefined') window.currentVipMember = null;
+      if (typeof window.linkedVipMember !== 'undefined') window.linkedVipMember = null;
+      if (typeof window.appliedInviteCode !== 'undefined') window.appliedInviteCode = '';
+      if (typeof window.vipDiscountPercent !== 'undefined') window.vipDiscountPercent = 0;
 
-      // Clear saved township keys in localStorage so it doesn't auto-refill
       Object.keys(localStorage).forEach(k => {
-        if (/township|city|deli_method|delivery_method/i.test(k)) {
+        if (/township|city|deli_method|delivery_method|promo|coupon|discount|vip|member|invite|cust_name|cust_phone|cust_addr/i.test(k)) {
           localStorage.removeItem(k);
         }
       });
 
-      // Hide delivery method selector box & clear button
-      ['deliveryMethodSection', 'deliveryOptionsBox', 'townshipClearBtn', 'clearTownshipBtn'].forEach(id => {
+      [
+        'deliveryMethodSection', 'deliveryOptionsBox', 'townshipClearBtn', 'clearTownshipBtn',
+        'vipStatusBadge', 'vipBenefitBanner', 'memberLinkedStatus', 'promoAppliedStatus'
+      ].forEach(id => {
         const el = document.getElementById(id);
         if (el) el.style.display = 'none';
       });
