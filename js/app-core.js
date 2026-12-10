@@ -5791,6 +5791,7 @@ window.editAdminCustomerNote = function(phoneKey, custName) {
             ကိုက်ညီသော အော်ဒါမတွေ့ရှိပါ
           </div>
         ` : shownOrders.map((o, idx) => {
+          if (typeof window.renderSupplierSalesAnalyticsCard === 'function' && !window._tlmAnSupRendered) { window._tlmAnSupRendered = true; setTimeout(() => { window._tlmAnSupRendered = false; window.renderSupplierSalesAnalyticsCard(validOrders); }, 20); }
           const payLabel = o.payment || o.paymentMethod || 'COD';
           const anRowNum = validOrders.length - idx;
           return `

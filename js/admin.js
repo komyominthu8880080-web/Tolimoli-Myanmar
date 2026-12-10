@@ -2041,7 +2041,9 @@ function onSearchCompanyTown(cIdx, query) {
                 products.push({
                   id: 'p_' + Date.now() + Math.random(), sku: sku, name: r.Name || 'Product',
                   category: r.Category || 'တုန်စက်', price: Number(r.SellingPrice) || 0,
-                  cost: Number(r.CostPrice) || 0, stock: Number(r.Stock) || 0, damaged: 0,
+                  cost: Number(r.CostPrice) || 0,
+          suppliers: String(row['Suppliers'] || row['suppliers'] || row['Shop'] || '').split(/[,|/]+/).map(s => s.trim()).filter(Boolean),
+      suppliers: Array.isArray(window.tlmSelectedFormSuppliers) ? [...window.tlmSelectedFormSuppliers] : [], stock: Number(r.Stock) || 0, damaged: 0,
                   image: 'logo.png', images: ['logo.png'], rating: 5.0
                 });
               }
@@ -3459,3 +3461,660 @@ if (typeof window.renderAdminOrders === 'function' && !window.renderAdminOrders.
   window.renderAdminOrders.__taxiSumWrapped = true;
 }
 
+
+
+
+// ============================================================================
+// TOLIMOLI MULTI-SUPPLIER / SHOP LABELING & FINANCIAL VALUATION SYSTEM (V167)
+// ============================================================================
+(function() {
+  const LS_SUPPLIERS_KEY = 'tlm_supplier_labels_v1';
+  window.tlmSupplierList = [];
+  window.tlmSelectedFormSuppliers = [];
+  window.tlmActiveSupplierFilter = 'ALL'; // 'ALL' | 'UNASSIGNED' | '<shopName>'
+
+  function normalizeSupplierNames(raw) {
+    if (!raw) return [];
+    const arr = Array.isArray(raw) ? raw : String(raw).split(/[,|/]+/);
+    const out = [];
+    arr.forEach(x => {
+      const s = String(x || '').trim();
+      if (s && !out.includes(s)) out.push(s);
+    });
+    return out;
+  }
+
+  window.getProductSuppliers = function(p) {
+    if (!p || typeof p !== 'object') return [];
+    return normalizeSupplierNames(p.suppliers || p.supplier || p.shops || p.shop || []);
+  };
+
+  function loadLocalSuppliers() {
+    try {
+      const saved = JSON.parse(localStorage.getItem(LS_SUPPLIERS_KEY) || '[]');
+      if (Array.isArray(saved)) window.tlmSupplierList = normalizeSupplierNames(saved);
+    } catch (_) {}
+  }
+
+  function saveLocalSuppliers() {
+    try {
+      localStorage.setItem(LS_SUPPLIERS_KEY, JSON.stringify(window.tlmSupplierList));
+    } catch (_) {}
+  }
+
+  window.syncSuppliersFromProductsAndFirebase = function() {
+    loadLocalSuppliers();
+    const merged = [...window.tlmSupplierList];
+    const prods = (typeof products !== 'undefined' && Array.isArray(products)) ? products : [];
+    prods.forEach(p => {
+      window.getProductSuppliers(p).forEach(s => {
+        if (!merged.includes(s)) merged.push(s);
+      });
+    });
+    window.tlmSupplierList = merged;
+    saveLocalSuppliers();
+
+    if (typeof db !== 'undefined' && db && typeof db.ref === 'function' && !window._tlmSupplierFbListening) {
+      window._tlmSupplierFbListening = true;
+      try {
+        db.ref('supplier_labels').on('value', snap => {
+          const val = snap.val();
+          if (Array.isArray(val)) {
+            const next = [...window.tlmSupplierList];
+            val.forEach(s => {
+              const clean = String(s || '').trim();
+              if (clean && !next.includes(clean)) next.push(clean);
+            });
+            window.tlmSupplierList = next;
+            saveLocalSuppliers();
+            window.renderSupplierSystemUI();
+          }
+        });
+      } catch (_) {}
+    }
+  };
+
+  function persistSupplierMasterList() {
+    saveLocalSuppliers();
+    if (typeof db !== 'undefined' && db && typeof db.ref === 'function') {
+      try { db.ref('supplier_labels').set(window.tlmSupplierList); } catch (_) {}
+    }
+  }
+
+  window.addNewSupplierLabel = function() {
+    const inp = document.getElementById('tlmNewSupplierInput');
+    if (!inp) return;
+    const name = String(inp.value || '').trim();
+    if (!name) return;
+    if (!window.tlmSupplierList.includes(name)) {
+      window.tlmSupplierList.push(name);
+      persistSupplierMasterList();
+    }
+    if (!window.tlmSelectedFormSuppliers.includes(name)) {
+      window.tlmSelectedFormSuppliers.push(name);
+    }
+    inp.value = '';
+    window.renderSupplierSystemUI();
+  };
+
+  window.deleteSupplierMasterLabel = function(name, ev) {
+    if (ev) ev.stopPropagation();
+    if (!confirm(`ဆိုင်နာမည် "${name}" ကို စာရင်းမှ ဖျက်မှာ သေချာပါသလား?`)) return;
+    window.tlmSupplierList = window.tlmSupplierList.filter(s => s !== name);
+    window.tlmSelectedFormSuppliers = window.tlmSelectedFormSuppliers.filter(s => s !== name);
+    if (window.tlmActiveSupplierFilter === name) window.tlmActiveSupplierFilter = 'ALL';
+    persistSupplierMasterList();
+    window.renderSupplierSystemUI();
+    if (typeof renderAdminProducts === 'function') renderAdminProducts();
+  };
+
+  window.toggleFormSupplierChip = function(name) {
+    if (window.tlmSelectedFormSuppliers.includes(name)) {
+      window.tlmSelectedFormSuppliers = window.tlmSelectedFormSuppliers.filter(s => s !== name);
+    } else {
+      window.tlmSelectedFormSuppliers.push(name);
+    }
+    window.renderSupplierFormChips();
+  };
+
+  window.setSupplierFilter = function(val) {
+    window.tlmActiveSupplierFilter = val || 'ALL';
+    window.renderSupplierSystemUI();
+    if (typeof renderAdminProducts === 'function') renderAdminProducts();
+    if (typeof renderStockTable === 'function') renderStockTable();
+  };
+
+  window.copySupplierRestockList = function() {
+    const filter = window.tlmActiveSupplierFilter;
+    const prods = (typeof products !== 'undefined' && Array.isArray(products)) ? products : [];
+    const targetProds = prods.filter(p => {
+      if (!p) return false;
+      const sups = window.getProductSuppliers(p);
+      if (filter === 'UNASSIGNED') return sups.length === 0;
+      if (filter !== 'ALL') return sups.includes(filter);
+      return true;
+    });
+    const lowItems = targetProds.filter(p => Number(p.stock || 0) <= 2);
+    const listToCopy = lowItems.length > 0 ? lowItems : targetProds;
+    if (listToCopy.length === 0) return alert('Copy ကူးရန် ပစ္စည်းစာရင်း မရှိပါ');
+    const title = filter === 'ALL' ? 'ဆိုင်အားလုံး' : (filter === 'UNASSIGNED' ? 'ဆိုင်မတပ်ရသေး' : filter);
+    const lines = [
+      `📋 Restock မှာယူရန် စာရင်း (${title}) - ${new Date().toLocaleDateString('en-GB')}`,
+      ...listToCopy.map((p, i) => `${i + 1}. ${p.name} [${p.sku || '-'}] — လက်ကျန်: ${Number(p.stock || 0)} ခု`)
+    ];
+    navigator.clipboard?.writeText(lines.join('\n'));
+    alert(`✅ "${title}" အတွက် ပစ္စည်း (${listToCopy.length} မျိုး) စာရင်းကို Copy ကူးပြီးပါပြီ! Viber / Telegram တွင် Paste ချပြီး ပေးပို့နိုင်ပါပြီ။`);
+  };
+
+  // Quick Assign Modal/Popover directly from table row without opening full edit form
+  window.openQuickSupplierAssign = function(prodId) {
+    const prods = (typeof products !== 'undefined' && Array.isArray(products)) ? products : [];
+    const prod = prods.find(p => p && String(p.id) === String(prodId));
+    if (!prod) return;
+    window.syncSuppliersFromProductsAndFirebase();
+
+    let modal = document.getElementById('tlmQuickSupplierModal');
+    if (!modal) {
+      modal = document.createElement('div');
+      modal.id = 'tlmQuickSupplierModal';
+      modal.style.cssText = 'position:fixed; inset:0; background:rgba(0,0,0,0.78); z-index:2147483647; display:flex; align-items:center; justify-content:center; padding:16px;';
+      document.body.appendChild(modal);
+    }
+    const currentSups = new Set(window.getProductSuppliers(prod));
+    const chipsHtml = window.tlmSupplierList.length === 0
+      ? '<div style="color:#94a3b8; font-size:0.78rem; padding:8px 0;">ဆိုင်နာမည် မရှိသေးပါ — အောက်တွင် ဆိုင်အသစ် ရိုက်ထည့်ပါ။</div>'
+      : window.tlmSupplierList.map(s => {
+          const checked = currentSups.has(s);
+          return `<label style="display:flex; align-items:center; gap:8px; padding:8px 10px; border-radius:8px; border:1px solid ${checked ? '#f59e0b' : 'rgba(255,255,255,0.14)'}; background:${checked ? 'rgba(245,158,11,0.18)' : 'rgba(255,255,255,0.04)'}; cursor:pointer; font-size:0.82rem; color:#fff; font-weight:700;">
+            <input type="checkbox" class="tlm-qs-chk" value="${s.replace(/"/g, '&quot;')}" ${checked ? 'checked' : ''} style="width:16px; height:16px; accent-color:#f59e0b;">
+            <span>🏪 ${s}</span>
+          </label>`;
+        }).join('');
+
+    modal.style.display = 'flex';
+    modal.innerHTML = `
+      <div style="background:#161224; border:1.5px solid #d4af37; border-radius:14px; max-width:430px; width:100%; padding:16px; color:#fff; box-shadow:0 20px 50px rgba(0,0,0,0.65);">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+          <div style="font-weight:800; font-size:0.92rem; color:#fde047;">🏪 ဆိုင်နာမည် Label တွဲတပ်ရန် (၂–၃ ဆိုင် ရွေးနိုင်သည်)</div>
+          <button type="button" onclick="document.getElementById('tlmQuickSupplierModal').style.display='none'" style="background:none; border:none; color:#94a3b8; font-size:1.1rem; cursor:pointer;">✕</button>
+        </div>
+        <div style="font-size:0.78rem; color:#38bdf8; font-weight:700; margin-bottom:10px;">${prod.name} <span style="color:#94a3b8;">(${prod.sku || ''})</span></div>
+        <div id="tlmQuickSupList" style="display:grid; grid-template-columns:1fr 1fr; gap:7px; max-height:220px; overflow-y:auto; margin-bottom:10px;">
+          ${chipsHtml}
+        </div>
+        <div style="display:flex; gap:6px; margin-bottom:12px;">
+          <input type="text" id="tlmQuickNewSupInp" placeholder="ဆိုင်အသစ် အမည်ရိုက်ထည့်ရန်..." style="flex:1; background:rgba(255,255,255,0.07); border:1px solid rgba(255,255,255,0.18); border-radius:8px; padding:7px 10px; color:#fff; font-size:0.78rem;">
+          <button type="button" onclick="window.addSupplierInQuickModal('${String(prod.id).replace(/'/g, '')}')" style="background:#10b981; color:#000; border:none; border-radius:8px; padding:7px 11px; font-weight:800; font-size:0.75rem; cursor:pointer;">+ ထည့်မည်</button>
+        </div>
+        <div style="display:flex; justify-content:flex-end; gap:8px;">
+          <button type="button" onclick="document.getElementById('tlmQuickSupplierModal').style.display='none'" style="background:rgba(255,255,255,0.1); color:#cbd5e1; border:none; border-radius:8px; padding:8px 14px; font-size:0.78rem; font-weight:700; cursor:pointer;">ပိတ်မည်</button>
+          <button type="button" onclick="window.saveQuickSupplierAssign('${String(prod.id).replace(/'/g, '')}')" style="background:#f59e0b; color:#000; border:none; border-radius:8px; padding:8px 16px; font-size:0.8rem; font-weight:800; cursor:pointer;">💾 သိမ်းဆည်းမည်</button>
+        </div>
+      </div>
+    `;
+  };
+
+  window.addSupplierInQuickModal = function(prodId) {
+    const inp = document.getElementById('tlmQuickNewSupInp');
+    const name = String(inp?.value || '').trim();
+    if (!name) return;
+    if (!window.tlmSupplierList.includes(name)) {
+      window.tlmSupplierList.push(name);
+      persistSupplierMasterList();
+    }
+    const prods = (typeof products !== 'undefined' && Array.isArray(products)) ? products : [];
+    const prod = prods.find(p => p && String(p.id) === String(prodId));
+    if (prod) {
+      const next = normalizeSupplierNames([...window.getProductSuppliers(prod), name]);
+      prod.suppliers = next;
+    }
+    window.openQuickSupplierAssign(prodId);
+  };
+
+  window.saveQuickSupplierAssign = async function(prodId) {
+    const prods = (typeof products !== 'undefined' && Array.isArray(products)) ? products : [];
+    const prod = prods.find(p => p && String(p.id) === String(prodId));
+    if (!prod) return;
+    const chks = Array.from(document.querySelectorAll('.tlm-qs-chk:checked')).map(el => el.value);
+    const chosen = normalizeSupplierNames(chks);
+    prod.suppliers = chosen;
+
+    if (typeof db !== 'undefined' && db && typeof db.ref === 'function') {
+      try {
+        await db.ref(`shop_products/${prod.id}/suppliers`).set(chosen);
+      } catch (_) {}
+    }
+    if (typeof saveProductsToLocal === 'function') {
+      try { saveProductsToLocal(); } catch (_) {}
+    }
+    const modal = document.getElementById('tlmQuickSupplierModal');
+    if (modal) modal.style.display = 'none';
+    window.renderSupplierSystemUI();
+    if (typeof renderAdminProducts === 'function') renderAdminProducts();
+    if (typeof renderStockTable === 'function') renderStockTable();
+  };
+
+  // Compute Stock Valuation & Per-Shop Breakdown (Method A: full attribution per shop, deduplicated global total, stock > 0 only)
+  window.computeSupplierValuationStats = function() {
+    const prods = (typeof products !== 'undefined' && Array.isArray(products)) ? products : [];
+    let globalCost = 0;
+    let globalRetail = 0;
+    let globalStockUnits = 0;
+    let unassignedCount = 0;
+
+    const shopMap = {};
+    window.tlmSupplierList.forEach(s => {
+      shopMap[s] = { name: s, itemCount: 0, stockUnits: 0, totalCost: 0, totalRetail: 0, totalProfit: 0 };
+    });
+
+    prods.forEach(p => {
+      if (!p) return;
+      const sups = window.getProductSuppliers(p);
+      if (sups.length === 0) unassignedCount += 1;
+
+      const stock = Math.max(0, Number(p.stock || 0));
+      const cost = Math.max(0, Number(p.cost || 0));
+      const price = Math.max(0, Number(p.price || 0));
+
+      const lineCost = stock > 0 ? (cost * stock) : 0;
+      const lineRetail = stock > 0 ? (price * stock) : 0;
+      const lineProfit = lineRetail - lineCost;
+
+      // Global deduplicated sum (counted once even if product has 2-3 shops)
+      globalStockUnits += stock;
+      globalCost += lineCost;
+      globalRetail += lineRetail;
+
+      // Method (A): full credit in each tagged shop's ledger
+      sups.forEach(s => {
+        if (!shopMap[s]) {
+          shopMap[s] = { name: s, itemCount: 0, stockUnits: 0, totalCost: 0, totalRetail: 0, totalProfit: 0 };
+        }
+        shopMap[s].itemCount += 1;
+        shopMap[s].stockUnits += stock;
+        shopMap[s].totalCost += lineCost;
+        shopMap[s].totalRetail += lineRetail;
+        shopMap[s].totalProfit += lineProfit;
+      });
+    });
+
+    const globalProfit = globalRetail - globalCost;
+    const globalMarginPct = globalRetail > 0 ? Math.round((globalProfit / globalRetail) * 100) : 0;
+    const shops = Object.values(shopMap).sort((a, b) => b.totalCost - a.totalCost || b.itemCount - a.itemCount);
+
+    return {
+      totalProducts: prods.length,
+      unassignedCount,
+      globalStockUnits,
+      globalCost,
+      globalRetail,
+      globalProfit,
+      globalMarginPct,
+      shops
+    };
+  };
+
+  window.renderSupplierFormChips = function() {
+    const box = document.getElementById('tlmSupplierFormChipsBox');
+    if (!box) return;
+    const cntEl = document.getElementById('tlmSupplierFormCount');
+    if (cntEl) cntEl.textContent = `${window.tlmSelectedFormSuppliers.length} ဆိုင် ရွေးထားသည်`;
+
+    if (window.tlmSupplierList.length === 0) {
+      box.innerHTML = '<span style="font-size:0.74rem; color:#94a3b8;">ဆိုင်နာမည် မရှိသေးပါ — အောက်က အကွက်တွင် ဆိုင်နာမည်အသစ် ရိုက်ထည့်ပါ။</span>';
+      return;
+    }
+    box.innerHTML = window.tlmSupplierList.map(s => {
+      const active = window.tlmSelectedFormSuppliers.includes(s);
+      const safeS = s.replace(/'/g, "\\'");
+      return `<div onclick="window.toggleFormSupplierChip('${safeS}')" style="display:inline-flex; align-items:center; gap:6px; padding:5px 10px; border-radius:999px; font-size:0.74rem; font-weight:800; cursor:pointer; border:1px solid ${active ? '#f59e0b' : 'rgba(255,255,255,0.18)'}; background:${active ? 'rgba(245,158,11,0.24)' : 'rgba(255,255,255,0.05)'}; color:${active ? '#fde047' : '#e2e8f0'};">
+        <span>🏪 ${s}</span>
+        <span onclick="window.deleteSupplierMasterLabel('${safeS}', event)" title="ဖျက်မည်" style="color:#f87171; font-weight:900; padding-left:2px;">×</span>
+      </div>`;
+    }).join('');
+  };
+
+  window.renderSupplierSummaryCardHtml = function(stats) {
+    const f = window.tlmActiveSupplierFilter;
+    const filterChips = [
+      `<button type="button" onclick="window.setSupplierFilter('ALL')" style="padding:5px 10px; border-radius:999px; font-size:0.72rem; font-weight:800; cursor:pointer; border:1px solid ${f === 'ALL' ? '#f59e0b' : 'rgba(255,255,255,0.16)'}; background:${f === 'ALL' ? '#f59e0b' : 'rgba(255,255,255,0.06)'}; color:${f === 'ALL' ? '#000' : '#fff'};">🏪 ဆိုင်အားလုံး (${stats.totalProducts})</button>`,
+      `<button type="button" onclick="window.setSupplierFilter('UNASSIGNED')" style="padding:5px 10px; border-radius:999px; font-size:0.72rem; font-weight:800; cursor:pointer; border:1px solid ${f === 'UNASSIGNED' ? '#ef4444' : 'rgba(239,68,68,0.4)'}; background:${f === 'UNASSIGNED' ? '#ef4444' : 'rgba(239,68,68,0.12)'}; color:${f === 'UNASSIGNED' ? '#fff' : '#fca5a5'};">❓ ဆိုင်မတပ်ရသေး (${stats.unassignedCount} မျိုး)</button>`,
+      ...stats.shops.map(sh => {
+        const isAct = f === sh.name;
+        const safeS = sh.name.replace(/'/g, "\\'");
+        return `<button type="button" onclick="window.setSupplierFilter('${safeS}')" style="padding:5px 10px; border-radius:999px; font-size:0.72rem; font-weight:800; cursor:pointer; border:1px solid ${isAct ? '#38bdf8' : 'rgba(56,189,248,0.38)'}; background:${isAct ? '#38bdf8' : 'rgba(56,189,248,0.12)'}; color:${isAct ? '#000' : '#7dd3fc'};">🏪 ${sh.name} (${sh.itemCount} မျိုး)</button>`;
+      })
+    ].join('');
+
+    const shopRowsHtml = stats.shops.length === 0
+      ? '<div style="font-size:0.74rem; color:#94a3b8; padding:6px 0;">ဆိုင်နာမည် Label များ သတ်မှတ်ပြီးသည်နှင့် ဆိုင်တစ်ဆိုင်ချင်းစီ၏ အရင်းနှင့် အမြတ် ဇယား ပေါ်လာပါမည်။</div>'
+      : `<div style="overflow-x:auto; margin-top:8px;">
+          <table style="width:100%; border-collapse:collapse; font-size:0.74rem; text-align:left;">
+            <thead>
+              <tr style="border-bottom:1px solid rgba(255,255,255,0.12); color:#94a3b8;">
+                <th style="padding:6px 8px;">ဆိုင်နာမည် (နှိပ်ပြီး စစ်ထုတ်ရန်)</th>
+                <th style="padding:6px 8px; text-align:right;">အမျိုး</th>
+                <th style="padding:6px 8px; text-align:right;">လက်ကျန်</th>
+                <th style="padding:6px 8px; text-align:right;">လက်ကျန်အရင်း</th>
+                <th style="padding:6px 8px; text-align:right;">ခန့်မှန်းအမြတ်</th>
+                <th style="padding:6px 8px; text-align:right;">Margin</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${stats.shops.map(sh => {
+                const mPct = sh.totalRetail > 0 ? Math.round((sh.totalProfit / sh.totalRetail) * 100) : 0;
+                const safeS = sh.name.replace(/'/g, "\\'");
+                const activeRow = f === sh.name;
+                return `<tr onclick="window.setSupplierFilter('${safeS}')" style="cursor:pointer; border-bottom:1px solid rgba(255,255,255,0.06); background:${activeRow ? 'rgba(56,189,248,0.16)' : 'transparent'};">
+                  <td style="padding:7px 8px; font-weight:800; color:#7dd3fc;">🏪 ${sh.name}</td>
+                  <td style="padding:7px 8px; text-align:right; color:#e2e8f0;">${sh.itemCount} မျိုး</td>
+                  <td style="padding:7px 8px; text-align:right; color:#cbd5e1;">${sh.stockUnits.toLocaleString()} ခု</td>
+                  <td style="padding:7px 8px; text-align:right; font-weight:700; color:#fbbf24;">${sh.totalCost.toLocaleString()} Ks</td>
+                  <td style="padding:7px 8px; text-align:right; font-weight:800; color:#34d399;">+${sh.totalProfit.toLocaleString()} Ks</td>
+                  <td style="padding:7px 8px; text-align:right; color:#a7f3d0;">${mPct}%</td>
+                </tr>`;
+              }).join('')}
+            </tbody>
+          </table>
+        </div>`;
+
+    return `
+      <div style="background:linear-gradient(135deg, rgba(30,27,75,0.75), rgba(15,23,42,0.9)); border:1px solid rgba(212,175,55,0.35); border-radius:12px; padding:12px; margin:10px 0;">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:8px;">
+          <div style="font-weight:800; font-size:0.84rem; color:#fde047;">💰 ဆိုင်တစ်ခုလုံး လုံးပေါင်း နှင့် ဆိုင်အလိုက် လက်ကျန် အရင်း / အမြတ် ရှင်းတမ်း</div>
+          <button type="button" onclick="window.copySupplierRestockList()" style="background:#10b981; color:#000; border:none; border-radius:7px; padding:5px 10px; font-size:0.72rem; font-weight:800; cursor:pointer;">📋 Restock စာရင်း Copy ကူးမည်</button>
+        </div>
+
+        <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(145px, 1fr)); gap:8px; margin-bottom:10px;">
+          <div style="background:rgba(255,255,255,0.05); border:1px solid rgba(255,255,255,0.08); border-radius:8px; padding:8px 10px;">
+            <div style="font-size:0.68rem; color:#94a3b8;">လက်ကျန်ပစ္စည်း စုစုပေါင်း အရင်း</div>
+            <div style="font-size:0.95rem; font-weight:900; color:#fbbf24;">${stats.globalCost.toLocaleString()} Ks</div>
+            <div style="font-size:0.64rem; color:#cbd5e1;">လက်ကျန် ${stats.globalStockUnits.toLocaleString()} ခု (Stock > 0)</div>
+          </div>
+          <div style="background:rgba(255,255,255,0.05); border:1px solid rgba(255,255,255,0.08); border-radius:8px; padding:8px 10px;">
+            <div style="font-size:0.68rem; color:#94a3b8;">လက်ကျန်ပစ္စည်း ရောင်းရငွေတန်ဖိုး</div>
+            <div style="font-size:0.95rem; font-weight:900; color:#38bdf8;">${stats.globalRetail.toLocaleString()} Ks</div>
+            <div style="font-size:0.64rem; color:#cbd5e1;">ဆိုင်တစ်ခုလုံး လုံးပေါင်း</div>
+          </div>
+          <div style="background:rgba(16,185,129,0.12); border:1px solid rgba(16,185,129,0.35); border-radius:8px; padding:8px 10px;">
+            <div style="font-size:0.68rem; color:#a7f3d0;">စုစုပေါင်း ခန့်မှန်းအမြတ်</div>
+            <div style="font-size:0.95rem; font-weight:900; color:#34d399;">+${stats.globalProfit.toLocaleString()} Ks</div>
+            <div style="font-size:0.64rem; color:#6ee7b7;">ပျမ်းမျှ Margin: ${stats.globalMarginPct}%</div>
+          </div>
+        </div>
+
+        <div style="display:flex; flex-wrap:wrap; gap:6px; align-items:center; margin-bottom:6px;">
+          ${filterChips}
+        </div>
+        ${shopRowsHtml}
+      </div>
+    `;
+  };
+
+  window.renderSupplierSystemUI = function() {
+    window.syncSuppliersFromProductsAndFirebase();
+    const stats = window.computeSupplierValuationStats();
+
+    // 1. Inject Supplier Form Chips inside #productsTab right after Category Chips container
+    const prodTab = document.getElementById('productsTab');
+    if (prodTab && !document.getElementById('tlmSupplierFormSection')) {
+      const sec = document.createElement('div');
+      sec.id = 'tlmSupplierFormSection';
+      sec.style.cssText = 'background:rgba(56,189,248,0.07); border:1px solid rgba(56,189,248,0.28); border-radius:10px; padding:10px 12px; margin:10px 0;';
+      sec.innerHTML = `
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+          <label style="font-size:0.78rem; font-weight:800; color:#7dd3fc;">🏪 ပစ္စည်းယူသည့် ဆိုင်နာမည်များ (Supplier Labels — ၂/၃ ဆိုင် တွဲရွေးနိုင်သည်)</label>
+          <span id="tlmSupplierFormCount" style="font-size:0.72rem; color:#fde047; font-weight:700;">0 ဆိုင် ရွေးထားသည်</span>
+        </div>
+        <div id="tlmSupplierFormChipsBox" style="display:flex; flex-wrap:wrap; gap:6px; margin-bottom:8px;"></div>
+        <div style="display:flex; gap:6px;">
+          <input type="text" id="tlmNewSupplierInput" placeholder="ဆိုင်နာမည်အသစ် ရိုက်ထည့်ပါ (ဥပမာ - ဆိုင် A, မင်္ဂလာဈေး, 1688)..." style="flex:1; background:rgba(255,255,255,0.06); border:1px solid rgba(255,255,255,0.16); border-radius:8px; padding:7px 10px; color:#fff; font-size:0.78rem;">
+          <button type="button" onclick="window.addNewSupplierLabel()" style="background:#38bdf8; color:#000; border:none; border-radius:8px; padding:7px 12px; font-weight:800; font-size:0.76rem; cursor:pointer;">+ ဆိုင်ထည့်မည်</button>
+        </div>
+      `;
+      const catInput = document.getElementById('newCategoryInput') || prodTab.querySelector('input[placeholder*="အမျိုးအစားအသစ်"]');
+      if (catInput && catInput.parentElement && catInput.parentElement.parentElement) {
+        catInput.parentElement.parentElement.insertBefore(sec, catInput.parentElement.nextSibling);
+      } else {
+        prodTab.insertBefore(sec, prodTab.firstChild);
+      }
+    }
+    window.renderSupplierFormChips();
+
+    // 2. Inject Financial & Per-Shop Summary inside #productsTab and #stockTab
+    if (prodTab) {
+      let sumBox = document.getElementById('tlmProductsSupplierSummaryBox');
+      if (!sumBox) {
+        sumBox = document.createElement('div');
+        sumBox.id = 'tlmProductsSupplierSummaryBox';
+        const tbl = prodTab.querySelector('table');
+        if (tbl && tbl.parentElement) tbl.parentElement.insertBefore(sumBox, tbl);
+        else prodTab.appendChild(sumBox);
+      }
+      sumBox.innerHTML = window.renderSupplierSummaryCardHtml(stats);
+    }
+
+    const stockTab = document.getElementById('stockTab');
+    if (stockTab) {
+      let stkSum = document.getElementById('tlmStockSupplierSummaryBox');
+      if (!stkSum) {
+        stkSum = document.createElement('div');
+        stkSum.id = 'tlmStockSupplierSummaryBox';
+        stockTab.insertBefore(stkSum, stockTab.firstChild);
+      }
+      stkSum.innerHTML = window.renderSupplierSummaryCardHtml(stats);
+    }
+  };
+
+  // Render Sales Analytics Per-Supplier Realized Revenue & Profit
+  window.renderSupplierSalesAnalyticsCard = function(validOrders) {
+    const anTab = document.getElementById('analyticsTab');
+    if (!anTab) return;
+    let box = document.getElementById('tlmAnalyticsSupplierBox');
+    if (!box) {
+      box = document.createElement('div');
+      box.id = 'tlmAnalyticsSupplierBox';
+      anTab.appendChild(box);
+    }
+    const prods = (typeof products !== 'undefined' && Array.isArray(products)) ? products : [];
+    const shopSales = {};
+    window.tlmSupplierList.forEach(s => {
+      shopSales[s] = { name: s, soldQty: 0, revenue: 0, cost: 0, profit: 0 };
+    });
+
+    (validOrders || []).forEach(o => {
+      const items = Array.isArray(o.items) ? o.items : [];
+      items.forEach(it => {
+        if (!it) return;
+        const prod = prods.find(p => p && (
+          (it.id !== undefined && String(p.id) === String(it.id)) ||
+          (it.sku && p.sku && String(p.sku).toLowerCase() === String(it.sku).toLowerCase()) ||
+          (it.name && p.name && String(p.name).trim() === String(it.name).trim())
+        ));
+        if (!prod) return;
+        const sups = window.getProductSuppliers(prod);
+        if (sups.length === 0) return;
+        const qty = Math.max(1, Number(it.qty || 1));
+        const unitSell = Number(it.price ?? prod.price ?? 0);
+        const unitCost = Number(prod.cost || 0);
+        const rev = unitSell * qty;
+        const cst = unitCost * qty;
+        sups.forEach(s => {
+          if (!shopSales[s]) shopSales[s] = { name: s, soldQty: 0, revenue: 0, cost: 0, profit: 0 };
+          shopSales[s].soldQty += qty;
+          shopSales[s].revenue += rev;
+          shopSales[s].cost += cst;
+          shopSales[s].profit += (rev - cst);
+        });
+      });
+    });
+
+    const rows = Object.values(shopSales).filter(r => r.soldQty > 0 || window.tlmSupplierList.includes(r.name))
+      .sort((a, b) => b.revenue - a.revenue);
+
+    if (rows.length === 0) {
+      box.innerHTML = '';
+      return;
+    }
+
+    box.innerHTML = `
+      <div style="background:rgba(30,27,75,0.65); border:1px solid rgba(56,189,248,0.35); border-radius:12px; padding:12px; margin-top:12px;">
+        <div style="font-weight:800; font-size:0.84rem; color:#7dd3fc; margin-bottom:8px;">🏪 ဆိုင်အလိုက် ရောင်းထွက်ငွေ နှင့် အမြတ်အစစ် (Sales by Supplier)</div>
+        <div style="overflow-x:auto;">
+          <table style="width:100%; border-collapse:collapse; font-size:0.74rem; text-align:left;">
+            <thead>
+              <tr style="border-bottom:1px solid rgba(255,255,255,0.12); color:#94a3b8;">
+                <th style="padding:6px 8px;">ဆိုင်နာမည်</th>
+                <th style="padding:6px 8px; text-align:right;">ရောင်းရအရေအတွက်</th>
+                <th style="padding:6px 8px; text-align:right;">ရောင်းရငွေ</th>
+                <th style="padding:6px 8px; text-align:right;">အရင်း</th>
+                <th style="padding:6px 8px; text-align:right;">အမြတ်အစစ်</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${rows.map(r => `
+                <tr style="border-bottom:1px solid rgba(255,255,255,0.06);">
+                  <td style="padding:7px 8px; font-weight:800; color:#fde047;">🏪 ${r.name}</td>
+                  <td style="padding:7px 8px; text-align:right; color:#e2e8f0;">${r.soldQty.toLocaleString()} ခု</td>
+                  <td style="padding:7px 8px; text-align:right; font-weight:700; color:#38bdf8;">${r.revenue.toLocaleString()} Ks</td>
+                  <td style="padding:7px 8px; text-align:right; color:#fbbf24;">${r.cost.toLocaleString()} Ks</td>
+                  <td style="padding:7px 8px; text-align:right; font-weight:800; color:#34d399;">+${r.profit.toLocaleString()} Ks</td>
+                </tr>
+              `).join('')}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    `;
+  };
+
+  // Hook into product form & admin renderers once loaded
+  window.__installSupplierHooks = function() {
+    if (window.__tlmSupplierHooksDone) return;
+    if (typeof window.renderAdminProducts !== 'function') return;
+    window.__tlmSupplierHooksDone = true;
+
+    const origRenderAdminProducts = window.renderAdminProducts;
+    window.renderAdminProducts = function() {
+      const r = origRenderAdminProducts.apply(this, arguments);
+      setTimeout(() => {
+        window.renderSupplierSystemUI();
+        const f = window.tlmActiveSupplierFilter;
+        const prods = (typeof products !== 'undefined' && Array.isArray(products)) ? products : [];
+        const tbody = document.querySelector('#productsTab tbody');
+        if (!tbody) return;
+        const trs = Array.from(tbody.querySelectorAll('tr'));
+        let visibleCount = 0;
+
+        trs.forEach(tr => {
+          const rowTxt = tr.textContent || '';
+          const prod = prods.find(p => p && ((p.sku && rowTxt.includes(String(p.sku))) || (p.name && rowTxt.includes(String(p.name)))));
+          const sups = prod ? window.getProductSuppliers(prod) : [];
+
+          let showRow = true;
+          if (f === 'UNASSIGNED') showRow = sups.length === 0;
+          else if (f !== 'ALL') showRow = sups.includes(f);
+          tr.style.display = showRow ? '' : 'none';
+          if (showRow) {
+            visibleCount += 1;
+            const firstCell = tr.querySelector('td');
+            if (firstCell && firstCell.textContent.trim().startsWith('#')) {
+              firstCell.textContent = `#${visibleCount}`;
+            }
+          }
+
+          if (prod) {
+            const cells = tr.querySelectorAll('td');
+            const nameCell = cells[3] || cells[2] || cells[1];
+            if (nameCell) {
+              let wrap = nameCell.querySelector('.tlm-row-supplier-badges');
+              if (!wrap) {
+                wrap = document.createElement('div');
+                wrap.className = 'tlm-row-supplier-badges';
+                wrap.style.cssText = 'display:flex; flex-wrap:wrap; gap:4px; margin-top:4px; align-items:center;';
+                nameCell.appendChild(wrap);
+              }
+              const badges = sups.map(s => {
+                const safeS = s.replace(/'/g, "\\'");
+                return `<span onclick="event.stopPropagation(); window.setSupplierFilter('${safeS}')" title="နှိပ်ပြီး ဤဆိုင်မှ ပစ္စည်းများ စစ်ထုတ်ရန်" style="background:rgba(56,189,248,0.18); border:1px solid rgba(56,189,248,0.5); color:#7dd3fc; font-size:0.65rem; font-weight:800; padding:1px 6px; border-radius:4px; cursor:pointer;">🏪 ${s}</span>`;
+              }).join('');
+              const assignBtn = `<button type="button" onclick="event.stopPropagation(); window.openQuickSupplierAssign('${String(prod.id).replace(/'/g, '')}')" style="background:rgba(245,158,11,0.18); border:1px dashed rgba(245,158,11,0.6); color:#fde047; font-size:0.64rem; font-weight:800; padding:1px 6px; border-radius:4px; cursor:pointer;">+ ဆိုင်တပ်မည်</button>`;
+              wrap.innerHTML = badges + assignBtn;
+            }
+          }
+        });
+
+        const hdrEl = document.querySelector('#productsTab h4:last-of-type');
+        if (hdrEl && f !== 'ALL') {
+          const lbl = f === 'UNASSIGNED' ? '❓ ဆိုင်မတပ်ရသေး' : `🏪 ${f}`;
+          hdrEl.innerHTML = `လက်ရှိ ကုန်ပစ္စည်းများ စာရင်း <span style="color:#38bdf8; font-size:0.78rem; font-weight:700;">(${lbl}: ${visibleCount} မျိုး)</span>`;
+        }
+      }, 25);
+      return r;
+    };
+
+    if (typeof window.renderStockTable === 'function') {
+      const origRenderStock = window.renderStockTable;
+      window.renderStockTable = function() {
+        const r = origRenderStock.apply(this, arguments);
+        setTimeout(() => {
+          window.renderSupplierSystemUI();
+          const f = window.tlmActiveSupplierFilter;
+          const prods = (typeof products !== 'undefined' && Array.isArray(products)) ? products : [];
+          const stkContainer = document.getElementById('stockTableBody') || document.getElementById('stockListContainer') || document.getElementById('stockTab');
+          if (!stkContainer) return;
+          const cards = Array.from(stkContainer.querySelectorAll('[data-sku], .stock-card, > div > div')).filter(el => (el.textContent || '').includes('SKU:'));
+          cards.forEach(card => {
+            const txt = card.textContent || '';
+            const prod = prods.find(p => p && ((p.sku && txt.includes(String(p.sku))) || (p.name && txt.includes(String(p.name)))));
+            if (!prod) return;
+            const sups = window.getProductSuppliers(prod);
+            let show = true;
+            if (f === 'UNASSIGNED') show = sups.length === 0;
+            else if (f !== 'ALL') show = sups.includes(f);
+            card.style.display = show ? '' : 'none';
+
+            let bar = card.querySelector('.tlm-stk-sup-bar');
+            if (!bar) {
+              bar = document.createElement('div');
+              bar.className = 'tlm-stk-sup-bar';
+              bar.style.cssText = 'display:flex; flex-wrap:wrap; gap:4px; margin:5px 0;';
+              const skuEl = card.querySelector('span, div');
+              if (skuEl && skuEl.parentElement) skuEl.parentElement.insertBefore(bar, skuEl.nextSibling);
+              else card.insertBefore(bar, card.firstChild);
+            }
+            bar.innerHTML = sups.map(s => {
+              const safeS = s.replace(/'/g, "\\'");
+              return `<span onclick="event.stopPropagation(); window.setSupplierFilter('${safeS}')" style="background:rgba(56,189,248,0.18); border:1px solid rgba(56,189,248,0.45); color:#7dd3fc; font-size:0.65rem; font-weight:800; padding:1px 6px; border-radius:4px; cursor:pointer;">🏪 ${s}</span>`;
+            }).join('') + `<button type="button" onclick="event.stopPropagation(); window.openQuickSupplierAssign('${String(prod.id).replace(/'/g, '')}')" style="background:rgba(245,158,11,0.16); border:1px dashed rgba(245,158,11,0.55); color:#fde047; font-size:0.64rem; font-weight:800; padding:1px 6px; border-radius:4px; cursor:pointer;">+ ဆိုင်တပ်မည်</button>`;
+          });
+        }, 25);
+        return r;
+      };
+    }
+
+    if (typeof window.editProduct === 'function') {
+      const origEditProduct = window.editProduct;
+      window.editProduct = function(id) {
+        const prods = (typeof products !== 'undefined' && Array.isArray(products)) ? products : [];
+        const prod = prods.find(p => p && String(p.id) === String(id));
+        window.tlmSelectedFormSuppliers = prod ? window.getProductSuppliers(prod) : [];
+        const r = origEditProduct.apply(this, arguments);
+        setTimeout(() => window.renderSupplierSystemUI(), 20);
+        return r;
+      };
+    }
+
+    if (typeof window.resetProductForm === 'function') {
+      const origResetForm = window.resetProductForm;
+      window.resetProductForm = function() {
+        window.tlmSelectedFormSuppliers = [];
+        const r = origResetForm.apply(this, arguments);
+        setTimeout(() => window.renderSupplierSystemUI(), 20);
+        return r;
+      };
+    }
+  };
+
+  setInterval(window.__installSupplierHooks, 600);
+})();
