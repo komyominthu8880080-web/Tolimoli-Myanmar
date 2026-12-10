@@ -1426,7 +1426,7 @@ window.ensureAdminScriptLoaded = function(silent) {
   if (!silent && typeof showToast === 'function') showToast('⏳ Admin Dashboard ဖွင့်နေပါသည်...', 'info');
   window.__adminScriptPromise = new Promise(function(resolve, reject) {
     var s = document.createElement('script');
-    s.src = '/js/admin.js?v=20261210g';
+    s.src = '/js/admin.js?v=20261210h';
     s.onload = function() {
       window.__adminScriptLoaded = true;
       resolve();
@@ -3383,4 +3383,80 @@ window.addEventListener('DOMContentLoaded', () => {
       window.fastRenderAdminChatList();
     }
   };
+})();
+
+
+// ============================================================================
+// CART DUPLICATE FREE-DELI BAR REMOVAL & POST-ORDER TOWNSHIP RESET (V174)
+// ============================================================================
+(function() {
+  function removeDuplicateFreeDeliBar() {
+    const cartModal = document.getElementById('cartModal') || document.querySelector('[id*="cart" i]');
+    if (!cartModal) return;
+    const nodes = Array.from(cartModal.querySelectorAll('div, p, span'));
+    nodes.forEach(el => {
+      const t = (el.textContent || '').trim();
+      if (t.includes('ထပ်ဝယ်လျှင် ပို့ဆောင်ခ အခမဲ့ ရပါမည်') && el.offsetHeight > 0 && el.offsetHeight < 120) {
+        const box = el.closest('div[style*="border"], div[style*="background"], div[style*="margin"]') || el.parentElement;
+        if (box && !box.textContent.includes('Mystery Gift')) {
+          box.style.display = 'none';
+        }
+      }
+    });
+  }
+
+  window.tlmResetTownshipAndDelivery = function() {
+    try {
+      // Clear township inputs
+      const ids = ['custTownship', 'townshipInput', 'orderTownship', 'checkoutTownship'];
+      ids.forEach(id => {
+        const el = document.getElementById(id);
+        if (el) {
+          el.value = '';
+          el.dispatchEvent(new Event('input', { bubbles: true }));
+        }
+      });
+      document.querySelectorAll('input[placeholder*="မြို့နယ်"], input[placeholder*="ကားဂိတ်"]').forEach(inp => {
+        inp.value = '';
+      });
+
+      // Reset global township & delivery selection variables
+      if (typeof window.selectedTownship !== 'undefined') window.selectedTownship = '';
+      if (typeof window.currentTownship !== 'undefined') window.currentTownship = '';
+      if (typeof window.selectedDeliveryMethod !== 'undefined') window.selectedDeliveryMethod = null;
+      if (typeof window.selectedDeliveryFee !== 'undefined') window.selectedDeliveryFee = 0;
+      if (typeof window.currentDeliveryFee !== 'undefined') window.currentDeliveryFee = 0;
+
+      // Clear saved township keys in localStorage so it doesn't auto-refill
+      Object.keys(localStorage).forEach(k => {
+        if (/township|city|deli_method|delivery_method/i.test(k)) {
+          localStorage.removeItem(k);
+        }
+      });
+
+      // Hide delivery method selector box & clear button
+      ['deliveryMethodSection', 'deliveryOptionsBox', 'townshipClearBtn', 'clearTownshipBtn'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.style.display = 'none';
+      });
+      document.querySelectorAll('.delivery-option-card, [data-delivery-method]').forEach(card => {
+        card.classList.remove('active', 'selected');
+      });
+
+      if (typeof window.renderCartUI === 'function') window.renderCartUI();
+      if (typeof window.updateCartTotal === 'function') window.updateCartTotal();
+    } catch (_) {}
+  };
+
+  setInterval(removeDuplicateFreeDeliBar, 350);
+
+  // Watch for cart emptying after an order is placed and automatically clear township & delivery
+  let prevCartLen = 0;
+  setInterval(() => {
+    const curLen = (typeof cart !== 'undefined' && Array.isArray(cart)) ? cart.length : 0;
+    if (prevCartLen > 0 && curLen === 0) {
+      window.tlmResetTownshipAndDelivery();
+    }
+    prevCartLen = curLen;
+  }, 400);
 })();
