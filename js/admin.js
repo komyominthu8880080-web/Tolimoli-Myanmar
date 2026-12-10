@@ -1165,7 +1165,7 @@ function exportOrdersCSV() {
     // --- DYNAMIC ADMIN COLORS & VARIANT STOCK MANAGEMENT ---
     var adminProductVariants = [];
 
-async function renderAdminColorInputs() {
+function renderAdminColorInputs() {
   const box = document.getElementById('adminColorsListContainer');
   if (!box) return;
 
@@ -1482,7 +1482,7 @@ function formatDMYDateInput(el) {
   }
 }
 
-async function parseDMYToISO(str) {
+function parseDMYToISO(str) {
   const s = (str || '').trim();
   if (!s) return '';
   const m = s.match(/^(\d{1,2})[\/\-\.](\d{1,2})[\/\-\.](\d{4})$/);
@@ -1699,7 +1699,7 @@ async function parseDMYToISO(str) {
     setTimeout(() => { if (typeof renderDiscountsList === 'function') renderDiscountsList(); }, 600);
 
     // မြို့ဒေတာပုံစံဟောင်းမှ ပုံစံသစ်သို့ အလိုအလျောက် ပြောင်းလဲပေးခြင်း
-async function normalizeTownData(townList, defaultFee = 5000, defaultDuration = "3/4 ရက်အတွင်း") {
+function normalizeTownData(townList, defaultFee = 5000, defaultDuration = "3/4 ရက်အတွင်း") {
   if (!Array.isArray(townList)) return [];
   return townList.map(item => {
     if (typeof item === 'string') {
@@ -1848,7 +1848,7 @@ async function normalizeTownData(townList, defaultFee = 5000, defaultDuration = 
     }
 
     // မြို့အသစ် ထည့်သွင်းခြင်း
-async function addNewTownToCompany(cIdx) {
+function addNewTownToCompany(cIdx) {
   const nameInp = document.getElementById(`newTownName_${cIdx}`);
   const feeInp = document.getElementById(`newTownFee_${cIdx}`);
   const durInp = document.getElementById(`newTownDuration_${cIdx}`);
@@ -1967,7 +1967,7 @@ window.removeTownFromCompany = function(cIdx, tIdx, ev) {
 };
 
 // မြို့အမည် ရိုက်ရှာသည့်အခါ Filter လုပ်ပေးခြင်း
-async function onSearchCompanyTown(cIdx, query) {
+function onSearchCompanyTown(cIdx, query) {
   const comp = deliveryConfig.companies[cIdx];
   if (!comp || !comp.townDetails) return;
 
@@ -2999,6 +2999,7 @@ async function onSearchCompanyTown(cIdx, query) {
     } catch(e) {}
 
     var editingStationIdx = null;
+
 function renderAdminStationsDirectory() {
   const container = document.getElementById('adminStationsDirectoryListContainer');
   if (!container) return;
@@ -3170,7 +3171,7 @@ function editDeliveryStation(idx) {
   document.getElementById('newStationNameInput')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
 }
 
-async function cancelStationEdit() {
+function cancelStationEdit() {
   editingStationIdx = null;
   const nameInp = document.getElementById('newStationNameInput');
   if (nameInp) nameInp.value = '';
@@ -3288,7 +3289,8 @@ const phone = phoneInputs.map(inp => inp.value.trim()).filter(Boolean).join(', '
     return `<option value="${displayText}">`;
   }).join('');
 }
-async function handleStationSelectAutoFill(typedText) {
+
+function handleStationSelectAutoFill(typedText) {
   if (!typedText || !Array.isArray(deliveryStations)) return;
 
   const cleanText = typedText.trim().toLowerCase();
