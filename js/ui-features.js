@@ -1426,7 +1426,7 @@ window.ensureAdminScriptLoaded = function(silent) {
   if (!silent && typeof showToast === 'function') showToast('⏳ Admin Dashboard ဖွင့်နေပါသည်...', 'info');
   window.__adminScriptPromise = new Promise(function(resolve, reject) {
     var s = document.createElement('script');
-    s.src = '/js/admin.js?v=20261210i';
+    s.src = '/js/admin.js?v=20261210j';
     s.onload = function() {
       window.__adminScriptLoaded = true;
       resolve();
@@ -3496,4 +3496,26 @@ window.addEventListener('DOMContentLoaded', () => {
   }
 
   setInterval(installSmoothPhoneVipCheck, 300);
+})();
+
+
+// ============================================================================
+// REMOVE DUPLICATE COD WARNING BANNER IN CHECKOUT (V176)
+// ============================================================================
+(function() {
+  function hideDuplicateCodNotice() {
+    const cartModal = document.getElementById('cartModal') || document.querySelector('[id*="cart" i]');
+    if (!cartModal) return;
+    const boxes = Array.from(cartModal.querySelectorAll('div, p'));
+    const hasShortBanner = boxes.some(el => (el.textContent || '').includes('ခြင်းတောင်းထဲရှိ ပစ္စည်းအတွက် COD မရပါ'));
+    if (!hasShortBanner) return;
+
+    boxes.forEach(el => {
+      const t = (el.textContent || '').trim();
+      if (t.includes('လူကြီးမင်း ရွေးချယ်ထားသော ပစ္စည်းများထဲတွင် COD') && !t.includes('ခြင်းတောင်းထဲရှိ ပစ္စည်းအတွက် COD မရပါ')) {
+        el.style.display = 'none';
+      }
+    });
+  }
+  setInterval(hideDuplicateCodNotice, 300);
 })();
