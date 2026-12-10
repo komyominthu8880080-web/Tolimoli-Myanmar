@@ -20,23 +20,40 @@
     if (!root) {
       root = document.createElement('div');
       root.id = 'tlmSalesAnalyticsProRoot';
-      root.style.cssText = 'margin: 0 0 16px 0; width: 100%;';
+      root.style.cssText = 'margin: 14px 0; width: 100%; display: block;';
     }
     if (root.parentElement && document.body.contains(root)) return root;
 
-    // Locate the exact "ရောင်းအားနှင့် အမြတ်ငွေ အစီရင်ခံစာ" heading inside the Analytics tab
-    const allNodes = Array.from(document.querySelectorAll('h1, h2, h3, h4, div, span'));
-    const titleNode = allNodes.find(el =>
-      el.children.length === 0 &&
-      (el.textContent || '').includes('ရောင်းအားနှင့် အမြတ်ငွေ အစီရင်ခံစာ')
+    // 1) Mount right above "ရောင်းအားအကောင်းဆုံး ပစ္စည်းများ" grid so it is immediately visible
+    const top5Node = Array.from(document.querySelectorAll('h1, h2, h3, h4, div, span')).find(el =>
+      (el.textContent || '').includes('ရောင်းအားအကောင်းဆုံး ပစ္စည်းများ') && el.offsetParent !== null
+    );
+    if (top5Node) {
+      let gridBox = top5Node.parentElement;
+      while (gridBox && gridBox !== document.body && !(gridBox.parentElement && (gridBox.textContent || '').includes('စစ်ထုတ်ထားသော အော်ဒါစာရင်း'))) {
+        gridBox = gridBox.parentElement;
+      }
+      const cardWrapper = top5Node.closest('div[style*="background"], div[style*="border"]') || top5Node.parentElement;
+      const twoColRow = cardWrapper && cardWrapper.parentElement;
+      if (twoColRow && twoColRow.parentElement) {
+        twoColRow.parentElement.insertBefore(root, twoColRow);
+        return root;
+      }
+    }
+
+    // 2) Fallback: locate "ရောင်းအားနှင့် အမြတ်ငွေ အစီရင်ခံစာ" heading (ignoring child <i> icons)
+    const titleNode = Array.from(document.querySelectorAll('h1, h2, h3, h4, div, span')).find(el =>
+      (el.textContent || '').includes('ရောင်းအားနှင့် အမြတ်ငွေ အစီရင်ခံစာ') && el.children.length <= 2
     );
     if (titleNode) {
       const headerRow = titleNode.parentElement || titleNode;
       if (headerRow.parentElement) {
-        headerRow.parentElement.insertBefore(root, headerRow);
+        headerRow.parentElement.insertBefore(root, headerRow.nextSibling);
         return root;
       }
     }
+
+    // 3) Fallback: direct analytics tab container
     const tabEl = document.getElementById('analyticsTab') || document.getElementById('salesAnalyticsTab');
     if (tabEl && tabEl.tagName !== 'BUTTON') {
       tabEl.insertBefore(root, tabEl.firstChild);
@@ -712,12 +729,13 @@
   }, 500);
 
   setInterval(() => {
-    const titleNode = Array.from(document.querySelectorAll('h1, h2, h3, h4, div, span')).find(el =>
-      el.children.length === 0 && (el.textContent || '').includes('ရောင်းအားနှင့် အမြတ်ငွေ အစီရင်ခံစာ')
+    const visibleMarker = Array.from(document.querySelectorAll('h1, h2, h3, h4, div, span')).find(el =>
+      ((el.textContent || '').includes('ရောင်းအားအကောင်းဆုံး ပစ္စည်းများ') || (el.textContent || '').includes('ရောင်းအားနှင့် အမြတ်ငွေ အစီရင်ခံစာ')) &&
+      el.offsetParent !== null
     );
-    if (titleNode && titleNode.offsetParent !== null && !document.getElementById('tlmSalesAnalyticsProRoot')) {
+    if (visibleMarker && !document.getElementById('tlmSalesAnalyticsProRoot')) {
       window.renderSalesAnalyticsPro();
     }
-  }, 500);
+  }, 400);
 
 })();
