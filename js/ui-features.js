@@ -1426,7 +1426,7 @@ window.ensureAdminScriptLoaded = function(silent) {
   if (!silent && typeof showToast === 'function') showToast('⏳ Admin Dashboard ဖွင့်နေပါသည်...', 'info');
   window.__adminScriptPromise = new Promise(function(resolve, reject) {
     var s = document.createElement('script');
-    s.src = '/js/admin.js?v=20261210s';
+    s.src = '/js/admin.js?v=20261210t';
     s.onload = function() {
       window.__adminScriptLoaded = true;
       resolve();
@@ -3524,8 +3524,6 @@ window.addEventListener('DOMContentLoaded', () => {
 
 
 // ============================================================================
-// MODERN GLASSMORPHISM LUXURY TOAST SYSTEM (REPLACES NATIVE WINDOW.ALERT) (V177)
-// ============================================================================
 (function() {
   if (window.__tlmModernAlertInstalled) return;
   window.__tlmModernAlertInstalled = true;
@@ -3700,8 +3698,6 @@ window.addEventListener('DOMContentLoaded', () => {
 })();
 
 
-// ============================================================================
-// TOLIMOLI UNIFIED LUXURY TOAST, CONFIRM & PROMPT SYSTEM (V178)
 // ============================================================================
 (function() {
   if (window.__tlmLuxuryDialogsReady) return;
@@ -3893,4 +3889,346 @@ window.addEventListener('DOMContentLoaded', () => {
   } else {
     attachObserver();
   }
+})();
+
+
+// ============================================================================
+// TOLIMOLI ULTRA-LUXURY DYNAMIC GLASS TOAST, CONFIRM & PROMPT UI (V185)
+// ============================================================================
+(function() {
+  window.__tlmModernAlertInstalled = true;
+  window.__tlmLuxuryDialogsReady = true;
+
+  ['tlmModernToastStyles', 'tlmLuxuryDialogStyles', 'tlmUltraLuxuryStyles'].forEach(id => {
+    const old = document.getElementById(id);
+    if (old) old.remove();
+  });
+
+  const st = document.createElement('style');
+  st.id = 'tlmUltraLuxuryStyles';
+  st.textContent = `
+    #tlmToastStack {
+      position: fixed;
+      top: 16px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 2147483647;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      width: min(93vw, 420px);
+      pointer-events: none;
+    }
+    .tlm-toast-card {
+      pointer-events: auto;
+      display: flex;
+      align-items: flex-start;
+      gap: 13px;
+      padding: 14px 16px 15px;
+      border-radius: 20px;
+      background:
+        radial-gradient(120% 120% at 0% 0%, rgba(212, 175, 55, 0.14) 0%, rgba(15, 18, 34, 0.96) 55%),
+        linear-gradient(145deg, rgba(22, 25, 46, 0.97), rgba(10, 12, 24, 0.99));
+      backdrop-filter: blur(22px) saturate(160%);
+      -webkit-backdrop-filter: blur(22px) saturate(160%);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      box-shadow:
+        0 22px 48px rgba(0, 0, 0, 0.72),
+        0 0 0 1px rgba(212, 175, 55, 0.28) inset,
+        0 1px 0 rgba(255, 255, 255, 0.18) inset;
+      color: #f8fafc;
+      font-family: 'Pyidaungsu', 'Noto Sans Myanmar', -apple-system, BlinkMacSystemFont, sans-serif;
+      letter-spacing: normal !important;
+      text-transform: none !important;
+      position: relative;
+      overflow: hidden;
+      animation: tlmIslandEnter 0.42s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+    .tlm-toast-card::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      border-radius: 20px;
+      padding: 1.5px;
+      background: linear-gradient(120deg, rgba(253, 224, 71, 0.65), rgba(16, 185, 129, 0.45), rgba(212, 175, 55, 0.15), rgba(253, 224, 71, 0.75));
+      -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+      -webkit-mask-composite: xor;
+      mask-composite: exclude;
+      pointer-events: none;
+    }
+    .tlm-toast-card.tlm-toast-exit {
+      animation: tlmIslandExit 0.28s cubic-bezier(0.4, 0, 1, 1) forwards;
+    }
+    .tlm-toast-orb {
+      width: 40px;
+      height: 40px;
+      border-radius: 13px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      margin-top: 1px;
+      position: relative;
+    }
+    .tlm-toast-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-size: 0.72rem;
+      font-weight: 700;
+      line-height: 1.45;
+      letter-spacing: normal !important;
+      text-transform: none !important;
+      margin-bottom: 5px;
+    }
+    .tlm-toast-title {
+      font-size: 0.9rem;
+      font-weight: 800;
+      color: #ffffff;
+      line-height: 1.5;
+      letter-spacing: normal !important;
+      word-break: break-word;
+    }
+    .tlm-toast-sub {
+      font-size: 0.79rem;
+      color: #cbd5e1;
+      margin-top: 3px;
+      line-height: 1.55;
+      letter-spacing: normal !important;
+    }
+    .tlm-toast-cta {
+      margin-top: 10px;
+      background: linear-gradient(135deg, #fde047 0%, #f59e0b 55%, #d97706 100%);
+      color: #090d16;
+      border: none;
+      border-radius: 999px;
+      padding: 6px 14px;
+      font-size: 0.77rem;
+      font-weight: 800;
+      line-height: 1.4;
+      letter-spacing: normal !important;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      box-shadow: 0 6px 18px rgba(245, 158, 11, 0.35), 0 1px 0 rgba(255, 255, 255, 0.5) inset;
+      transition: transform 0.16s ease, box-shadow 0.16s ease;
+    }
+    .tlm-toast-cta:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 8px 22px rgba(245, 158, 11, 0.48);
+    }
+    .tlm-toast-close {
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      color: #94a3b8;
+      width: 26px;
+      height: 26px;
+      border-radius: 999px;
+      font-size: 0.75rem;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      transition: all 0.15s ease;
+    }
+    .tlm-toast-close:hover {
+      background: rgba(255, 255, 255, 0.14);
+      color: #ffffff;
+    }
+    .tlm-toast-bar {
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      height: 2.5px;
+      width: 100%;
+      transform-origin: left center;
+      animation: tlmToastBarShrink linear forwards;
+      opacity: 0.9;
+    }
+    #tlmModalOverlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(5, 7, 16, 0.8);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      z-index: 2147483647;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      animation: tlmFadeIn 0.2s ease-out forwards;
+    }
+    .tlm-luxury-modal {
+      width: min(92vw, 400px);
+      background:
+        radial-gradient(120% 100% at 0% 0%, rgba(212, 175, 55, 0.14) 0%, rgba(14, 17, 32, 0.98) 60%),
+        linear-gradient(145deg, rgba(24, 27, 48, 0.98), rgba(10, 12, 24, 0.99));
+      border: 1.5px solid rgba(212, 175, 55, 0.5);
+      border-radius: 22px;
+      padding: 22px 20px 18px;
+      color: #f8fafc;
+      letter-spacing: normal !important;
+      box-shadow: 0 28px 65px rgba(0, 0, 0, 0.78), 0 0 0 1px rgba(255, 255, 255, 0.07) inset;
+      animation: tlmPopIn 0.28s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+    @keyframes tlmIslandEnter {
+      0% { opacity: 0; transform: translateY(-22px) scale(0.92); }
+      100% { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    @keyframes tlmIslandExit {
+      0% { opacity: 1; transform: translateY(0) scale(1); }
+      100% { opacity: 0; transform: translateY(-16px) scale(0.95); }
+    }
+    @keyframes tlmToastBarShrink {
+      0% { transform: scaleX(1); }
+      100% { transform: scaleX(0); }
+    }
+    @keyframes tlmFadeIn { from { opacity: 0; } to { opacity: 1; } }
+    @keyframes tlmPopIn {
+      from { opacity: 0; transform: scale(0.92) translateY(12px); }
+      to { opacity: 1; transform: scale(1) translateY(0); }
+    }
+  `;
+  document.head.appendChild(st);
+
+  function getStack() {
+    let stack = document.getElementById('tlmToastStack');
+    if (!stack && document.body) {
+      stack = document.createElement('div');
+      stack.id = 'tlmToastStack';
+      document.body.appendChild(stack);
+    }
+    return stack;
+  }
+
+  window.showTlmModernToast = function(rawMsg, opts) {
+    const stack = getStack();
+    if (!stack) return;
+
+    const text = String(rawMsg ?? '').trim();
+    if (!text) return;
+
+    const isCartAdd = text.includes('ခြင်းတောင်း') || text.includes('ထည့်ပြီးပါပြီ');
+    const isError = /မရပါ|မရှိပါ|မှား|Error|မပြည့်စုံ|လိုအပ်|ကုန်နေ|သတိပေး/i.test(text) && !isCartAdd;
+
+    let accent = '#fbbf24';
+    let pillBg = 'rgba(251, 191, 36, 0.14)';
+    let pillBorder = 'rgba(251, 191, 36, 0.35)';
+    let orbBg = 'linear-gradient(135deg, rgba(251, 191, 36, 0.25), rgba(217, 119, 6, 0.12))';
+    let badgeText = 'Tolimoli Myanmar';
+    let svgIcon = `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fde047" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l2.4 7.4H22l-6.2 4.5 2.4 7.4L12 16.8l-6.2 4.5 2.4-7.4L2 9.4h7.6z"/></svg>`;
+
+    if (isCartAdd) {
+      accent = '#34d399';
+      pillBg = 'rgba(16, 185, 129, 0.15)';
+      pillBorder = 'rgba(52, 211, 153, 0.38)';
+      orbBg = 'linear-gradient(135deg, rgba(16, 185, 129, 0.28), rgba(5, 150, 105, 0.12))';
+      badgeText = 'ခြင်းတောင်းထဲသို့ ထည့်ပြီးပါပြီ';
+      svgIcon = `<svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="#34d399" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg>`;
+    } else if (isError) {
+      accent = '#fb7185';
+      pillBg = 'rgba(244, 63, 94, 0.16)';
+      pillBorder = 'rgba(251, 113, 133, 0.4)';
+      orbBg = 'linear-gradient(135deg, rgba(244, 63, 94, 0.28), rgba(225, 29, 72, 0.12))';
+      badgeText = 'အသိပေးချက်';
+      svgIcon = `<svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="#fb7185" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>`;
+    }
+
+    const lines = text.split('\n').map(l => l.trim()).filter(Boolean);
+    const titleLine = lines[0] || text;
+    const subLines = lines.slice(1).join(' • ');
+    const duration = (opts && opts.duration) || (isCartAdd ? 3000 : 3500);
+
+    while (stack.children.length >= 2) {
+      stack.removeChild(stack.firstChild);
+    }
+
+    const card = document.createElement('div');
+    card.className = 'tlm-toast-card';
+
+    const viewCartBtnHtml = isCartAdd
+      ? `<button type="button" class="tlm-toast-cta" onclick="this.closest('.tlm-toast-card')?.remove(); if(typeof openCart==='function') openCart();"><span>🛒</span><span>ခြင်းတောင်းကြည့်ရန်</span></button>`
+      : '';
+
+    card.innerHTML = `
+      <div class="tlm-toast-orb" style="background:${orbBg}; border:1px solid ${pillBorder}; box-shadow:0 6px 16px rgba(0,0,0,0.3);">
+        ${svgIcon}
+      </div>
+      <div style="flex:1; min-width:0;">
+        <div class="tlm-toast-pill" style="background:${pillBg}; border:1px solid ${pillBorder}; color:${accent};">
+          <span style="width:6px; height:6px; border-radius:999px; background:${accent}; display:inline-block;"></span>
+          <span>${badgeText}</span>
+        </div>
+        <div class="tlm-toast-title">${titleLine.replace(/</g, '&lt;')}</div>
+        ${subLines ? `<div class="tlm-toast-sub">${subLines.replace(/</g, '&lt;')}</div>` : ''}
+        ${viewCartBtnHtml}
+      </div>
+      <button type="button" class="tlm-toast-close" aria-label="Close" onclick="this.closest('.tlm-toast-card')?.remove()">✕</button>
+      <div class="tlm-toast-bar" style="background:linear-gradient(90deg, ${accent}, #fde047); animation-duration:${duration}ms;"></div>
+    `;
+
+    stack.appendChild(card);
+
+    const dismiss = () => {
+      if (!card.parentElement) return;
+      card.classList.add('tlm-toast-exit');
+      setTimeout(() => card.remove(), 260);
+    };
+
+    const timer = setTimeout(dismiss, duration);
+    card.addEventListener('mouseenter', () => clearTimeout(timer));
+  };
+
+  window.alert = function(msg) {
+    window.showTlmModernToast(msg);
+  };
+
+  window.tlmConfirm = function(message, opts) {
+    return new Promise((resolve) => {
+      const existing = document.getElementById('tlmModalOverlay');
+      if (existing) existing.remove();
+
+      const text = String(message ?? '').trim();
+      const isDanger = /ဖျက်|Delete|Remove|Clear|ရှင်း|Cancel|ပယ်ဖျက်/i.test(text);
+      const accent = isDanger ? '#fb7185' : '#fbbf24';
+      const iconBg = isDanger ? 'rgba(244, 63, 94, 0.16)' : 'rgba(251, 191, 36, 0.16)';
+      const iconBorder = isDanger ? 'rgba(251, 113, 133, 0.45)' : 'rgba(251, 191, 36, 0.45)';
+      const iconChar = isDanger ? '🗑️' : '✨';
+      const okLabel = (opts && opts.okText) || (isDanger ? 'သေချာပါသည် (ဖျက်မည်)' : 'သေချာပါသည်');
+      const cancelLabel = (opts && opts.cancelText) || 'မလုပ်တော့ပါ';
+
+      const overlay = document.createElement('div');
+      overlay.id = 'tlmModalOverlay';
+      overlay.innerHTML = `
+        <div class="tlm-luxury-modal" role="dialog" aria-modal="true">
+          <div style="display:flex; align-items:center; gap:12px; margin-bottom:14px;">
+            <div style="width:42px; height:42px; border-radius:14px; background:${iconBg}; border:1px solid ${iconBorder}; display:flex; align-items:center; justify-content:center; font-size:1.2rem; flex-shrink:0;">
+              ${iconChar}
+            </div>
+            <div>
+              <div style="font-size:0.72rem; font-weight:700; color:${accent}; line-height:1.4;">Tolimoli Myanmar</div>
+              <div style="font-size:0.95rem; font-weight:900; color:#fff; line-height:1.45;">အတည်ပြုချက် တောင်းခံခြင်း</div>
+            </div>
+          </div>
+          <div style="font-size:0.85rem; color:#e2e8f0; line-height:1.6; background:rgba(255,255,255,0.04); border:1px solid rgba(255,255,255,0.09); border-radius:14px; padding:12px 14px; margin-bottom:18px; white-space:pre-line;">
+            ${text.replace(/</g, '&lt;')}
+          </div>
+          <div style="display:flex; justify-content:flex-end; gap:10px;">
+            <button type="button" id="tlmConfirmCancelBtn" style="background:rgba(255,255,255,0.07); border:1px solid rgba(255,255,255,0.16); color:#cbd5e1; border-radius:999px; padding:9px 16px; font-size:0.8rem; font-weight:700; cursor:pointer;">${cancelLabel}</button>
+            <button type="button" id="tlmConfirmOkBtn" style="background:${isDanger ? 'linear-gradient(135deg, #f43f5e, #e11d48)' : 'linear-gradient(135deg, #fde047, #f59e0b)'}; border:none; color:${isDanger ? '#fff' : '#090d16'}; border-radius:999px; padding:9px 18px; font-size:0.82rem; font-weight:800; cursor:pointer; box-shadow:0 6px 18px ${isDanger ? 'rgba(244,63,94,0.35)' : 'rgba(245,158,11,0.35)'};">${okLabel}</button>
+          </div>
+        </div>
+      `;
+      document.body.appendChild(overlay);
+
+      const close = (val) => { overlay.remove(); resolve(val); };
+      document.getElementById('tlmConfirmCancelBtn').onclick = () => close(false);
+      document.getElementById('tlmConfirmOkBtn').onclick = () => close(true);
+      overlay.addEventListener('click', (e) => { if (e.target === overlay) close(false); });
+    });
+  };
 })();
