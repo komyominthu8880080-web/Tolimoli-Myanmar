@@ -155,8 +155,8 @@ function readFileAsBase64(file) {
 })();
 
 // (၂) ခြင်းတောင်းနှင့် ရှာဖွေမှုမှတ်တမ်း အပြီးဖျက်ပေးသည့် စနစ် (Clear All Traces)
-function clearAllCustomerTraces() {
-  if (confirm('သင့်ဖုန်းထဲရှိ ခြင်းတောင်းမှတ်တမ်းနှင့် ရှာဖွေထားသော အချက်အလက်အားလုံးကို အပြီးတိုင် ဖျက်ပစ်ပါမည်လား?')) {
+async function clearAllCustomerTraces() {
+  if ((await window.tlmConfirm('သင့်ဖုန်းထဲရှိ ခြင်းတောင်းမှတ်တမ်းနှင့် ရှာဖွေထားသော အချက်အလက်အားလုံးကို အပြီးတိုင် ဖျက်ပစ်ပါမည်လား?'))) {
     try {
       // LocalStorage မှတ်တမ်းများ ရှင်းထုတ်ခြင်း
       ['cart', 'user_cart', 'search_history', 'tm_cart', 'tm_wishlist', 'tm_recent_views', 'tm_chat_session_id', 'tm_saved_township', 'tm_saved_deliservice'].forEach(k => localStorage.removeItem(k));
@@ -701,8 +701,8 @@ function editArticle(id) {
   document.getElementById('articleTab').scrollIntoView({ behavior: 'smooth' });
 }
 
-function deleteArticle(id) {
-  if (confirm('ဤဆောင်းပါးကို အပြီးဖျက်ရန် သေချာပါသလား?')) {
+async function deleteArticle(id) {
+  if ((await window.tlmConfirm('ဤဆောင်းပါးကို အပြီးဖျက်ရန် သေချာပါသလား?'))) {
     database.ref('articles/' + id).remove();
   }
 }
@@ -1426,7 +1426,7 @@ window.ensureAdminScriptLoaded = function(silent) {
   if (!silent && typeof showToast === 'function') showToast('⏳ Admin Dashboard ဖွင့်နေပါသည်...', 'info');
   window.__adminScriptPromise = new Promise(function(resolve, reject) {
     var s = document.createElement('script');
-    s.src = '/js/admin.js?v=20261210m';
+    s.src = '/js/admin.js?v=20261210l';
     s.onload = function() {
       window.__adminScriptLoaded = true;
       resolve();
@@ -1449,7 +1449,7 @@ window.addEventListener('load', function() {
   }, 2500);
 });
 
-function forceOpenAdminDashboard() {
+async function forceOpenAdminDashboard() {
   if (!sessionStorage.getItem('admin_auth_token')) {
     alert("Admin အဖြစ် ဝင်ရောက်ခွင့် မရှိပါ!");
     return;
@@ -1677,7 +1677,7 @@ function forceOpenAdminDashboard() {
 
   // ၆။ Message Edit & Unsend
   window.unsendChatMessage = function(sessionId, msgKey) {
-    if (!confirm('ဤစာတိုကို နှစ်ဖက်လုံးမှ ဖျက်ပစ်မှာ သေချာပါသလား?')) return;
+    if (!(await window.tlmConfirm('ဤစာတိုကို နှစ်ဖက်လုံးမှ ဖျက်ပစ်မှာ သေချာပါသလား?'))) return;
     fbDb.ref(`support_chats/${sessionId}/messages/${msgKey}`).update({
       text: '🚫 ဤစာတိုကို ဖျက်လိုက်ပါပြီ (Unsent)',
       mediaUrl: '',
@@ -2595,7 +2595,7 @@ function forceOpenAdminDashboard() {
   };
 
   window.deleteAdminQuickReplyFromTab = function(key) {
-    if (confirm('ဤ Quick Reply ကို ဖျက်မှာ သေချာပါသလား?')) fbDb.ref(`chat_quick_replies/${key}`).remove();
+    if ((await window.tlmConfirm('ဤ Quick Reply ကို ဖျက်မှာ သေချာပါသလား?'))) fbDb.ref(`chat_quick_replies/${key}`).remove();
   };
 
   window.saveChatQrAccountsConfig = function() {
@@ -2966,14 +2966,13 @@ function resetPriceFilterForm() {
   if (document.getElementById('btnCancelPriceFilterEdit')) document.getElementById('btnCancelPriceFilterEdit').style.display = 'none';
 }
 
-function deletePriceFilter(idx) {
+async function deletePriceFilter(idx) {
   const it = (priceFilterConfig.items || [])[idx];
-  if (!it || !confirm(`"${it.label}" ခလုတ်ကို ဖျက်မှာ သေချာပါသလား?`)) return;
+  if (!it || !(await window.tlmConfirm(`"${it.label}" ခလုတ်ကို ဖျက်မှာ သေချာပါသလား?`))) return;
   priceFilterConfig.items.splice(idx, 1);
   if (window.currentPriceRangeFilter === it.id) window.currentPriceRangeFilter = 'all';
   savePriceFiltersCloud();
 }
-
 function movePriceFilter(idx, delta) {
   const items = priceFilterConfig.items || [];
   const target = idx + delta;
@@ -3694,5 +3693,135 @@ window.addEventListener('DOMContentLoaded', () => {
 
   window.alert = function(msg) {
     window.showTlmModernToast(msg);
+  };
+})();
+
+
+// ============================================================================
+// TOLIMOLI UNIFIED LUXURY TOAST, CONFIRM & PROMPT SYSTEM (V178)
+// ============================================================================
+(function() {
+  if (window.__tlmLuxuryDialogsReady) return;
+  window.__tlmLuxuryDialogsReady = true;
+
+  if (!document.getElementById('tlmLuxuryDialogStyles')) {
+    const st = document.createElement('style');
+    st.id = 'tlmLuxuryDialogStyles';
+    st.textContent = `
+      #tlmModalOverlay {
+        position: fixed;
+        inset: 0;
+        background: rgba(6, 8, 18, 0.78);
+        backdrop-filter: blur(10px);
+        -webkit-backdrop-filter: blur(10px);
+        z-index: 2147483647;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 16px;
+        animation: tlmFadeIn 0.2s ease-out forwards;
+      }
+      .tlm-luxury-modal {
+        width: min(92vw, 390px);
+        background: linear-gradient(145deg, rgba(26, 22, 48, 0.97), rgba(13, 16, 30, 0.99));
+        border: 1.5px solid rgba(212, 175, 55, 0.5);
+        border-radius: 18px;
+        padding: 20px 18px 16px;
+        color: #f8fafc;
+        box-shadow: 0 24px 60px rgba(0, 0, 0, 0.75), 0 0 0 1px rgba(255, 255, 255, 0.06) inset;
+        animation: tlmPopIn 0.24s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+      }
+      @keyframes tlmFadeIn { from { opacity: 0; } to { opacity: 1; } }
+      @keyframes tlmPopIn {
+        from { opacity: 0; transform: scale(0.93) translateY(10px); }
+        to { opacity: 1; transform: scale(1) translateY(0); }
+      }
+    `;
+    document.head.appendChild(st);
+  }
+
+  window.tlmConfirm = function(message, opts) {
+    return new Promise((resolve) => {
+      const existing = document.getElementById('tlmModalOverlay');
+      if (existing) existing.remove();
+
+      const text = String(message ?? '').trim();
+      const isDanger = /ဖျက်|Delete|Remove|Clear|ရှင်း|Cancel|ပယ်ဖျက်/i.test(text);
+      const accent = isDanger ? '#f43f5e' : '#f59e0b';
+      const iconBg = isDanger ? 'rgba(244, 63, 94, 0.16)' : 'rgba(245, 158, 11, 0.16)';
+      const iconBorder = isDanger ? 'rgba(244, 63, 94, 0.45)' : 'rgba(245, 158, 11, 0.45)';
+      const iconChar = isDanger ? '🗑️' : '✨';
+      const okLabel = (opts && opts.okText) || (isDanger ? 'သေချာပါသည် (ဖျက်မည်)' : 'သေချာပါသည်');
+      const cancelLabel = (opts && opts.cancelText) || 'မလုပ်တော့ပါ';
+
+      const overlay = document.createElement('div');
+      overlay.id = 'tlmModalOverlay';
+      overlay.innerHTML = `
+        <div class="tlm-luxury-modal" role="dialog" aria-modal="true">
+          <div style="display:flex; align-items:center; gap:11px; margin-bottom:12px;">
+            <div style="width:40px; height:40px; border-radius:12px; background:${iconBg}; border:1px solid ${iconBorder}; display:flex; align-items:center; justify-content:center; font-size:1.15rem; flex-shrink:0;">
+              ${iconChar}
+            </div>
+            <div>
+              <div style="font-size:0.65rem; font-weight:800; letter-spacing:0.06em; color:${accent}; text-transform:uppercase;">TOLIMOLI MYANMAR</div>
+              <div style="font-size:0.9rem; font-weight:900; color:#fff;">အတည်ပြုချက် တောင်းခံခြင်း</div>
+            </div>
+          </div>
+          <div style="font-size:0.84rem; color:#e2e8f0; line-height:1.55; background:rgba(255,255,255,0.04); border:1px solid rgba(255,255,255,0.08); border-radius:12px; padding:11px 12px; margin-bottom:16px; white-space:pre-line;">
+            ${text.replace(/</g, '&lt;')}
+          </div>
+          <div style="display:flex; justify-content:flex-end; gap:9px;">
+            <button type="button" id="tlmConfirmCancelBtn" style="background:rgba(255,255,255,0.08); border:1px solid rgba(255,255,255,0.16); color:#cbd5e1; border-radius:10px; padding:9px 14px; font-size:0.78rem; font-weight:700; cursor:pointer;">${cancelLabel}</button>
+            <button type="button" id="tlmConfirmOkBtn" style="background:${isDanger ? 'linear-gradient(135deg, #f43f5e, #e11d48)' : 'linear-gradient(135deg, #f59e0b, #d97706)'}; border:none; color:${isDanger ? '#fff' : '#090d16'}; border-radius:10px; padding:9px 16px; font-size:0.8rem; font-weight:900; cursor:pointer; box-shadow:0 6px 18px ${isDanger ? 'rgba(244,63,94,0.35)' : 'rgba(245,158,11,0.35)'};">${okLabel}</button>
+          </div>
+        </div>
+      `;
+      document.body.appendChild(overlay);
+
+      const close = (val) => {
+        overlay.remove();
+        resolve(val);
+      };
+      document.getElementById('tlmConfirmCancelBtn').onclick = () => close(false);
+      document.getElementById('tlmConfirmOkBtn').onclick = () => close(true);
+      overlay.addEventListener('click', (e) => { if (e.target === overlay) close(false); });
+    });
+  };
+
+  window.tlmPrompt = function(message, defaultValue) {
+    return new Promise((resolve) => {
+      const existing = document.getElementById('tlmModalOverlay');
+      if (existing) existing.remove();
+
+      const text = String(message ?? '').trim();
+      const overlay = document.createElement('div');
+      overlay.id = 'tlmModalOverlay';
+      overlay.innerHTML = `
+        <div class="tlm-luxury-modal" role="dialog" aria-modal="true">
+          <div style="font-size:0.65rem; font-weight:800; letter-spacing:0.06em; color:#fde047; text-transform:uppercase; margin-bottom:4px;">TOLIMOLI MYANMAR</div>
+          <div style="font-size:0.86rem; font-weight:800; color:#fff; line-height:1.45; margin-bottom:10px; white-space:pre-line;">${text.replace(/</g, '&lt;')}</div>
+          <input type="text" id="tlmPromptInput" value="${String(defaultValue ?? '').replace(/"/g, '&quot;')}" style="width:100%; box-sizing:border-box; background:rgba(255,255,255,0.07); border:1px solid rgba(212,175,55,0.5); border-radius:10px; padding:9px 12px; color:#fff; font-size:0.84rem; margin-bottom:14px; outline:none;">
+          <div style="display:flex; justify-content:flex-end; gap:9px;">
+            <button type="button" id="tlmPromptCancelBtn" style="background:rgba(255,255,255,0.08); border:1px solid rgba(255,255,255,0.16); color:#cbd5e1; border-radius:10px; padding:8px 14px; font-size:0.78rem; font-weight:700; cursor:pointer;">မလုပ်တော့ပါ</button>
+            <button type="button" id="tlmPromptOkBtn" style="background:linear-gradient(135deg, #f59e0b, #d97706); border:none; color:#090d16; border-radius:10px; padding:8px 16px; font-size:0.8rem; font-weight:900; cursor:pointer;">အတည်ပြုမည်</button>
+          </div>
+        </div>
+      `;
+      document.body.appendChild(overlay);
+      const inp = document.getElementById('tlmPromptInput');
+      inp.focus();
+      inp.select();
+
+      const close = (val) => {
+        overlay.remove();
+        resolve(val);
+      };
+      document.getElementById('tlmPromptCancelBtn').onclick = () => close(null);
+      document.getElementById('tlmPromptOkBtn').onclick = () => close(inp.value);
+      inp.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') close(inp.value);
+        if (e.key === 'Escape') close(null);
+      });
+    });
   };
 })();

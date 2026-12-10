@@ -1090,7 +1090,7 @@ async function executeAdminBulkStatusUpdate() {
     return alert('ပြောင်းလဲလိုသည့် အခြေအနေ (Status) ကို ရွေးချယ်ပေးပါခင်ဗျာ');
   }
 
-  if (!confirm(`ရွေးချယ်ထားသော အော်ဒါ (${selectedCbs.length}) ခုကို "${newStatus}" အဖြစ် တစ်ပြိုင်နက် ပြောင်းလဲမှာ သေချာပါသလားခင်ဗျာ?`)) {
+  if (!(await window.tlmConfirm(`ရွေးချယ်ထားသော အော်ဒါ (${selectedCbs.length}) ခုကို "${newStatus}" အဖြစ် တစ်ပြိုင်နက် ပြောင်းလဲမှာ သေချာပါသလားခင်ဗျာ?`))) {
     return;
   }
 
@@ -1165,7 +1165,7 @@ function exportOrdersCSV() {
     // --- DYNAMIC ADMIN COLORS & VARIANT STOCK MANAGEMENT ---
     var adminProductVariants = [];
 
-function renderAdminColorInputs() {
+async function renderAdminColorInputs() {
   const box = document.getElementById('adminColorsListContainer');
   if (!box) return;
 
@@ -1462,7 +1462,7 @@ function renderAdminColorInputs() {
     }
 
     function deleteProduct(id) {
-      if (confirm('ပစ္စည်းကို စာရင်းမှ ဖျက်ရန် သေချာပါသလား?')) {
+      if ((await window.tlmConfirm('ပစ္စည်းကို စာရင်းမှ ဖျက်ရန် သေချာပါသလား?'))) {
         products = products.filter(x => x.id !== id);
         saveProducts();
         renderCatalog();
@@ -1482,7 +1482,7 @@ function formatDMYDateInput(el) {
   }
 }
 
-function parseDMYToISO(str) {
+async function parseDMYToISO(str) {
   const s = (str || '').trim();
   if (!s) return '';
   const m = s.match(/^(\d{1,2})[\/\-\.](\d{1,2})[\/\-\.](\d{4})$/);
@@ -1575,7 +1575,7 @@ function parseDMYToISO(str) {
         alert('မူလ အမျိုးအစား (၃) ခုကို ဖျက်၍မရပါ။ ကိုယ်တိုင်ထပ်တိုးထားသော အမျိုးအစားများကိုသာ ဖျက်နိုင်ပါသည်။');
         return;
       }
-      if (!confirm('ရွေးချယ်ထားသော ကူပွန် အမျိုးအစားကို ဖျက်ရန် သေချာပါသလား?')) return;
+      if (!(await window.tlmConfirm('ရွေးချယ်ထားသော ကူပွန် အမျိုးအစားကို ဖျက်ရန် သေချာပါသလား?'))) return;
       customCouponCategories = customCouponCategories.filter(c => c.id !== val);
       if (currentCouponFilterTab === val) currentCouponFilterTab = 'all';
       saveCustomCouponCategoriesCloud();
@@ -1699,7 +1699,7 @@ function parseDMYToISO(str) {
     setTimeout(() => { if (typeof renderDiscountsList === 'function') renderDiscountsList(); }, 600);
 
     // မြို့ဒေတာပုံစံဟောင်းမှ ပုံစံသစ်သို့ အလိုအလျောက် ပြောင်းလဲပေးခြင်း
-function normalizeTownData(townList, defaultFee = 5000, defaultDuration = "3/4 ရက်အတွင်း") {
+async function normalizeTownData(townList, defaultFee = 5000, defaultDuration = "3/4 ရက်အတွင်း") {
   if (!Array.isArray(townList)) return [];
   return townList.map(item => {
     if (typeof item === 'string') {
@@ -1841,14 +1841,14 @@ function normalizeTownData(townList, defaultFee = 5000, defaultDuration = "3/4 �
     }
 
     function removeDeliveryCompany(cIdx) {
-      if (confirm('ဤ Deli ကုမ္ပဏီကို ဖျက်ရန် သေချာပါသလား?')) {
+      if ((await window.tlmConfirm('ဤ Deli ကုမ္ပဏီကို ဖျက်ရန် သေချာပါသလား?'))) {
         deliveryConfig.companies.splice(cIdx, 1);
         saveDeliveryConfig();
       }
     }
 
     // မြို့အသစ် ထည့်သွင်းခြင်း
-function addNewTownToCompany(cIdx) {
+async function addNewTownToCompany(cIdx) {
   const nameInp = document.getElementById(`newTownName_${cIdx}`);
   const feeInp = document.getElementById(`newTownFee_${cIdx}`);
   const durInp = document.getElementById(`newTownDuration_${cIdx}`);
@@ -1958,7 +1958,7 @@ window.removeTownFromCompany = function(cIdx, tIdx, ev) {
   const comp = deliveryConfig && deliveryConfig.companies ? deliveryConfig.companies[cIdx] : null;
   if (!comp || !comp.townDetails || !comp.townDetails[tIdx]) return;
 
-  if (!confirm(`"${comp.townDetails[tIdx].name}" ကို ဖျက်ရန် သေချာပါသလား?`)) return;
+  if (!(await window.tlmConfirm(`"${comp.townDetails[tIdx].name}" ကို ဖျက်ရန် သေချာပါသလား?`))) return;
 
   comp.townDetails.splice(tIdx, 1);
   comp.townships = comp.townDetails.map(t => t.name);
@@ -1967,7 +1967,7 @@ window.removeTownFromCompany = function(cIdx, tIdx, ev) {
 };
 
 // မြို့အမည် ရိုက်ရှာသည့်အခါ Filter လုပ်ပေးခြင်း
-function onSearchCompanyTown(cIdx, query) {
+async function onSearchCompanyTown(cIdx, query) {
   const comp = deliveryConfig.companies[cIdx];
   if (!comp || !comp.townDetails) return;
 
@@ -2621,7 +2621,7 @@ function onSearchCompanyTown(cIdx, query) {
     }
 
     function deleteFaqChipConfig(i) {
-      if (confirm('ဤ FAQ Chip ကို ဖျက်ရန် သေချာပါသလား?')) {
+      if ((await window.tlmConfirm('ဤ FAQ Chip ကို ဖျက်ရန် သေချာပါသလား?'))) {
         faqChipsList.splice(i, 1);
         saveBotConfigRules();
         renderAdminBotConfigUI();
@@ -2646,7 +2646,7 @@ function onSearchCompanyTown(cIdx, query) {
     }
 
     function deleteKeywordRuleConfig(i) {
-      if (confirm('ဤ Keyword Rule ကို ဖျက်ရန် သေချာပါသလား?')) {
+      if ((await window.tlmConfirm('ဤ Keyword Rule ကို ဖျက်ရန် သေချာပါသလား?'))) {
         keywordRulesList.splice(i, 1);
         saveBotConfigRules();
         renderAdminBotConfigUI();
@@ -2954,7 +2954,7 @@ function onSearchCompanyTown(cIdx, query) {
 
     function deleteStationTypeConfig(idx) {
       if (stationTypes.length <= 1) return alert('အနည်းဆုံး အမျိုးအစား ၁ ခု ရှိရပါမည်ခင်ဗျာ');
-      if (confirm(`အမျိုးအစား [ ${stationTypes[idx].name} ] ကို ဖျက်ရန် သေချာပါသလား?`)) {
+      if ((await window.tlmConfirm(`အမျိုးအစား [ ${stationTypes[idx].name} ] ကို ဖျက်ရန် သေချာပါသလား?`))) {
         stationTypes.splice(idx, 1);
         saveStationTypesStorage();
         renderAdminStationTypesUI();
@@ -2999,7 +2999,6 @@ function onSearchCompanyTown(cIdx, query) {
     } catch(e) {}
 
     var editingStationIdx = null;
-
 function renderAdminStationsDirectory() {
   const container = document.getElementById('adminStationsDirectoryListContainer');
   if (!container) return;
@@ -3171,7 +3170,7 @@ function editDeliveryStation(idx) {
   document.getElementById('newStationNameInput')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
 }
 
-function cancelStationEdit() {
+async function cancelStationEdit() {
   editingStationIdx = null;
   const nameInp = document.getElementById('newStationNameInput');
   if (nameInp) nameInp.value = '';
@@ -3265,7 +3264,7 @@ const phone = phoneInputs.map(inp => inp.value.trim()).filter(Boolean).join(', '
 }
 
     function deleteDeliveryStation(idx) {
-      if (confirm(`ဤဂိတ်/ရုံးခွဲ [ ${deliveryStations[idx].name} ] ကို စာရင်းမှ ဖျက်ရန် သေချာပါသလား?`)) {
+      if ((await window.tlmConfirm(`ဤဂိတ်/ရုံးခွဲ [ ${deliveryStations[idx].name} ] ကို စာရင်းမှ ဖျက်ရန် သေချာပါသလား?`))) {
         deliveryStations.splice(idx, 1);
         saveDeliveryStationsStorage();
         renderAdminStationTypesUI();
@@ -3289,8 +3288,7 @@ const phone = phoneInputs.map(inp => inp.value.trim()).filter(Boolean).join(', '
     return `<option value="${displayText}">`;
   }).join('');
 }
-
-function handleStationSelectAutoFill(typedText) {
+async function handleStationSelectAutoFill(typedText) {
   if (!typedText || !Array.isArray(deliveryStations)) return;
 
   const cleanText = typedText.trim().toLowerCase();
@@ -3559,7 +3557,7 @@ if (typeof window.renderAdminOrders === 'function' && !window.renderAdminOrders.
 
   window.deleteSupplierMasterLabel = function(name, ev) {
     if (ev) ev.stopPropagation();
-    if (!confirm(`ဆိုင်နာမည် "${name}" ကို စာရင်းမှ ဖျက်မှာ သေချာပါသလား?`)) return;
+    if (!(await window.tlmConfirm(`ဆိုင်နာမည် "${name}" ကို စာရင်းမှ ဖျက်မှာ သေချာပါသလား?`))) return;
     window.tlmSupplierList = window.tlmSupplierList.filter(s => s !== name);
     window.tlmSelectedFormSuppliers = window.tlmSelectedFormSuppliers.filter(s => s !== name);
     if (window.tlmActiveSupplierFilter === name) window.tlmActiveSupplierFilter = 'ALL';

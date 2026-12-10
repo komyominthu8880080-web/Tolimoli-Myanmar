@@ -1193,7 +1193,7 @@ function resetComboForm() {
 
 // ၈။ ဖျက်ပစ်ခြင်း
 async function deleteComboDeal(dealId) {
-  if (!confirm("ဤ Combo Deal ကို အပြီးတိုင် ဖျက်ပစ်ရန် သေချာပါသလား?")) return;
+  if (!(await window.tlmConfirm("ဤ Combo Deal ကို အပြီးတိုင် ဖျက်ပစ်ရန် သေချာပါသလား?"))) return;
   try {
     const url = `https://tolimoli-myanmar-default-rtdb.asia-southeast1.firebasedatabase.app/combo_deals/${dealId}.json`;
     await fetch(url, { method: "DELETE" });
@@ -4194,7 +4194,7 @@ function checkAndTriggerLowStockAlert(purchasedItems) {
 
     // [Lazy-loaded via js/admin.js: Stock & Orders Management]
 
-function openTrackModal() { openModal('orderTrackModal'); }
+async function openTrackModal() { openModal('orderTrackModal'); }
     function trackOrder() {
       const val = (document.getElementById('trackOrderIdInput')?.value || '').trim();
       const resBox = document.getElementById('trackResultArea');
@@ -4638,7 +4638,7 @@ function openTrackModal() { openModal('orderTrackModal'); }
 
     function deleteCategoryFromAdmin(event, catName) {
       if (event) event.stopPropagation();
-      if (confirm(`အမျိုးအစား [ ${catName} ] ကို စာရင်းမှ ဖျက်ရန် သေချာပါသလား?`)) {
+      if ((await window.tlmConfirm(`အမျိုးအစား [ ${catName} ] ကို စာရင်းမှ ဖျက်ရန် သေချာပါသလား?`))) {
         const idx = categories.indexOf(catName);
         if (idx > -1) {
           categories.splice(idx, 1);
@@ -4825,7 +4825,6 @@ function openTrackModal() { openModal('orderTrackModal'); }
 
       setTimeout(() => { inputEl.focus(); inputEl.select(); }, 30);
     }
-
 function toggleAdminCategoryChip(catName) {
   if (navigator.vibrate) navigator.vibrate(30);
   const idx = selectedAdminCategories.indexOf(catName);
@@ -4876,7 +4875,7 @@ function openModal(id) {
 }
 window.openModal = openModal;
 
-function closeModal(id) {
+async function closeModal(id) {
   const m = document.getElementById(id);
   if (m) {
     m.classList.remove('active');
@@ -5399,7 +5398,7 @@ window.editAdminCustomerNote = function(phoneKey, custName) {
   const newNote = prompt(`📝 [${custName}] အတွက် Admin သီးသန့် မှတ်ချက် ရေးထည့်ပါ (ဖျက်လိုပါက အလွတ်ထားပါ):`, existing.note || '');
   if (newNote === null) return;
 
-  const isRisk = confirm(`⚠️ [${custName}] ကို "COD သတိပြုရန် (Risk Flag)" အဖြစ် သတ်မှတ်ထားလိုပါသလား?
+  const isRisk = (await window.tlmConfirm(`⚠️ [${custName}] ကို "COD သတိပြုရန် (Risk Flag)" အဖြစ် သတ်မှတ်ထားလိုပါသလား?
 (OK = သတိပြုရန် မှတ်မည် / Cancel = ပုံမှန်ထားမည်)`);
 
   if (!newNote.trim() && !isRisk) {
@@ -6327,7 +6326,6 @@ window.editAdminCustomerNote = function(phoneKey, custName) {
     : `${window.location.origin}/api/share?cat=${encodeURIComponent(slug)}&v=5`;
   copyTextToClipboard(url, `[${catName}] Link ကူးယူပြီးပါပြီ! Viber/Messenger တွင် ပို့နိုင်ပါပြီ`);
 }
-
 function copyProductLink(productId) {
   const p = products.find(x => x.id === productId);
   if (!p) return;
@@ -6794,7 +6792,7 @@ function filterBusGatesForTownship(selectedTownship) {
   if (gateSection) gateSection.style.display = 'block';
 }
 
-function handleCustomerGateSelection(val) {
+async function handleCustomerGateSelection(val) {
   const gateSelect = document.getElementById('checkoutBusGateSelect');
   const previewCard = document.getElementById('busGatePreviewCard');
   const customBox = document.getElementById('customGateInputWrapper');
@@ -7394,7 +7392,7 @@ function handleCustomerGateSelection(val) {
 
     function deleteDiscountReasonPreset(event, idx) {
       if (event) event.stopPropagation();
-      if (confirm(`ဤအကြောင်းပြချက် [ ${discountReasonPresets[idx]} ] ကို ဖျက်ရန် သေချာပါသလား?`)) {
+      if ((await window.tlmConfirm(`ဤအကြောင်းပြချက် [ ${discountReasonPresets[idx]} ] ကို ဖျက်ရန် သေချာပါသလား?`))) {
         discountReasonPresets.splice(idx, 1);
         localStorage.setItem('tm_discount_reason_presets', JSON.stringify(discountReasonPresets));
         if (typeof fbDb !== 'undefined') fbDb.ref('shop_discount_reason_presets').set(discountReasonPresets);
@@ -7464,7 +7462,6 @@ function handleCustomerGateSelection(val) {
 
    // အသံ ဖွင့်/ပိတ် အခြေအနေကို မှတ်သားသည့် ကိန်းရှင်
 let isAudioMuted = (localStorage.getItem('tm_sound_muted') === 'true');
-
 function toggleGlobalSoundNotification() {
   // အခြေအနေကို တိုက်ရိုက် ပြောင်းပြန်လှန်ခြင်း
   isAudioMuted = !isAudioMuted;
@@ -7487,7 +7484,7 @@ function toggleGlobalSoundNotification() {
   }
 }
 
-function applySoundToggleUI(muted) {
+async function applySoundToggleUI(muted) {
   const btn = document.getElementById('btnGlobalSoundToggle');
   if (!btn) return;
 
@@ -7591,7 +7588,7 @@ applySoundToggleUI(isAudioMuted);
     }
 
     function restartChatSession() {
-      if (confirm('စကားဝိုင်းအသစ် ပြန်လည်စတင်ရန် သေချာပါသလား?')) {
+      if ((await window.tlmConfirm('စကားဝိုင်းအသစ် ပြန်လည်စတင်ရန် သေချာပါသလား?'))) {
         currentGuestSessionId = 'guest_' + Math.floor(100000 + Math.random() * 900000);
         localStorage.setItem('tm_chat_session_id', currentGuestSessionId);
         const area = document.getElementById('liveChatMessagesArea');
@@ -8122,8 +8119,7 @@ window.applyDiscountCoupon = window.applyDiscountCoupon = applyDiscountCoupon = 
   if (typeof updateCheckoutGrandTotal === 'function') updateCheckoutGrandTotal();
   renderCartUI();
 };
-
-function checkCartStockReservation() {
+async function checkCartStockReservation() {
       const hasLowStockItem = cart.some(item => {
         const p = products.find(prod => prod.id === item.id);
         return p && Number(p.stock) <= 2;
@@ -8375,7 +8371,7 @@ function checkCartStockReservation() {
     }
 
     window.deleteDiscountCode = function(index) {
-      if (confirm('ဤကူပွန်ကို ဖျက်ရန် သေချာပါသလား?')) {
+      if ((await window.tlmConfirm('ဤကူပွန်ကို ဖျက်ရန် သေချာပါသလား?'))) {
         discounts.splice(index, 1);
         saveDiscounts();
         if (typeof renderDiscountsList === 'function') renderDiscountsList();
