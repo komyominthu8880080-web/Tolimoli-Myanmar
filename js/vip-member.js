@@ -599,7 +599,8 @@
         updateCartProgressBar(sub, freeDeliTarget > 0, freeDeliTarget, isFreeDeli);
       }
       const exactStr = finalTotal.toLocaleString() + ' MMK';
-      if (totEl) totEl.innerText = exactStr;
+      const totEl = document.getElementById('cartTotal') || document.getElementById('cart-total');
+    if (totEl) totEl.innerText = exactStr;
       const stTot = document.getElementById('stickyCartTotalPrice');
       if (stTot) stTot.innerText = exactStr;
       setTimeout(() => {

@@ -1426,7 +1426,7 @@ window.ensureAdminScriptLoaded = function(silent) {
   if (!silent && typeof showToast === 'function') showToast('⏳ Admin Dashboard ဖွင့်နေပါသည်...', 'info');
   window.__adminScriptPromise = new Promise(function(resolve, reject) {
     var s = document.createElement('script');
-    s.src = '/js/admin.js?v=20261210h';
+    s.src = '/js/admin.js?v=20261210i';
     s.onload = function() {
       window.__adminScriptLoaded = true;
       resolve();
@@ -3459,4 +3459,41 @@ window.addEventListener('DOMContentLoaded', () => {
     }
     prevCartLen = curLen;
   }, 400);
+})();
+
+
+// ============================================================================
+// SMOOTH DEBOUNCED PHONE INPUT VIP CHECK (ELIMINATES PAGE FLICKER) (V175)
+// ============================================================================
+(function() {
+  let vipCheckTimer = null;
+  let lastCheckedPhone = null;
+
+  function installSmoothPhoneVipCheck() {
+    if (window.__tlmSmoothVipCheckInstalled) return;
+    if (typeof window.checkVipBenefitsOnPhoneInput !== 'function') return;
+    window.__tlmSmoothVipCheckInstalled = true;
+
+    const origCheck = window.checkVipBenefitsOnPhoneInput;
+    window.checkVipBenefitsOnPhoneInput = function(phoneVal) {
+      const inp = document.getElementById('custPhone') || document.getElementById('orderPhone') || document.querySelector('input[placeholder*="09"]');
+      const raw = String(phoneVal !== undefined ? phoneVal : (inp ? inp.value : '')).replace(/\D/g, '');
+
+      // Skip unnecessary re-renders while user is still typing < 7 digits
+      if (raw.length > 0 && raw.length < 7) return;
+      if (raw === lastCheckedPhone && raw.length >= 7) return;
+
+      clearTimeout(vipCheckTimer);
+      vipCheckTimer = setTimeout(() => {
+        lastCheckedPhone = raw;
+        try {
+          origCheck.call(this, raw);
+        } catch (e) {
+          console.warn('VIP check skipped:', e);
+        }
+      }, 350);
+    };
+  }
+
+  setInterval(installSmoothPhoneVipCheck, 300);
 })();
