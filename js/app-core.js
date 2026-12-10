@@ -3308,14 +3308,7 @@ setTimeout(() => {
     const pct = Math.min(100, Math.round((subTotal / minFreeAmount) * 100));
     if (remaining === 0 || isFreeDeliveryApplied) {
       box.innerHTML = `
-        <div style="background:rgba(16,185,129,0.14); border:1px solid rgba(16,185,129,0.45); border-radius:10px; padding:8px 10px;">
-          <div style="display:flex; justify-content:space-between; align-items:center; font-size:0.74rem; color:#6ee7b7; font-weight:600; margin-bottom:5px;">
-            <span>🎉 ဂုဏ်ယူပါတယ်! ပို့ဆောင်ခ အခမဲ့ (Free Delivery) ရရှိပါပြီ</span>
-            <span style="color:#10b981; font-weight:700;">100%</span>
-          </div>
-          <div style="width:100%; height:6px; background:rgba(255,255,255,0.1); border-radius:99px; overflow:hidden;">
-            <div style="width:100%; height:100%; background:linear-gradient(90deg, #10b981, #34d399); border-radius:99px; transition:width 0.35s ease;"></div>
-          </div>
+        
         </div>`;
     } else {
       box.innerHTML = `

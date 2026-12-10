@@ -1426,7 +1426,7 @@ window.ensureAdminScriptLoaded = function(silent) {
   if (!silent && typeof showToast === 'function') showToast('⏳ Admin Dashboard ဖွင့်နေပါသည်...', 'info');
   window.__adminScriptPromise = new Promise(function(resolve, reject) {
     var s = document.createElement('script');
-    s.src = '/js/admin.js?v=20261210r';
+    s.src = '/js/admin.js?v=20261210s';
     s.onload = function() {
       window.__adminScriptLoaded = true;
       resolve();
@@ -3827,4 +3827,70 @@ window.addEventListener('DOMContentLoaded', () => {
       });
     });
   };
+})();
+
+
+// ============================================================================
+// ZERO-FLASH SYNCHRONOUS MUTATION OBSERVER FOR CART DUPLICATES (V184)
+// ============================================================================
+(function() {
+  if (window.__tlmZeroFlashObserverInstalled) return;
+  window.__tlmZeroFlashObserverInstalled = true;
+
+  function purgeCartDuplicatesNow() {
+    const cartModal = document.getElementById('cartModal') || document.querySelector('[id*="cart" i]');
+    if (!cartModal) return;
+
+    const nodes = cartModal.querySelectorAll('div, p, span');
+    let hasShortCodBanner = false;
+    for (let i = 0; i < nodes.length; i++) {
+      if ((nodes[i].textContent || '').includes('ခြင်းတောင်းထဲရှိ ပစ္စည်းအတွက် COD မရပါ')) {
+        hasShortCodBanner = true;
+        break;
+      }
+    }
+
+    for (let i = 0; i < nodes.length; i++) {
+      const el = nodes[i];
+      const t = (el.textContent || '').trim();
+      if (!t || t.includes('Mystery Gift')) continue;
+
+      // 1) Duplicate bottom Free Delivery bar (<100k or >=100k)
+      if (
+        (t.includes('ထပ်ဝယ်လျှင် ပို့ဆောင်ခ အခမဲ့ ရပါမည်') ||
+         t.includes('ပို့ဆောင်ခ အခမဲ့ (Free Delivery) ရရှိပါပြီ')) &&
+        t.length < 180
+      ) {
+        const box = el.closest('div[style*="border"], div[style*="background"], div[style*="margin"]') || el.parentElement;
+        if (box && !box.textContent.includes('Mystery Gift') && box.id !== 'cartModal') {
+          box.remove();
+        }
+        continue;
+      }
+
+      // 2) Duplicate verbose COD notice
+      if (
+        hasShortCodBanner &&
+        t.includes('လူကြီးမင်း ရွေးချယ်ထားသော ပစ္စည်းများထဲတွင် COD') &&
+        !t.includes('ခြင်းတောင်းထဲရှိ ပစ္စည်းအတွက် COD မရပါ') &&
+        t.length < 320
+      ) {
+        el.remove();
+      }
+    }
+  }
+
+  function attachObserver() {
+    const target = document.getElementById('cartModal') || document.body;
+    if (!target) return;
+    purgeCartDuplicatesNow();
+    const obs = new MutationObserver(() => purgeCartDuplicatesNow());
+    obs.observe(target, { childList: true, subtree: true });
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', attachObserver);
+  } else {
+    attachObserver();
+  }
 })();
