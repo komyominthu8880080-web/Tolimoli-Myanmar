@@ -1426,7 +1426,7 @@ window.ensureAdminScriptLoaded = function(silent) {
   if (!silent && typeof showToast === 'function') showToast('⏳ Admin Dashboard ဖွင့်နေပါသည်...', 'info');
   window.__adminScriptPromise = new Promise(function(resolve, reject) {
     var s = document.createElement('script');
-    s.src = '/js/admin.js?v=20261210j';
+    s.src = '/js/admin.js?v=20261210k';
     s.onload = function() {
       window.__adminScriptLoaded = true;
       resolve();
@@ -3518,4 +3518,181 @@ window.addEventListener('DOMContentLoaded', () => {
     });
   }
   setInterval(hideDuplicateCodNotice, 300);
+})();
+
+
+// ============================================================================
+// MODERN GLASSMORPHISM LUXURY TOAST SYSTEM (REPLACES NATIVE WINDOW.ALERT) (V177)
+// ============================================================================
+(function() {
+  if (window.__tlmModernAlertInstalled) return;
+  window.__tlmModernAlertInstalled = true;
+
+  const styleId = 'tlmModernToastStyles';
+  if (!document.getElementById(styleId)) {
+    const st = document.createElement('style');
+    st.id = styleId;
+    st.textContent = `
+      #tlmToastStack {
+        position: fixed;
+        top: 18px;
+        left: 50%;
+        transform: translateX(-50%);
+        z-index: 2147483647;
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+        width: min(92vw, 410px);
+        pointer-events: none;
+      }
+      .tlm-toast-card {
+        pointer-events: auto;
+        display: flex;
+        align-items: flex-start;
+        gap: 12px;
+        padding: 13px 15px;
+        border-radius: 16px;
+        background: linear-gradient(135deg, rgba(24, 20, 44, 0.94), rgba(13, 16, 30, 0.97));
+        backdrop-filter: blur(16px);
+        -webkit-backdrop-filter: blur(16px);
+        border: 1px solid rgba(212, 175, 55, 0.48);
+        box-shadow: 0 18px 42px rgba(0, 0, 0, 0.65), 0 0 0 1px rgba(255, 255, 255, 0.05) inset;
+        color: #f8fafc;
+        font-family: inherit;
+        position: relative;
+        overflow: hidden;
+        animation: tlmToastSlideIn 0.34s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+      }
+      .tlm-toast-card.tlm-toast-exit {
+        animation: tlmToastSlideOut 0.28s cubic-bezier(0.4, 0, 1, 1) forwards;
+      }
+      .tlm-toast-icon {
+        width: 36px;
+        height: 36px;
+        border-radius: 11px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1.05rem;
+        flex-shrink: 0;
+        margin-top: 1px;
+      }
+      .tlm-toast-progress {
+        position: absolute;
+        bottom: 0;
+        left: 0;
+        height: 3px;
+        width: 100%;
+        transform-origin: left center;
+        animation: tlmToastProgress linear forwards;
+      }
+      @keyframes tlmToastSlideIn {
+        0% { opacity: 0; transform: translateY(-18px) scale(0.95); }
+        100% { opacity: 1; transform: translateY(0) scale(1); }
+      }
+      @keyframes tlmToastSlideOut {
+        0% { opacity: 1; transform: translateY(0) scale(1); }
+        100% { opacity: 0; transform: translateY(-14px) scale(0.96); }
+      }
+      @keyframes tlmToastProgress {
+        0% { transform: scaleX(1); }
+        100% { transform: scaleX(0); }
+      }
+    `;
+    document.head.appendChild(st);
+  }
+
+  function getStack() {
+    let stack = document.getElementById('tlmToastStack');
+    if (!stack && document.body) {
+      stack = document.createElement('div');
+      stack.id = 'tlmToastStack';
+      document.body.appendChild(stack);
+    }
+    return stack;
+  }
+
+  window.showTlmModernToast = function(rawMsg, opts) {
+    const stack = getStack();
+    if (!stack) return;
+
+    const text = String(rawMsg ?? '').trim();
+    if (!text) return;
+
+    const isCartAdd = text.includes('ခြင်းတောင်းထဲ') || text.includes('ထည့်ပြီးပါပြီ');
+    const isError = /မရပါ|မရှိပါ|မှား|Error|မပြည့်စုံ|လိုအပ်|ကုန်နေ|သတိပေး/i.test(text) && !isCartAdd;
+
+    let accent = '#d4af37';
+    let iconBg = 'rgba(212, 175, 55, 0.16)';
+    let iconBorder = 'rgba(212, 175, 55, 0.42)';
+    let iconChar = '✨';
+    let badgeText = 'TOLIMOLI MYANMAR';
+
+    if (isCartAdd) {
+      accent = '#10b981';
+      iconBg = 'rgba(16, 185, 129, 0.18)';
+      iconBorder = 'rgba(16, 185, 129, 0.45)';
+      iconChar = '🛍️';
+      badgeText = 'ခြင်းတောင်းထဲ ထည့်ပြီးပါပြီ';
+    } else if (isError) {
+      accent = '#f43f5e';
+      iconBg = 'rgba(244, 63, 94, 0.18)';
+      iconBorder = 'rgba(244, 63, 94, 0.45)';
+      iconChar = '⚠️';
+      badgeText = 'အသိပေးချက်';
+    }
+
+    // Format multi-line message cleanly (Line 1 as bold title, Line 2 as subtitle)
+    const lines = text.split('\n').map(l => l.trim()).filter(Boolean);
+    const titleLine = lines[0] || text;
+    const subLines = lines.slice(1).join(' • ');
+
+    const duration = (opts && opts.duration) || (isCartAdd ? 2800 : 3400);
+
+    // Keep at most 2 toasts on screen so it never clutters
+    while (stack.children.length >= 2) {
+      stack.removeChild(stack.firstChild);
+    }
+
+    const card = document.createElement('div');
+    card.className = 'tlm-toast-card';
+    card.style.borderColor = iconBorder;
+
+    const viewCartBtnHtml = isCartAdd
+      ? `<button type="button" onclick="this.closest('.tlm-toast-card')?.remove(); if(typeof openCart==='function') openCart();" style="margin-top:8px; background:linear-gradient(135deg, #f59e0b, #d97706); color:#090d16; border:none; border-radius:8px; padding:5px 11px; font-size:0.72rem; font-weight:800; cursor:pointer; display:inline-flex; align-items:center; gap:5px; box-shadow:0 4px 12px rgba(245,158,11,0.3);">🛒 ခြင်းတောင်းကြည့်ရန်</button>`
+      : '';
+
+    card.innerHTML = `
+      <div class="tlm-toast-icon" style="background:${iconBg}; border:1px solid ${iconBorder};">
+        ${iconChar}
+      </div>
+      <div style="flex:1; min-width:0;">
+        <div style="font-size:0.62rem; font-weight:800; letter-spacing:0.06em; color:${accent}; text-transform:uppercase; margin-bottom:2px;">
+          ${badgeText}
+        </div>
+        <div style="font-size:0.84rem; font-weight:800; color:#ffffff; line-height:1.35; word-break:break-word;">
+          ${titleLine.replace(/</g, '&lt;')}
+        </div>
+        ${subLines ? `<div style="font-size:0.75rem; color:#cbd5e1; margin-top:3px; line-height:1.4;">${subLines.replace(/</g, '&lt;')}</div>` : ''}
+        ${viewCartBtnHtml}
+      </div>
+      <button type="button" aria-label="Close" onclick="this.closest('.tlm-toast-card')?.remove()" style="background:rgba(255,255,255,0.07); border:1px solid rgba(255,255,255,0.12); color:#94a3b8; width:24px; height:24px; border-radius:7px; font-size:0.75rem; cursor:pointer; display:flex; align-items:center; justify-content:center; flex-shrink:0;">✕</button>
+      <div class="tlm-toast-progress" style="background:${accent}; animation-duration:${duration}ms;"></div>
+    `;
+
+    stack.appendChild(card);
+
+    const dismiss = () => {
+      if (!card.parentElement) return;
+      card.classList.add('tlm-toast-exit');
+      setTimeout(() => card.remove(), 260);
+    };
+
+    const timer = setTimeout(dismiss, duration);
+    card.addEventListener('mouseenter', () => clearTimeout(timer));
+  };
+
+  window.alert = function(msg) {
+    window.showTlmModernToast(msg);
+  };
 })();
