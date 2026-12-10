@@ -541,7 +541,7 @@
   if (typeof window.renderCartUI === 'function') {
     const origRenderCart = window.renderCartUI;
     window.renderCartUI = function() {
-    const totEl = document.getElementById('cartTotal') || document.getElementById('cart-total');
+    var totEl = document.getElementById('cartTotal') || document.getElementById('cart-total');
       origRenderCart.apply(this, arguments);
       const sub = Array.isArray(window.cart)
         ? window.cart.reduce((s, it) => s + ((Number(it.price) || 0) * (Number(it.qty) || 1)), 0)
@@ -599,7 +599,6 @@
         updateCartProgressBar(sub, freeDeliTarget > 0, freeDeliTarget, isFreeDeli);
       }
       const exactStr = finalTotal.toLocaleString() + ' MMK';
-      const totEl = document.getElementById('cartTotal') || document.getElementById('cart-total');
     if (totEl) totEl.innerText = exactStr;
       const stTot = document.getElementById('stickyCartTotalPrice');
       if (stTot) stTot.innerText = exactStr;
