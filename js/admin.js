@@ -4063,7 +4063,7 @@ if (typeof window.renderAdminOrders === 'function' && !window.renderAdminOrders.
           const prods = (typeof products !== 'undefined' && Array.isArray(products)) ? products : [];
           const stkContainer = document.getElementById('stockTableBody') || document.getElementById('stockListContainer') || document.getElementById('stockTab');
           if (!stkContainer) return;
-          const cards = Array.from(stkContainer.querySelectorAll('[data-sku], .stock-card, > div > div')).filter(el => (el.textContent || '').includes('SKU:'));
+          const cards = Array.from(stkContainer.querySelectorAll('[data-sku], .stock-card, :scope > div > div')).filter(el => (el.textContent || '').includes('SKU:'));
           cards.forEach(card => {
             const txt = card.textContent || '';
             const prod = prods.find(p => p && ((p.sku && txt.includes(String(p.sku))) || (p.name && txt.includes(String(p.name)))));

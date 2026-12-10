@@ -15,6 +15,31 @@
     sortBy: 'qty'        // 'qty' | 'orders' | 'revenue' | 'profit'
   };
 
+  function findRealAnalyticsContainer() {
+    const byExactId = document.getElementById('analyticsTab') || document.getElementById('salesAnalyticsTab') || document.getElementById('tab-analytics');
+    if (byExactId && byExactId.tagName !== 'BUTTON') return byExactId;
+
+    const candidates = Array.from(document.querySelectorAll('div, section'));
+    for (const el of candidates) {
+      if (el.id && el.id.toLowerCase().includes('analytics') && el.tagName !== 'BUTTON') {
+        return el;
+      }
+    }
+    const headings = Array.from(document.querySelectorAll('h2, h3, h4, div'));
+    const hdr = headings.find(h => h.children.length <= 3 && (h.textContent || '').includes('ရောင်းအားနှင့် အမြတ်ငွေ အစီရင်ခံစာ'));
+    if (hdr) {
+      let p = hdr.parentElement;
+      while (p && p !== document.body) {
+        if (p.parentElement && (p.parentElement.classList.contains('admin-body') || p.parentElement.id === 'adminModal' || p.id)) {
+          return p;
+        }
+        p = p.parentElement;
+      }
+      return hdr.parentElement;
+    }
+    return null;
+  }
+
   function parseOrderTimestamp(o) {
     if (!o) return 0;
     if (o.timestamp && !isNaN(Number(o.timestamp))) return Number(o.timestamp);
@@ -473,7 +498,7 @@
   };
 
   window.renderSalesAnalyticsPro = function() {
-    const anTab = document.getElementById('analyticsTab') || document.getElementById('salesAnalyticsTab') || document.querySelector('[id*="analytics" i]');
+    const anTab = findRealAnalyticsContainer();
     if (!anTab) return;
 
     let root = document.getElementById('tlmSalesAnalyticsProRoot');
@@ -692,7 +717,7 @@
   }, 500);
 
   setInterval(() => {
-    const anTab = document.getElementById('analyticsTab') || document.getElementById('salesAnalyticsTab') || document.querySelector('[id*="analytics" i]');
+    const anTab = findRealAnalyticsContainer();
     if (anTab && anTab.offsetParent !== null && !document.getElementById('tlmSalesAnalyticsProRoot')) {
       window.renderSalesAnalyticsPro();
     }
