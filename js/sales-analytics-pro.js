@@ -15,27 +15,32 @@
     sortBy: 'qty'        // 'qty' | 'orders' | 'revenue' | 'profit'
   };
 
-  function findRealAnalyticsContainer() {
-    const byExactId = document.getElementById('analyticsTab') || document.getElementById('salesAnalyticsTab') || document.getElementById('tab-analytics');
-    if (byExactId && byExactId.tagName !== 'BUTTON') return byExactId;
+  function mountAnalyticsProRoot() {
+    let root = document.getElementById('tlmSalesAnalyticsProRoot');
+    if (!root) {
+      root = document.createElement('div');
+      root.id = 'tlmSalesAnalyticsProRoot';
+      root.style.cssText = 'margin: 0 0 16px 0; width: 100%;';
+    }
+    if (root.parentElement && document.body.contains(root)) return root;
 
-    const candidates = Array.from(document.querySelectorAll('div, section'));
-    for (const el of candidates) {
-      if (el.id && el.id.toLowerCase().includes('analytics') && el.tagName !== 'BUTTON') {
-        return el;
+    // Locate the exact "ရောင်းအားနှင့် အမြတ်ငွေ အစီရင်ခံစာ" heading inside the Analytics tab
+    const allNodes = Array.from(document.querySelectorAll('h1, h2, h3, h4, div, span'));
+    const titleNode = allNodes.find(el =>
+      el.children.length === 0 &&
+      (el.textContent || '').includes('ရောင်းအားနှင့် အမြတ်ငွေ အစီရင်ခံစာ')
+    );
+    if (titleNode) {
+      const headerRow = titleNode.parentElement || titleNode;
+      if (headerRow.parentElement) {
+        headerRow.parentElement.insertBefore(root, headerRow);
+        return root;
       }
     }
-    const headings = Array.from(document.querySelectorAll('h2, h3, h4, div'));
-    const hdr = headings.find(h => h.children.length <= 3 && (h.textContent || '').includes('ရောင်းအားနှင့် အမြတ်ငွေ အစီရင်ခံစာ'));
-    if (hdr) {
-      let p = hdr.parentElement;
-      while (p && p !== document.body) {
-        if (p.parentElement && (p.parentElement.classList.contains('admin-body') || p.parentElement.id === 'adminModal' || p.id)) {
-          return p;
-        }
-        p = p.parentElement;
-      }
-      return hdr.parentElement;
+    const tabEl = document.getElementById('analyticsTab') || document.getElementById('salesAnalyticsTab');
+    if (tabEl && tabEl.tagName !== 'BUTTON') {
+      tabEl.insertBefore(root, tabEl.firstChild);
+      return root;
     }
     return null;
   }
@@ -498,18 +503,8 @@
   };
 
   window.renderSalesAnalyticsPro = function() {
-    const anTab = findRealAnalyticsContainer();
-    if (!anTab) return;
-
-    let root = document.getElementById('tlmSalesAnalyticsProRoot');
-    if (!root) {
-      root = document.createElement('div');
-      root.id = 'tlmSalesAnalyticsProRoot';
-      root.style.cssText = 'margin-bottom:16px;';
-    }
-    if (root.parentElement !== anTab) {
-      anTab.insertBefore(root, anTab.firstChild);
-    }
+    const root = mountAnalyticsProRoot();
+    if (!root) return;
 
     const data = computeAnalyticsData();
     const rankedProducts = filterAndSortProducts(data.allProductRows);
@@ -717,10 +712,12 @@
   }, 500);
 
   setInterval(() => {
-    const anTab = findRealAnalyticsContainer();
-    if (anTab && anTab.offsetParent !== null && !document.getElementById('tlmSalesAnalyticsProRoot')) {
+    const titleNode = Array.from(document.querySelectorAll('h1, h2, h3, h4, div, span')).find(el =>
+      el.children.length === 0 && (el.textContent || '').includes('ရောင်းအားနှင့် အမြတ်ငွေ အစီရင်ခံစာ')
+    );
+    if (titleNode && titleNode.offsetParent !== null && !document.getElementById('tlmSalesAnalyticsProRoot')) {
       window.renderSalesAnalyticsPro();
     }
-  }, 600);
+  }, 500);
 
 })();

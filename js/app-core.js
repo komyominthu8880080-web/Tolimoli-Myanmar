@@ -1,3 +1,4 @@
+window.attachAdminChatNoti = window.attachAdminChatNoti || function(){};
 window.cartReservationTimer = window.cartReservationTimer || null;
 // === Extracted from script [10] ===
 function updateSoundToggleUI() { if (typeof applySoundToggleUI === "function") applySoundToggleUI(typeof isAudioMuted !== "undefined" ? isAudioMuted : false); }
