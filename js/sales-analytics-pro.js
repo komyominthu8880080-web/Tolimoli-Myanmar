@@ -473,7 +473,7 @@
   };
 
   window.renderSalesAnalyticsPro = function() {
-    const anTab = document.getElementById('analyticsTab');
+    const anTab = document.getElementById('analyticsTab') || document.getElementById('salesAnalyticsTab') || document.querySelector('[id*="analytics" i]');
     if (!anTab) return;
 
     let root = document.getElementById('tlmSalesAnalyticsProRoot');
@@ -481,6 +481,8 @@
       root = document.createElement('div');
       root.id = 'tlmSalesAnalyticsProRoot';
       root.style.cssText = 'margin-bottom:16px;';
+    }
+    if (root.parentElement !== anTab) {
       anTab.insertBefore(root, anTab.firstChild);
     }
 
@@ -688,4 +690,12 @@
       };
     }
   }, 500);
+
+  setInterval(() => {
+    const anTab = document.getElementById('analyticsTab') || document.getElementById('salesAnalyticsTab') || document.querySelector('[id*="analytics" i]');
+    if (anTab && anTab.offsetParent !== null && !document.getElementById('tlmSalesAnalyticsProRoot')) {
+      window.renderSalesAnalyticsPro();
+    }
+  }, 600);
+
 })();
