@@ -1193,7 +1193,7 @@ function resetComboForm() {
 
 // ၈။ ဖျက်ပစ်ခြင်း
 async function deleteComboDeal(dealId) {
-  if (!(await window.tlmConfirm("ဤ Combo Deal ကို အပြီးတိုင် ဖျက်ပစ်ရန် သေချာပါသလား?"))) return;
+  if (!confirm("ဤ Combo Deal ကို အပြီးတိုင် ဖျက်ပစ်ရန် သေချာပါသလား?")) return;
   try {
     const url = `https://tolimoli-myanmar-default-rtdb.asia-southeast1.firebasedatabase.app/combo_deals/${dealId}.json`;
     await fetch(url, { method: "DELETE" });
@@ -4638,7 +4638,7 @@ async function openTrackModal() { openModal('orderTrackModal'); }
 
     function deleteCategoryFromAdmin(event, catName) {
       if (event) event.stopPropagation();
-      if ((await window.tlmConfirm(`အမျိုးအစား [ ${catName} ] ကို စာရင်းမှ ဖျက်ရန် သေချာပါသလား?`))) {
+      if (confirm(`အမျိုးအစား [ ${catName} ] ကို စာရင်းမှ ဖျက်ရန် သေချာပါသလား?`)) {
         const idx = categories.indexOf(catName);
         if (idx > -1) {
           categories.splice(idx, 1);

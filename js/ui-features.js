@@ -156,7 +156,7 @@ function readFileAsBase64(file) {
 
 // (၂) ခြင်းတောင်းနှင့် ရှာဖွေမှုမှတ်တမ်း အပြီးဖျက်ပေးသည့် စနစ် (Clear All Traces)
 async function clearAllCustomerTraces() {
-  if ((await window.tlmConfirm('သင့်ဖုန်းထဲရှိ ခြင်းတောင်းမှတ်တမ်းနှင့် ရှာဖွေထားသော အချက်အလက်အားလုံးကို အပြီးတိုင် ဖျက်ပစ်ပါမည်လား?'))) {
+  if (confirm('သင့်ဖုန်းထဲရှိ ခြင်းတောင်းမှတ်တမ်းနှင့် ရှာဖွေထားသော အချက်အလက်အားလုံးကို အပြီးတိုင် ဖျက်ပစ်ပါမည်လား?')) {
     try {
       // LocalStorage မှတ်တမ်းများ ရှင်းထုတ်ခြင်း
       ['cart', 'user_cart', 'search_history', 'tm_cart', 'tm_wishlist', 'tm_recent_views', 'tm_chat_session_id', 'tm_saved_township', 'tm_saved_deliservice'].forEach(k => localStorage.removeItem(k));
@@ -702,7 +702,7 @@ function editArticle(id) {
 }
 
 async function deleteArticle(id) {
-  if ((await window.tlmConfirm('ဤဆောင်းပါးကို အပြီးဖျက်ရန် သေချာပါသလား?'))) {
+  if (confirm('ဤဆောင်းပါးကို အပြီးဖျက်ရန် သေချာပါသလား?')) {
     database.ref('articles/' + id).remove();
   }
 }
@@ -1426,7 +1426,7 @@ window.ensureAdminScriptLoaded = function(silent) {
   if (!silent && typeof showToast === 'function') showToast('⏳ Admin Dashboard ဖွင့်နေပါသည်...', 'info');
   window.__adminScriptPromise = new Promise(function(resolve, reject) {
     var s = document.createElement('script');
-    s.src = '/js/admin.js?v=20261210l';
+    s.src = '/js/admin.js?v=20261210o';
     s.onload = function() {
       window.__adminScriptLoaded = true;
       resolve();
@@ -1677,7 +1677,7 @@ async function forceOpenAdminDashboard() {
 
   // ၆။ Message Edit & Unsend
   window.unsendChatMessage = function(sessionId, msgKey) {
-    if (!(await window.tlmConfirm('ဤစာတိုကို နှစ်ဖက်လုံးမှ ဖျက်ပစ်မှာ သေချာပါသလား?'))) return;
+    if (!confirm('ဤစာတိုကို နှစ်ဖက်လုံးမှ ဖျက်ပစ်မှာ သေချာပါသလား?')) return;
     fbDb.ref(`support_chats/${sessionId}/messages/${msgKey}`).update({
       text: '🚫 ဤစာတိုကို ဖျက်လိုက်ပါပြီ (Unsent)',
       mediaUrl: '',
@@ -2595,7 +2595,7 @@ async function forceOpenAdminDashboard() {
   };
 
   window.deleteAdminQuickReplyFromTab = function(key) {
-    if ((await window.tlmConfirm('ဤ Quick Reply ကို ဖျက်မှာ သေချာပါသလား?'))) fbDb.ref(`chat_quick_replies/${key}`).remove();
+    if (confirm('ဤ Quick Reply ကို ဖျက်မှာ သေချာပါသလား?')) fbDb.ref(`chat_quick_replies/${key}`).remove();
   };
 
   window.saveChatQrAccountsConfig = function() {
@@ -2968,7 +2968,7 @@ function resetPriceFilterForm() {
 
 async function deletePriceFilter(idx) {
   const it = (priceFilterConfig.items || [])[idx];
-  if (!it || !(await window.tlmConfirm(`"${it.label}" ခလုတ်ကို ဖျက်မှာ သေချာပါသလား?`))) return;
+  if (!it || !confirm(`"${it.label}" ခလုတ်ကို ဖျက်မှာ သေချာပါသလား?`)) return;
   priceFilterConfig.items.splice(idx, 1);
   if (window.currentPriceRangeFilter === it.id) window.currentPriceRangeFilter = 'all';
   savePriceFiltersCloud();

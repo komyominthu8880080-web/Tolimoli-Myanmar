@@ -1090,7 +1090,7 @@ async function executeAdminBulkStatusUpdate() {
     return alert('ပြောင်းလဲလိုသည့် အခြေအနေ (Status) ကို ရွေးချယ်ပေးပါခင်ဗျာ');
   }
 
-  if (!(await window.tlmConfirm(`ရွေးချယ်ထားသော အော်ဒါ (${selectedCbs.length}) ခုကို "${newStatus}" အဖြစ် တစ်ပြိုင်နက် ပြောင်းလဲမှာ သေချာပါသလားခင်ဗျာ?`))) {
+  if (!confirm(`ရွေးချယ်ထားသော အော်ဒါ (${selectedCbs.length}) ခုကို "${newStatus}" အဖြစ် တစ်ပြိုင်နက် ပြောင်းလဲမှာ သေချာပါသလားခင်ဗျာ?`)) {
     return;
   }
 
@@ -1462,7 +1462,7 @@ async function renderAdminColorInputs() {
     }
 
     function deleteProduct(id) {
-      if ((await window.tlmConfirm('ပစ္စည်းကို စာရင်းမှ ဖျက်ရန် သေချာပါသလား?'))) {
+      if (confirm('ပစ္စည်းကို စာရင်းမှ ဖျက်ရန် သေချာပါသလား?')) {
         products = products.filter(x => x.id !== id);
         saveProducts();
         renderCatalog();
@@ -1575,7 +1575,7 @@ async function parseDMYToISO(str) {
         alert('မူလ အမျိုးအစား (၃) ခုကို ဖျက်၍မရပါ။ ကိုယ်တိုင်ထပ်တိုးထားသော အမျိုးအစားများကိုသာ ဖျက်နိုင်ပါသည်။');
         return;
       }
-      if (!(await window.tlmConfirm('ရွေးချယ်ထားသော ကူပွန် အမျိုးအစားကို ဖျက်ရန် သေချာပါသလား?'))) return;
+      if (!confirm('ရွေးချယ်ထားသော ကူပွန် အမျိုးအစားကို ဖျက်ရန် သေချာပါသလား?')) return;
       customCouponCategories = customCouponCategories.filter(c => c.id !== val);
       if (currentCouponFilterTab === val) currentCouponFilterTab = 'all';
       saveCustomCouponCategoriesCloud();
@@ -1841,7 +1841,7 @@ async function normalizeTownData(townList, defaultFee = 5000, defaultDuration = 
     }
 
     function removeDeliveryCompany(cIdx) {
-      if ((await window.tlmConfirm('ဤ Deli ကုမ္ပဏီကို ဖျက်ရန် သေချာပါသလား?'))) {
+      if (confirm('ဤ Deli ကုမ္ပဏီကို ဖျက်ရန် သေချာပါသလား?')) {
         deliveryConfig.companies.splice(cIdx, 1);
         saveDeliveryConfig();
       }
@@ -1958,7 +1958,7 @@ window.removeTownFromCompany = function(cIdx, tIdx, ev) {
   const comp = deliveryConfig && deliveryConfig.companies ? deliveryConfig.companies[cIdx] : null;
   if (!comp || !comp.townDetails || !comp.townDetails[tIdx]) return;
 
-  if (!(await window.tlmConfirm(`"${comp.townDetails[tIdx].name}" ကို ဖျက်ရန် သေချာပါသလား?`))) return;
+  if (!confirm(`"${comp.townDetails[tIdx].name}" ကို ဖျက်ရန် သေချာပါသလား?`)) return;
 
   comp.townDetails.splice(tIdx, 1);
   comp.townships = comp.townDetails.map(t => t.name);
@@ -2621,7 +2621,7 @@ async function onSearchCompanyTown(cIdx, query) {
     }
 
     function deleteFaqChipConfig(i) {
-      if ((await window.tlmConfirm('ဤ FAQ Chip ကို ဖျက်ရန် သေချာပါသလား?'))) {
+      if (confirm('ဤ FAQ Chip ကို ဖျက်ရန် သေချာပါသလား?')) {
         faqChipsList.splice(i, 1);
         saveBotConfigRules();
         renderAdminBotConfigUI();
@@ -2646,7 +2646,7 @@ async function onSearchCompanyTown(cIdx, query) {
     }
 
     function deleteKeywordRuleConfig(i) {
-      if ((await window.tlmConfirm('ဤ Keyword Rule ကို ဖျက်ရန် သေချာပါသလား?'))) {
+      if (confirm('ဤ Keyword Rule ကို ဖျက်ရန် သေချာပါသလား?')) {
         keywordRulesList.splice(i, 1);
         saveBotConfigRules();
         renderAdminBotConfigUI();
@@ -2954,7 +2954,7 @@ async function onSearchCompanyTown(cIdx, query) {
 
     function deleteStationTypeConfig(idx) {
       if (stationTypes.length <= 1) return alert('အနည်းဆုံး အမျိုးအစား ၁ ခု ရှိရပါမည်ခင်ဗျာ');
-      if ((await window.tlmConfirm(`အမျိုးအစား [ ${stationTypes[idx].name} ] ကို ဖျက်ရန် သေချာပါသလား?`))) {
+      if (confirm(`အမျိုးအစား [ ${stationTypes[idx].name} ] ကို ဖျက်ရန် သေချာပါသလား?`)) {
         stationTypes.splice(idx, 1);
         saveStationTypesStorage();
         renderAdminStationTypesUI();
@@ -3264,7 +3264,7 @@ const phone = phoneInputs.map(inp => inp.value.trim()).filter(Boolean).join(', '
 }
 
     function deleteDeliveryStation(idx) {
-      if ((await window.tlmConfirm(`ဤဂိတ်/ရုံးခွဲ [ ${deliveryStations[idx].name} ] ကို စာရင်းမှ ဖျက်ရန် သေချာပါသလား?`))) {
+      if (confirm(`ဤဂိတ်/ရုံးခွဲ [ ${deliveryStations[idx].name} ] ကို စာရင်းမှ ဖျက်ရန် သေချာပါသလား?`)) {
         deliveryStations.splice(idx, 1);
         saveDeliveryStationsStorage();
         renderAdminStationTypesUI();
@@ -3557,7 +3557,7 @@ if (typeof window.renderAdminOrders === 'function' && !window.renderAdminOrders.
 
   window.deleteSupplierMasterLabel = function(name, ev) {
     if (ev) ev.stopPropagation();
-    if (!(await window.tlmConfirm(`ဆိုင်နာမည် "${name}" ကို စာရင်းမှ ဖျက်မှာ သေချာပါသလား?`))) return;
+    if (!confirm(`ဆိုင်နာမည် "${name}" ကို စာရင်းမှ ဖျက်မှာ သေချာပါသလား?`)) return;
     window.tlmSupplierList = window.tlmSupplierList.filter(s => s !== name);
     window.tlmSelectedFormSuppliers = window.tlmSelectedFormSuppliers.filter(s => s !== name);
     if (window.tlmActiveSupplierFilter === name) window.tlmActiveSupplierFilter = 'ALL';
