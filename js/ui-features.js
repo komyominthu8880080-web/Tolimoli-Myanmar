@@ -1426,7 +1426,7 @@ window.ensureAdminScriptLoaded = function(silent) {
   if (!silent && typeof showToast === 'function') showToast('⏳ Admin Dashboard ဖွင့်နေပါသည်...', 'info');
   window.__adminScriptPromise = new Promise(function(resolve, reject) {
     var s = document.createElement('script');
-    s.src = '/js/admin.js?v=20261210q';
+    s.src = '/js/admin.js?v=20261210r';
     s.onload = function() {
       window.__adminScriptLoaded = true;
       resolve();
@@ -3395,7 +3395,10 @@ window.addEventListener('DOMContentLoaded', () => {
     const nodes = Array.from(cartModal.querySelectorAll('div, p, span'));
     nodes.forEach(el => {
       const t = (el.textContent || '').trim();
-      if (t.includes('ထပ်ဝယ်လျှင် ပို့ဆောင်ခ အခမဲ့ ရပါမည်') && el.offsetHeight > 0 && el.offsetHeight < 120) {
+      const isDupFreeDeli =
+        t.includes('ထပ်ဝယ်လျှင် ပို့ဆောင်ခ အခမဲ့ ရပါမည်') ||
+        t.includes('ပို့ဆောင်ခ အခမဲ့ (Free Delivery) ရရှိပါပြီ');
+      if (isDupFreeDeli && !t.includes('Mystery Gift') && el.offsetHeight > 0 && el.offsetHeight < 120) {
         const box = el.closest('div[style*="border"], div[style*="background"], div[style*="margin"]') || el.parentElement;
         if (box && !box.textContent.includes('Mystery Gift')) {
           box.style.display = 'none';
