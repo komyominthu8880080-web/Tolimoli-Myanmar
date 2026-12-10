@@ -5398,7 +5398,7 @@ window.editAdminCustomerNote = function(phoneKey, custName) {
   const newNote = prompt(`📝 [${custName}] အတွက် Admin သီးသန့် မှတ်ချက် ရေးထည့်ပါ (ဖျက်လိုပါက အလွတ်ထားပါ):`, existing.note || '');
   if (newNote === null) return;
 
-  const isRisk = (await window.tlmConfirm(`⚠️ [${custName}] ကို "COD သတိပြုရန် (Risk Flag)" အဖြစ် သတ်မှတ်ထားလိုပါသလား?
+  const isRisk = confirm(`⚠️ [${custName}] ကို "COD သတိပြုရန် (Risk Flag)" အဖြစ် သတ်မှတ်ထားလိုပါသလား?
 (OK = သတိပြုရန် မှတ်မည် / Cancel = ပုံမှန်ထားမည်)`);
 
   if (!newNote.trim() && !isRisk) {
@@ -7392,7 +7392,7 @@ async function handleCustomerGateSelection(val) {
 
     function deleteDiscountReasonPreset(event, idx) {
       if (event) event.stopPropagation();
-      if ((await window.tlmConfirm(`ဤအကြောင်းပြချက် [ ${discountReasonPresets[idx]} ] ကို ဖျက်ရန် သေချာပါသလား?`))) {
+      if (confirm(`ဤအကြောင်းပြချက် [ ${discountReasonPresets[idx]} ] ကို ဖျက်ရန် သေချာပါသလား?`)) {
         discountReasonPresets.splice(idx, 1);
         localStorage.setItem('tm_discount_reason_presets', JSON.stringify(discountReasonPresets));
         if (typeof fbDb !== 'undefined') fbDb.ref('shop_discount_reason_presets').set(discountReasonPresets);
@@ -7588,7 +7588,7 @@ applySoundToggleUI(isAudioMuted);
     }
 
     function restartChatSession() {
-      if ((await window.tlmConfirm('စကားဝိုင်းအသစ် ပြန်လည်စတင်ရန် သေချာပါသလား?'))) {
+      if (confirm('စကားဝိုင်းအသစ် ပြန်လည်စတင်ရန် သေချာပါသလား?')) {
         currentGuestSessionId = 'guest_' + Math.floor(100000 + Math.random() * 900000);
         localStorage.setItem('tm_chat_session_id', currentGuestSessionId);
         const area = document.getElementById('liveChatMessagesArea');
@@ -8371,7 +8371,7 @@ async function checkCartStockReservation() {
     }
 
     window.deleteDiscountCode = function(index) {
-      if ((await window.tlmConfirm('ဤကူပွန်ကို ဖျက်ရန် သေချာပါသလား?'))) {
+      if (confirm('ဤကူပွန်ကို ဖျက်ရန် သေချာပါသလား?')) {
         discounts.splice(index, 1);
         saveDiscounts();
         if (typeof renderDiscountsList === 'function') renderDiscountsList();
