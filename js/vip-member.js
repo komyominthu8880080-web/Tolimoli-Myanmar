@@ -1334,4 +1334,28 @@ Aprinter (30×20mm) QR Sticker တစ်ခါတည်း ထုတ်မလာ
       return r;
     };
   }
+
+  window.tlmClearLinkedMember = function() {
+    try {
+      if (typeof linkedCard !== 'undefined') linkedCard = null;
+      if (typeof activeCard !== 'undefined') activeCard = null;
+      if (typeof linkedMember !== 'undefined') linkedMember = null;
+      if (typeof currentMember !== 'undefined') currentMember = null;
+      if (typeof vipMember !== 'undefined') vipMember = null;
+      if (typeof appliedMember !== 'undefined') appliedMember = null;
+      if (typeof selectedMember !== 'undefined') selectedMember = null;
+      if (typeof memberData !== 'undefined') memberData = null;
+      if (typeof activeVip !== 'undefined') activeVip = null;
+      if (typeof vipState !== 'undefined' && vipState && typeof vipState === 'object') {
+        vipState.card = null;
+        vipState.member = null;
+        vipState.code = '';
+      }
+      const inp = document.getElementById('tlmMemberCodeInput') || document.querySelector('input[placeholder*="TLM-1001"]');
+      if (inp) inp.value = '';
+      const statusBox = document.getElementById('tlmMemberStatusBox') || document.getElementById('tlmVipStatus');
+      if (statusBox) statusBox.innerHTML = '';
+    } catch (_) {}
+  };
+
 })();

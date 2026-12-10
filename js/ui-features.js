@@ -1426,7 +1426,7 @@ window.ensureAdminScriptLoaded = function(silent) {
   if (!silent && typeof showToast === 'function') showToast('⏳ Admin Dashboard ဖွင့်နေပါသည်...', 'info');
   window.__adminScriptPromise = new Promise(function(resolve, reject) {
     var s = document.createElement('script');
-    s.src = '/js/admin.js?v=20261210t';
+    s.src = '/js/admin.js?v=20261210v';
     s.onload = function() {
       window.__adminScriptLoaded = true;
       resolve();
@@ -3445,6 +3445,7 @@ window.addEventListener('DOMContentLoaded', () => {
         card.classList.remove('active', 'selected');
       });
 
+      if (typeof window.tlmClearLinkedMember === 'function') window.tlmClearLinkedMember();
       if (typeof window.renderCartUI === 'function') window.renderCartUI();
       if (typeof window.updateCartTotal === 'function') window.updateCartTotal();
     } catch (_) {}
