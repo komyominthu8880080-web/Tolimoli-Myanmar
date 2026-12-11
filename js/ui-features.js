@@ -1426,7 +1426,7 @@ window.ensureAdminScriptLoaded = function(silent) {
   if (!silent && typeof showToast === 'function') showToast('⏳ Admin Dashboard ဖွင့်နေပါသည်...', 'info');
   window.__adminScriptPromise = new Promise(function(resolve, reject) {
     var s = document.createElement('script');
-    s.src = '/js/admin.js?v=20261211j';
+    s.src = '/js/admin.js?v=20261211k';
     s.onload = function() {
       window.__adminScriptLoaded = true;
       resolve();
@@ -4549,4 +4549,90 @@ window.__tlmEnsureFocRendered = setInterval(() => {
   setInterval(syncCheckoutFooterTotal, 250);
   document.addEventListener('input', () => setTimeout(syncCheckoutFooterTotal, 30), true);
   document.addEventListener('click', () => setTimeout(syncCheckoutFooterTotal, 50), true);
+})();
+
+
+// ============================================================================
+// ENFORCE ZERO DELIVERY FEE & "မြို့နယ် ရွေးပါ" WHEN TOWNSHIP INPUT IS EMPTY (V202)
+// ============================================================================
+(function() {
+  if (window.__tlmEnforceZeroDeliInstalled) return;
+  window.__tlmEnforceZeroDeliInstalled = true;
+
+  function clearAllDeliveryGlobals() {
+    window.selectedDeliveryFee = 0;
+    window.currentDeliveryFee = 0;
+    window.deliveryFee = 0;
+    window.selectedTownship = '';
+    try {
+      ['tlm_township', 'tlm_delivery_fee', 'selectedTownship', 'deliveryFee'].forEach(k => localStorage.removeItem(k));
+    } catch (_) {}
+  }
+
+  function enforceZeroDeliWhenEmpty() {
+    const cartModal = document.getElementById('cartModal') || document.querySelector('[id*="cart" i]');
+    if (!cartModal) return;
+
+    const tsInp = cartModal.querySelector('input[placeholder*="လှိုင်"], input[placeholder*="မြို့နယ်"], #custTownship, #townshipInput');
+    if (!tsInp || tsInp.value.trim() !== '') return;
+
+    clearAllDeliveryGlobals();
+
+    // Find "ပို့ဆောင်ခ (Delivery Fee):" row and replace any lingering fee (e.g. "6,000 Ks") with "မြို့နယ် ရွေးပါ"
+    const nodes = cartModal.querySelectorAll('div, span, strong, b');
+    let paidSubtotal = 0;
+    let discountAmt = 0;
+
+    for (let i = 0; i < nodes.length; i++) {
+      const t = (nodes[i].textContent || '').trim();
+      if (t.startsWith('ပစ္စည်းကျသင့်ငွေ')) {
+        const m = (nodes[i].parentElement?.textContent || '').match(/([\d,]+)\s*Ks/);
+        if (m) paidSubtotal = parseInt(m[1].replace(/,/g, ''), 10) || 0;
+      }
+      if (t.startsWith('လျှော့ဈေး')) {
+        const m = (nodes[i].parentElement?.textContent || '').match(/-\s*([\d,]+)\s*Ks/);
+        if (m) discountAmt = parseInt(m[1].replace(/,/g, ''), 10) || 0;
+      }
+      if (t === 'ပို့ဆောင်ခ (Delivery Fee):' || t === 'ပို့ဆောင်ခ (Delivery Fee)') {
+        const row = nodes[i].parentElement;
+        if (row) {
+          Array.from(row.children).forEach(ch => {
+            if (ch !== nodes[i] && /[\d,]+\s*Ks/.test(ch.textContent || '')) {
+              ch.textContent = 'မြို့နယ် ရွေးပါ';
+              ch.style.color = '#fbbf24';
+            }
+          });
+        }
+      }
+    }
+
+    if (paidSubtotal > 0) {
+      const exactTotalStr = Math.max(0, paidSubtotal - discountAmt).toLocaleString() + ' MMK';
+      for (let i = 0; i < nodes.length; i++) {
+        const t = (nodes[i].textContent || '').trim();
+        if (t === 'စုစုပေါင်းကုန်ကျငွေ:' || t === 'စုစုပေါင်းကုန်ကျငွေ') {
+          const row = nodes[i].parentElement;
+          if (row) {
+            Array.from(row.children).forEach(ch => {
+              if (ch !== nodes[i] && /[\d,]+\s*MMK/.test(ch.textContent || '') && ch.textContent.trim() !== exactTotalStr) {
+                ch.textContent = exactTotalStr;
+              }
+            });
+          }
+        }
+      }
+    }
+  }
+
+  // Also hook the × clear button next to township input
+  document.addEventListener('click', (e) => {
+    const btn = e.target && e.target.closest('button, span, div');
+    if (btn && (btn.textContent || '').trim() === '×') {
+      clearAllDeliveryGlobals();
+      setTimeout(enforceZeroDeliWhenEmpty, 10);
+      setTimeout(enforceZeroDeliWhenEmpty, 80);
+    }
+  }, true);
+
+  setInterval(enforceZeroDeliWhenEmpty, 200);
 })();
