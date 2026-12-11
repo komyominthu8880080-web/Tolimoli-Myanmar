@@ -102,55 +102,68 @@
   function renderMasterSwitchesInAdmin() {
     const { vipEnabled, cartProgressBarEnabled } = getSuiteToggles();
 
-    // Inject VIP System Master Switch inside VIP Members tab
-    const vipHeaderNodes = document.querySelectorAll('div, h3, h4, span');
-    for (let i = 0; i < vipHeaderNodes.length; i++) {
-      const el = vipHeaderNodes[i];
-      if (el.children.length > 2) continue;
-      if ((el.textContent || '').includes('VIP လျှော့ဈေး %၊ အကြိမ်ရေ နှင့် Free Deli ပြင်ဆင်ရန်')) {
-        const card = el.closest('div[style*="border"], div[style*="background"]') || el.parentElement;
-        if (card && !document.getElementById('tlmVipMasterSwitchBar')) {
-          const bar = document.createElement('div');
-          bar.id = 'tlmVipMasterSwitchBar';
-          bar.style.cssText = 'display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;padding:10px 14px;margin-bottom:12px;border-radius:12px;background:rgba(251,191,36,0.08);border:1px solid rgba(251,191,36,0.3);';
-          bar.innerHTML = `
-            <div>
-              <div style="font-size:0.83rem;font-weight:800;color:#fde047;">👑 VIP Member စနစ် တစ်ခုလုံး အဖွင့် / အပိတ် (Master Switch)</div>
-              <div style="font-size:0.72rem;color:#cbd5e1;">ပိတ်ထားပါက သတ်မှတ်ထားသည့် % များ မပျက်စီးဘဲ ဝဘ်ဆိုက်ဘက်တွင် VIP နှင့် Member Card အကွက်ကို ခေတ္တဖျောက်ထားပါမည်။</div>
-            </div>
-            <label style="display:flex;align-items:center;gap:8px;cursor:pointer;background:rgba(15,23,42,0.85);padding:6px 14px;border-radius:999px;border:1px solid rgba(255,255,255,0.16);">
-              <input type="checkbox" id="tlmMasterVipChk" ${vipEnabled ? 'checked' : ''} />
-              <span id="tlmMasterVipLbl" style="font-size:0.78rem;font-weight:800;color:${vipEnabled ? '#34d399' : '#fb7185'};">${vipEnabled ? 'ဖွင့်ထားသည် (ON)' : 'ပိတ်ထားသည် (OFF)'}</span>
-            </label>
-          `;
-          card.insertBefore(bar, card.firstChild);
-          bar.querySelector('#tlmMasterVipChk').addEventListener('change', (e) => {
-            const on = !!e.target.checked;
-            saveSuiteToggles({ vipEnabled: on });
-            const lbl = document.getElementById('tlmMasterVipLbl');
-            if (lbl) {
-              lbl.textContent = on ? 'ဖွင့်ထားသည် (ON)' : 'ပိတ်ထားသည် (OFF)';
-              lbl.style.color = on ? '#34d399' : '#fb7185';
+    // 1. Mount VIP System Master Switch right above "Silver Member" inside VIP Members tab
+    if (!document.getElementById('tlmVipMasterSwitchBar')) {
+      const allEls = document.querySelectorAll('div, span, h3, h4, strong, b');
+      for (let i = 0; i < allEls.length; i++) {
+        const el = allEls[i];
+        if (el.children.length > 1) continue;
+        const txt = (el.textContent || '').trim();
+        if (txt === 'Silver Member') {
+          // Walk up to find the card wrapper that holds Silver Member, Gold VIP & Platinum VIP
+          let card = el.parentElement;
+          while (card && card !== document.body && !(card.textContent || '').includes('Platinum VIP')) {
+            card = card.parentElement;
+          }
+          if (card && card !== document.body) {
+            const bar = document.createElement('div');
+            bar.id = 'tlmVipMasterSwitchBar';
+            bar.style.cssText = 'display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;padding:11px 14px;margin-bottom:14px;border-radius:12px;background:rgba(251,191,36,0.1);border:1px solid rgba(251,191,36,0.4);';
+            bar.innerHTML = `
+              <div style="flex:1;min-width:220px;">
+                <div style="font-size:0.84rem;font-weight:800;color:#fde047;">👑 VIP Member စနစ် တစ်ခုလုံး အဖွင့် / အပိတ် (Master Switch)</div>
+                <div style="font-size:0.72rem;color:#cbd5e1;margin-top:2px;">ပိတ်ထားပါက သတ်မှတ်ထားသည့် % များ မပျက်စီးဘဲ ဝဘ်ဆိုက်ဘက်တွင် VIP နှင့် Member Card အကွက်ကို ခေတ္တဖျောက်ထားပါမည်။</div>
+              </div>
+              <label style="display:flex;align-items:center;gap:8px;cursor:pointer;background:rgba(15,23,42,0.9);padding:7px 14px;border-radius:999px;border:1px solid rgba(251,191,36,0.45);">
+                <input type="checkbox" id="tlmMasterVipChk" ${vipEnabled ? 'checked' : ''} style="width:16px;height:16px;accent-color:#fde047;" />
+                <span id="tlmMasterVipLbl" style="font-size:0.78rem;font-weight:800;color:${vipEnabled ? '#34d399' : '#fb7185'};">${vipEnabled ? 'ဖွင့်ထားသည် (ON)' : 'ပိတ်ထားသည် (OFF)'}</span>
+              </label>
+            `;
+            // Insert right before Silver Member's row container
+            let silverRow = el;
+            while (silverRow.parentElement && silverRow.parentElement !== card) {
+              silverRow = silverRow.parentElement;
             }
-          });
+            card.insertBefore(bar, silverRow);
+
+            bar.querySelector('#tlmMasterVipChk').addEventListener('change', (e) => {
+              const on = !!e.target.checked;
+              saveSuiteToggles({ vipEnabled: on });
+              const lbl = document.getElementById('tlmMasterVipLbl');
+              if (lbl) {
+                lbl.textContent = on ? 'ဖွင့်ထားသည် (ON)' : 'ပိတ်ထားသည် (OFF)';
+                lbl.style.color = on ? '#34d399' : '#fb7185';
+              }
+            });
+          }
+          break;
         }
-        break;
       }
     }
 
-    // Inject Cart Progress Bar Master Switch above Unified FOC card in Discounts & VIP tab
+    // 2. Mount Cart Progress Bar Master Switch above Unified FOC card in Discounts & VIP tab
     const focHost = document.getElementById('tlmUnifiedFocBody');
     if (focHost && focHost.parentElement && !document.getElementById('tlmCartBarSwitchBox')) {
       const box = document.createElement('div');
       box.id = 'tlmCartBarSwitchBox';
-      box.style.cssText = 'display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;padding:12px 16px;margin-top:14px;border-radius:14px;background:rgba(16,185,129,0.08);border:1px solid rgba(16,185,129,0.3);';
+      box.style.cssText = 'display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;padding:12px 16px;margin-top:14px;margin-bottom:10px;border-radius:14px;background:rgba(16,185,129,0.1);border:1px solid rgba(16,185,129,0.4);';
       box.innerHTML = `
-        <div>
-          <div style="font-size:0.83rem;font-weight:800;color:#34d399;">🛒 ခြင်းတောင်းထိပ်ဆုံး Progress Bar (100k Free Deli / Mystery Gift) အဖွင့် / အပိတ်</div>
-          <div style="font-size:0.72rem;color:#cbd5e1;">FOC & Customer Choice စနစ်နှင့် ၂ ထပ်မဖြစ်စေရန် ခြင်းတောင်းထိပ်ဆုံး Progress Bar အတန်းကို ဖွင့်/ပိတ် ထိန်းချုပ်နိုင်ပါသည်။</div>
+        <div style="flex:1;min-width:220px;">
+          <div style="font-size:0.84rem;font-weight:800;color:#34d399;">🛒 ခြင်းတောင်းထိပ်ဆုံး Progress Bar (100k Free Deli / Mystery Gift) အဖွင့် / အပိတ်</div>
+          <div style="font-size:0.72rem;color:#cbd5e1;margin-top:2px;">FOC & Customer Choice စနစ်နှင့် ၂ ထပ်မဖြစ်စေရန် ခြင်းတောင်းထိပ်ဆုံး Progress Bar အတန်းကို ဖွင့်/ပိတ် ထိန်းချုပ်နိုင်ပါသည်။</div>
         </div>
-        <label style="display:flex;align-items:center;gap:8px;cursor:pointer;background:rgba(15,23,42,0.85);padding:6px 14px;border-radius:999px;border:1px solid rgba(255,255,255,0.16);">
-          <input type="checkbox" id="tlmMasterCartBarChk" ${cartProgressBarEnabled ? 'checked' : ''} />
+        <label style="display:flex;align-items:center;gap:8px;cursor:pointer;background:rgba(15,23,42,0.9);padding:7px 14px;border-radius:999px;border:1px solid rgba(52,211,153,0.45);">
+          <input type="checkbox" id="tlmMasterCartBarChk" ${cartProgressBarEnabled ? 'checked' : ''} style="width:16px;height:16px;accent-color:#34d399;" />
           <span id="tlmMasterCartBarLbl" style="font-size:0.78rem;font-weight:800;color:${cartProgressBarEnabled ? '#34d399' : '#fb7185'};">${cartProgressBarEnabled ? 'ဖွင့်ထားသည် (ON)' : 'ပိတ်ထားသည် (OFF)'}</span>
         </label>
       `;
