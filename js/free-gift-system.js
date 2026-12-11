@@ -1,5 +1,5 @@
 // ============================================================================
-// TOLIMOLI MYANMAR - UNIFIED FOC & CUSTOMER CHOICE FREE GIFT SYSTEM (V193)
+// TOLIMOLI MYANMAR - UNIFIED FOC & CUSTOMER CHOICE FREE GIFT SYSTEM (V194)
 // ============================================================================
 (function() {
   if (window.__tlmUnifiedFocSystemInstalled) return;
@@ -7,16 +7,17 @@
 
   const DEFAULT_FOC_CONFIG = {
     enabled: false,
-    mode: 'choice', // 'choice' (Customer Choice 2-3 items) | 'auto' (Auto-add)
+    mode: 'choice', // 'choice' | 'auto'
     minSpend: 50000,
     tier2MinSpend: 0,
     allowWithPromo: false,
     title: '🎁 အထူးလက်ဆောင် ရွေးချယ်ခွင့် (FREE GIFT)',
-    gifts: [] // [{ id, type: 'inventory'|'custom', productId, sku, name, variant, tier: 1|2, image, costPrice }]
+    gifts: []
   };
 
   window.tlmFreeGiftConfig = Object.assign({}, DEFAULT_FOC_CONFIG);
   window.tlmSelectedFreeGift = null;
+  window.__tlmSelectedSearchProdId = '';
 
   // --------------------------------------------------------------------------
   // 1. STYLES
@@ -92,6 +93,51 @@
         font-size: 0.82rem;
         box-sizing: border-box;
       }
+      .tlm-foc-input:focus {
+        outline: none;
+        border-color: #fbbf24;
+        box-shadow: 0 0 0 2px rgba(251, 191, 36, 0.2);
+      }
+      .tlm-foc-search-dropdown {
+        position: absolute;
+        left: 0;
+        right: 0;
+        top: calc(100% + 4px);
+        max-height: 250px;
+        overflow-y: auto;
+        background: #0d1224;
+        border: 1px solid rgba(251, 191, 36, 0.45);
+        border-radius: 12px;
+        box-shadow: 0 18px 40px rgba(0, 0, 0, 0.75);
+        z-index: 99999;
+      }
+      .tlm-foc-search-item {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 9px 12px;
+        cursor: pointer;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+        transition: background 0.14s ease;
+      }
+      .tlm-foc-search-item:hover {
+        background: rgba(251, 191, 36, 0.14);
+      }
+      .tlm-foc-var-chip {
+        padding: 4px 10px;
+        border-radius: 999px;
+        font-size: 0.72rem;
+        font-weight: 700;
+        background: rgba(255, 255, 255, 0.07);
+        border: 1px solid rgba(255, 255, 255, 0.18);
+        color: #e2e8f0;
+        cursor: pointer;
+      }
+      .tlm-foc-var-chip.active {
+        background: rgba(251, 191, 36, 0.22);
+        border-color: #fbbf24;
+        color: #fde047;
+      }
     `;
     document.head.appendChild(st);
   }
@@ -121,6 +167,17 @@
       if (vObj && typeof vObj.stock !== 'undefined') return Number(vObj.stock) || 0;
     }
     return Number(prod.stock ?? prod.qty ?? prod.quantity ?? 0) || 0;
+  }
+
+  function getProductVariantNames(prod) {
+    if (!prod || !prod.variants) return [];
+    if (Array.isArray(prod.variants)) {
+      return prod.variants.map(v => (typeof v === 'string' ? v : (v.name || v.color || v.label || ''))).filter(Boolean);
+    }
+    if (typeof prod.variants === 'object') {
+      return Object.keys(prod.variants).filter(Boolean);
+    }
+    return [];
   }
 
   function getNetPaidSubtotal() {
@@ -194,7 +251,7 @@
   }
 
   // --------------------------------------------------------------------------
-  // 3. FIREBASE REALTIME DB SYNC (UNIFIED PATH: focSettings & promoGiftConfig)
+  // 3. FIREBASE REALTIME DB SYNC
   // --------------------------------------------------------------------------
   function initFirebaseGiftListener() {
     if (typeof firebase === 'undefined' || !firebase.database) {
@@ -248,7 +305,6 @@
   };
 
   function hideLegacyFocCartBanners(cartModal) {
-    // Prevent duplicate FOC banners from older code when unified system is active
     cartModal.querySelectorAll('[id*="foc" i], [class*="foc" i]').forEach(el => {
       if (!el.closest('#tlmCartFreeGiftHost') && !el.closest('#tlmUnifiedFocBody')) {
         el.style.display = 'none';
@@ -293,7 +349,6 @@
       return;
     }
 
-    // Auto-revoke if net subtotal drops below minSpend, promo stacking disallowed, or gift ran out of stock
     if (!isUnlocked) {
       window.tlmSelectedFreeGift = null;
     } else if (window.tlmSelectedFreeGift) {
@@ -305,7 +360,6 @@
       }
     }
 
-    // Auto-assign first gift if mode === 'auto' and unlocked
     if (isUnlocked && cfg.mode === 'auto' && !window.tlmSelectedFreeGift && choices[0]) {
       const first = choices[0];
       window.tlmSelectedFreeGift = {
@@ -370,7 +424,6 @@
       return;
     }
 
-    // Tier 2 upsell hint if Tier 1 unlocked and Tier 2 exists
     let tier2Hint = '';
     if (tier2Min > 0 && netSubtotal < tier2Min) {
       const rem2 = tier2Min - netSubtotal;
@@ -559,18 +612,94 @@
   }
 
   // --------------------------------------------------------------------------
-  // 6. UNIFIED ADMIN FOC & CUSTOMER CHOICE GIFT MANAGER (INSIDE EXISTING FOC CARD)
+  // 6. INSTANT SEARCH-TO-ADD INVENTORY PRODUCT PICKER IN ADMIN FOC MANAGER
   // --------------------------------------------------------------------------
+  window.tlmFocFilterProducts = function(query) {
+    const box = document.getElementById('tlmFocSearchResults');
+    if (!box) return;
+    const q = String(query || '').trim().toLowerCase();
+    const prods = getAllProductsList();
+    if (!prods.length) {
+      box.style.display = 'none';
+      return;
+    }
+
+    const matches = q
+      ? prods.filter(p =>
+          String(p.name || '').toLowerCase().includes(q) ||
+          String(p.sku || '').toLowerCase().includes(q)
+        ).slice(0, 25)
+      : prods.slice(0, 15);
+
+    if (!matches.length) {
+      box.innerHTML = `<div style="padding:10px 12px;font-size:0.78rem;color:#94a3b8;">"${query.replace(/</g, '&lt;')}" နှင့်ကိုက်ညီသော ပစ္စည်း မတွေ့ပါ။</div>`;
+      box.style.display = 'block';
+      return;
+    }
+
+    box.innerHTML = matches.map(p => {
+      const stk = getProductAvailableStock(p);
+      const img = p.image || (Array.isArray(p.images) && p.images[0]) || 'logo.png';
+      const pid = String(p.id).replace(/'/g, "\\'");
+      return `
+        <div class="tlm-foc-search-item" onmousedown="window.tlmFocPickSearchedProduct('${pid}')">
+          <img src="${img}" style="width:38px;height:38px;border-radius:8px;object-fit:cover;flex-shrink:0;border:1px solid rgba(255,255,255,0.12);" />
+          <div style="flex:1;min-width:0;">
+            <div style="font-size:0.8rem;font-weight:700;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">
+              ${p.sku ? `<span style="color:#fbbf24;">[${p.sku}]</span> ` : ''}${p.name}
+            </div>
+            <div style="font-size:0.71rem;color:#94a3b8;">
+              ရောင်းဈေး: ${Number(p.price || 0).toLocaleString()} Ks • လက်ကျန် Stock: <strong style="color:${stk > 0 ? '#34d399' : '#fb7185'};">${stk}</strong>
+            </div>
+          </div>
+        </div>
+      `;
+    }).join('');
+    box.style.display = 'block';
+  };
+
+  window.tlmFocPickSearchedProduct = function(prodId) {
+    const prod = findProductByIdOrSku(prodId);
+    if (!prod) return;
+    window.__tlmSelectedSearchProdId = String(prod.id);
+
+    const inp = document.getElementById('tlmFocSearchInp');
+    const box = document.getElementById('tlmFocSearchResults');
+    const varWrap = document.getElementById('tlmFocVariantChipsWrap');
+    const varInp = document.getElementById('tlmFocInvVarInp');
+
+    if (inp) {
+      inp.value = `${prod.sku ? '[' + prod.sku + '] ' : ''}${prod.name}`;
+    }
+    if (box) box.style.display = 'none';
+    if (varInp) varInp.value = '';
+
+    // Show clickable variant chips if product has variants
+    if (varWrap) {
+      const vars = getProductVariantNames(prod);
+      if (vars.length > 0) {
+        varWrap.innerHTML = `<span style="font-size:0.72rem;color:#94a3b8;margin-right:4px;">အရောင်/Variant ရွေးရန်:</span>` +
+          vars.map(v => `<button type="button" class="tlm-foc-var-chip" onclick="window.tlmFocSelectVariantChip(this, '${v.replace(/'/g, "\\'")}')">${v}</button>`).join(' ');
+        varWrap.style.display = 'flex';
+      } else {
+        varWrap.innerHTML = '';
+        varWrap.style.display = 'none';
+      }
+    }
+  };
+
+  window.tlmFocSelectVariantChip = function(btn, variantName) {
+    const varInp = document.getElementById('tlmFocInvVarInp');
+    if (varInp) varInp.value = variantName;
+    document.querySelectorAll('.tlm-foc-var-chip').forEach(c => c.classList.remove('active'));
+    if (btn) btn.classList.add('active');
+  };
+
   window.renderUnifiedFocAdminForm = function() {
     const body = document.getElementById('tlmUnifiedFocBody');
     if (!body) return;
 
     const cfg = window.tlmFreeGiftConfig || DEFAULT_FOC_CONFIG;
-    const prods = getAllProductsList();
-    const optionsHtml = prods.map(p => {
-      const stk = getProductAvailableStock(p);
-      return `<option value="${p.id}">${p.sku ? '[' + p.sku + '] ' : ''}${p.name} (Stock: ${stk})</option>`;
-    }).join('');
 
     const giftsListHtml = (cfg.gifts || []).map((g, idx) => {
       const isCustom = g.type === 'custom';
@@ -598,7 +727,7 @@
 
     body.innerHTML = `
       <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:14px;padding-bottom:10px;border-bottom:1px solid rgba(255,255,255,0.1);">
-        <div style="font-size:0.86rem;font-weight:800;color:#fde047;">🎁 FOC & Customer Choice လက်ဆောင်ပစ္စည်း စနစ် (Unified)</div>
+        <div style="font-size:0.9rem;font-weight:800;color:#fde047;">🎁 FOC & လက်ဆောင်ပစ္စည်း စနစ် စီမံခန့်ခွဲမှု (Customer Choice & Tiered)</div>
         <label style="display:flex;align-items:center;gap:8px;cursor:pointer;background:rgba(255,255,255,0.06);padding:6px 14px;border-radius:999px;border:1px solid rgba(255,255,255,0.15);">
           <input type="checkbox" id="tlmFocEnabledChk" ${cfg.enabled ? 'checked' : ''} />
           <span style="font-size:0.8rem;font-weight:700;color:${cfg.enabled ? '#34d399' : '#cbd5e1'};">${cfg.enabled ? 'ဖွင့်ထားသည် (Active)' : 'ပိတ်ထားသည် (OFF)'}</span>
@@ -609,7 +738,7 @@
         <div>
           <label style="display:block;font-size:0.75rem;color:#cbd5e1;margin-bottom:4px;">FOC ပေးမည့် ပုံစံ</label>
           <select id="tlmFocModeSel" class="tlm-foc-input">
-            <option value="choice" ${cfg.mode === 'choice' ? 'selected' : ''}>🎯 Customer Choice (၂–၃ မျိုးထဲမှ စိတ်ကြိုက် ၁ မျိုးရွေးမည်)</option>
+            <option value="choice" ${cfg.mode === 'choice' ? 'selected' : ''}>🎯 Customer Choice (ဝယ်သူကိုယ်တိုင် ၁ မျိုးရွေးမည်)</option>
             <option value="auto" ${cfg.mode === 'auto' ? 'selected' : ''}>🎁 Auto Gift (အလိုအလျောက် ပေးမည်)</option>
           </select>
         </div>
@@ -635,19 +764,29 @@
       </div>
 
       <div style="background:rgba(255,255,255,0.03);border:1px solid rgba(255,255,255,0.1);border-radius:14px;padding:12px;margin-bottom:12px;">
-        <div style="font-size:0.8rem;font-weight:700;color:#fde047;margin-bottom:8px;">၁။ ဆိုင်တွင်း အရောင်းစာရင်း (Inventory) မှ လက်ဆောင်ပစ္စည်း ရွေးချယ်ထည့်သွင်းရန်:</div>
-        <div style="display:grid;grid-template-columns:2fr 1fr 110px auto;gap:8px;">
-          <select id="tlmFocInvProdSel" class="tlm-foc-input">
-            <option value="">-- ကုန်ပစ္စည်းစာရင်းမှ လက်ဆောင်ပစ္စည်းရွေးပါ --</option>
-            ${optionsHtml}
-          </select>
+        <div style="font-size:0.8rem;font-weight:700;color:#fde047;margin-bottom:8px;">၁။ ဆိုင်တွင်း အရောင်းစာရင်းမှ လက်ဆောင်ပစ္စည်း ရိုက်ရှာထည့်သွင်းရန်:</div>
+        <div style="display:grid;grid-template-columns:2fr 1fr 110px auto;gap:8px;align-items:start;">
+          <div style="position:relative;">
+            <input
+              type="text"
+              id="tlmFocSearchInp"
+              class="tlm-foc-input"
+              autocomplete="off"
+              placeholder="🔍 SKU သို့မဟုတ် ပစ္စည်းအမည် ရိုက်ရှာပါ..."
+              onfocus="window.tlmFocFilterProducts(this.value)"
+              oninput="window.__tlmSelectedSearchProdId=''; window.tlmFocFilterProducts(this.value);"
+              onblur="setTimeout(()=>{const b=document.getElementById('tlmFocSearchResults'); if(b) b.style.display='none';}, 180)"
+            />
+            <div id="tlmFocSearchResults" class="tlm-foc-search-dropdown" style="display:none;"></div>
+          </div>
           <input type="text" id="tlmFocInvVarInp" class="tlm-foc-input" placeholder="အရောင်/Variant (Optional)" />
           <select id="tlmFocInvTierSel" class="tlm-foc-input">
             <option value="1">အဆင့် ၁</option>
             <option value="2">အဆင့် ၂</option>
           </select>
-          <button type="button" onclick="window.tlmFocAddInventoryGift()" style="background:linear-gradient(135deg,#fde047,#f59e0b);color:#090d16;border:none;border-radius:10px;padding:9px 14px;font-size:0.8rem;font-weight:800;cursor:pointer;white-space:nowrap;">+ ထည့်မည်</button>
+          <button type="button" onclick="window.tlmFocAddInventoryGift()" style="background:linear-gradient(135deg,#fde047,#f59e0b);color:#090d16;border:none;border-radius:10px;padding:9px 15px;font-size:0.8rem;font-weight:800;cursor:pointer;white-space:nowrap;">+ ထည့်မည်</button>
         </div>
+        <div id="tlmFocVariantChipsWrap" style="display:none;flex-wrap:wrap;align-items:center;gap:6px;margin-top:8px;"></div>
       </div>
 
       <div style="background:rgba(56,189,248,0.05);border:1px solid rgba(56,189,248,0.22);border-radius:14px;padding:12px;margin-bottom:12px;">
@@ -676,13 +815,20 @@
   };
 
   window.tlmFocAddInventoryGift = function() {
-    const sel = document.getElementById('tlmFocInvProdSel');
-    if (!sel || !sel.value) {
-      alert('ကုန်ပစ္စည်းစာရင်းမှ လက်ဆောင်ပစ္စည်းကို အရင်ရွေးချယ်ပေးပါ ခင်ဗျာ။');
+    let prod = findProductByIdOrSku(window.__tlmSelectedSearchProdId);
+    if (!prod) {
+      const q = (document.getElementById('tlmFocSearchInp')?.value || '').trim().toLowerCase();
+      if (q) {
+        prod = getAllProductsList().find(
+          p => String(p.sku || '').toLowerCase() === q || String(p.name || '').toLowerCase().includes(q)
+        ) || null;
+      }
+    }
+    if (!prod) {
+      alert('လက်ဆောင်ပေးမည့် ပစ္စည်းကို အရင်ရိုက်ရှာပြီး စာရင်းထဲမှ ရွေးချယ်ပေးပါ ခင်ဗျာ။');
       return;
     }
-    const prod = findProductByIdOrSku(sel.value);
-    if (!prod) return;
+
     const variant = (document.getElementById('tlmFocInvVarInp')?.value || '').trim();
     const tier = Number(document.getElementById('tlmFocInvTierSel')?.value) || 1;
     const cfg = window.tlmFreeGiftConfig || DEFAULT_FOC_CONFIG;
@@ -698,6 +844,7 @@
       image: prod.image || (Array.isArray(prod.images) && prod.images[0]) || 'logo.png',
       costPrice: Number(prod.costPrice ?? prod.cost ?? prod.buyPrice ?? 0) || 0
     });
+    window.__tlmSelectedSearchProdId = '';
     renderUnifiedFocAdminForm();
   };
 
@@ -752,19 +899,23 @@
   };
 
   function hijackExistingFocCardInAdmin() {
-    // Locate the existing FOC & လက်ဆောင်ပစ္စည်း စနစ် စီမံခန့်ခွဲမှု box and replace its inner body cleanly
-    const allNodes = document.querySelectorAll('div, section, fieldset');
-    for (let i = 0; i < allNodes.length; i++) {
-      const el = allNodes[i];
-      if (el.dataset.tlmFocHijacked === '1' || el.id === 'tlmUnifiedFocBody') continue;
-      const directText = Array.from(el.childNodes)
-        .filter(n => n.nodeType === 3)
-        .map(n => n.textContent)
-        .join('');
-      if (directText.includes('FOC & လက်ဆောင်ပစ္စည်း စနစ် စီမံခန့်ခွဲမှု')) {
-        const card = el.closest('div[style*="border"], div[style*="background"], div[style*="padding"]') || el.parentElement;
-        if (card && !card.querySelector('#tlmUnifiedFocBody')) {
-          card.dataset.tlmFocHijacked = '1';
+    if (document.getElementById('tlmUnifiedFocBody')) return;
+    const nodes = document.querySelectorAll('h1, h2, h3, h4, div, span, label');
+    for (let i = 0; i < nodes.length; i++) {
+      const el = nodes[i];
+      if (el.children.length > 3) continue;
+      const txt = (el.textContent || '').trim();
+      if (txt.includes('FOC & လက်ဆောင်ပစ္စည်း စနစ် စီမံခန့်ခွဲမှု')) {
+        // Walk up to find the outer bordered card container
+        let card = el.parentElement;
+        while (card && card !== document.body) {
+          const cardTxt = card.textContent || '';
+          if (cardTxt.includes('FOC အချက်အလက်များ သိမ်းဆည်းမည်') || cardTxt.includes('သီးသန့်လက်ဆောင်ပစ္စည်း ထည့်သွင်းမည်')) {
+            break;
+          }
+          card = card.parentElement;
+        }
+        if (card && card !== document.body && !card.querySelector('#tlmUnifiedFocBody')) {
           card.innerHTML = '<div id="tlmUnifiedFocBody"></div>';
           renderUnifiedFocAdminForm();
         }
