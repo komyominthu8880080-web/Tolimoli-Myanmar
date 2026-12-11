@@ -105,7 +105,7 @@
     const savedPin = localStorage.getItem(PIN_STORAGE_KEY) || '';
     const overlay = document.createElement('div');
     overlay.id = 'tlmPinLockOverlay';
-    overlay.style.cssText = 'position:fixed;inset:0;z-index:9999999;background:rgba(7,10,20,0.97);backdrop-filter:blur(12px);display:flex;align-items:center;justify-content:center;padding:20px;';
+    overlay.style.cssText = 'position:fixed;inset:0;z-index:9999999;background:#070a14;display:flex;align-items:center;justify-content:center;padding:20px;';
     overlay.innerHTML = `
       <div style="width:100%;max-width:340px;background:#11172d;border:1px solid rgba(251,191,36,0.38);border-radius:20px;padding:22px;text-align:center;box-shadow:0 20px 50px rgba(0,0,0,0.75);">
         <div style="font-size:2rem;margin-bottom:6px;">🔒</div>
@@ -147,6 +147,7 @@
       if (mode === 'unlock') {
         if (val === savedPin) {
           sessionStorage.setItem('tlm_pin_unlocked', '1');
+          document.documentElement.classList.remove('tlm-app-locked');
           overlay.remove();
         } else {
           overlay.querySelector('#tlmPinErr').textContent = 'PIN နံပါတ် မှားယွင်းနေပါသည်။';
@@ -155,6 +156,7 @@
       } else {
         localStorage.setItem(PIN_STORAGE_KEY, val);
         sessionStorage.setItem('tlm_pin_unlocked', '1');
+        document.documentElement.classList.remove('tlm-app-locked');
         updatePinButtonBadge();
         overlay.remove();
         alert('🔒 ဂဏန်း ၄ လုံး Privacy PIN ကို ဖွင့်လိုက်ပါပြီ!');
@@ -179,6 +181,7 @@
         if (!confirm('PIN နံပါတ် မေ့သွားသဖြင့် လက်ရှိ App Privacy PIN ကို ဖျက်ပြီး ပြန်ဝင်မည်လား?')) return;
         localStorage.removeItem(PIN_STORAGE_KEY);
         sessionStorage.setItem('tlm_pin_unlocked', '1');
+        document.documentElement.classList.remove('tlm-app-locked');
         updatePinButtonBadge();
         overlay.remove();
         alert('🔓 App Privacy PIN ကို Reset လုပ်ပြီးပါပြီ။');
@@ -194,6 +197,7 @@
     btn.style.borderColor = active ? 'rgba(52,211,153,0.65)' : 'rgba(255,255,255,0.2)';
   }
 
+  window.tlmOpenPinSetup = function() { showPinOverlay('setup'); };
   function mountHeaderPinButton() {
     if (document.getElementById('tlmHeaderPinBtn')) return;
     const maskBtn = document.getElementById('btnDiscreetMask') || document.getElementById('btnVipMemberHeader');

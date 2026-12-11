@@ -41,10 +41,10 @@
   <script defer src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
   <script defer src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
   <script defer src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-    <script src="/js/helpers.js?v=20261212c"></script>
+    <script src="/js/helpers.js?v=20261212d"></script>
 
   
-  <link rel="stylesheet" href="/css/style.css?v=20261212c">
+  <link rel="stylesheet" href="/css/style.css?v=20261212d">
 <script>
 window._tlmEarlyAlertQueue = [];
 window.alert = function(msg) {
@@ -57,6 +57,27 @@ setInterval(function() {
   }
 }, 150);
 </script>
+<!-- TLM INSTANT PIN SHIELD -->
+<style>
+  html.tlm-app-locked,
+  html.tlm-app-locked body {
+    background: #070a14 !important;
+    overflow: hidden !important;
+  }
+  html.tlm-app-locked body > *:not(#tlmPinLockOverlay) {
+    visibility: hidden !important;
+    opacity: 0 !important;
+    pointer-events: none !important;
+  }
+</style>
+<script>
+  try {
+    if (localStorage.getItem('tlm_privacy_app_pin') && sessionStorage.getItem('tlm_pin_unlocked') !== '1') {
+      document.documentElement.classList.add('tlm-app-locked');
+    }
+  } catch (_) {}
+</script>
+<!-- /TLM INSTANT PIN SHIELD -->
 </head>
 <body>
 
@@ -96,6 +117,8 @@ setInterval(function() {
           <i class="fas fa-crown" style="font-size:0.76rem; line-height:1; color:#fbbf24;"></i>
           <span id="headerVipBadgeText" style="font-size:0.52rem; font-weight:800; line-height:1; letter-spacing:0.2px; color:#fef08a;">VIP</span>
         </button>
+        <button type="button" class="btn-header-action" id="tlmHeaderPinBtn" onclick="window.tlmOpenPinSetup && window.tlmOpenPinSetup()" title="App Privacy PIN Lock" style="width:34px;height:34px;border-radius:50%;background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.2);color:#fff;font-size:0.9rem;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;">🔓</button>
+        <script>try{var _pb=document.getElementById('tlmHeaderPinBtn');if(_pb&&localStorage.getItem('tlm_privacy_app_pin')){_pb.textContent='🔒';_pb.style.borderColor='rgba(52,211,153,0.65)';}}catch(_){}</script>
         <button class="btn-header-action" id="btnDiscreetMask" onclick="toggleDiscreetMask()" title="လျှို့ဝှက်ပုံစံပြောင်းရန် (Privacy Mask)">
           <i class="fas fa-mask"></i>
         </button>
@@ -2744,7 +2767,7 @@ setInterval(function() {
   <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
 
-    <script src="/js/app-core.js?v=20261212c"></script>
+    <script src="/js/app-core.js?v=20261212d"></script>
 
   <!-- Category Selector Bottom Sheet Modal -->
 <div id="categorySheetModal" onclick="if(event.target===this) closeCategorySheet();">
@@ -2830,7 +2853,7 @@ setInterval(function() {
   </div>
 </div>
 
-  <script src="/js/ui-features.js?v=20261212c"></script>
+  <script src="/js/ui-features.js?v=20261212d"></script>
 
 <!-- STOREFRONT KNOWLEDGE BASE LIST MODAL -->
 <div id="knowledgeListModal" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.85); z-index:9998; backdrop-filter:blur(6px); overflow-y:auto; padding:16px;">
@@ -2867,7 +2890,7 @@ setInterval(function() {
 
 <!-- SMART AUTO BACK BUTTON FOR ALL MODALS -->
 
-  <script src="/js/perf-cache.js?v=20261212c"></script>
+  <script src="/js/perf-cache.js?v=20261212d"></script>
 
 <!-- DIGITAL STEALTH MEMBER CARD MODAL -->
 <div class="modal-overlay" id="memberCardModal" style="z-index:2147483647;">
@@ -2961,9 +2984,9 @@ setInterval(function() {
   </div>
 </div>
 
-  <script src="/js/sales-analytics-pro.js?v=20261212c" defer></script>
-  <script id="tlmMemberSystemScript" src="/js/vip-member.js?v=20261212c"></script>
-  <script src="/js/free-gift-system.js?v=20261212c"></script>
-  <script src="/js/tlm-pro-suite.js?v=20261212c"></script>
+  <script src="/js/sales-analytics-pro.js?v=20261212d" defer></script>
+  <script id="tlmMemberSystemScript" src="/js/vip-member.js?v=20261212d"></script>
+  <script src="/js/free-gift-system.js?v=20261212d"></script>
+  <script src="/js/tlm-pro-suite.js?v=20261212d"></script>
 </body>
 </html>
