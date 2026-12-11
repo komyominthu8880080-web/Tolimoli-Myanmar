@@ -68,12 +68,7 @@
       }
     }
 
-    // 3. Top Cart Progress Bar (#tlmTopMilestoneSlot & #focProgressBarContainer)
-    document.documentElement.classList.toggle('tlm-hide-cart-bar', !cartProgressBarEnabled);
-    const topSlot = document.getElementById('tlmTopMilestoneSlot');
-    if (topSlot) topSlot.style.display = cartProgressBarEnabled ? '' : 'none';
-    const focBar = document.getElementById('focProgressBarContainer');
-    if (focBar && !cartProgressBarEnabled) focBar.style.display = 'none';
+    // 3. Top Cart Progress Bar permanently removed
   }
 
   window.tlmToggleSuiteSetting = function(key, checked) {

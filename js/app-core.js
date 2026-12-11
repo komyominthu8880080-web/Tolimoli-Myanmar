@@ -3278,7 +3278,7 @@ setTimeout(() => {
       renderCartUI();
     }
 
-    function updateCartProgressBar(subTotal, isFreeDeliveryEnabled, minFreeAmount, isFreeDeliveryApplied) {
+    function updateCartProgressBar(subTotal, isFreeDeliveryEnabled, minFreeAmount, isFreeDeliveryApplied) { return;
   const box = document.getElementById('cartProgressContainer');
   if (!box) return;
   if (!subTotal || subTotal <= 0) {

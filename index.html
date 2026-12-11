@@ -41,10 +41,10 @@
   <script defer src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
   <script defer src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
   <script defer src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-    <script src="/js/helpers.js?v=20261211t"></script>
+    <script src="/js/helpers.js?v=20261211u"></script>
 
   
-  <link rel="stylesheet" href="/css/style.css?v=20261211t">
+  <link rel="stylesheet" href="/css/style.css?v=20261211u">
 <script>
 window._tlmEarlyAlertQueue = [];
 window.alert = function(msg) {
@@ -57,23 +57,6 @@ setInterval(function() {
   }
 }, 150);
 </script>
-<!-- TLM ZERO FLICKER HEAD GUARD -->
-<style>
-  html.tlm-hide-cart-bar #tlmTopMilestoneSlot,
-  html.tlm-hide-cart-bar #focProgressBarContainer,
-  html.tlm-hide-cart-bar #tlmGamifiedMilestoneBar {
-    display: none !important;
-  }
-</style>
-<script>
-  try {
-    var _tlmSt = JSON.parse(localStorage.getItem('tlm_pro_suite_toggles_v1') || 'null');
-    if (_tlmSt && _tlmSt.cartProgressBarEnabled === false) {
-      document.documentElement.classList.add('tlm-hide-cart-bar');
-    }
-  } catch (_) {}
-</script>
-<!-- /TLM ZERO FLICKER HEAD GUARD -->
 </head>
 <body>
 
@@ -462,17 +445,12 @@ setInterval(function() {
     <div class="modal-content" style="max-height:92vh; padding:15px;">
       <button class="modal-close" onclick="closeModal('cartModal')"><i class="fas fa-times"></i></button>
       <h3 style="color:var(--gold); font-size:1rem; margin-bottom:8px;"><i class="fas fa-shopping-cart"></i> သင်၏ ခြင်းတောင်း</h3>
-        <div id="tlmTopMilestoneSlot" style="width:100%; box-sizing:border-box;"></div>
       
       <!-- Live In-Stock Reservation Timer Banner -->
       <div id="cartReservationBanner" style="display:none; background:rgba(239, 68, 68, 0.15); border:1px solid #ef4444; border-radius:8px; padding:6px 10px; color:#fca5a5; font-size:0.75rem; justify-content:space-between; align-items:center; margin-bottom:8px; font-weight:bold;">
         <span><i class="fas fa-stopwatch"></i> ပစ္စည်းလက်ကျန် အကန့်အသတ်ရှိသဖြင့် သင့်အတွက် သိမ်းထားချိန်:</span>
         <span id="cartReservationTimerVal" style="color:#fff; background:#ef4444; padding:2px 6px; border-radius:4px;">10:00</span>
       </div>
-
-      <!-- FOC Milestone Progress Bar -->
-      <div id="tlmGamifiedMilestoneBar" style="display:none !important;"></div>
-      <div id="focProgressBarContainer" style="display:none; background:rgba(15, 23, 42, 0.8); border:1.5px solid var(--gold); border-radius:10px; padding:10px; margin:8px 0;"></div>
       <div id="cartItemsList" style="max-height:150px; overflow-y:auto; margin-bottom:6px;"></div>
       <div id="checkoutFocContainer"></div>
       <div class="discreet-packaging-box">
@@ -487,8 +465,6 @@ setInterval(function() {
         <button type="button" onclick="applyDiscountCoupon()" class="btn-secondary" style="padding:6px 10px;">အသုံးပြုမည်</button>
       </div>
       <div id="couponNotice" style="font-size:0.7rem; margin-bottom:4px;"></div>
-
-      <div id="cartProgressContainer" style="display:none; margin-bottom:8px;" style="display:none !important;"></div>
 
       <div id="checkoutFormSection" style="margin-top:8px; border-top:1px dashed rgba(255,255,255,0.15); padding-top:6px;">
         <h4 style="color:#fff; margin-bottom:4px; font-size:0.82rem;">မှာယူသူ အချက်အလက်များ</h4>
@@ -1618,8 +1594,6 @@ setInterval(function() {
 
               <!-- Cart Milestones, Points, Referral & Restock -->
               <div style="display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:6px;">
-                <div><label style="color:#cbd5e1; display:block; font-size:0.67rem;">Cart Free Deli ပန်းတိုင် (Ks)</label><input type="number" id="cfgCartFreeDeli" value="50000" style="width:100%; box-sizing:border-box; padding:5px; background:#0b1329; border:1px solid #334155; border-radius:5px; color:#34d399;"></div>
-                <div><label style="color:#cbd5e1; display:block; font-size:0.67rem;">Cart Mystery Gift ပန်းတိုင် (Ks)</label><input type="number" id="cfgCartMysteryGift" value="80000" style="width:100%; box-sizing:border-box; padding:5px; background:#0b1329; border:1px solid #334155; border-radius:5px; color:#f472b6;"></div>
                 <div><label style="color:#cbd5e1; display:block; font-size:0.67rem;">1 Point ရမည့် ဝယ်ငွေ (Ks)</label><input type="number" id="cfgPointsPerKs" value="1000" style="width:100%; box-sizing:border-box; padding:5px; background:#0b1329; border:1px solid #334155; border-radius:5px; color:#fff;"></div>
                 <div><label style="color:#cbd5e1; display:block; font-size:0.67rem;">1 Point ပြန်လဲတန်ဖိုး (Ks)</label><input type="number" id="cfgPointRedeemKs" value="10" style="width:100%; box-sizing:border-box; padding:5px; background:#0b1329; border:1px solid #334155; border-radius:5px; color:#fff;"></div>
                 <div><label style="color:#cbd5e1; display:block; font-size:0.67rem;">Invite သူငယ်ချင်း လျှော့ဈေး (%)</label><input type="number" id="cfgRefFriendPct" value="5" style="width:100%; box-sizing:border-box; padding:5px; background:#0b1329; border:1px solid #334155; border-radius:5px; color:#38bdf8;"></div>
@@ -2085,18 +2059,6 @@ setInterval(function() {
     <!-- ========================================== -->
     <!-- 🎁 SMART TIERED FOC & GIFTS SUITE -->
     <!-- ========================================== -->
-    <!-- TLM CART BAR SWITCH START -->
-    <div id="tlmCartBarSwitchBox" style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;padding:12px 16px;margin-top:16px;margin-bottom:10px;border-radius:14px;background:rgba(16,185,129,0.1);border:1.5px solid rgba(16,185,129,0.45);">
-      <div style="flex:1;min-width:210px;">
-        <div style="font-size:0.82rem;font-weight:800;color:#34d399;">🛒 ခြင်းတောင်းထိပ်ဆုံး Progress Bar (Free Deli / Mystery Gift) အဖွင့် / အပိတ်</div>
-        <div style="font-size:0.7rem;color:#cbd5e1;margin-top:2px;">FOC & Customer Choice စနစ်နှင့် ၂ ထပ်မဖြစ်စေရန် ခြင်းတောင်းထိပ်ဆုံး Progress Bar အတန်းကို ဖွင့်/ပိတ် ထိန်းချုပ်နိုင်ပါသည်။</div>
-      </div>
-      <label style="display:flex;align-items:center;gap:8px;cursor:pointer;background:rgba(15,23,42,0.92);padding:7px 14px;border-radius:999px;border:1px solid rgba(52,211,153,0.5);">
-        <input type="checkbox" id="tlmMasterCartBarChk" checked onchange="window.tlmToggleSuiteSetting && window.tlmToggleSuiteSetting('cartProgressBarEnabled', this.checked)" style="width:16px;height:16px;accent-color:#34d399;cursor:pointer;" />
-        <span id="tlmMasterCartBarLbl" style="font-size:0.76rem;font-weight:800;color:#34d399;">ဖွင့်ထားသည် (ON)</span>
-      </label>
-    </div>
-    <!-- TLM CART BAR SWITCH END -->
     <div id="tlmUnifiedFocBody" style="background:linear-gradient(145deg,rgba(20,24,46,0.96),rgba(11,14,28,0.98));border:1px solid rgba(212,175,55,0.35);border-radius:18px;padding:18px;margin-top:16px;"></div>
     </div>
 
@@ -2782,7 +2744,7 @@ setInterval(function() {
   <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
 
-    <script src="/js/app-core.js?v=20261211t"></script>
+    <script src="/js/app-core.js?v=20261211u"></script>
 
   <!-- Category Selector Bottom Sheet Modal -->
 <div id="categorySheetModal" onclick="if(event.target===this) closeCategorySheet();">
@@ -2868,7 +2830,7 @@ setInterval(function() {
   </div>
 </div>
 
-  <script src="/js/ui-features.js?v=20261211t"></script>
+  <script src="/js/ui-features.js?v=20261211u"></script>
 
 <!-- STOREFRONT KNOWLEDGE BASE LIST MODAL -->
 <div id="knowledgeListModal" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.85); z-index:9998; backdrop-filter:blur(6px); overflow-y:auto; padding:16px;">
@@ -2905,7 +2867,7 @@ setInterval(function() {
 
 <!-- SMART AUTO BACK BUTTON FOR ALL MODALS -->
 
-  <script src="/js/perf-cache.js?v=20261211t"></script>
+  <script src="/js/perf-cache.js?v=20261211u"></script>
 
 <!-- DIGITAL STEALTH MEMBER CARD MODAL -->
 <div class="modal-overlay" id="memberCardModal" style="z-index:2147483647;">
@@ -2999,9 +2961,9 @@ setInterval(function() {
   </div>
 </div>
 
-  <script src="/js/sales-analytics-pro.js?v=20261211t" defer></script>
-  <script id="tlmMemberSystemScript" src="/js/vip-member.js?v=20261211t"></script>
-  <script src="/js/free-gift-system.js?v=20261211t"></script>
-  <script src="/js/tlm-pro-suite.js?v=20261211t"></script>
+  <script src="/js/sales-analytics-pro.js?v=20261211u" defer></script>
+  <script id="tlmMemberSystemScript" src="/js/vip-member.js?v=20261211u"></script>
+  <script src="/js/free-gift-system.js?v=20261211u"></script>
+  <script src="/js/tlm-pro-suite.js?v=20261211u"></script>
 </body>
 </html>

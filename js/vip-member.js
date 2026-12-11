@@ -486,37 +486,7 @@
     }
   };
 
-  function updateGamifiedMilestoneBar(subTotal) {
-    const bar = document.getElementById('tlmGamifiedMilestoneBar');
-    if (!bar) return;
-    if (window.tlmIsCartMilestoneEnabled && !window.tlmIsCartMilestoneEnabled()) {
-      bar.innerHTML = '';
-      bar.style.display = 'none';
-      return;
-    }
-    const freeDeliTarget = Number(window.tlmMemberConfig?.cartFreeDeliTarget || 50000);
-    const mysteryGiftTarget = Number(window.tlmMemberConfig?.cartMysteryGiftTarget || 80000);
-    const pct = Math.min(100, Math.round((subTotal / mysteryGiftTarget) * 100));
-    let msg = '';
-    if (subTotal < freeDeliTarget) {
-      msg = `🚚 နောက်ထပ် <b style="color:#fde047;">${(freeDeliTarget - subTotal).toLocaleString()} Ks</b> ထပ်ဝယ်ရုံဖြင့် <b>Delivery အခမဲ့</b> ရရှိပါမည်!`;
-    } else if (subTotal < mysteryGiftTarget) {
-      msg = `✅ <b>Free Delivery ရရှိပြီး!</b> နောက်ထပ် <b style="color:#34d399;">${(mysteryGiftTarget - subTotal).toLocaleString()} Ks</b> ထပ်ဝယ်ရင် <b style="color:#f472b6;">🎁 Mystery Gift</b> အခမဲ့ ရပါမည်!`;
-    } else {
-      msg = `🎉 <b>ဂုဏ်ယူပါသည်! Free Delivery + 🎁 တန်ဖိုးကြီး Mystery Gift ၂ ခုလုံး အခမဲ့ ရရှိပါပြီ!</b>`;
-    }
-    bar.innerHTML = `
-      <div style="font-size:0.72rem; color:#f8fafc; margin-bottom:5px;">${msg}</div>
-      <div style="height:7px; background:rgba(255,255,255,0.12); border-radius:6px; overflow:hidden;">
-        <div style="height:100%; width:${pct}%; background:linear-gradient(90deg,#f59e0b,#10b981); transition:width 0.3s;"></div>
-      </div>
-      <div style="display:flex; justify-content:space-between; font-size:0.63rem; color:#94a3b8; margin-top:3px;">
-        <span>0 Ks</span>
-        <span style="color:${subTotal>=freeDeliTarget?'#34d399':'#cbd5e1'};">🚚 ${Math.round(freeDeliTarget/1000)}k Free Deli</span>
-        <span style="color:${subTotal>=mysteryGiftTarget?'#f472b6':'#cbd5e1'};">🎁 ${Math.round(mysteryGiftTarget/1000)}k Mystery Gift</span>
-      </div>
-    `;
-  }
+  function updateGamifiedMilestoneBar(subTotal) { return; }
 
   // Hook into renderCartUI & checkVipBenefitsOnPhoneInput so member discounts, wallet, restock & milestones apply automatically
   window.__initVipMemberHooks = function() {
@@ -583,15 +553,11 @@
       const legacyDisc = phoneValid ? (Number(typeof currentVipStatus !== 'undefined' && currentVipStatus?.discountAmount) || 0) : 0;
       const extraDisc = Math.max(memberDiscount, legacyDisc) + walletDiscount;
 
-      const isFreeDeli = Boolean(
-        (m && phoneValid && m.freeDelivery) ||
-        (typeof currentVipStatus !== 'undefined' && currentVipStatus?.isFreeDelivery) ||
-        ((!window.tlmIsCartMilestoneEnabled || window.tlmIsCartMilestoneEnabled()) && freeDeliTarget > 0 && sub >= freeDeliTarget)
-      );
+      const isFreeDeli = Boolean(m && phoneValid && window.tlmIsVipSystemEnabled && window.tlmIsVipSystemEnabled() && m.freeDelivery);
 
       const rawDeli = isFreeDeli ? 0 : (Number(window._rawSelectedDeliFee ?? currentDeliveryFee ?? 0) || 0);
       if (typeof currentDeliveryFee !== 'undefined') currentDeliveryFee = rawDeli;
-      if (isFreeDeli) { window._isCartMilestoneFreeDeli = true; }
+      window._isCartMilestoneFreeDeli = false;
 
       const finalTotal = Math.max(0, sub - extraDisc + rawDeli);
       window.currentCheckoutTotalAmount = finalTotal;
@@ -604,9 +570,7 @@
 
       if (typeof window.applyNaturalCheckoutLabels === 'function') window.applyNaturalCheckoutLabels(isFreeDeli, rawDeli, Boolean((document.getElementById('custTownshipInput')?.value || '').trim() || currentSelectedTownship), sub);
 
-      if (typeof updateCartProgressBar === 'function') {
-        updateCartProgressBar(sub, freeDeliTarget > 0, freeDeliTarget, isFreeDeli);
-      }
+      
       const exactStr = finalTotal.toLocaleString() + ' MMK';
     if (totEl) totEl.innerText = exactStr;
       const stTot = document.getElementById('stickyCartTotalPrice');
@@ -735,9 +699,7 @@
           payload.referralCode = window.tlmActiveReferral;
           notes.push(`🎁 Invite Ref: ${window.tlmActiveReferral}`);
         }
-        if (sub >= Number(window.tlmMemberConfig?.cartMysteryGiftTarget || 80000)) {
-          notes.push('🎁 80k Mystery Gift Unlocked');
-        }
+        
         if (notes.length > 0) {
           payload.specialNote = [payload.specialNote, ...notes].filter(Boolean).join(' | ');
         }
