@@ -1426,7 +1426,7 @@ window.ensureAdminScriptLoaded = function(silent) {
   if (!silent && typeof showToast === 'function') showToast('⏳ Admin Dashboard ဖွင့်နေပါသည်...', 'info');
   window.__adminScriptPromise = new Promise(function(resolve, reject) {
     var s = document.createElement('script');
-    s.src = '/js/admin.js?v=20261211l';
+    s.src = '/js/admin.js?v=20261211m';
     s.onload = function() {
       window.__adminScriptLoaded = true;
       resolve();
@@ -4611,4 +4611,49 @@ window.__tlmEnsureFocRendered = setInterval(() => {
     if (ph.includes('09') || ph.includes('အမည်') || ph.includes('လိပ်စာ') || ph.includes('မှတ်ချက်')) return;
     requestAnimationFrame(stabilizeCheckoutNumbers);
   }, true);
+})();
+
+
+// ============================================================================
+// UNCONDITIONAL TOAST AUTO-DISMISS WATCHDOG (V204)
+// ============================================================================
+(function() {
+  if (window.__tlmToastAutoDismissWatchdog) return;
+  window.__tlmToastAutoDismissWatchdog = true;
+
+  function dismissToastEl(el) {
+    if (!el || el.dataset.tlmDismissing === '1') return;
+    el.dataset.tlmDismissing = '1';
+    el.style.transition = 'opacity 0.28s ease, transform 0.28s ease';
+    el.style.opacity = '0';
+    el.style.transform = 'translateY(-14px) scale(0.96)';
+    el.style.pointerEvents = 'none';
+    setTimeout(() => {
+      if (el && el.parentNode) el.remove();
+    }, 300);
+  }
+
+  function armToastNode(node) {
+    if (!node || node.nodeType !== 1 || node.dataset.tlmArmed === '1') return;
+    node.dataset.tlmArmed = '1';
+    // Unconditional auto-dismiss after 3.2 seconds (never stays stuck on hover/touch)
+    setTimeout(() => dismissToastEl(node), 3200);
+  }
+
+  function scanToastStacks() {
+    const stacks = document.querySelectorAll('#tlmToastStack, [id*="toast" i], [class*="toast" i]');
+    stacks.forEach(st => {
+      if (st.id === 'tlmToastStack') {
+        Array.from(st.children).forEach(armToastNode);
+      } else if (st.parentElement && st.parentElement.id === 'tlmToastStack') {
+        armToastNode(st);
+      }
+    });
+  }
+
+  if (document.body) {
+    const obs = new MutationObserver(() => scanToastStacks());
+    obs.observe(document.body, { childList: true, subtree: true });
+  }
+  setInterval(scanToastStacks, 800);
 })();
