@@ -452,7 +452,7 @@
   try {
     const lc = JSON.parse(localStorage.getItem('tm_logistics_config') || 'null');
     if (lc && typeof lc === 'object') {
-      lc.freeDelivery = false;
+      lc.freeDelivery = false; lc.freeDeliveryEnabled = false; lc.enableFreeDelivery = false; lc.freeDeliveryMinAmount = 999999999;
       localStorage.setItem('tm_logistics_config', JSON.stringify(lc));
     }
   } catch (_) {}

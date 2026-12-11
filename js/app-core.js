@@ -485,7 +485,7 @@ function getCheckoutAmounts() {
   const _freeGoal = Number(window.tlmMemberConfig?.cartFreeDeliTarget || 100000);
   const _hitFreeGoal = (subTotal > 0 && _freeGoal > 0 && subTotal >= _freeGoal);
   let deliFee = Number(currentDeliveryFee) || 0;
-  if ((typeof currentVipStatus !== 'undefined' && currentVipStatus && currentVipStatus.isFreeDelivery) || _hitFreeGoal) {
+  if (false && ((typeof currentVipStatus !== 'undefined' && currentVipStatus && currentVipStatus.isFreeDelivery) || _hitFreeGoal)) {
     deliFee = 0;
   }
 
@@ -539,7 +539,7 @@ function updateCheckoutGrandTotal(deliFee) {
   const stickyBadgeEl = document.getElementById('stickyDeliBadge');
   if (stickyBadgeEl) {
     if (_isFreeNow && currentSelectedTownship) {
-      stickyBadgeEl.innerText = '(Free Deli)';
+      stickyBadgeEl.innerText = '(Deli ပါပြီး)';
       stickyBadgeEl.style.color = '#10b981';
     } else if (actualDeli > 0) {
       stickyBadgeEl.innerText = `(+ Deli ${actualDeli.toLocaleString()} Ks)`;
@@ -3068,10 +3068,10 @@ function initLogisticsSettingsUI() {
       document.getElementById('cfgFeeGateBase').value = cfg.multiCity?.feeGateBase || 2000;
     }
 
-    if (document.getElementById('cfgToggleFreeDelivery')) {
+    if (false && (document.getElementById('cfgToggleFreeDelivery'))) {
       document.getElementById('cfgToggleFreeDelivery').checked = !!cfg.freeDelivery?.enabled;
     }
-    if (document.getElementById('cfgFreeDeliveryMinAmount')) {
+    if (false && (document.getElementById('cfgFreeDeliveryMinAmount'))) {
       document.getElementById('cfgFreeDeliveryMinAmount').value = cfg.freeDelivery?.minAmount || 50000;
     }
 
@@ -3265,13 +3265,13 @@ setTimeout(() => {
       let msgHtml = '';
       if (isVip) {
         msgHtml = `<span style="color:#00ff88; font-weight:bold;"><i class="fas fa-crown"></i> ${matchedTierName} (${count} ကြိမ် / ${totalPastSpent.toLocaleString()} Ks): ${matchedPct}% လျှော့စျေး${isFreeDelivery ? ' + အခမဲ့ ပို့ဆောင်ခ' : ''} ရရှိပါသည်!</span>`;
-      } else if (isFreeDelivery) {
+      } else if (false && (isFreeDelivery)) {
         msgHtml = `<span style="color:#38bdf8; font-weight:bold;"><i class="fas fa-truck"></i> Repeat Customer (${count} ကြိမ်ဝယ်ယူဖူးသူ): အခမဲ့ ပို့ဆောင်ခ (Free Delivery) ရရှိပါသည်!</span>`;
       }
 
       if (noticeBox) noticeBox.innerHTML = msgHtml;
       
-      if (isFreeDelivery && currentDeliveryFee > 0) {
+      if (false && (isFreeDelivery && currentDeliveryFee > 0)) {
         const feeText = document.getElementById('cartDeliveryFeeText');
         if (feeText) feeText.innerText = '0 Ks (Free)';
       }
@@ -3289,7 +3289,7 @@ setTimeout(() => {
   box.style.setProperty('display', 'block', 'important');
   const vipPct = (typeof vipConfig !== 'undefined' && vipConfig.vipDiscountPercent) ? vipConfig.vipDiscountPercent : 5;
 
-  if (typeof currentVipStatus !== 'undefined' && currentVipStatus?.isFreeDelivery) {
+  if (false && (typeof currentVipStatus !== 'undefined' && currentVipStatus?.isFreeDelivery)) {
     box.innerHTML = `
       <div style="background:linear-gradient(135deg, rgba(212,175,55,0.16), rgba(16,185,129,0.16)); border:1px solid rgba(212,175,55,0.45); border-radius:10px; padding:8px 10px;">
         <div style="display:flex; justify-content:space-between; align-items:center; font-size:0.74rem; color:#f7e7a9; font-weight:600; margin-bottom:5px;">
@@ -3303,10 +3303,10 @@ setTimeout(() => {
     return;
   }
 
-  if (isFreeDeliveryEnabled && minFreeAmount > 0) {
+  if (false && (isFreeDeliveryEnabled && minFreeAmount > 0)) {
     const remaining = Math.max(0, minFreeAmount - subTotal);
     const pct = Math.min(100, Math.round((subTotal / minFreeAmount) * 100));
-    if (remaining === 0 || isFreeDeliveryApplied) {
+    if (false && (remaining === 0 || isFreeDeliveryApplied)) {
       box.innerHTML = `
         
         </div>`;
@@ -3426,10 +3426,10 @@ function renderCartUI() {
     }
 
     // (ခ) Free Delivery စစ်ဆေးခြင်း
-    if (currentVipStatus?.isFreeDelivery) {
+    if (false && (currentVipStatus?.isFreeDelivery)) {
       isFreeDeliveryApplied = true;
       actualDeliveryFee = 0;
-    } else if (isFreeDeliveryEnabled && subTotal >= minFreeAmount) {
+    } else if (false && (isFreeDeliveryEnabled && subTotal >= minFreeAmount)) {
       isFreeDeliveryApplied = true;
       actualDeliveryFee = 0;
     }
@@ -3488,7 +3488,7 @@ function renderCartUI() {
 
     const feeEl = document.getElementById('cartDeliveryFeeText');
     if (feeEl) {
-      if (isFreeDeliveryApplied) {
+      if (false && (isFreeDeliveryApplied)) {
         const reasonTag = currentVipStatus?.isFreeDelivery ? ' (VIP Free)' : ` (${minFreeAmount.toLocaleString()} Ks ပြည့် Free)`;
         feeEl.innerHTML = `<span style="color:#10b981; font-weight:700;">0 Ks${reasonTag}</span>`;
       } else {
@@ -3784,7 +3784,7 @@ function handleTownshipSelectionIntegration(townshipInputVal) {
       }
     }
 
-    if (currentVipStatus?.isFreeDelivery || (logisticsConfig?.freeDelivery?.enabled && subTotal >= (Number(false /* logisticsConfig.freeDelivery disabled */.minAmount) || 50000))) {
+    if (false && (currentVipStatus?.isFreeDelivery || (logisticsConfig?.freeDelivery?.enabled && subTotal >= (Number(false /* logisticsConfig.freeDelivery disabled */.minAmount) || 50000)))) {
       actualDeliveryFee = 0;
     }
       const grandTotal = Math.max(0, subTotal - totalDiscount + actualDeliveryFee);
@@ -8770,7 +8770,7 @@ function syncStickyCheckoutFooter() {
         stickyBadgeEl.textContent = '(Taxi ခ ပို့ချိန်ရှင်းရန်)';
         stickyBadgeEl.style.color = '#38bdf8';
       } else if (t.isFreeDeli) {
-        stickyBadgeEl.textContent = '(Free Deli)';
+        stickyBadgeEl.textContent = '(Deli ပါပြီး)';
         stickyBadgeEl.style.color = '#10b981';
       } else if (t.rawDeli > 0) {
         stickyBadgeEl.textContent = `(+ Deli ${t.rawDeli.toLocaleString()} Ks)`;
@@ -8819,7 +8819,7 @@ window.applyNaturalCheckoutLabels = function(isFreeDeli, deliAmt, hasTownship, s
       stickyBadgeEl.textContent = '(မြို့နယ် ရွေးပါ)';
       stickyBadgeEl.style.color = '#f59e0b';
     } else if ((subAmt || 0) > 0 && isFreeDeli) {
-      stickyBadgeEl.textContent = '(Free Deli)';
+      stickyBadgeEl.textContent = '(Deli ပါပြီး)';
       stickyBadgeEl.style.color = '#10b981';
     } else if (amt > 0) {
       stickyBadgeEl.textContent = `(Deli ${amt.toLocaleString()} Ks)`;
