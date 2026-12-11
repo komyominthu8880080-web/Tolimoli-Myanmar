@@ -4363,45 +4363,45 @@ if (typeof window.renderAdminOrders === 'function' && !window.renderAdminOrders.
   setInterval(window.__installSupplierHooks, 600);
 })();
 
-
 // ============================================================================
-// ENSURE AT LEAST ONE PRODUCT IMAGE URL INPUT IS ALWAYS VISIBLE (V223)
+// ENSURE AT LEAST ONE PRODUCT IMAGE URL INPUT IS ALWAYS VISIBLE (V224)
 // ============================================================================
 (function() {
+  function findAddPhotoButton() {
+    const btns = document.querySelectorAll('#productsTab button, #adminDashboardModal button, button');
+    for (const b of btns) {
+      if ((b.textContent || '').includes('ဓာတ်ပုံထပ်တိုးမည်')) return b;
+    }
+    return null;
+  }
+
   function ensureDefaultProductImageInput() {
-    const box = document.getElementById('productImagesContainer');
-    if (!box) return;
-    if (box.querySelectorAll('input').length === 0) {
-      try { addProductImageField(); } catch (_) {}
+    const addBtn = findAddPhotoButton();
+    if (!addBtn) return;
+    let wrapper = addBtn.parentElement;
+    while (wrapper && wrapper.parentElement && wrapper.querySelectorAll('input').length === 0 && wrapper.children.length < 3) {
+      wrapper = wrapper.parentElement;
+    }
+    if (!wrapper) return;
+    if (wrapper.querySelectorAll('input[type="text"], input[type="url"], input:not([type])').length === 0) {
+      addBtn.click();
     }
   }
   window.ensureDefaultProductImageInput = ensureDefaultProductImageInput;
 
   if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', () => setTimeout(ensureDefaultProductImageInput, 120));
+    document.addEventListener('DOMContentLoaded', () => setTimeout(ensureDefaultProductImageInput, 150));
   } else {
-    setTimeout(ensureDefaultProductImageInput, 120);
+    setTimeout(ensureDefaultProductImageInput, 150);
   }
 
-  const _origReset = window.resetProductForm;
-  if (typeof _origReset === 'function' && !_origReset.__tlmImgWrapped) {
-    const wrappedReset = function() {
-      const r = _origReset.apply(this, arguments);
-      setTimeout(ensureDefaultProductImageInput, 20);
-      return r;
-    };
-    wrappedReset.__tlmImgWrapped = true;
-    window.resetProductForm = wrappedReset;
-  }
-
-  const _origOpenAdmin = window.openAdminDashboard;
-  if (typeof _origOpenAdmin === 'function' && !_origOpenAdmin.__tlmImgWrapped) {
-    const wrappedOpen = function() {
-      const r = _origOpenAdmin.apply(this, arguments);
-      setTimeout(ensureDefaultProductImageInput, 60);
-      return r;
-    };
-    wrappedOpen.__tlmImgWrapped = true;
-    window.openAdminDashboard = wrappedOpen;
+  const obs = new MutationObserver(() => {
+    const addBtn = findAddPhotoButton();
+    if (addBtn && addBtn.offsetParent !== null) {
+      ensureDefaultProductImageInput();
+    }
+  });
+  if (document.body) {
+    obs.observe(document.body, { attributes: true, childList: true, subtree: true, attributeFilter: ['style', 'class'] });
   }
 })();
