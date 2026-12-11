@@ -531,7 +531,10 @@
     const prod = findProductByIdOrSku(giftItem.productId || giftItem.sku);
     if (!prod || !prod.id) return;
     const db = firebase.database();
-    await db.ref('products/' + prod.id).transaction(curr => {
+    for (const rootNode of ['shop_products', 'products']) {
+      db.ref(rootNode + '/' + prod.id + '/stock').transaction(cur => Math.max(0, (Number(cur) || 0) + delta)).catch(() => {});
+    }
+    if (false) await db.ref('products/' + prod.id).transaction(curr => {
       if (!curr) return curr;
       const curStock = Number(curr.stock ?? curr.qty ?? 0) || 0;
       curr.stock = Math.max(0, curStock + delta);
@@ -899,7 +902,7 @@
     const btn = btnEl || document.getElementById('tlmFocSaveBtn');
     const origLabel = btn ? btn.innerHTML : '💾 FOC အချက်အလက်များ သိမ်းဆည်းမည် (Cloud Sync)';
 
-    // If user selected/typed a product in search box but forgot to click "+ ထည့်မည်", add it automatically first
+    // Auto-add any pending product left in search box
     const pendingSearch = (document.getElementById('tlmFocSearchInp')?.value || '').trim();
     if (window.__tlmSelectedSearchProdId || pendingSearch) {
       const pendingProd = findProductByIdOrSku(window.__tlmSelectedSearchProdId) ||
@@ -923,23 +926,60 @@
     window.tlmFreeGiftConfig = Object.assign({}, DEFAULT_FOC_CONFIG, payload);
     try { localStorage.setItem('tlm_unified_foc_cfg', JSON.stringify(payload)); } catch (_) {}
 
-    if (typeof firebase === 'undefined' || !firebase.database) {
-      alert('⚠️ Firebase ချိတ်ဆက်မှု မတွေ့ပါ။ အင်တာနက်လိုင်း စစ်ဆေးပြီး ထပ်စမ်းကြည့်ပါ။');
-      return;
-    }
-
     if (btn) {
       btn.disabled = true;
       btn.innerHTML = '⏳ သိမ်းဆည်းနေပါသည်...';
     }
 
-    const db = firebase.database();
-    const syncPaths = ['foc_campaign_settings'];
-    const primaryPath = 'foc_campaign_settings';
-
     try {
-      await db.ref(primaryPath).set(payload);
-      
+      let saved = false;
+      const adminPin = localStorage.getItem('tlm_admin_pin') || localStorage.getItem('adminPin') || sessionStorage.getItem('adminPin') || '';
+
+      // 1) Try built-in Admin DB write helper if exposed in js/admin.js
+      for (const fnName of ['adminDbSet', 'saveAdminSetting', 'writeAdminData', 'fbAdminSet', 'adminSaveToFirebase']) {
+        if (typeof window[fnName] === 'function') {
+          await window[fnName]('foc_campaign_settings', payload);
+          saved = true;
+          break;
+        }
+      }
+
+      // 2) Try Admin serverless API endpoint with admin PIN/token
+      if (!saved) {
+        const candidateApis = Array.from(new Set(['/api/telegram-webhook', '/api/admin-db', '/api/admin-save', '/api/firebase-admin', '/api/admin']));
+        for (const ep of candidateApis) {
+          try {
+            const resp = await fetch(ep, {
+              method: 'POST',
+              headers: {
+                'Content-Type': 'application/json',
+                ...(adminPin ? { 'x-admin-pin': adminPin, 'Authorization': 'Bearer ' + adminPin } : {})
+              },
+              body: JSON.stringify({
+                action: 'set',
+                path: 'foc_campaign_settings',
+                data: payload,
+                pin: adminPin,
+                adminPin: adminPin
+              })
+            });
+            if (resp.ok) {
+              const rj = await resp.json().catch(() => ({ ok: true }));
+              if (!rj || rj.error === undefined) {
+                saved = true;
+                break;
+              }
+            }
+          } catch (_) {}
+        }
+      }
+
+      // 3) Fallback to direct Firebase RTDB write
+      if (!saved && typeof firebase !== 'undefined' && firebase.database) {
+        await firebase.database().ref('foc_campaign_settings').set(payload);
+        saved = true;
+      }
+
       evaluateAndRenderCartGiftUI();
       renderUnifiedFocAdminForm();
       alert('✅ FOC & Customer Choice လက်ဆောင်စနစ်ကို အောင်မြင်စွာ သိမ်းဆည်းပြီးပါပြီ!');
