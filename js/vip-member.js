@@ -489,6 +489,11 @@
   function updateGamifiedMilestoneBar(subTotal) {
     const bar = document.getElementById('tlmGamifiedMilestoneBar');
     if (!bar) return;
+    if (window.tlmIsCartMilestoneEnabled && !window.tlmIsCartMilestoneEnabled()) {
+      bar.innerHTML = '';
+      bar.style.display = 'none';
+      return;
+    }
     const freeDeliTarget = Number(window.tlmMemberConfig?.cartFreeDeliTarget || 50000);
     const mysteryGiftTarget = Number(window.tlmMemberConfig?.cartMysteryGiftTarget || 80000);
     const pct = Math.min(100, Math.round((subTotal / mysteryGiftTarget) * 100));
@@ -581,7 +586,7 @@
       const isFreeDeli = Boolean(
         (m && phoneValid && m.freeDelivery) ||
         (typeof currentVipStatus !== 'undefined' && currentVipStatus?.isFreeDelivery) ||
-        (freeDeliTarget > 0 && sub >= freeDeliTarget)
+        ((!window.tlmIsCartMilestoneEnabled || window.tlmIsCartMilestoneEnabled()) && freeDeliTarget > 0 && sub >= freeDeliTarget)
       );
 
       const rawDeli = isFreeDeli ? 0 : (Number(window._rawSelectedDeliFee ?? currentDeliveryFee ?? 0) || 0);

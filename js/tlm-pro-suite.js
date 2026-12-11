@@ -24,6 +24,9 @@
   window.tlmIsVipSystemEnabled = function() {
     return getSuiteToggles().vipEnabled !== false;
   };
+  window.tlmIsCartMilestoneEnabled = function() {
+    return getSuiteToggles().cartProgressBarEnabled !== false;
+  };
 
   function syncAdminSwitchUI() {
     const { vipEnabled, cartProgressBarEnabled } = getSuiteToggles();
@@ -66,6 +69,7 @@
     }
 
     // 3. Top Cart Progress Bar (#tlmTopMilestoneSlot & #focProgressBarContainer)
+    document.documentElement.classList.toggle('tlm-hide-cart-bar', !cartProgressBarEnabled);
     const topSlot = document.getElementById('tlmTopMilestoneSlot');
     if (topSlot) topSlot.style.display = cartProgressBarEnabled ? '' : 'none';
     const focBar = document.getElementById('focProgressBarContainer');
