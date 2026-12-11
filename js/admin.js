@@ -4364,44 +4364,34 @@ if (typeof window.renderAdminOrders === 'function' && !window.renderAdminOrders.
 })();
 
 // ============================================================================
-// ENSURE AT LEAST ONE PRODUCT IMAGE URL INPUT IS ALWAYS VISIBLE (V224)
+// LIGHTWEIGHT DEFAULT PRODUCT IMAGE URL INPUT HELPER (V225 - ZERO BODY OBSERVER)
 // ============================================================================
 (function() {
-  function findAddPhotoButton() {
-    const btns = document.querySelectorAll('#productsTab button, #adminDashboardModal button, button');
-    for (const b of btns) {
-      if ((b.textContent || '').includes('ဓာတ်ပုံထပ်တိုးမည်')) return b;
-    }
-    return null;
-  }
-
   function ensureDefaultProductImageInput() {
-    const addBtn = findAddPhotoButton();
+    const adminModal = document.getElementById('adminDashboardModal') || document.getElementById('productsTab');
+    if (!adminModal) return;
+    const btns = adminModal.querySelectorAll('button');
+    let addBtn = null;
+    for (const b of btns) {
+      if ((b.textContent || '').includes('ဓာတ်ပုံထပ်တိုးမည်')) { addBtn = b; break; }
+    }
     if (!addBtn) return;
     let wrapper = addBtn.parentElement;
     while (wrapper && wrapper.parentElement && wrapper.querySelectorAll('input').length === 0 && wrapper.children.length < 3) {
       wrapper = wrapper.parentElement;
     }
-    if (!wrapper) return;
-    if (wrapper.querySelectorAll('input[type="text"], input[type="url"], input:not([type])').length === 0) {
+    if (wrapper && wrapper.querySelectorAll('input').length === 0) {
       addBtn.click();
     }
   }
   window.ensureDefaultProductImageInput = ensureDefaultProductImageInput;
 
-  if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', () => setTimeout(ensureDefaultProductImageInput, 150));
-  } else {
-    setTimeout(ensureDefaultProductImageInput, 150);
-  }
-
-  const obs = new MutationObserver(() => {
-    const addBtn = findAddPhotoButton();
-    if (addBtn && addBtn.offsetParent !== null) {
-      ensureDefaultProductImageInput();
+  document.addEventListener('click', (e) => {
+    const t = e.target && e.target.closest ? e.target.closest('button, [onclick]') : null;
+    if (!t) return;
+    const oc = t.getAttribute('onclick') || '';
+    if (oc.includes('openAdmin') || oc.includes('switchAdminTab') || oc.includes('resetProductForm')) {
+      setTimeout(ensureDefaultProductImageInput, 80);
     }
-  });
-  if (document.body) {
-    obs.observe(document.body, { attributes: true, childList: true, subtree: true, attributeFilter: ['style', 'class'] });
-  }
+  }, { passive: true });
 })();
