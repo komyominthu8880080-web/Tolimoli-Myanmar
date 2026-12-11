@@ -9229,3 +9229,195 @@ window.renderVipTierProgressBanner = function() {
   }
 })();
 
+
+// ============================================================================
+// SINGLE-SOURCE-OF-TRUTH DELIVERY & CHECKOUT TOTAL ENGINE (V206)
+// ============================================================================
+window.tlmHardResetDeliveryState = function(recalc) {
+  try {
+    const cartModal = document.getElementById('cartModal') || document.querySelector('[id*="cart" i]');
+    const tsInp = cartModal && cartModal.querySelector('input[placeholder*="လှိုင်"], input[placeholder*="မြို့နယ်"], #custTownship, #townshipInput');
+    if (tsInp && recalc === 'clearInput') {
+      tsInp.value = '';
+    }
+    if (typeof _rawSelectedDeliFee !== 'undefined') _rawSelectedDeliFee = 0; window._rawSelectedDeliFee = 0;
+      if (typeof activeDeliFee !== 'undefined') activeDeliFee = 0; window.activeDeliFee = 0;
+      if (typeof actualDeliveryFee !== 'undefined') actualDeliveryFee = 0; window.actualDeliveryFee = 0;
+      if (typeof cartDeliveryFee !== 'undefined') cartDeliveryFee = 0; window.cartDeliveryFee = 0;
+      if (typeof cartDeliveryFeeText !== 'undefined') cartDeliveryFeeText = 0; window.cartDeliveryFeeText = 0;
+      if (typeof currentDeliFee !== 'undefined') currentDeliFee = 0; window.currentDeliFee = 0;
+      if (typeof currentDeliveryFee !== 'undefined') currentDeliveryFee = 0; window.currentDeliveryFee = 0;
+      if (typeof deliFee !== 'undefined') deliFee = 0; window.deliFee = 0;
+      if (typeof deliFeeNow !== 'undefined') deliFeeNow = 0; window.deliFeeNow = 0;
+      if (typeof deliveryFee !== 'undefined') deliveryFee = 0; window.deliveryFee = 0;
+      if (typeof invDeliFee !== 'undefined') invDeliFee = 0; window.invDeliFee = 0;
+      if (typeof newStationDeliFee !== 'undefined') newStationDeliFee = 0; window.newStationDeliFee = 0;
+      if (typeof selectedDeliFee !== 'undefined') selectedDeliFee = 0; window.selectedDeliFee = 0;
+      if (typeof selectedDeliveryFee !== 'undefined') selectedDeliveryFee = 0; window.selectedDeliveryFee = 0;
+      if (typeof totalDeliveryFees !== 'undefined') totalDeliveryFees = 0; window.totalDeliveryFees = 0;
+      if (typeof currentTownship !== 'undefined') currentTownship = ''; window.currentTownship = '';
+      if (typeof selectedTownship !== 'undefined') selectedTownship = ''; window.selectedTownship = '';
+    try {
+      ['tlm_township', 'tlm_delivery_fee', 'selectedTownship', 'deliveryFee', 'currentDeliveryFee'].forEach(k => localStorage.removeItem(k));
+    } catch (_) {}
+    if (recalc && typeof window.updateCartTotal === 'function') {
+      window.updateCartTotal();
+    } else if (recalc && typeof window.renderCart === 'function') {
+      window.renderCart();
+    }
+  } catch (_) {}
+};
+
+(function() {
+  if (window.__tlmSingleSourceCheckoutBound) return;
+  window.__tlmSingleSourceCheckoutBound = true;
+
+  function syncBothTotalsFromCore() {
+    const cartModal = document.getElementById('cartModal') || document.querySelector('[id*="cart" i]');
+    if (!cartModal) return;
+
+    const tsInp = cartModal.querySelector('input[placeholder*="လှိုင်"], input[placeholder*="မြို့နယ်"], #custTownship, #townshipInput');
+    const isTsEmpty = !!(tsInp && !tsInp.value.trim());
+    if (isTsEmpty) {
+      if (typeof _rawSelectedDeliFee !== 'undefined') _rawSelectedDeliFee = 0; window._rawSelectedDeliFee = 0;
+      if (typeof activeDeliFee !== 'undefined') activeDeliFee = 0; window.activeDeliFee = 0;
+      if (typeof actualDeliveryFee !== 'undefined') actualDeliveryFee = 0; window.actualDeliveryFee = 0;
+      if (typeof cartDeliveryFee !== 'undefined') cartDeliveryFee = 0; window.cartDeliveryFee = 0;
+      if (typeof cartDeliveryFeeText !== 'undefined') cartDeliveryFeeText = 0; window.cartDeliveryFeeText = 0;
+      if (typeof currentDeliFee !== 'undefined') currentDeliFee = 0; window.currentDeliFee = 0;
+      if (typeof currentDeliveryFee !== 'undefined') currentDeliveryFee = 0; window.currentDeliveryFee = 0;
+      if (typeof deliFee !== 'undefined') deliFee = 0; window.deliFee = 0;
+      if (typeof deliFeeNow !== 'undefined') deliFeeNow = 0; window.deliFeeNow = 0;
+      if (typeof deliveryFee !== 'undefined') deliveryFee = 0; window.deliveryFee = 0;
+      if (typeof invDeliFee !== 'undefined') invDeliFee = 0; window.invDeliFee = 0;
+      if (typeof newStationDeliFee !== 'undefined') newStationDeliFee = 0; window.newStationDeliFee = 0;
+      if (typeof selectedDeliFee !== 'undefined') selectedDeliFee = 0; window.selectedDeliFee = 0;
+      if (typeof selectedDeliveryFee !== 'undefined') selectedDeliveryFee = 0; window.selectedDeliveryFee = 0;
+      if (typeof totalDeliveryFees !== 'undefined') totalDeliveryFees = 0; window.totalDeliveryFees = 0;
+      if (typeof currentTownship !== 'undefined') currentTownship = ''; window.currentTownship = '';
+      if (typeof selectedTownship !== 'undefined') selectedTownship = ''; window.selectedTownship = '';
+    }
+
+    const nodes = cartModal.querySelectorAll('div, span, strong, b');
+    let paidSubtotal = 0;
+    let discountAmt = 0;
+    let deliFee = 0;
+    let summaryTotalEl = null;
+
+    for (let i = 0; i < nodes.length; i++) {
+      const el = nodes[i];
+      if (el.children.length > 0) continue;
+      const t = (el.textContent || '').trim();
+
+      if (t.startsWith('ပစ္စည်းကျသင့်ငွေ')) {
+        const m = (el.parentElement?.textContent || '').match(/([\d,]+)\s*Ks/);
+        if (m) paidSubtotal = parseInt(m[1].replace(/,/g, ''), 10) || 0;
+      } else if (t.startsWith('လျှော့ဈေး')) {
+        const m = (el.parentElement?.textContent || '').match(/-\s*([\d,]+)\s*Ks/);
+        if (m) discountAmt = parseInt(m[1].replace(/,/g, ''), 10) || 0;
+      } else if (t === 'ပို့ဆောင်ခ (Delivery Fee):' || t === 'ပို့ဆောင်ခ (Delivery Fee)') {
+        const row = el.parentElement;
+        if (row) {
+          Array.from(row.children).forEach(ch => {
+            if (ch === el) return;
+            const cTxt = (ch.textContent || '').trim();
+            if (isTsEmpty) {
+              if (cTxt !== 'မြို့နယ် ရွေးပါ') {
+                ch.textContent = 'မြို့နယ် ရွေးပါ';
+                ch.style.color = '#fbbf24';
+              }
+              deliFee = 0;
+            } else {
+              const dm = cTxt.match(/([\d,]+)\s*Ks/);
+              if (dm) deliFee = parseInt(dm[1].replace(/,/g, ''), 10) || 0;
+            }
+          });
+        }
+      } else if (t === 'စုစုပေါင်းကုန်ကျငွေ:' || t === 'စုစုပေါင်းကုန်ကျငွေ') {
+        const row = el.parentElement;
+        if (row) {
+          Array.from(row.children).forEach(ch => {
+            if (ch !== el && /MMK/.test(ch.textContent || '')) {
+              summaryTotalEl = ch;
+            }
+          });
+        }
+      }
+    }
+
+    const exactTotal = Math.max(0, paidSubtotal - discountAmt + (isTsEmpty ? 0 : deliFee));
+    const exactStr = exactTotal.toLocaleString() + ' MMK';
+
+    if (summaryTotalEl && summaryTotalEl.textContent.trim() !== exactStr) {
+      summaryTotalEl.textContent = exactStr;
+    }
+
+    for (let i = 0; i < nodes.length; i++) {
+      const el = nodes[i];
+      if (el.children.length > 0) continue;
+      const txt = (el.textContent || '').trim();
+      if (/^[\d,]+\s*MMK$/.test(txt) && txt !== exactStr) {
+        const box = el.parentElement;
+        if (box && (box.textContent || '').includes('စုစုပေါင်းကျသင့်ငွေ')) {
+          el.textContent = exactStr;
+        }
+      }
+    }
+  }
+
+  window.tlmStabilizeCheckoutNumbers = syncBothTotalsFromCore;
+
+  // Hook township clear button (×) directly
+  document.addEventListener('click', (e) => {
+    const btn = e.target && e.target.closest('button, [role="button"], span');
+    if (!btn) return;
+    if ((btn.textContent || '').trim() === '×' && btn.id !== 'tlmMemberClearBtn') {
+      window.tlmHardResetDeliveryState('clearInput');
+      setTimeout(syncBothTotalsFromCore, 20);
+      setTimeout(syncBothTotalsFromCore, 90);
+    }
+  }, true);
+
+  // Hook post-order reset
+  const prevOrderReset = window.tlmResetTownshipAndDelivery;
+  window.tlmResetTownshipAndDelivery = function() {
+    window.tlmHardResetDeliveryState('clearInput');
+    if (typeof prevOrderReset === 'function') prevOrderReset.apply(this, arguments);
+    setTimeout(syncBothTotalsFromCore, 30);
+  };
+
+  // Wrap core updateCartTotal / renderCart if defined on window
+  ['updateCartTotal', 'renderCart', 'calculateTotal'].forEach(fnName => {
+    const orig = window[fnName];
+    if (typeof orig === 'function' && !orig.__tlmWrappedSingleSource) {
+      const wrapped = function() {
+        const cartModal = document.getElementById('cartModal') || document.querySelector('[id*="cart" i]');
+        const tsInp = cartModal && cartModal.querySelector('input[placeholder*="လှိုင်"], input[placeholder*="မြို့နယ်"], #custTownship, #townshipInput');
+        if (tsInp && !tsInp.value.trim()) {
+          if (typeof _rawSelectedDeliFee !== 'undefined') _rawSelectedDeliFee = 0; window._rawSelectedDeliFee = 0;
+      if (typeof activeDeliFee !== 'undefined') activeDeliFee = 0; window.activeDeliFee = 0;
+      if (typeof actualDeliveryFee !== 'undefined') actualDeliveryFee = 0; window.actualDeliveryFee = 0;
+      if (typeof cartDeliveryFee !== 'undefined') cartDeliveryFee = 0; window.cartDeliveryFee = 0;
+      if (typeof cartDeliveryFeeText !== 'undefined') cartDeliveryFeeText = 0; window.cartDeliveryFeeText = 0;
+      if (typeof currentDeliFee !== 'undefined') currentDeliFee = 0; window.currentDeliFee = 0;
+      if (typeof currentDeliveryFee !== 'undefined') currentDeliveryFee = 0; window.currentDeliveryFee = 0;
+      if (typeof deliFee !== 'undefined') deliFee = 0; window.deliFee = 0;
+      if (typeof deliFeeNow !== 'undefined') deliFeeNow = 0; window.deliFeeNow = 0;
+      if (typeof deliveryFee !== 'undefined') deliveryFee = 0; window.deliveryFee = 0;
+      if (typeof invDeliFee !== 'undefined') invDeliFee = 0; window.invDeliFee = 0;
+      if (typeof newStationDeliFee !== 'undefined') newStationDeliFee = 0; window.newStationDeliFee = 0;
+      if (typeof selectedDeliFee !== 'undefined') selectedDeliFee = 0; window.selectedDeliFee = 0;
+      if (typeof selectedDeliveryFee !== 'undefined') selectedDeliveryFee = 0; window.selectedDeliveryFee = 0;
+      if (typeof totalDeliveryFees !== 'undefined') totalDeliveryFees = 0; window.totalDeliveryFees = 0;
+      if (typeof currentTownship !== 'undefined') currentTownship = ''; window.currentTownship = '';
+      if (typeof selectedTownship !== 'undefined') selectedTownship = ''; window.selectedTownship = '';
+        }
+        const res = orig.apply(this, arguments);
+        syncBothTotalsFromCore();
+        return res;
+      };
+      wrapped.__tlmWrappedSingleSource = true;
+      window[fnName] = wrapped;
+    }
+  });
+})();
