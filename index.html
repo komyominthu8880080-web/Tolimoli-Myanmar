@@ -41,10 +41,10 @@
   <script defer src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
   <script defer src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
   <script defer src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-    <script src="/js/helpers.js?v=20261211r"></script>
+    <script src="/js/helpers.js?v=20261211s"></script>
 
   
-  <link rel="stylesheet" href="/css/style.css?v=20261211r">
+  <link rel="stylesheet" href="/css/style.css?v=20261211s">
 <script>
 window._tlmEarlyAlertQueue = [];
 window.alert = function(msg) {
@@ -1545,6 +1545,18 @@ setInterval(function() {
             </div>
             <div id="admVipRulesBody" style="display:block; margin-top:10px; padding-top:10px; border-top:1px dashed rgba(255,255,255,0.15); font-size:0.72rem;">
               
+              <!-- TLM VIP MASTER SWITCH START -->
+              <div id="tlmVipMasterSwitchBar" style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;padding:11px 14px;margin-bottom:12px;border-radius:10px;background:rgba(251,191,36,0.1);border:1.5px solid rgba(251,191,36,0.45);">
+                <div style="flex:1;min-width:210px;">
+                  <div style="font-size:0.82rem;font-weight:800;color:#fde047;">👑 VIP Member စနစ် တစ်ခုလုံး အဖွင့် / အပိတ် (Master Switch)</div>
+                  <div style="font-size:0.7rem;color:#cbd5e1;margin-top:2px;">ပိတ်ထားပါက သတ်မှတ်ထားသည့် % များ မပျက်စီးဘဲ ဝဘ်ဆိုက်ဘက်တွင် VIP ခလုတ်၊ Member Card အကွက်နှင့် VIP % လျှော့ဈေးများကို ခေတ္တရပ်နားထားပါမည်။</div>
+                </div>
+                <label style="display:flex;align-items:center;gap:8px;cursor:pointer;background:rgba(15,23,42,0.92);padding:7px 14px;border-radius:999px;border:1px solid rgba(251,191,36,0.5);">
+                  <input type="checkbox" id="tlmMasterVipChk" checked onchange="window.tlmToggleSuiteSetting && window.tlmToggleSuiteSetting('vipEnabled', this.checked)" style="width:16px;height:16px;accent-color:#fde047;cursor:pointer;" />
+                  <span id="tlmMasterVipLbl" style="font-size:0.76rem;font-weight:800;color:#34d399;">ဖွင့်ထားသည် (ON)</span>
+                </label>
+              </div>
+              <!-- TLM VIP MASTER SWITCH END -->
               <!-- Silver Tier -->
               <div style="background:rgba(15,23,42,0.7); border:1px solid rgba(148,163,184,0.25); border-radius:8px; padding:8px; margin-bottom:8px;">
                 <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
@@ -2056,6 +2068,18 @@ setInterval(function() {
     <!-- ========================================== -->
     <!-- 🎁 SMART TIERED FOC & GIFTS SUITE -->
     <!-- ========================================== -->
+    <!-- TLM CART BAR SWITCH START -->
+    <div id="tlmCartBarSwitchBox" style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;padding:12px 16px;margin-top:16px;margin-bottom:10px;border-radius:14px;background:rgba(16,185,129,0.1);border:1.5px solid rgba(16,185,129,0.45);">
+      <div style="flex:1;min-width:210px;">
+        <div style="font-size:0.82rem;font-weight:800;color:#34d399;">🛒 ခြင်းတောင်းထိပ်ဆုံး Progress Bar (Free Deli / Mystery Gift) အဖွင့် / အပိတ်</div>
+        <div style="font-size:0.7rem;color:#cbd5e1;margin-top:2px;">FOC & Customer Choice စနစ်နှင့် ၂ ထပ်မဖြစ်စေရန် ခြင်းတောင်းထိပ်ဆုံး Progress Bar အတန်းကို ဖွင့်/ပိတ် ထိန်းချုပ်နိုင်ပါသည်။</div>
+      </div>
+      <label style="display:flex;align-items:center;gap:8px;cursor:pointer;background:rgba(15,23,42,0.92);padding:7px 14px;border-radius:999px;border:1px solid rgba(52,211,153,0.5);">
+        <input type="checkbox" id="tlmMasterCartBarChk" checked onchange="window.tlmToggleSuiteSetting && window.tlmToggleSuiteSetting('cartProgressBarEnabled', this.checked)" style="width:16px;height:16px;accent-color:#34d399;cursor:pointer;" />
+        <span id="tlmMasterCartBarLbl" style="font-size:0.76rem;font-weight:800;color:#34d399;">ဖွင့်ထားသည် (ON)</span>
+      </label>
+    </div>
+    <!-- TLM CART BAR SWITCH END -->
     <div id="tlmUnifiedFocBody" style="background:linear-gradient(145deg,rgba(20,24,46,0.96),rgba(11,14,28,0.98));border:1px solid rgba(212,175,55,0.35);border-radius:18px;padding:18px;margin-top:16px;"></div>
     </div>
 
@@ -2741,7 +2765,7 @@ setInterval(function() {
   <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
 
-    <script src="/js/app-core.js?v=20261211r"></script>
+    <script src="/js/app-core.js?v=20261211s"></script>
 
   <!-- Category Selector Bottom Sheet Modal -->
 <div id="categorySheetModal" onclick="if(event.target===this) closeCategorySheet();">
@@ -2827,7 +2851,7 @@ setInterval(function() {
   </div>
 </div>
 
-  <script src="/js/ui-features.js?v=20261211r"></script>
+  <script src="/js/ui-features.js?v=20261211s"></script>
 
 <!-- STOREFRONT KNOWLEDGE BASE LIST MODAL -->
 <div id="knowledgeListModal" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.85); z-index:9998; backdrop-filter:blur(6px); overflow-y:auto; padding:16px;">
@@ -2864,7 +2888,7 @@ setInterval(function() {
 
 <!-- SMART AUTO BACK BUTTON FOR ALL MODALS -->
 
-  <script src="/js/perf-cache.js?v=20261211r"></script>
+  <script src="/js/perf-cache.js?v=20261211s"></script>
 
 <!-- DIGITAL STEALTH MEMBER CARD MODAL -->
 <div class="modal-overlay" id="memberCardModal" style="z-index:2147483647;">
@@ -2958,9 +2982,9 @@ setInterval(function() {
   </div>
 </div>
 
-  <script src="/js/sales-analytics-pro.js?v=20261211r" defer></script>
-  <script id="tlmMemberSystemScript" src="/js/vip-member.js?v=20261211r"></script>
-    <script src="js/free-gift-system.js?v=20261211r"></script>
-    <script src="js/tlm-pro-suite.js?v=20261211r"></script>
+  <script src="/js/sales-analytics-pro.js?v=20261211s" defer></script>
+  <script id="tlmMemberSystemScript" src="/js/vip-member.js?v=20261211s"></script>
+  <script src="/js/free-gift-system.js?v=20261211s"></script>
+  <script src="/js/tlm-pro-suite.js?v=20261211s"></script>
 </body>
 </html>

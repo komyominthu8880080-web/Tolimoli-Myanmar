@@ -367,6 +367,10 @@
 
   // === 3. LIVE MEMBER PRICE & RESTOCK BONUS ON PRODUCT CARDS ===
   function enhanceCatalogMemberPrices() {
+    if (window.tlmIsVipSystemEnabled && !window.tlmIsVipSystemEnabled()) {
+      document.querySelectorAll('.tlm-member-price-tag').forEach(el => el.remove());
+      return;
+    }
     const m = window.tlmActiveMember;
     const cards = document.querySelectorAll('.product-card, .prod-card, [data-product-id]');
     cards.forEach(card => {
@@ -556,7 +560,7 @@
       const phoneValid = !m || !m.phone || !enteredPhone ||
         String(m.phone).replace(/[^0-9]/g, '').endsWith(enteredPhone.replace(/[^0-9]/g, '').slice(-7));
 
-      if (m && phoneValid) {
+      if (m && phoneValid && (!window.tlmIsVipSystemEnabled || window.tlmIsVipSystemEnabled())) {
         const tier = String(m.tier || '').toLowerCase();
         let pct = 0;
         if (tier.includes('plat')) pct = Number(cfg.platinumPct ?? 5);
@@ -1372,7 +1376,7 @@ Aprinter (30×20mm) QR Sticker တစ်ခါတည်း ထုတ်မလာ
     const cartModal = document.getElementById('cartModal') || document.querySelector('[id*="cart" i]');
     if (!cartModal) return {};
     const inp = cartModal.querySelector(
-      '#vipCodeInput, #memberCodeInput, #inviteCodeInput, input[placeholder*="TLM-" i], input[placeholder*="INVITE" i]'
+      '#tlmMemberCodeInput, #vipCodeInput, #memberCodeInput, #inviteCodeInput, input[placeholder*="TLM-" i], input[placeholder*="INVITE" i]'
     );
     if (!inp) return { cartModal };
 

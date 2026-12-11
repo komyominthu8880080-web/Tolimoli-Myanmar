@@ -1,13 +1,6 @@
 // ============================================================================
-// TOLIMOLI MYANMAR - PRO STOREFRONT & ADMIN SUITE (V207)
-// Includes:
-// 1. VIP System & Cart Progress Bar Master ON/OFF Switches (Non-destructive)
-// 2. 4-Digit App Privacy PIN Lock
-// 3. Facebook / TikTok In-App Browser Guide Banner
-// 4. Smart Cart Upsell Strip (+1 Click Add)
-// 5. Client-Side Payment Slip Image Auto-Compression
-// 6. COD Return-Risk Customer Badge in Admin Orders
-// 7. 1-Click Waybill / Royal Express Copy Button in Admin Orders
+// TOLIMOLI MYANMAR - PRO STOREFRONT & ADMIN SUITE (V210)
+// Exact-ID integration with index.html, vip-member.js & free-gift-system.js
 // ============================================================================
 (function() {
   if (window.__tlmProSuiteInstalled) return;
@@ -28,17 +21,69 @@
     }
   }
 
-  function saveSuiteToggles(next) {
-    const merged = Object.assign(getSuiteToggles(), next || {});
+  window.tlmIsVipSystemEnabled = function() {
+    return getSuiteToggles().vipEnabled !== false;
+  };
+
+  function syncAdminSwitchUI() {
+    const { vipEnabled, cartProgressBarEnabled } = getSuiteToggles();
+    const vipChk = document.getElementById('tlmMasterVipChk');
+    const vipLbl = document.getElementById('tlmMasterVipLbl');
+    if (vipChk) vipChk.checked = !!vipEnabled;
+    if (vipLbl) {
+      vipLbl.textContent = vipEnabled ? 'ဖွင့်ထားသည် (ON)' : 'ပိတ်ထားသည် (OFF)';
+      vipLbl.style.color = vipEnabled ? '#34d399' : '#fb7185';
+    }
+
+    const barChk = document.getElementById('tlmMasterCartBarChk');
+    const barLbl = document.getElementById('tlmMasterCartBarLbl');
+    if (barChk) barChk.checked = !!cartProgressBarEnabled;
+    if (barLbl) {
+      barLbl.textContent = cartProgressBarEnabled ? 'ဖွင့်ထားသည် (ON)' : 'ပိတ်ထားသည် (OFF)';
+      barLbl.style.color = cartProgressBarEnabled ? '#34d399' : '#fb7185';
+    }
+  }
+
+  function applyStorefrontToggleVisibility() {
+    const { vipEnabled, cartProgressBarEnabled } = getSuiteToggles();
+    syncAdminSwitchUI();
+
+    // 1. Header VIP button (#btnVipMemberHeader)
+    const hdrVip = document.getElementById('btnVipMemberHeader');
+    if (hdrVip) hdrVip.style.display = vipEnabled ? 'inline-flex' : 'none';
+
+    // 2. Checkout Member Card / Invite Code panel (#tlmCheckoutMemberPanel)
+    const memberPanel = document.getElementById('tlmCheckoutMemberPanel');
+    if (memberPanel) memberPanel.style.display = vipEnabled ? 'block' : 'none';
+    const vipNotice = document.getElementById('custVipNotice');
+    if (vipNotice && !vipEnabled) vipNotice.style.display = 'none';
+
+    if (!vipEnabled) {
+      document.querySelectorAll('.tlm-member-price-tag').forEach(el => el.remove());
+      if (typeof window.tlmClearMemberAndInviteCode === 'function') {
+        window.tlmClearMemberAndInviteCode(true);
+      }
+    }
+
+    // 3. Top Cart Progress Bar (#tlmTopMilestoneSlot & #focProgressBarContainer)
+    const topSlot = document.getElementById('tlmTopMilestoneSlot');
+    if (topSlot) topSlot.style.display = cartProgressBarEnabled ? '' : 'none';
+    const focBar = document.getElementById('focProgressBarContainer');
+    if (focBar && !cartProgressBarEnabled) focBar.style.display = 'none';
+  }
+
+  window.tlmToggleSuiteSetting = function(key, checked) {
+    const merged = Object.assign(getSuiteToggles(), { [key]: !!checked });
     try { localStorage.setItem(SUITE_STATE_KEY, JSON.stringify(merged)); } catch (_) {}
     applyStorefrontToggleVisibility();
+    if (typeof window.renderCartUI === 'function') {
+      try { window.renderCartUI(); } catch (_) {}
+    }
     if (typeof firebase !== 'undefined' && firebase.database) {
       firebase.database().ref('foc_campaign_settings/suiteToggles').set(merged).catch(() => {});
     }
-    return merged;
-  }
+  };
 
-  // Sync toggles from Firebase if available
   function initSuiteToggleListener() {
     if (typeof firebase === 'undefined' || !firebase.database) {
       setTimeout(initSuiteToggleListener, 700);
@@ -49,146 +94,19 @@
       if (val && typeof val === 'object') {
         try { localStorage.setItem(SUITE_STATE_KEY, JSON.stringify(Object.assign(getSuiteToggles(), val))); } catch (_) {}
         applyStorefrontToggleVisibility();
-        renderMasterSwitchesInAdmin();
       }
     });
   }
 
   // --------------------------------------------------------------------------
-  // 1. APPLY VIP & CART PROGRESS BAR ON/OFF VISIBILITY
-  // --------------------------------------------------------------------------
-  function applyStorefrontToggleVisibility() {
-    const { vipEnabled, cartProgressBarEnabled } = getSuiteToggles();
-
-    // Header VIP button
-    document.querySelectorAll('header button, nav button, [id*="vip" i]').forEach(el => {
-      const txt = (el.textContent || '').trim();
-      if ((el.id === 'headerVipBtn' || txt === 'VIP' || /^\d+%$/.test(txt)) && el.closest('header, nav, div[style*="justify-content"]')) {
-        if (!el.closest('#adminModal') && !el.closest('[id*="admin" i]')) {
-          el.style.display = vipEnabled ? '' : 'none';
-        }
-      }
-    });
-
-    // Cart Modal controls
-    const cartModal = document.getElementById('cartModal') || document.querySelector('[id*="cart" i]');
-    if (cartModal) {
-      // Member Card / Invite Code block
-      const memberInp = cartModal.querySelector('#vipCodeInput, #memberCodeInput, #inviteCodeInput, input[placeholder*="TLM-" i], input[placeholder*="INVITE" i]');
-      if (memberInp) {
-        const cardContainer = memberInp.closest('div[style*="border"], div[style*="background"], div[style*="margin"]') || memberInp.parentElement?.parentElement;
-        if (cardContainer) {
-          cardContainer.style.display = vipEnabled ? '' : 'none';
-        }
-      }
-      if (!vipEnabled && typeof window.tlmClearMemberAndInviteCode === 'function') {
-        window.tlmClearMemberAndInviteCode(true);
-      }
-
-      // Top Cart Progress Bar ("နောက်ထပ် ... ဝယ်ယူလျှင် Free Deli ရရှိပါမည်" / "100k Free Deli" / "100k Mystery Gift")
-      const nodes = cartModal.querySelectorAll('div');
-      for (let i = 0; i < nodes.length; i++) {
-        const el = nodes[i];
-        if (el.closest('#tlmCartFreeGiftHost') || el.closest('#tlmSmartUpsellHost')) continue;
-        const txt = (el.textContent || '').trim();
-        if ((txt.includes('100k Free Deli') || txt.includes('100k Mystery Gift')) && txt.length < 220) {
-          el.style.display = cartProgressBarEnabled ? '' : 'none';
-          break;
-        }
-      }
-    }
-  }
-
-  function renderMasterSwitchesInAdmin() {
-    const { vipEnabled, cartProgressBarEnabled } = getSuiteToggles();
-
-    // 1. Mount VIP System Master Switch right above "Silver Member" inside VIP Members tab
-    if (!document.getElementById('tlmVipMasterSwitchBar')) {
-      const allEls = document.querySelectorAll('div, span, h3, h4, strong, b');
-      for (let i = 0; i < allEls.length; i++) {
-        const el = allEls[i];
-        if (el.children.length > 1) continue;
-        const txt = (el.textContent || '').trim();
-        if (txt === 'Silver Member') {
-          // Walk up to find the card wrapper that holds Silver Member, Gold VIP & Platinum VIP
-          let card = el.parentElement;
-          while (card && card !== document.body && !(card.textContent || '').includes('Platinum VIP')) {
-            card = card.parentElement;
-          }
-          if (card && card !== document.body) {
-            const bar = document.createElement('div');
-            bar.id = 'tlmVipMasterSwitchBar';
-            bar.style.cssText = 'display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;padding:11px 14px;margin-bottom:14px;border-radius:12px;background:rgba(251,191,36,0.1);border:1px solid rgba(251,191,36,0.4);';
-            bar.innerHTML = `
-              <div style="flex:1;min-width:220px;">
-                <div style="font-size:0.84rem;font-weight:800;color:#fde047;">👑 VIP Member စနစ် တစ်ခုလုံး အဖွင့် / အပိတ် (Master Switch)</div>
-                <div style="font-size:0.72rem;color:#cbd5e1;margin-top:2px;">ပိတ်ထားပါက သတ်မှတ်ထားသည့် % များ မပျက်စီးဘဲ ဝဘ်ဆိုက်ဘက်တွင် VIP နှင့် Member Card အကွက်ကို ခေတ္တဖျောက်ထားပါမည်။</div>
-              </div>
-              <label style="display:flex;align-items:center;gap:8px;cursor:pointer;background:rgba(15,23,42,0.9);padding:7px 14px;border-radius:999px;border:1px solid rgba(251,191,36,0.45);">
-                <input type="checkbox" id="tlmMasterVipChk" ${vipEnabled ? 'checked' : ''} style="width:16px;height:16px;accent-color:#fde047;" />
-                <span id="tlmMasterVipLbl" style="font-size:0.78rem;font-weight:800;color:${vipEnabled ? '#34d399' : '#fb7185'};">${vipEnabled ? 'ဖွင့်ထားသည် (ON)' : 'ပိတ်ထားသည် (OFF)'}</span>
-              </label>
-            `;
-            // Insert right before Silver Member's row container
-            let silverRow = el;
-            while (silverRow.parentElement && silverRow.parentElement !== card) {
-              silverRow = silverRow.parentElement;
-            }
-            card.insertBefore(bar, silverRow);
-
-            bar.querySelector('#tlmMasterVipChk').addEventListener('change', (e) => {
-              const on = !!e.target.checked;
-              saveSuiteToggles({ vipEnabled: on });
-              const lbl = document.getElementById('tlmMasterVipLbl');
-              if (lbl) {
-                lbl.textContent = on ? 'ဖွင့်ထားသည် (ON)' : 'ပိတ်ထားသည် (OFF)';
-                lbl.style.color = on ? '#34d399' : '#fb7185';
-              }
-            });
-          }
-          break;
-        }
-      }
-    }
-
-    // 2. Mount Cart Progress Bar Master Switch above Unified FOC card in Discounts & VIP tab
-    const focHost = document.getElementById('tlmUnifiedFocBody');
-    if (focHost && focHost.parentElement && !document.getElementById('tlmCartBarSwitchBox')) {
-      const box = document.createElement('div');
-      box.id = 'tlmCartBarSwitchBox';
-      box.style.cssText = 'display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;padding:12px 16px;margin-top:14px;margin-bottom:10px;border-radius:14px;background:rgba(16,185,129,0.1);border:1px solid rgba(16,185,129,0.4);';
-      box.innerHTML = `
-        <div style="flex:1;min-width:220px;">
-          <div style="font-size:0.84rem;font-weight:800;color:#34d399;">🛒 ခြင်းတောင်းထိပ်ဆုံး Progress Bar (100k Free Deli / Mystery Gift) အဖွင့် / အပိတ်</div>
-          <div style="font-size:0.72rem;color:#cbd5e1;margin-top:2px;">FOC & Customer Choice စနစ်နှင့် ၂ ထပ်မဖြစ်စေရန် ခြင်းတောင်းထိပ်ဆုံး Progress Bar အတန်းကို ဖွင့်/ပိတ် ထိန်းချုပ်နိုင်ပါသည်။</div>
-        </div>
-        <label style="display:flex;align-items:center;gap:8px;cursor:pointer;background:rgba(15,23,42,0.9);padding:7px 14px;border-radius:999px;border:1px solid rgba(52,211,153,0.45);">
-          <input type="checkbox" id="tlmMasterCartBarChk" ${cartProgressBarEnabled ? 'checked' : ''} style="width:16px;height:16px;accent-color:#34d399;" />
-          <span id="tlmMasterCartBarLbl" style="font-size:0.78rem;font-weight:800;color:${cartProgressBarEnabled ? '#34d399' : '#fb7185'};">${cartProgressBarEnabled ? 'ဖွင့်ထားသည် (ON)' : 'ပိတ်ထားသည် (OFF)'}</span>
-        </label>
-      `;
-      focHost.parentElement.insertBefore(box, focHost);
-      box.querySelector('#tlmMasterCartBarChk').addEventListener('change', (e) => {
-        const on = !!e.target.checked;
-        saveSuiteToggles({ cartProgressBarEnabled: on });
-        const lbl = document.getElementById('tlmMasterCartBarLbl');
-        if (lbl) {
-          lbl.textContent = on ? 'ဖွင့်ထားသည် (ON)' : 'ပိတ်ထားသည် (OFF)';
-          lbl.style.color = on ? '#34d399' : '#fb7185';
-        }
-      });
-    }
-  }
-
-  // --------------------------------------------------------------------------
-  // 2. 4-DIGIT APP PRIVACY PIN LOCK
+  // 2. 4-DIGIT APP PRIVACY PIN LOCK (WITH 1-TAP FORGOT PIN RESET)
   // --------------------------------------------------------------------------
   function showPinOverlay(mode) {
     if (document.getElementById('tlmPinLockOverlay')) return;
     const savedPin = localStorage.getItem(PIN_STORAGE_KEY) || '';
     const overlay = document.createElement('div');
     overlay.id = 'tlmPinLockOverlay';
-    overlay.style.cssText = 'position:fixed;inset:0;z-index:999999;background:rgba(7,10,20,0.97);backdrop-filter:blur(12px);display:flex;align-items:center;justify-content:center;padding:20px;';
+    overlay.style.cssText = 'position:fixed;inset:0;z-index:9999999;background:rgba(7,10,20,0.97);backdrop-filter:blur(12px);display:flex;align-items:center;justify-content:center;padding:20px;';
     overlay.innerHTML = `
       <div style="width:100%;max-width:340px;background:#11172d;border:1px solid rgba(251,191,36,0.38);border-radius:20px;padding:22px;text-align:center;box-shadow:0 20px 50px rgba(0,0,0,0.75);">
         <div style="font-size:2rem;margin-bottom:6px;">🔒</div>
@@ -259,13 +177,12 @@
     const forgotBtn = overlay.querySelector('#tlmForgotPinResetBtn');
     if (forgotBtn) {
       forgotBtn.onclick = () => {
-        const ok = confirm('PIN နံပါတ် မေ့သွားသဖြင့် လက်ရှိ App Privacy PIN ကို ဖျက်ပြီး ပြန်ဝင်မည်လား?');
-        if (!ok) return;
+        if (!confirm('PIN နံပါတ် မေ့သွားသဖြင့် လက်ရှိ App Privacy PIN ကို ဖျက်ပြီး ပြန်ဝင်မည်လား?')) return;
         localStorage.removeItem(PIN_STORAGE_KEY);
         sessionStorage.setItem('tlm_pin_unlocked', '1');
         updatePinButtonBadge();
         overlay.remove();
-        alert('🔓 App Privacy PIN ကို Reset လုပ်ပြီးပါပြီ။ ထိပ်ဆုံးရှိ 🔓 ခလုတ်မှတစ်ဆင့် PIN အသစ် ပြန်ထားနိုင်ပါသည်။');
+        alert('🔓 App Privacy PIN ကို Reset လုပ်ပြီးပါပြီ။');
       };
     }
   }
@@ -275,22 +192,22 @@
     if (!btn) return;
     const active = !!localStorage.getItem(PIN_STORAGE_KEY);
     btn.textContent = active ? '🔒' : '🔓';
-    btn.style.borderColor = active ? 'rgba(52,211,153,0.6)' : 'rgba(255,255,255,0.18)';
+    btn.style.borderColor = active ? 'rgba(52,211,153,0.65)' : 'rgba(255,255,255,0.2)';
   }
 
   function mountHeaderPinButton() {
     if (document.getElementById('tlmHeaderPinBtn')) return;
-    const vipBtn = document.getElementById('headerVipBtn') ||
-      Array.from(document.querySelectorAll('button')).find(b => (b.textContent || '').trim() === 'VIP' || /^\d+%$/.test((b.textContent || '').trim()));
-    if (!vipBtn || !vipBtn.parentElement) return;
+    const maskBtn = document.getElementById('btnDiscreetMask') || document.getElementById('btnVipMemberHeader');
+    if (!maskBtn || !maskBtn.parentElement) return;
 
     const btn = document.createElement('button');
     btn.type = 'button';
     btn.id = 'tlmHeaderPinBtn';
+    btn.className = 'btn-header-action';
     btn.title = 'App Privacy PIN Lock';
-    btn.style.cssText = 'width:34px;height:34px;border-radius:999px;background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.18);color:#fff;font-size:0.9rem;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;margin-right:4px;';
+    btn.style.cssText = 'width:34px;height:34px;border-radius:50%;background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.2);color:#fff;font-size:0.9rem;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;';
     btn.onclick = () => showPinOverlay('setup');
-    vipBtn.parentElement.insertBefore(btn, vipBtn);
+    maskBtn.parentElement.insertBefore(btn, maskBtn);
     updatePinButtonBadge();
   }
 
@@ -346,12 +263,11 @@
         quantity: 1
       });
     }
-    if (typeof window.updateCartTotal === 'function') window.updateCartTotal();
-    if (typeof window.renderCart === 'function') window.renderCart();
+    if (typeof window.renderCartUI === 'function') window.renderCartUI();
   };
 
   function renderSmartCartUpsell() {
-    const cartModal = document.getElementById('cartModal') || document.querySelector('[id*="cart" i]');
+    const cartModal = document.getElementById('cartModal');
     if (!cartModal) return;
 
     const cartArr = Array.isArray(window.cart) ? window.cart : [];
@@ -368,7 +284,7 @@
 
     const inCartIds = new Set(paidItems.map(i => String(i.id)));
     const candidates = prods
-      .filter(p => p && !inCartIds.has(String(p.id)) && (Number(p.stock ?? p.qty ?? 0) > 0) && Number(p.price) > 0 && Number(p.price) <= 25000)
+      .filter(p => p && !p.isHidden && !inCartIds.has(String(p.id)) && (Number(p.stock ?? p.qty ?? 0) > 0) && Number(p.price) > 0 && Number(p.price) <= 25000)
       .slice(0, 3);
 
     if (!candidates.length) {
@@ -379,8 +295,8 @@
     if (!host) {
       host = document.createElement('div');
       host.id = 'tlmSmartUpsellHost';
-      const promoInp = cartModal.querySelector('input[placeholder*="PROMO" i], input[placeholder*="DISCOUNT" i]');
-      const anchor = promoInp ? (promoInp.closest('div[style*="margin"], div') || promoInp.parentElement) : null;
+      const couponInp = document.getElementById('couponCodeInput');
+      const anchor = couponInp ? couponInp.parentElement : null;
       if (anchor && anchor.parentElement) {
         anchor.parentElement.insertBefore(host, anchor);
       } else {
@@ -393,15 +309,15 @@
     host.dataset.upsellSig = sig;
 
     host.innerHTML = `
-      <div style="margin:10px 0;padding:10px 12px;border-radius:14px;background:rgba(255,255,255,0.03);border:1px solid rgba(255,255,255,0.1);">
-        <div style="font-size:0.76rem;font-weight:800;color:#fde047;margin-bottom:7px;">✨ တွဲဖက်ဝယ်ယူရန် အကြံပြုပစ္စည်းများ (တစ်ချက်နှိပ် ထပ်ထည့်နိုင်သည်)</div>
-        <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:7px;">
+      <div style="margin:8px 0;padding:9px 10px;border-radius:12px;background:rgba(255,255,255,0.03);border:1px solid rgba(255,255,255,0.1);">
+        <div style="font-size:0.74rem;font-weight:800;color:#fde047;margin-bottom:6px;">✨ တွဲဖက်ဝယ်ယူရန် အကြံပြုပစ္စည်းများ (တစ်ချက်နှိပ် ထပ်ထည့်နိုင်သည်)</div>
+        <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;">
           ${candidates.map(p => `
-            <div style="background:rgba(15,23,42,0.85);border:1px solid rgba(255,255,255,0.1);border-radius:10px;padding:7px;text-align:center;">
-              <img src="${p.image || 'logo.png'}" style="width:42px;height:42px;object-fit:cover;border-radius:7px;margin-bottom:4px;" />
-              <div style="font-size:0.68rem;font-weight:700;color:#f8fafc;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${p.name}</div>
-              <div style="font-size:0.68rem;color:#34d399;font-weight:800;margin:2px 0 5px;">${Number(p.price).toLocaleString()} Ks</div>
-              <button type="button" onclick="window.tlmQuickAddUpsell('${String(p.id).replace(/'/g, "\\'")}')" style="width:100%;background:rgba(251,191,36,0.18);border:1px solid rgba(251,191,36,0.45);color:#fde047;border-radius:7px;padding:3px 0;font-size:0.68rem;font-weight:800;cursor:pointer;">+ ထည့်မည်</button>
+            <div style="background:rgba(15,23,42,0.85);border:1px solid rgba(255,255,255,0.1);border-radius:9px;padding:6px;text-align:center;">
+              <img src="${p.image || 'logo.png'}" style="width:40px;height:40px;object-fit:cover;border-radius:6px;margin-bottom:3px;" />
+              <div style="font-size:0.66rem;font-weight:700;color:#f8fafc;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${p.name}</div>
+              <div style="font-size:0.66rem;color:#34d399;font-weight:800;margin:2px 0 4px;">${Number(p.price).toLocaleString()} Ks</div>
+              <button type="button" onclick="window.tlmQuickAddUpsell('${String(p.id).replace(/'/g, "\\'")}')" style="width:100%;background:rgba(251,191,36,0.18);border:1px solid rgba(251,191,36,0.45);color:#fde047;border-radius:6px;padding:3px 0;font-size:0.66rem;font-weight:800;cursor:pointer;">+ ထည့်မည်</button>
             </div>
           `).join('')}
         </div>
@@ -410,7 +326,7 @@
   }
 
   // --------------------------------------------------------------------------
-  // 5. CLIENT-SIDE PAYMENT SLIP AUTO-COMPRESSION
+  // 5. CLIENT-SIDE PAYMENT SLIP AUTO-COMPRESSION (#slipFileInput)
   // --------------------------------------------------------------------------
   function bindSlipImageCompressor() {
     document.addEventListener('change', async (e) => {
@@ -452,72 +368,80 @@
   }
 
   // --------------------------------------------------------------------------
-  // 6 & 7. ADMIN COD RETURN RISK BADGE & 1-CLICK WAYBILL COPY
+  // 6 & 7. ADMIN COD RETURN RISK BADGE & 1-CLICK WAYBILL COPY (#adminOrdersContainer)
   // --------------------------------------------------------------------------
-  window.tlmCopyWaybillText = function(btn, encodedText) {
-    const txt = decodeURIComponent(encodedText);
+  window.tlmCopyWaybillById = function(btn, orderId) {
+    const allOrders = Array.isArray(window.orders) ? window.orders : [];
+    const o = allOrders.find(x => String(x.id) === String(orderId));
+    if (!o) return;
+    const isCod = /cod|ပစ္စည်းရောက်/i.test(String(o.payment || ''));
+    const itemsLine = (o.items || []).map(i => `${i.name} x${i.qty}`).join(', ');
+    const giftLine = o.freeGift ? `\n🎁 Free Gift: ${o.freeGift.name}` : '';
+    const txt = [
+      `📦 ${o.id} | Tolimoli Myanmar`,
+      `👤 ${o.customer || ''} | 📞 ${o.phone || ''}`,
+      `📍 ${o.township || ''} — ${o.address || ''}`,
+      `🛍️ ${itemsLine}${giftLine}`,
+      `💰 ${isCod ? 'COD ကောက်ခံရန်: ' + Number(o.total || 0).toLocaleString() + ' Ks' : 'ငွေချေပြီး (Prepaid)'}`,
+      o.specialNote ? `📝 မှတ်ချက်: ${o.specialNote}` : ''
+    ].filter(Boolean).join('\n');
+
     if (navigator.clipboard && navigator.clipboard.writeText) {
       navigator.clipboard.writeText(txt).catch(() => {});
-    } else {
-      const ta = document.createElement('textarea');
-      ta.value = txt;
-      document.body.appendChild(ta);
-      ta.select();
-      document.execCommand('copy');
-      ta.remove();
     }
-    const orig = btn.textContent;
-    btn.textContent = '✅ Copied!';
-    setTimeout(() => { btn.textContent = orig; }, 1600);
+    const orig = btn.innerHTML;
+    btn.innerHTML = '✅ Copied!';
+    setTimeout(() => { btn.innerHTML = orig; }, 1600);
   };
 
   function enhanceAdminOrderCards() {
-    const adminRoot = document.getElementById('adminModal') || document.querySelector('[id*="admin" i]');
-    if (!adminRoot) return;
+    const box = document.getElementById('adminOrdersContainer');
+    if (!box) return;
 
-    const allOrders = Array.isArray(window.orders) ? window.orders : (window.ordersMap ? Object.values(window.ordersMap) : []);
+    const allOrders = Array.isArray(window.orders) ? window.orders : [];
     const returnCounts = {};
     allOrders.forEach(o => {
       if (!o || !o.phone) return;
-      const st = String(o.status || '').toLowerCase();
-      if (st.includes('cancel') || st.includes('return')) {
+      const st = String(o.status || '');
+      if (st.includes('Returned') || st.includes('Cancelled') || st.includes('ပယ်ဖျက်')) {
         const ph = String(o.phone).replace(/\D/g, '');
         if (ph) returnCounts[ph] = (returnCounts[ph] || 0) + 1;
       }
     });
 
-    const cards = adminRoot.querySelectorAll('div[style*="border"], div[style*="background"]');
-    cards.forEach(card => {
-      if (card.dataset.tlmOrderEnhanced === '1') return;
-      const txt = card.textContent || '';
-      if (!txt.includes('09') || (!txt.includes('MMK') && !txt.includes('Ks'))) return;
-      if (card.querySelectorAll('div[style*="border"]').length > 4) return;
-
-      const phoneMatch = txt.match(/(09\d{7,9})/);
-      if (!phoneMatch) return;
-      card.dataset.tlmOrderEnhanced = '1';
-      const phone = phoneMatch[1];
-
-      // Add Return Risk Badge if phone has previous cancelled/returned orders
-      const badCnt = returnCounts[phone] || 0;
-      if (badCnt > 0) {
-        const badge = document.createElement('span');
-        badge.style.cssText = 'display:inline-block;margin-left:6px;padding:2px 8px;border-radius:999px;background:rgba(244,63,94,0.22);border:1px solid rgba(251,113,133,0.55);color:#fb7185;font-size:0.68rem;font-weight:800;';
-        badge.textContent = `⚠️ Return Risk (${badCnt} ကြိမ်)`;
-        card.insertBefore(badge, card.firstChild);
+    box.querySelectorAll('button[onclick^="openOrderDetailModal"]').forEach(dtlBtn => {
+      const m = dtlBtn.getAttribute('onclick').match(/'([^']+)'/);
+      if (!m) return;
+      const oId = m[1];
+      const btnGroup = dtlBtn.parentElement;
+      if (btnGroup && !btnGroup.querySelector('.tlm-waybill-copy-btn')) {
+        const cpBtn = document.createElement('button');
+        cpBtn.type = 'button';
+        cpBtn.className = 'action-badge tlm-waybill-copy-btn';
+        cpBtn.style.cssText = 'background:#0d9488; color:#fff;';
+        cpBtn.innerHTML = '<i class="fas fa-copy"></i> Waybill';
+        cpBtn.onclick = (e) => {
+          e.stopPropagation();
+          window.tlmCopyWaybillById(cpBtn, oId);
+        };
+        btnGroup.appendChild(cpBtn);
       }
 
-      // Add 1-Click Waybill Copy button
-      const copyBtn = document.createElement('button');
-      copyBtn.type = 'button';
-      copyBtn.textContent = '📋 Waybill Copy';
-      copyBtn.style.cssText = 'margin-top:6px;margin-left:6px;padding:4px 10px;border-radius:8px;background:rgba(56,189,248,0.16);border:1px solid rgba(56,189,248,0.45);color:#38bdf8;font-size:0.72rem;font-weight:800;cursor:pointer;';
-      const cleanLines = txt.split('\n').map(l => l.trim()).filter(Boolean).slice(0, 8).join('\n');
-      copyBtn.onclick = (e) => {
-        e.stopPropagation();
-        window.tlmCopyWaybillText(copyBtn, encodeURIComponent(cleanLines));
-      };
-      card.appendChild(copyBtn);
+      const card = dtlBtn.closest('div[style*="border-radius:8px"]');
+      if (!card || card.dataset.tlmRiskChecked === '1') return;
+      card.dataset.tlmRiskChecked = '1';
+      const ord = allOrders.find(x => String(x.id) === String(oId));
+      const ph = ord ? String(ord.phone || '').replace(/\D/g, '') : '';
+      const badCnt = ph ? (returnCounts[ph] || 0) : 0;
+      if (badCnt > 0 && !card.textContent.includes('Return Risk')) {
+        const headerRow = card.firstElementChild?.firstElementChild;
+        if (headerRow) {
+          const badge = document.createElement('span');
+          badge.style.cssText = 'background:rgba(244,63,94,0.22);border:1px solid #fb7185;color:#fda4af;font-size:0.62rem;font-weight:800;padding:1px 6px;border-radius:999px;';
+          badge.textContent = `⚠️ Return Risk (${badCnt} ကြိမ်)`;
+          headerRow.appendChild(badge);
+        }
+      }
     });
   }
 
@@ -537,7 +461,6 @@
     const runPass = () => {
       mountHeaderPinButton();
       applyStorefrontToggleVisibility();
-      renderMasterSwitchesInAdmin();
       renderSmartCartUpsell();
       enhanceAdminOrderCards();
     };
@@ -546,7 +469,7 @@
     if (document.body) {
       const obs = new MutationObserver(() => {
         clearTimeout(timer);
-        timer = setTimeout(runPass, 140);
+        timer = setTimeout(runPass, 150);
       });
       obs.observe(document.body, { childList: true, subtree: true });
     }
