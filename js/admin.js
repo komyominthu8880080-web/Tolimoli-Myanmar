@@ -1137,31 +1137,83 @@ function updateAdminSelectedOrdersCount() {
 async function executeAdminBulkStatusUpdate() {
   const selectedCbs = document.querySelectorAll('.admin-order-chk:checked');
   if (selectedCbs.length === 0) {
-    return alert('အခြေအနေပြောင်းလဲရန် အော်ဒါများကို အရင် ရွေးချယ်ပေးပါခင်ဗျာ');
+    alert('⚠️ အခြေအနေပြောင်းလဲရန် အော်ဒါများ၏ ဘယ်ဘက်အကွက် (သို့) "အားလုံးရွေးမည်" ကို အရင် အမှန်ခြစ် ရွေးချယ်ပေးပါခင်ဗျာ');
+    return;
   }
   const newStatus = document.getElementById('adminBulkStatusSelect')?.value;
   if (!newStatus) {
-    return alert('ပြောင်းလဲလိုသည့် အခြေအနေ (Status) ကို ရွေးချယ်ပေးပါခင်ဗျာ');
+    alert('⚠️ ပြောင်းလဲလိုသည့် အခြေအနေ (Status) ကို အရင် ရွေးချယ်ပေးပါခင်ဗျာ');
+    return;
   }
 
   if (!confirm(`ရွေးချယ်ထားသော အော်ဒါ (${selectedCbs.length}) ခုကို "${newStatus}" အဖြစ် တစ်ပြိုင်နက် ပြောင်းလဲမှာ သေချာပါသလားခင်ဗျာ?`)) {
     return;
   }
 
-  const idsToUpdate = Array.from(selectedCbs).map(cb => cb.value);
-  let updatedCount = 0;
+  const updateBtn = document.querySelector('button[onclick="executeAdminBulkStatusUpdate()"]');
+  const origBtnHtml = updateBtn ? updateBtn.innerHTML : '';
+  if (updateBtn) {
+    updateBtn.disabled = true;
+    updateBtn.innerHTML = '⏳ ပြောင်းနေပါသည်...';
+  }
 
-  for (const o of orders) {
-    if (idsToUpdate.includes(String(o.id))) {
-      o.status = newStatus;
-      const ok = await syncSingleOrderToCloudApi(o);
-      if (ok) updatedCount++;
+  try {
+    const idsSet = new Set(Array.from(selectedCbs).map(cb => String(cb.value)));
+    const targets = [];
+    let restockedAny = false;
+
+    orders.forEach((o, idx) => {
+      const oId = String(o.id || ('ORD-' + idx));
+      if (idsSet.has(oId)) {
+        if (!o.id) o.id = oId;
+        const prevStatus = String(o.status || '');
+        o.status = newStatus;
+
+        if (newStatus.includes('Returned') && !prevStatus.includes('Returned') && Array.isArray(products)) {
+          (o.items || []).forEach(it => {
+            const p = products.find(prod => prod.id === it.id || prod.sku === it.sku);
+            if (p) {
+              p.stock = (Number(p.stock) || 0) + Number(it.qty || 1);
+              restockedAny = true;
+            }
+          });
+        }
+        targets.push(o);
+      }
+    });
+
+    if (restockedAny && typeof saveProducts === 'function') {
+      saveProducts();
+      if (typeof renderStockTable === 'function') renderStockTable();
+      if (typeof renderCatalog === 'function') renderCatalog();
+    }
+
+    // Verify PIN once before parallel batch sync so user is never prompted multiple times
+    if (targets.length > 0) {
+      await syncSingleOrderToCloudApi(targets[0]);
+    }
+
+    let updatedCount = targets.length > 0 ? 1 : 0;
+    const rest = targets.slice(1);
+    const BATCH_SIZE = 15;
+    for (let i = 0; i < rest.length; i += BATCH_SIZE) {
+      const chunk = rest.slice(i, i + BATCH_SIZE);
+      const results = await Promise.all(chunk.map(o => syncSingleOrderToCloudApi(o)));
+      results.forEach(ok => { if (ok) updatedCount++; });
+    }
+
+    if (typeof saveOrders === 'function') saveOrders();
+    renderAdminOrders();
+    if (typeof renderAdminCustomers === 'function') renderAdminCustomers();
+    if (typeof renderAnalytics === 'function') renderAnalytics();
+
+    alert(`✅ အော်ဒါ (${updatedCount} / ${targets.length}) ခု၏ အခြေအနေကို "${newStatus}" သို့ အောင်မြင်စွာ ပြောင်းလဲပြီးပါပြီခင်ဗျာ`);
+  } finally {
+    if (updateBtn) {
+      updateBtn.disabled = false;
+      updateBtn.innerHTML = origBtnHtml;
     }
   }
-  if (typeof saveOrders === 'function') saveOrders();
-
-  alert(`အော်ဒါ (${updatedCount}) ခု၏ အခြေအနေကို အောင်မြင်စွာ ပြောင်းလဲပြီးပါပြီခင်ဗျာ`);
-  renderAdminOrders();
 }
 
 // Smart CSV/Excel Export (ရွေးထားသည် သို့မဟုတ် အားလုံးကို ဒေါင်းလုဒ်ဆွဲခြင်း)
