@@ -195,6 +195,13 @@
           ${mode !== 'unlock' && savedPin ? `<button type="button" id="tlmPinDisableBtn" style="background:rgba(244,63,94,0.2);color:#fb7185;border:1px solid rgba(251,113,133,0.4);border-radius:10px;padding:10px 12px;font-weight:700;font-size:0.78rem;cursor:pointer;">PIN ပိတ်မည်</button>` : ''}
           ${mode !== 'unlock' ? `<button type="button" id="tlmPinCloseBtn" style="background:rgba(255,255,255,0.08);color:#cbd5e1;border:none;border-radius:10px;padding:10px 12px;font-size:0.78rem;cursor:pointer;">ပိတ်</button>` : ''}
         </div>
+        ${mode === 'unlock' ? `
+          <div style="margin-top:14px;padding-top:10px;border-top:1px solid rgba(255,255,255,0.08);">
+            <button type="button" id="tlmForgotPinResetBtn" style="background:none;border:none;color:#94a3b8;text-decoration:underline;font-size:0.74rem;cursor:pointer;padding:4px 8px;">
+              🔑 PIN မေ့သွားပါသလား? (Reset PIN)
+            </button>
+          </div>
+        ` : ''}
       </div>
     `;
     document.body.appendChild(overlay);
@@ -235,6 +242,19 @@
     }
     const clsBtn = overlay.querySelector('#tlmPinCloseBtn');
     if (clsBtn) clsBtn.onclick = () => overlay.remove();
+
+    const forgotBtn = overlay.querySelector('#tlmForgotPinResetBtn');
+    if (forgotBtn) {
+      forgotBtn.onclick = () => {
+        const ok = confirm('PIN နံပါတ် မေ့သွားသဖြင့် လက်ရှိ App Privacy PIN ကို ဖျက်ပြီး ပြန်ဝင်မည်လား?');
+        if (!ok) return;
+        localStorage.removeItem(PIN_STORAGE_KEY);
+        sessionStorage.setItem('tlm_pin_unlocked', '1');
+        updatePinButtonBadge();
+        overlay.remove();
+        alert('🔓 App Privacy PIN ကို Reset လုပ်ပြီးပါပြီ။ ထိပ်ဆုံးရှိ 🔓 ခလုတ်မှတစ်ဆင့် PIN အသစ် ပြန်ထားနိုင်ပါသည်။');
+      };
+    }
   }
 
   function updatePinButtonBadge() {
