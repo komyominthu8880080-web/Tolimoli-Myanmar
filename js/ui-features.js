@@ -1426,7 +1426,7 @@ window.ensureAdminScriptLoaded = function(silent) {
   if (!silent && typeof showToast === 'function') showToast('⏳ Admin Dashboard ဖွင့်နေပါသည်...', 'info');
   window.__adminScriptPromise = new Promise(function(resolve, reject) {
     var s = document.createElement('script');
-    s.src = '/js/admin.js?v=20261211i';
+    s.src = '/js/admin.js?v=20261211j';
     s.onload = function() {
       window.__adminScriptLoaded = true;
       resolve();
@@ -4492,3 +4492,61 @@ window.__tlmEnsureFocRendered = setInterval(() => {
     window.renderUnifiedFocAdminForm();
   }
 }, 400);
+
+
+// ============================================================================
+// SYNC STICKY FOOTER TOTAL WITH SUMMARY GRAND TOTAL & CLEAR GHOST DELI FEE (V201)
+// ============================================================================
+(function() {
+  if (window.__tlmFooterTotalSyncInstalled) return;
+  window.__tlmFooterTotalSyncInstalled = true;
+
+  function syncCheckoutFooterTotal() {
+    const cartModal = document.getElementById('cartModal') || document.querySelector('[id*="cart" i]');
+    if (!cartModal) return;
+
+    // 1. If township input is empty ("မြို့နယ် ရွေးပါ"), force all delivery fee globals to 0
+    const tsInp = cartModal.querySelector('input[placeholder*="လှိုင်"], input[placeholder*="မြို့နယ်"], #custTownship, #townshipInput');
+    if (tsInp && !tsInp.value.trim()) {
+      if (typeof window.selectedDeliveryFee !== 'undefined') window.selectedDeliveryFee = 0;
+      if (typeof window.currentDeliveryFee !== 'undefined') window.currentDeliveryFee = 0;
+      if (typeof window.deliveryFee !== 'undefined') window.deliveryFee = 0;
+    }
+
+    // 2. Read the exact "စုစုပေါင်းကုန်ကျငွေ" value from the middle breakdown summary
+    let exactSummaryTotal = '';
+    const allEls = cartModal.querySelectorAll('div, span, strong, b, p');
+    for (let i = 0; i < allEls.length; i++) {
+      const t = (allEls[i].textContent || '').trim();
+      if (t === 'စုစုပေါင်းကုန်ကျငွေ:' || t === 'စုစုပေါင်းကုန်ကျငွေ') {
+        const row = allEls[i].parentElement;
+        if (row) {
+          const m = (row.textContent || '').match(/([\d,]+)\s*MMK/);
+          if (m) {
+            exactSummaryTotal = m[1] + ' MMK';
+            break;
+          }
+        }
+      }
+    }
+
+    if (!exactSummaryTotal) return;
+
+    // 3. Mirror that exact amount into the sticky bottom checkout bar ("စုစုပေါင်းကျသင့်ငွေ ...")
+    for (let i = 0; i < allEls.length; i++) {
+      const el = allEls[i];
+      if (el.children.length > 0) continue;
+      const txt = (el.textContent || '').trim();
+      if (/^[\d,]+\s*MMK$/.test(txt) && txt !== exactSummaryTotal) {
+        const box = el.parentElement;
+        if (box && (box.textContent || '').includes('စုစုပေါင်းကျသင့်ငွေ')) {
+          el.textContent = exactSummaryTotal;
+        }
+      }
+    }
+  }
+
+  setInterval(syncCheckoutFooterTotal, 250);
+  document.addEventListener('input', () => setTimeout(syncCheckoutFooterTotal, 30), true);
+  document.addEventListener('click', () => setTimeout(syncCheckoutFooterTotal, 50), true);
+})();
