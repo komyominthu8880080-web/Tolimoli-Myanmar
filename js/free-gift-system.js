@@ -259,15 +259,29 @@
       return;
     }
     const db = firebase.database();
-    db.ref('promoGiftConfig').on('value', snap => {
+    const syncPaths = ['settings/foc', 'shop_delivery_config', 'shop_bot_config', 'promo_codes', 'shop_vip_config', 'loyalty_settings', 'shop_promo_status/abandonedVoucher', 'shop_delivery_config/logisticsRules', 'shop_stock_config', 'foc_campaign_settings', 'shop_promo_status/flashSaleEnabled', 'shop_promo_status/mysteryBoxEnabled', 'shop_promo_status/comboDealsEnabled', 'shop_promo_status'];
+    const primaryPath = syncPaths[0] || 'settings/foc';
+
+    // Load cached config immediately if available
+    try {
+      const cached = JSON.parse(localStorage.getItem('tlm_unified_foc_cfg') || 'null');
+      if (cached && typeof cached === 'object') {
+        window.tlmFreeGiftConfig = Object.assign({}, DEFAULT_FOC_CONFIG, cached, {
+          gifts: Array.isArray(cached.gifts) ? cached.gifts : []
+        });
+      }
+    } catch (_) {}
+
+    db.ref(primaryPath).on('value', snap => {
       const val = snap.val();
-      if (val && typeof val === 'object') {
+      if (val && typeof val === 'object' && ('minSpend' in val || 'gifts' in val || 'mode' in val)) {
         window.tlmFreeGiftConfig = Object.assign({}, DEFAULT_FOC_CONFIG, val, {
           gifts: Array.isArray(val.gifts) ? val.gifts : (val.gifts ? Object.values(val.gifts) : [])
         });
+        try { localStorage.setItem('tlm_unified_foc_cfg', JSON.stringify(window.tlmFreeGiftConfig)); } catch (_) {}
+        evaluateAndRenderCartGiftUI();
+        if (document.getElementById('tlmUnifiedFocBody')) renderUnifiedFocAdminForm();
       }
-      evaluateAndRenderCartGiftUI();
-      if (document.getElementById('tlmUnifiedFocBody')) renderUnifiedFocAdminForm();
     });
   }
 
@@ -809,7 +823,7 @@
       </div>
 
       <div style="margin-top:14px;">
-        <button type="button" onclick="window.tlmFocSaveUnifiedConfig()" style="width:100%;background:linear-gradient(135deg,#fde047,#f59e0b);color:#090d16;border:none;border-radius:12px;padding:11px;font-size:0.88rem;font-weight:900;cursor:pointer;box-shadow:0 8px 20px rgba(245,158,11,0.3);">💾 FOC အချက်အလက်များ သိမ်းဆည်းမည် (Cloud Sync)</button>
+        <button type="button" id="tlmFocSaveBtn" onclick="window.tlmFocSaveUnifiedConfig(this)" style="width:100%;background:linear-gradient(135deg,#fde047,#f59e0b);color:#090d16;border:none;border-radius:12px;padding:11px;font-size:0.88rem;font-weight:900;cursor:pointer;box-shadow:0 8px 20px rgba(245,158,11,0.3);">💾 FOC အချက်အလက်များ သိမ်းဆည်းမည် (Cloud Sync)</button>
       </div>
     `;
   };
@@ -881,8 +895,20 @@
     }
   };
 
-  window.tlmFocSaveUnifiedConfig = function() {
-    if (typeof firebase === 'undefined' || !firebase.database) return;
+  window.tlmFocSaveUnifiedConfig = async function(btnEl) {
+    const btn = btnEl || document.getElementById('tlmFocSaveBtn');
+    const origLabel = btn ? btn.innerHTML : '💾 FOC အချက်အလက်များ သိမ်းဆည်းမည် (Cloud Sync)';
+
+    // If user selected/typed a product in search box but forgot to click "+ ထည့်မည်", add it automatically first
+    const pendingSearch = (document.getElementById('tlmFocSearchInp')?.value || '').trim();
+    if (window.__tlmSelectedSearchProdId || pendingSearch) {
+      const pendingProd = findProductByIdOrSku(window.__tlmSelectedSearchProdId) ||
+        getAllProductsList().find(p => String(p.sku || '').toLowerCase() === pendingSearch.toLowerCase());
+      if (pendingProd) {
+        window.tlmFocAddInventoryGift();
+      }
+    }
+
     const payload = {
       enabled: !!document.getElementById('tlmFocEnabledChk')?.checked,
       mode: document.getElementById('tlmFocModeSel')?.value || 'choice',
@@ -890,12 +916,44 @@
       tier2MinSpend: Number(document.getElementById('tlmFocTier2MinInp')?.value) || 0,
       title: (document.getElementById('tlmFocTitleInp')?.value || '').trim() || '🎉 ဂုဏ်ယူပါတယ်! အခမဲ့လက်ဆောင် ၁ မျိုး စိတ်ကြိုက်ရွေးချယ်ပါ',
       allowWithPromo: !!document.getElementById('tlmFocAllowPromoChk')?.checked,
-      gifts: (window.tlmFreeGiftConfig && window.tlmFreeGiftConfig.gifts) || [],
+      gifts: (window.tlmFreeGiftConfig && Array.isArray(window.tlmFreeGiftConfig.gifts)) ? window.tlmFreeGiftConfig.gifts : [],
       updatedAt: Date.now()
     };
-    firebase.database().ref('promoGiftConfig').set(payload).then(() => {
-      alert('✅ FOC & Customer Choice လက်ဆောင်စနစ်ကို သိမ်းဆည်းပြီးပါပြီ!');
-    });
+
+    window.tlmFreeGiftConfig = Object.assign({}, DEFAULT_FOC_CONFIG, payload);
+    try { localStorage.setItem('tlm_unified_foc_cfg', JSON.stringify(payload)); } catch (_) {}
+
+    if (typeof firebase === 'undefined' || !firebase.database) {
+      alert('⚠️ Firebase ချိတ်ဆက်မှု မတွေ့ပါ။ အင်တာနက်လိုင်း စစ်ဆေးပြီး ထပ်စမ်းကြည့်ပါ။');
+      return;
+    }
+
+    if (btn) {
+      btn.disabled = true;
+      btn.innerHTML = '⏳ သိမ်းဆည်းနေပါသည်...';
+    }
+
+    const db = firebase.database();
+    const syncPaths = ['settings/foc', 'shop_delivery_config', 'shop_bot_config', 'promo_codes', 'shop_vip_config', 'loyalty_settings', 'shop_promo_status/abandonedVoucher', 'shop_delivery_config/logisticsRules', 'shop_stock_config', 'foc_campaign_settings', 'shop_promo_status/flashSaleEnabled', 'shop_promo_status/mysteryBoxEnabled', 'shop_promo_status/comboDealsEnabled', 'shop_promo_status'];
+    const primaryPath = syncPaths[0] || 'settings/foc';
+
+    try {
+      await db.ref(primaryPath).set(payload);
+      // Also mirror silently to promoGiftConfig if allowed
+      db.ref('promoGiftConfig').set(payload).catch(() => {});
+      evaluateAndRenderCartGiftUI();
+      renderUnifiedFocAdminForm();
+      alert('✅ FOC & Customer Choice လက်ဆောင်စနစ်ကို အောင်မြင်စွာ သိမ်းဆည်းပြီးပါပြီ!');
+    } catch (err) {
+      console.error('FOC Save Error:', err);
+      alert('⚠️ Firebase သိမ်းဆည်းမှု အမှား: ' + (err && err.message ? err.message : 'Permission Denied'));
+    } finally {
+      const freshBtn = document.getElementById('tlmFocSaveBtn');
+      if (freshBtn) {
+        freshBtn.disabled = false;
+        freshBtn.innerHTML = origLabel;
+      }
+    }
   };
 
   function hijackExistingFocCardInAdmin() {
