@@ -494,6 +494,13 @@
   if (typeof window.checkVipBenefitsOnPhoneInput === 'function') {
     const origPhoneCheck = window.checkVipBenefitsOnPhoneInput;
     window.checkVipBenefitsOnPhoneInput = async function() {
+      if (window.tlmIsVipSystemEnabled && !window.tlmIsVipSystemEnabled()) {
+        if (typeof currentVipStatus !== 'undefined' && currentVipStatus) {
+          currentVipStatus.discountAmount = 0;
+          currentVipStatus.isFreeDelivery = false;
+        }
+        return;
+      }
       await origPhoneCheck.apply(this, arguments);
       const rawPhone = (document.getElementById('custPhone')?.value || '').trim();
       const digits = rawPhone.replace(/[^0-9]/g, '');
@@ -550,7 +557,8 @@
       const walletAvail = Number(m?.wallet || 0);
       const walletDiscount = (useWallet && m && phoneValid && walletAvail > 0) ? Math.min(walletAvail, Math.max(0, sub - memberDiscount)) : 0;
 
-      const legacyDisc = phoneValid ? (Number(typeof currentVipStatus !== 'undefined' && currentVipStatus?.discountAmount) || 0) : 0;
+      const _vipOn = (!window.tlmIsVipSystemEnabled || window.tlmIsVipSystemEnabled());
+      const legacyDisc = (_vipOn && phoneValid) ? (Number(typeof currentVipStatus !== 'undefined' && currentVipStatus?.discountAmount) || 0) : 0;
       const extraDisc = Math.max(memberDiscount, legacyDisc) + walletDiscount;
 
       const isFreeDeli = Boolean(m && phoneValid && window.tlmIsVipSystemEnabled && window.tlmIsVipSystemEnabled() && m.freeDelivery);

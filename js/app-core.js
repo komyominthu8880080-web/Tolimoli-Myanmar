@@ -432,7 +432,7 @@ function selectDeliSmartCard(idx) {
   const isTaxiChoice = Boolean(chosen.isTaxi);
   window._isTaxiDeliverySelected = isTaxiChoice;
   window._rawSelectedDeliFee = isTaxiChoice ? 0 : (Number(chosen.fee) || 0);
-  window._isCartMilestoneFreeDeli = !isTaxiChoice && _isCartFreeDeli;
+  window._disabledCartMilestoneFreeDeli = !isTaxiChoice && _isCartFreeDeli;
   currentDeliveryFee = (isTaxiChoice || (typeof currentVipStatus !== 'undefined' && currentVipStatus.isFreeDelivery) || _isCartFreeDeli) ? 0 : (Number(chosen.fee) || 0);
   currentDeliveryService = chosen.name;
   window.currentDeliveryService = chosen.name;
@@ -3784,7 +3784,7 @@ function handleTownshipSelectionIntegration(townshipInputVal) {
       }
     }
 
-    if (currentVipStatus?.isFreeDelivery || (logisticsConfig?.freeDelivery?.enabled && subTotal >= (Number(logisticsConfig.freeDelivery.minAmount) || 50000))) {
+    if (currentVipStatus?.isFreeDelivery || (logisticsConfig?.freeDelivery?.enabled && subTotal >= (Number(false /* logisticsConfig.freeDelivery disabled */.minAmount) || 50000))) {
       actualDeliveryFee = 0;
     }
       const grandTotal = Math.max(0, subTotal - totalDiscount + actualDeliveryFee);

@@ -448,6 +448,15 @@
   // BOOT
   // --------------------------------------------------------------------------
   function bootProSuite() {
+  // Permanently keep cart-threshold Free Delivery OFF so selected township fee always applies
+  try {
+    const lc = JSON.parse(localStorage.getItem('tm_logistics_config') || 'null');
+    if (lc && typeof lc === 'object') {
+      lc.freeDelivery = false;
+      localStorage.setItem('tm_logistics_config', JSON.stringify(lc));
+    }
+  } catch (_) {}
+
     initSuiteToggleListener();
     bindSlipImageCompressor();
     checkInAppBrowserBanner();
