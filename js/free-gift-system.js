@@ -946,6 +946,16 @@
     }
   }
 
+
+  // Direct mount & periodic check so #tlmUnifiedFocBody always renders immediately
+  setInterval(() => {
+    const body = document.getElementById('tlmUnifiedFocBody');
+    if (body && !body.innerHTML.trim() && typeof window.renderUnifiedFocAdminForm === 'function') {
+      window.renderUnifiedFocAdminForm();
+    }
+    hijackExistingFocCardInAdmin();
+  }, 500);
+
   if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', boot);
   } else {

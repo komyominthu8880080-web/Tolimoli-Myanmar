@@ -41,10 +41,10 @@
   <script defer src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
   <script defer src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
   <script defer src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-    <script src="/js/helpers.js?v=20261211c"></script>
+    <script src="/js/helpers.js?v=20261211d"></script>
 
   
-  <link rel="stylesheet" href="/css/style.css?v=20261211c">
+  <link rel="stylesheet" href="/css/style.css?v=20261211d">
 <script>
 window._tlmEarlyAlertQueue = [];
 window.alert = function(msg) {
@@ -2056,81 +2056,7 @@ setInterval(function() {
     <!-- ========================================== -->
     <!-- 🎁 SMART TIERED FOC & GIFTS SUITE -->
     <!-- ========================================== -->
-    <div style="background:rgba(212, 175, 55, 0.08); border:1.5px solid var(--gold); border-radius:10px; padding:12px; margin-top:16px;">
-      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
-        <label style="color:var(--gold); font-weight:700; font-size:0.85rem; display:flex; align-items:center; gap:6px; margin:0;">
-          <i class="fas fa-gift" style="color:#ef4444;"></i> FOC & လက်ဆောင်ပစ္စည်း စနစ် စီမံခန့်ခွဲမှု (Tiered & Custom Gifts)
-        </label>
-        <label style="display:flex; align-items:center; gap:6px; font-size:0.75rem; color:#fff; cursor:pointer; margin:0;">
-          <input type="checkbox" id="cfgFocEnabled" onchange="toggleFocCampaignState(this.checked)" style="width:16px; height:16px; cursor:pointer;">
-          <span id="cfgFocStatusLabel" style="font-weight:700; color:#10b981;">ဖွင့်ထားသည်</span>
-        </label>
-      </div>
-
-      <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:8px;">
-        <div>
-          <label style="color:#cbd5e1; font-size:0.72rem; display:block; margin-bottom:3px;">FOC ပေးမည့် ပုံစံ</label>
-          <select id="cfgFocMode" style="width:100%; padding:6px; background:#0f172a; border:1px solid #475569; border-radius:6px; color:#fff;">
-            <option value="auto">🎁 Auto Gift (အလိုအလျောက် ပေးမည်)</option>
-            <option value="choice">👉 Customer Choice (ဝယ်သူကိုယ်တိုင် ရွေးမည်)</option>
-          </select>
-        </div>
-        <div>
-          <label style="color:#cbd5e1; font-size:0.72rem; display:block; margin-bottom:3px;">အနည်းဆုံး ဝယ်ယူငွေ (Min Spend အဆင့် ၁)</label>
-          <input type="number" id="cfgFocMinAmount" placeholder="30000" style="width:100%; padding:6px; background:#0f172a; border:1px solid #475569; border-radius:6px; color:#fff;">
-        </div>
-      </div>
-
-      <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:8px;">
-        <div>
-          <label style="color:#38bdf8; font-size:0.72rem; display:block; margin-bottom:3px;">အဆင့် ၂ ဝယ်ယူငွေ (Tier 2 Min Spend - Optional)</label>
-          <input type="number" id="cfgFocTier2Amount" placeholder="60000" style="width:100%; padding:6px; background:#0f172a; border:1px solid #475569; border-radius:6px; color:#fff;">
-        </div>
-        <div>
-          <label style="color:#cbd5e1; font-size:0.72rem; display:block; margin-bottom:3px;">ပရိုမိုးရှင်း ခေါင်းစဉ်</label>
-          <input type="text" id="cfgFocTitle" placeholder="၃ သောင်းပြည့် အထူးလက်ဆောင်" style="width:100%; padding:6px; background:#0f172a; border:1px solid #475569; border-radius:6px; color:#fff;">
-        </div>
-      </div>
-
-      <!-- ဆိုင်တွင်း အရောင်းစာရင်းမှ ရွေးချယ်ခြင်း -->
-      <div style="margin-bottom:8px;">
-        <label style="color:#cbd5e1; font-size:0.72rem; display:block; margin-bottom:3px;">၁။ ဆိုင်တွင်း အရောင်းစာရင်းမှ လက်ဆောင်ပစ္စည်းရွေးချယ်သွင်းရန်:</label>
-        <div style="display:flex; gap:6px;">
-          <select id="cfgFocProductSelect" style="flex:1; padding:6px; background:#0f172a; border:1px solid #475569; border-radius:6px; color:#fff;">
-            <option value="">-- ကုန်ပစ္စည်းစာရင်းမှ လက်ဆောင်ပစ္စည်းရွေးပါ --</option>
-          </select>
-          <button type="button" onclick="addFocGiftItem()" style="padding:6px 12px; background:var(--gold); color:#000; border-radius:6px; font-weight:700; cursor:pointer;">+ ထည့်မည်</button>
-        </div>
-      </div>
-
-      <!-- သီးသန့်လက်ဆောင် ထည့်သွင်းခြင်း -->
-      <div style="background:rgba(255,255,255,0.03); border:1px solid #38bdf8; border-radius:8px; padding:10px; margin-bottom:8px;">
-        <div style="font-size:0.75rem; color:#38bdf8; font-weight:bold; margin-bottom:6px;">
-          <i class="fas fa-plus-circle"></i> ၂။ အရောင်းထဲမရှိသော သီးသန့်လက်ဆောင် ထည့်သွင်းရန် (Custom Gift With Photo):
-        </div>
-        <div style="display:grid; grid-template-columns:1fr 1fr; gap:6px; margin-bottom:6px;">
-          <input type="text" id="customFocGiftName" placeholder="လက်ဆောင်အမည် (ဥပမာ- သီလီကွန်လက်ဆောင်ထုပ်)..." style="padding:6px; background:#0f172a; border:1px solid #475569; border-radius:6px; color:#fff;">
-          <select id="customFocGiftTier" style="padding:6px; background:#0f172a; border:1px solid #475569; border-radius:6px; color:#fff;">
-            <option value="1">အဆင့် ၁ လက်ဆောင် (Tier 1)</option>
-            <option value="2">အဆင့် ၂ လက်ဆောင် (Tier 2 - VIP Gift)</option>
-          </select>
-        </div>
-        <div style="display:flex; gap:6px; align-items:center; margin-bottom:6px;">
-          <input type="file" id="customFocGiftFile" accept="image/*" style="font-size:11px; color:#94a3b8; flex:1;">
-          <input type="text" id="customFocGiftUrl" placeholder="သို့မဟုတ် ပုံ Link (https://...)" style="flex:1; padding:6px; background:#0f172a; border:1px solid #475569; border-radius:6px; color:#fff;">
-        </div>
-        <button type="button" id="btnAddCustomFocGift" onclick="addCustomManualFocGiftWithMedia()" style="width:100%; padding:6px; background:#38bdf8; color:#000; font-weight:bold; border-radius:6px; cursor:pointer;">
-          <i class="fas fa-gift"></i> သီးသန့်လက်ဆောင်ပစ္စည်း ထည့်သွင်းမည်
-        </button>
-      </div>
-
-      <label style="font-size:11px; color:var(--gold); font-weight:bold; display:block; margin:6px 0 3px;">လက်ရှိ ရွေးချယ်ထားသော လက်ဆောင်များ စာရင်း:</label>
-      <div id="cfgFocSelectedItemsContainer" style="display:flex; flex-direction:column; gap:6px; min-height:40px; margin-bottom:8px;"></div>
-
-      <button type="button" onclick="saveFocCampaignSettings()" style="width:100%; margin-top:8px; padding:8px; background:var(--gold); color:#000; font-weight:bold; border-radius:6px; cursor:pointer;">
-        <i class="fas fa-save"></i> FOC အချက်အလက်များ သိမ်းဆည်းမည် (Cloud Sync)
-      </button>
-    </div>
+    <div id="tlmUnifiedFocBody" style="background:linear-gradient(145deg,rgba(20,24,46,0.96),rgba(11,14,28,0.98));border:1px solid rgba(212,175,55,0.35);border-radius:18px;padding:18px;margin-top:16px;"></div>
     </div>
 
       <!-- Tab: News & Image Sliders Manager -->
@@ -2815,7 +2741,7 @@ setInterval(function() {
   <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
 
-    <script src="/js/app-core.js?v=20261211c"></script>
+    <script src="/js/app-core.js?v=20261211d"></script>
 
   <!-- Category Selector Bottom Sheet Modal -->
 <div id="categorySheetModal" onclick="if(event.target===this) closeCategorySheet();">
@@ -2901,7 +2827,7 @@ setInterval(function() {
   </div>
 </div>
 
-  <script src="/js/ui-features.js?v=20261211c"></script>
+  <script src="/js/ui-features.js?v=20261211d"></script>
 
 <!-- STOREFRONT KNOWLEDGE BASE LIST MODAL -->
 <div id="knowledgeListModal" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.85); z-index:9998; backdrop-filter:blur(6px); overflow-y:auto; padding:16px;">
@@ -2938,7 +2864,7 @@ setInterval(function() {
 
 <!-- SMART AUTO BACK BUTTON FOR ALL MODALS -->
 
-  <script src="/js/perf-cache.js?v=20261211c"></script>
+  <script src="/js/perf-cache.js?v=20261211d"></script>
 
 <!-- DIGITAL STEALTH MEMBER CARD MODAL -->
 <div class="modal-overlay" id="memberCardModal" style="z-index:2147483647;">
@@ -3032,7 +2958,7 @@ setInterval(function() {
   </div>
 </div>
 
-  <script src="/js/sales-analytics-pro.js?v=20261211c" defer></script>
-  <script id="tlmMemberSystemScript" src="/js/vip-member.js?v=20261211c"></script>
+  <script src="/js/sales-analytics-pro.js?v=20261211d" defer></script>
+  <script id="tlmMemberSystemScript" src="/js/vip-member.js?v=20261211d"></script>
 </body>
 </html>
