@@ -1477,7 +1477,131 @@ function renderAdminColorInputs() {
       alert(`[ ${p.name} ] ကို ဝယ်သူမျက်နှာပြင်မှ ${p.isHidden ? 'ဖျောက်ထားလိုက်ပါပြီ (Hidden)' : 'ပြန်လည်ဖော်ပြလိုက်ပါပြီ (Visible)'}!`);
     }
 
+    // Inject responsive styles for Inline Row Editor once
+    function ensureAdminInlineEditorStyles() {
+      if (document.getElementById('tlmInlineRowEditorStyles')) return;
+      const st = document.createElement('style');
+      st.id = 'tlmInlineRowEditorStyles';
+      st.textContent = `
+        .tlm-prod-table { width: 100%; border-collapse: collapse; font-size: 0.76rem; text-align: left; }
+        .tlm-prod-table th { padding: 8px 6px; border-bottom: 1.5px solid #475569; color: var(--gold, #fde047); font-weight: 800; white-space: nowrap; }
+        .tlm-prod-row { border-bottom: 1px solid rgba(255,255,255,0.06); transition: background 0.15s ease; }
+        .tlm-prod-row:hover { background: rgba(255,255,255,0.03); }
+        .tlm-inline-card {
+          background: linear-gradient(145deg, rgba(15, 23, 42, 0.98), rgba(30, 27, 75, 0.94));
+          border: 1.5px solid rgba(251, 191, 36, 0.65);
+          border-radius: 12px;
+          padding: 12px;
+          margin: 6px 2px;
+          box-shadow: 0 10px 28px rgba(0, 0, 0, 0.55);
+        }
+        .tlm-inline-grid {
+          display: grid;
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+          gap: 8px;
+        }
+        @media (min-width: 768px) {
+          .tlm-inline-grid {
+            grid-template-columns: repeat(6, minmax(0, 1fr));
+          }
+          .tlm-inline-span-name {
+            grid-column: span 2;
+          }
+        }
+        @media (max-width: 767px) {
+          .tlm-inline-span-name {
+            grid-column: span 2;
+          }
+        }
+        .tlm-inline-field label {
+          display: block;
+          font-size: 0.67rem;
+          color: #94a3b8;
+          font-weight: 700;
+          margin-bottom: 3px;
+        }
+        .tlm-inline-field input {
+          width: 100%;
+          box-sizing: border-box;
+          background: rgba(2, 6, 23, 0.85);
+          border: 1px solid rgba(148, 163, 184, 0.35);
+          border-radius: 8px;
+          padding: 7px 9px;
+          color: #fff;
+          font-size: 0.8rem;
+          font-weight: 700;
+          outline: none;
+          transition: border-color 0.15s ease;
+        }
+        .tlm-inline-field input:focus {
+          border-color: #fde047;
+          box-shadow: 0 0 0 2px rgba(251, 191, 36, 0.2);
+        }
+      `;
+      document.head.appendChild(st);
+    }
+
+    window.tlmInlineEditingProdId = null;
+
+    window.openInlineProductRowEdit = function(pId) {
+      window.tlmInlineEditingProdId = (String(window.tlmInlineEditingProdId) === String(pId)) ? null : String(pId);
+      filterAdminProductList();
+    };
+
+    window.cancelInlineProductRowEdit = function() {
+      window.tlmInlineEditingProdId = null;
+      filterAdminProductList();
+    };
+
+    window.recalcInlineRowProfit = function(pId) {
+      const safeId = String(pId).replace(/[^a-zA-Z0-9_-]/g, '_');
+      const sell = Number(document.getElementById(`inlPrice_${safeId}`)?.value || 0);
+      const cost = Number(document.getElementById(`inlCost_${safeId}`)?.value || 0);
+      const profit = sell - cost;
+      const margin = sell > 0 ? Math.round((profit / sell) * 100) : 0;
+      const badge = document.getElementById(`inlProfitLive_${safeId}`);
+      if (badge) {
+        badge.style.color = profit >= 0 ? '#34d399' : '#f87171';
+        badge.textContent = `${profit >= 0 ? '+' : ''}${profit.toLocaleString()} Ks (${margin}%)`;
+      }
+    };
+
+    window.saveInlineProductRowEdit = function(pId) {
+      const p = products.find(x => String(x.id) === String(pId));
+      if (!p) return;
+      const safeId = String(pId).replace(/[^a-zA-Z0-9_-]/g, '_');
+      const newSku = (document.getElementById(`inlSku_${safeId}`)?.value || '').trim();
+      const newName = (document.getElementById(`inlName_${safeId}`)?.value || '').trim();
+      const newPrice = Number(document.getElementById(`inlPrice_${safeId}`)?.value || 0);
+      const newOrigPrice = Number(document.getElementById(`inlOrigPrice_${safeId}`)?.value || 0);
+      const newCost = Number(document.getElementById(`inlCost_${safeId}`)?.value || 0);
+      const newStock = Math.max(0, Number(document.getElementById(`inlStock_${safeId}`)?.value || 0));
+
+      if (!newName) {
+        alert('ပစ္စည်းအမည် ဖြည့်သွင်းပေးပါ ခင်ဗျာ');
+        return;
+      }
+
+      p.sku = newSku || p.sku || '';
+      p.name = newName;
+      p.price = newPrice;
+      p.originalPrice = newOrigPrice > 0 ? newOrigPrice : '';
+      p.cost = newCost;
+      p.stock = newStock;
+
+      window.tlmInlineEditingProdId = null;
+      saveProducts();
+      renderCatalog();
+      renderStockTable();
+      filterAdminProductList();
+      if (typeof window.renderSupplierSystemUI === 'function') window.renderSupplierSystemUI();
+      if (typeof showClipboardToast === 'function') {
+        showClipboardToast(`✅ "${p.name}" အချက်အလက်များ သိမ်းဆည်းပြီးပါပြီ`);
+      }
+    };
+
     function filterAdminProductList() {
+      ensureAdminInlineEditorStyles();
       const box = document.getElementById('adminProductTableContainer');
       if (!box) return;
 
@@ -1489,14 +1613,12 @@ function renderAdminColorInputs() {
         const matchSearch = (p.name || '').toLowerCase().includes(searchVal) || (p.sku || '').toLowerCase().includes(searchVal);
         if (!matchSearch) return false;
 
-        // Category Filter စစ်ဆေးခြင်း
         if (selectedCat !== 'All') {
           const pCats = Array.isArray(p.categories) && p.categories.length > 0 ? p.categories : (p.category ? [p.category] : []);
           const matchCat = pCats.includes(selectedCat) || (p.category && p.category.includes(selectedCat));
           if (!matchCat) return false;
         }
 
-        // Supplier Filter စစ်ဆေးခြင်း
         const activeSup = window.tlmActiveSupplierFilter || 'ALL';
         if (activeSup !== 'ALL' && typeof window.getProductSuppliers === 'function') {
           const pSups = window.getProductSuppliers(p);
@@ -1530,49 +1652,134 @@ function renderAdminColorInputs() {
           </div>`;
         }
       }
-  box.innerHTML = `
-        <table style="width:100%; border-collapse:collapse; font-size:0.75rem; text-align:left;">
+
+      box.innerHTML = `
+        <table class="tlm-prod-table">
           <thead>
-            <tr style="border-bottom:1px solid #475569; color:var(--gold);">
-              <th style="width:38px; text-align:center;">စဉ်</th><th style="padding:5px;">ပုံ</th>
-              <th style="padding:5px;">SKU</th>
-              <th style="padding:5px;">အမည်</th>
-              <th style="padding:5px;">ရောင်းဈေး / မူရင်းဈေး</th>
-              <th style="padding:5px;">Stock</th>
-              <th style="padding:5px; text-align:center;">Action</th>
+            <tr>
+              <th style="width:36px; text-align:center;">စဉ်</th>
+              <th style="width:42px;">ပုံ</th>
+              <th>SKU</th>
+              <th>အမည်</th>
+              <th style="text-align:right;">ရောင်းဈေး</th>
+              <th style="text-align:right;">အရင်းဈေး</th>
+              <th style="text-align:right;">အမြတ်</th>
+              <th style="text-align:center;">Stock</th>
+              <th style="text-align:center;">Action</th>
             </tr>
           </thead>
           <tbody>
-            ${filtered.length === 0 ? '<tr><td colspan="6" style="text-align:center; padding:15px; color:var(--text-muted);">ပစ္စည်း မတွေ့ရှိပါ</td></tr>' : filtered.map((p, __pIdx) => {
+            ${filtered.length === 0 ? '<tr><td colspan="9" style="text-align:center; padding:18px; color:var(--text-muted);">ပစ္စည်း မတွေ့ရှိပါ</td></tr>' : filtered.map((p, __pIdx) => {
               const thumb = (Array.isArray(p.images) && p.images[0]) || p.image || 'logo.png';
               const isPromo = isProductPromo(p);
               const stockNum = Number(p.stock !== undefined ? p.stock : 10);
               const isOutOfStock = stockNum <= 0;
+              const sellPrice = Number(p.price || 0);
+              const costPrice = Number(p.cost || 0);
+              const profitAmt = sellPrice - costPrice;
+              const marginPct = sellPrice > 0 ? Math.round((profitAmt / sellPrice) * 100) : 0;
+              const isEditingThis = String(window.tlmInlineEditingProdId) === String(p.id);
+              const safeId = String(p.id).replace(/[^a-zA-Z0-9_-]/g, '_');
+              const escId = String(p.id).replace(/'/g, "\\'");
+
+              if (isEditingThis) {
+                return `
+                  <tr>
+                    <td colspan="9" style="padding:4px 0;">
+                      <div class="tlm-inline-card">
+                        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px; margin-bottom:10px; padding-bottom:6px; border-bottom:1px dashed rgba(255,255,255,0.15);">
+                          <div style="display:flex; align-items:center; gap:8px;">
+                            <span style="background:#fde047; color:#000; font-weight:900; font-size:0.72rem; padding:2px 7px; border-radius:6px;">#${__pIdx + 1}</span>
+                            <img src="${thumb}" style="width:30px; height:30px; object-fit:cover; border-radius:6px;" onerror="this.src='/logo.png'">
+                            <span style="color:#fde047; font-weight:800; font-size:0.82rem;">⚡ အတန်းလိုက် အမြန်ပြင်ဆင်နေသည်</span>
+                          </div>
+                          <div style="font-size:0.76rem; font-weight:800; background:rgba(16,185,129,0.12); border:1px solid rgba(16,185,129,0.35); padding:3px 10px; border-radius:999px;">
+                            ခန့်မှန်းအမြတ်: <span id="inlProfitLive_${safeId}" style="color:${profitAmt >= 0 ? '#34d399' : '#f87171'};">${profitAmt >= 0 ? '+' : ''}${profitAmt.toLocaleString()} Ks (${marginPct}%)</span>
+                          </div>
+                        </div>
+
+                        <div class="tlm-inline-grid">
+                          <div class="tlm-inline-field">
+                            <label>SKU ကုဒ်</label>
+                            <input type="text" id="inlSku_${safeId}" value="${(p.sku || '').replace(/"/g, '&quot;')}" style="color:#38bdf8; font-family:monospace;">
+                          </div>
+                          <div class="tlm-inline-field tlm-inline-span-name">
+                            <label>ပစ္စည်းအမည် *</label>
+                            <input type="text" id="inlName_${safeId}" value="${(p.name || '').replace(/"/g, '&quot;')}">
+                          </div>
+                          <div class="tlm-inline-field">
+                            <label style="color:#fde047;">ရောင်းဈေး (Ks)</label>
+                            <input type="number" id="inlPrice_${safeId}" value="${sellPrice}" oninput="window.recalcInlineRowProfit('${escId}')" style="color:#fde047;">
+                          </div>
+                          <div class="tlm-inline-field">
+                            <label style="color:#fbbf24;">အရင်းဈေး (Ks)</label>
+                            <input type="number" id="inlCost_${safeId}" value="${costPrice}" oninput="window.recalcInlineRowProfit('${escId}')" style="color:#fbbf24;">
+                          </div>
+                          <div class="tlm-inline-field">
+                            <label style="color:#34d399;">Stock လက်ကျန်</label>
+                            <input type="number" id="inlStock_${safeId}" value="${stockNum}" min="0" style="color:#34d399;">
+                          </div>
+                        </div>
+
+                        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-top:10px; padding-top:8px; border-top:1px solid rgba(255,255,255,0.08);">
+                          <div class="tlm-inline-field" style="min-width:150px; flex:1; max-width:220px;">
+                            <label style="color:#fca5a5;">မူရင်းဈေး (မျဉ်းခြစ်ဈေး - Optional)</label>
+                            <input type="number" id="inlOrigPrice_${safeId}" value="${Number(p.originalPrice || 0) || ''}" placeholder="မရှိပါက အလွတ်ထားပါ" style="padding:5px 8px; font-size:0.75rem; color:#fca5a5;">
+                          </div>
+                          <div style="display:flex; gap:6px; align-items:center; margin-left:auto;">
+                            <button type="button" onclick="editProduct('${escId}')" style="background:rgba(56,189,248,0.16); border:1px solid #38bdf8; color:#7dd3fc; border-radius:8px; padding:7px 11px; font-size:0.74rem; font-weight:700; cursor:pointer;">
+                              <i class="fas fa-sliders-h"></i> ပုံ/အသေးစိတ်ပြင်ရန်
+                            </button>
+                            <button type="button" onclick="window.cancelInlineProductRowEdit()" style="background:rgba(255,255,255,0.1); border:none; color:#cbd5e1; border-radius:8px; padding:7px 12px; font-size:0.75rem; font-weight:700; cursor:pointer;">
+                              ပိတ်မည်
+                            </button>
+                            <button type="button" onclick="window.saveInlineProductRowEdit('${escId}')" style="background:linear-gradient(135deg,#10b981,#059669); border:none; color:#fff; border-radius:8px; padding:7px 15px; font-size:0.76rem; font-weight:800; cursor:pointer; box-shadow:0 4px 12px rgba(16,185,129,0.35);">
+                              <i class="fas fa-check"></i> သိမ်းဆည်းမည်
+                            </button>
+                          </div>
+                        </div>
+                      </div>
+                    </td>
+                  </tr>
+                `;
+              }
+
               return `
-                <tr style="border-bottom:1px solid rgba(255,255,255,0.05); ${isOutOfStock ? 'background:rgba(239,68,68,0.06);' : p.isHidden ? 'background:rgba(100,116,139,0.08);' : isPromo ? 'background:rgba(239,68,68,0.03);' : ''}">
-                  <td style="text-align:center; font-weight:800; color:#fde047; font-size:0.74rem;">#${__pIdx + 1}</td><td style="padding:4px;"><img src="${thumb}" style="width:34px; height:34px; object-fit:cover; border-radius:4px;" onerror="if(!this.dataset.fb){this.dataset.fb='1';this.src='/logo.png';}else{this.onerror=null;}"></td>
-                  <td style="padding:4px; color:#38bdf8; font-family:monospace;">${p.sku||'-'}</td>
-                  <td style="padding:4px; font-weight:600;">
-                    ${p.name}
-                    ${isOutOfStock ? `<span style="background:#ef4444; color:#fff; font-size:9px; padding:1px 4px; border-radius:3px; margin-left:4px; font-weight:bold;">ကုန်ပါပြီ</span>` : ''}
-                    ${p.isHidden ? `<span style="background:#64748b; color:#fff; font-size:9px; padding:1px 4px; border-radius:3px; margin-left:4px; font-weight:bold;">ဖျောက်ထား</span>` : ''}
-                    ${isPromo ? `<span style="background:#f59e0b; color:#000; font-size:9px; padding:1px 4px; border-radius:3px; margin-left:4px; font-weight:bold;">PROMO</span>` : ''}
+                <tr class="tlm-prod-row" style="${isOutOfStock ? 'background:rgba(239,68,68,0.06);' : p.isHidden ? 'background:rgba(100,116,139,0.08);' : isPromo ? 'background:rgba(239,68,68,0.03);' : ''}">
+                  <td style="text-align:center; font-weight:800; color:#fde047; font-size:0.74rem; padding:6px 4px;">#${__pIdx + 1}</td>
+                  <td style="padding:5px 4px;"><img src="${thumb}" style="width:36px; height:36px; object-fit:cover; border-radius:6px; border:1px solid rgba(255,255,255,0.12);" onerror="if(!this.dataset.fb){this.dataset.fb='1';this.src='/logo.png';}else{this.onerror=null;}"></td>
+                  <td style="padding:5px 6px; color:#38bdf8; font-family:monospace; white-space:nowrap;">${p.sku||'-'}</td>
+                  <td style="padding:5px 6px; font-weight:600; min-width:155px;">
+                    <div style="color:#f8fafc; line-height:1.35;">
+                      ${p.name}
+                      ${isOutOfStock ? `<span style="background:#ef4444; color:#fff; font-size:9px; padding:1px 4px; border-radius:3px; margin-left:4px; font-weight:bold;">ကုန်ပါပြီ</span>` : ''}
+                      ${p.isHidden ? `<span style="background:#64748b; color:#fff; font-size:9px; padding:1px 4px; border-radius:3px; margin-left:4px; font-weight:bold;">ဖျောက်ထား</span>` : ''}
+                      ${isPromo ? `<span style="background:#f59e0b; color:#000; font-size:9px; padding:1px 4px; border-radius:3px; margin-left:4px; font-weight:bold;">PROMO</span>` : ''}
+                    </div>
                     ${p.discountReason ? `<div style="font-size:10px; color:#fca5a5;">🏷️ ${p.discountReason}</div>` : ''}
                     <div style="display:flex; flex-wrap:wrap; gap:4px; margin-top:4px; align-items:center;">
-                      ${(typeof window.getProductSuppliers === 'function' ? window.getProductSuppliers(p) : []).map(s => `<span onclick="event.stopPropagation(); window.setSupplierFilter('${s.replace(/'/g, "\'")}')" style="background:rgba(56,189,248,0.18); border:1px solid rgba(56,189,248,0.55); color:#7dd3fc; font-size:0.65rem; font-weight:800; padding:1px 6px; border-radius:4px; cursor:pointer;">🏪 ${s}</span>`).join('')}
-                      <button type="button" onclick="event.stopPropagation(); window.openQuickSupplierAssign('${String(p.id).replace(/'/g, "\'")}')" style="background:rgba(245,158,11,0.18); border:1px dashed rgba(245,158,11,0.6); color:#fde047; font-size:0.64rem; font-weight:800; padding:1px 6px; border-radius:4px; cursor:pointer;">+ ဆိုင်တပ်မည်</button>
+                      ${(typeof window.getProductSuppliers === 'function' ? window.getProductSuppliers(p) : []).map(s => `<span onclick="event.stopPropagation(); window.setSupplierFilter('${s.replace(/'/g, "\\'")}')" style="background:rgba(56,189,248,0.18); border:1px solid rgba(56,189,248,0.55); color:#7dd3fc; font-size:0.65rem; font-weight:800; padding:1px 6px; border-radius:4px; cursor:pointer;">🏪 ${s}</span>`).join('')}
+                      <button type="button" onclick="event.stopPropagation(); window.openQuickSupplierAssign('${escId}')" style="background:rgba(245,158,11,0.18); border:1px dashed rgba(245,158,11,0.6); color:#fde047; font-size:0.64rem; font-weight:800; padding:1px 6px; border-radius:4px; cursor:pointer;">+ ဆိုင်တပ်မည်</button>
                     </div>
                   </td>
-                  <td style="padding:4px;">
-                    <b style="color:var(--gold);">${Number(p.price).toLocaleString()} Ks</b>
-                    ${(Number(p.originalPrice) > Number(p.price)) ? `<span style="font-size:10.5px; color:#94a3b8; text-decoration:line-through; margin-left:4px;">${Number(p.originalPrice).toLocaleString()} Ks</span>` : ''}
+                  <td onclick="window.openInlineProductRowEdit('${escId}')" title="နှိပ်ပြီး ဈေးနှုန်းပြင်ရန်" style="padding:5px 6px; text-align:right; white-space:nowrap; cursor:pointer;">
+                    <b style="color:var(--gold); font-size:0.78rem;">${sellPrice.toLocaleString()} Ks</b>
+                    ${(Number(p.originalPrice) > sellPrice) ? `<div style="font-size:10px; color:#94a3b8; text-decoration:line-through;">${Number(p.originalPrice).toLocaleString()} Ks</div>` : ''}
                   </td>
-                  <td style="padding:4px; font-weight:bold; color:${stockNum<=0?'#ef4444':stockNum<5?'#f59e0b':'#00ff88'}">${stockNum}</td>
-                  <td style="padding:4px; text-align:center; white-space:nowrap;">
-                    <button class="action-badge" style="background:#10b981; color:#fff; margin-right:2px;" onclick="openStockAdjustmentModal('${p.id}')" title="Stock ချက်ချင်းဖြည့်မည်"><i class="fas fa-boxes"></i> +Stock</button>
-                    <button class="action-badge" style="background:${p.isHidden ? '#64748b' : '#0284c7'}; color:#fff; margin-right:2px;" onclick="toggleProductVisibility('${p.id}')" title="${p.isHidden ? 'ဝယ်သူထံ ပြန်ပြမည်' : 'ဝယ်သူထံမှ ဖျောက်ထားမည်'}"><i class="fas ${p.isHidden ? 'fa-eye-slash' : 'fa-eye'}"></i></button>
-                    <button class="action-badge" style="background:#f59e0b; color:#000; margin-right:2px;" onclick="editProduct('${p.id}')" title="ပြင်ဆင်မည်"><i class="fas fa-edit"></i></button>
-                    <button class="action-badge" style="background:#ef4444; color:#fff;" onclick="deleteProduct('${p.id}')" title="ဖျက်မည်"><i class="fas fa-trash"></i></button>
+                  <td onclick="window.openInlineProductRowEdit('${escId}')" title="နှိပ်ပြီး အရင်းဈေးပြင်ရန်" style="padding:5px 6px; text-align:right; white-space:nowrap; cursor:pointer;">
+                    <span style="color:#fbbf24; font-weight:700;">${costPrice.toLocaleString()} Ks</span>
+                  </td>
+                  <td onclick="window.openInlineProductRowEdit('${escId}')" title="နှိပ်ပြီး ပြင်ဆင်ရန်" style="padding:5px 6px; text-align:right; white-space:nowrap; cursor:pointer;">
+                    <div style="font-weight:800; color:${profitAmt >= 0 ? '#34d399' : '#f87171'};">${profitAmt >= 0 ? '+' : ''}${profitAmt.toLocaleString()} Ks</div>
+                    <div style="font-size:0.65rem; color:${profitAmt >= 0 ? '#6ee7b7' : '#fca5a5'};">${marginPct}%</div>
+                  </td>
+                  <td onclick="window.openInlineProductRowEdit('${escId}')" style="padding:5px 6px; text-align:center; font-weight:800; cursor:pointer; color:${stockNum<=0?'#ef4444':stockNum<5?'#f59e0b':'#00ff88'}">${stockNum}</td>
+                  <td style="padding:5px 6px; text-align:center; white-space:nowrap;">
+                    <button class="action-badge" style="background:linear-gradient(135deg,#8b5cf6,#6366f1); color:#fff; margin-right:2px; font-weight:800;" onclick="window.openInlineProductRowEdit('${escId}')" title="ဤအတန်းမှာပဲ အမြန်ပြင်မည်"><i class="fas fa-bolt"></i> ပြင်</button>
+                    <button class="action-badge" style="background:#10b981; color:#fff; margin-right:2px;" onclick="openStockAdjustmentModal('${escId}')" title="Stock ချက်ချင်းဖြည့်မည်"><i class="fas fa-boxes"></i> +Stock</button>
+                    <button class="action-badge" style="background:${p.isHidden ? '#64748b' : '#0284c7'}; color:#fff; margin-right:2px;" onclick="toggleProductVisibility('${escId}')" title="${p.isHidden ? 'ဝယ်သူထံ ပြန်ပြမည်' : 'ဝယ်သူထံမှ ဖျောက်ထားမည်'}"><i class="fas ${p.isHidden ? 'fa-eye-slash' : 'fa-eye'}"></i></button>
+                    <button class="action-badge" style="background:#f59e0b; color:#000; margin-right:2px;" onclick="editProduct('${escId}')" title="Form အပြည့်အစုံဖြင့် ပြင်ဆင်မည်"><i class="fas fa-edit"></i></button>
+                    <button class="action-badge" style="background:#ef4444; color:#fff;" onclick="deleteProduct('${escId}')" title="ဖျက်မည်"><i class="fas fa-trash"></i></button>
                   </td>
                 </tr>
               `;
