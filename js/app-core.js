@@ -9421,3 +9421,50 @@ window.tlmHardResetDeliveryState = function(recalc) {
     }
   });
 })();
+
+
+// ============================================================================
+// PERSIST SELECTED SUPPLIER LABELS ON PRODUCT SAVE / EDIT (V215)
+// ============================================================================
+(function() {
+  if (window.__tlmSupplierSaveBridgeInstalled) return;
+  window.__tlmSupplierSaveBridgeInstalled = true;
+
+  function applySelectedSuppliersToEditedProduct() {
+    const chosen = Array.isArray(window.tlmSelectedFormSuppliers) ? [...window.tlmSelectedFormSuppliers] : [];
+    const editId = (document.getElementById('editProductId')?.value || '').trim();
+    const skuVal = (document.getElementById('pSku')?.value || '').trim();
+    const nameVal = (document.getElementById('pName')?.value || '').trim();
+    if (!Array.isArray(window.products)) return;
+
+    let target = null;
+    if (editId) {
+      target = window.products.find(p => p && String(p.id) === String(editId));
+    }
+    if (!target && skuVal) {
+      target = window.products.find(p => p && String(p.sku || '').trim() === skuVal);
+    }
+    if (!target && nameVal) {
+      target = window.products.find(p => p && String(p.name || '').trim() === nameVal);
+    }
+    if (target) {
+      target.suppliers = chosen;
+    }
+  }
+
+  const origSaveProducts = window.saveProducts;
+  if (typeof origSaveProducts === 'function' && !origSaveProducts.__tlmSupWrapped) {
+    const wrapped = function() {
+      if (document.getElementById('tlmSupplierFormSection')) {
+        applySelectedSuppliersToEditedProduct();
+      }
+      const res = origSaveProducts.apply(this, arguments);
+      if (typeof window.renderSupplierSystemUI === 'function') {
+        setTimeout(window.renderSupplierSystemUI, 40);
+      }
+      return res;
+    };
+    wrapped.__tlmSupWrapped = true;
+    window.saveProducts = wrapped;
+  }
+})();

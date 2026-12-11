@@ -3515,10 +3515,10 @@ if (typeof window.renderAdminOrders === 'function' && !window.renderAdminOrders.
     window.tlmSupplierList = merged;
     saveLocalSuppliers();
 
-    if (typeof db !== 'undefined' && db && typeof db.ref === 'function' && !window._tlmSupplierFbListening) {
+    if ((typeof database !== 'undefined' || typeof fbDb !== 'undefined') && !window._tlmSupplierFbListening) {
       window._tlmSupplierFbListening = true;
       try {
-        db.ref('supplier_labels').on('value', snap => {
+        (typeof database !== 'undefined' ? database : fbDb).ref('supplier_labels').on('value', snap => {
           const val = snap.val();
           if (Array.isArray(val)) {
             const next = [...window.tlmSupplierList];
@@ -3537,8 +3537,8 @@ if (typeof window.renderAdminOrders === 'function' && !window.renderAdminOrders.
 
   function persistSupplierMasterList() {
     saveLocalSuppliers();
-    if (typeof db !== 'undefined' && db && typeof db.ref === 'function') {
-      try { db.ref('supplier_labels').set(window.tlmSupplierList); } catch (_) {}
+    if ((typeof database !== 'undefined' || typeof fbDb !== 'undefined')) {
+      try { (typeof database !== 'undefined' ? database : fbDb).ref('supplier_labels').set(window.tlmSupplierList); } catch (_) {}
     }
   }
 
@@ -3680,13 +3680,13 @@ if (typeof window.renderAdminOrders === 'function' && !window.renderAdminOrders.
     const chosen = normalizeSupplierNames(chks);
     prod.suppliers = chosen;
 
-    if (typeof db !== 'undefined' && db && typeof db.ref === 'function') {
+    if ((typeof database !== 'undefined' || typeof fbDb !== 'undefined')) {
       try {
-        await db.ref(`shop_products/${prod.id}/suppliers`).set(chosen);
+        await (typeof database !== 'undefined' ? database : fbDb).ref(`shop_products/${prod.id}/suppliers`).set(chosen);
       } catch (_) {}
     }
-    if (typeof saveProductsToLocal === 'function') {
-      try { saveProductsToLocal(); } catch (_) {}
+    if (typeof saveProducts === 'function') {
+      try { saveProducts(); } catch (_) {}
     }
     const modal = document.getElementById('tlmQuickSupplierModal');
     if (modal) modal.style.display = 'none';
