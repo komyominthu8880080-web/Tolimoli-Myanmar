@@ -1359,3 +1359,246 @@ Aprinter (30×20mm) QR Sticker တစ်ခါတည်း ထုတ်မလာ
   };
 
 })();
+
+
+// ============================================================================
+// MEMBER CARD / INVITE CODE AUTO-CLEAR, PHONE-SYNC GUARD & CLEAR BUTTON (V205)
+// ============================================================================
+(function() {
+  if (window.__tlmMemberCardCleanResetInstalled) return;
+  window.__tlmMemberCardCleanResetInstalled = true;
+
+  function findMemberCardElements() {
+    const cartModal = document.getElementById('cartModal') || document.querySelector('[id*="cart" i]');
+    if (!cartModal) return {};
+    const inp = cartModal.querySelector(
+      '#vipCodeInput, #memberCodeInput, #inviteCodeInput, input[placeholder*="TLM-" i], input[placeholder*="INVITE" i]'
+    );
+    if (!inp) return { cartModal };
+
+    // Locate the status line right below the Member Card input box (e.g. "✅ TLM-1045 (Gold • 3% OFF...)")
+    const box = inp.closest('div[style*="border"], div[style*="background"]') || inp.parentElement?.parentElement || inp.parentElement;
+    let statusEl = cartModal.querySelector('#vipStatusMsg, #vipAppliedStatus, #memberCardStatus, #inviteStatusMsg');
+    if (!statusEl && box) {
+      const candidates = box.querySelectorAll('div, span, p');
+      for (let i = 0; i < candidates.length; i++) {
+        const el = candidates[i];
+        if (el.children.length > 1) continue;
+        const t = (el.textContent || '').trim();
+        if (t.startsWith('✅') || t.includes('TLM-') || t.includes('% OFF') || t.includes('ချိတ်ဆက်ပြီး')) {
+          if (el !== inp) {
+            statusEl = el;
+            break;
+          }
+        }
+      }
+    }
+    return { cartModal, inp, box, statusEl };
+  }
+
+  window.tlmClearMemberAndInviteCode = function(silent) {
+    const { cartModal, inp, statusEl } = findMemberCardElements();
+
+    // 1. Clear input field
+    if (inp) inp.value = '';
+
+    // 2. Clear status message below input
+    if (statusEl) {
+      statusEl.textContent = '';
+      statusEl.innerHTML = '';
+    }
+    if (cartModal) {
+      cartModal.querySelectorAll('div, span, p').forEach(el => {
+        if (el.children.length > 1) return;
+        const t = (el.textContent || '').trim();
+        if ((t.startsWith('✅') || t.startsWith('⚠️') || t.startsWith('❌')) &&
+            (t.includes('TLM-') || t.includes('% OFF') || t.includes('Member') || t.includes('Invite') || t.includes('ကုဒ်'))) {
+          el.textContent = '';
+        }
+      });
+    }
+
+    // 3. Reset all VIP / Invite discount globals & cached storage
+    window.vipDiscountPercent = 0;
+    window.vipDiscountAmount = 0;
+    window.appliedVipCode = '';
+    window.appliedInviteCode = '';
+    window.activeVipMember = null;
+    window.currentVipCard = null;
+    window.__tlmBoundVipPhone = '';
+
+    try {
+      [
+        'tlm_vip_code', 'tlm_member_code', 'tlm_invite_code',
+        'appliedVipCode', 'vipMemberData', 'tlmActiveVip'
+      ].forEach(k => localStorage.removeItem(k));
+    } catch (_) {}
+
+    // 4. Call native unlink/reset function if defined in vip-member.js
+    if (typeof window.unlinkVipMember === 'function') {
+      try { window.unlinkVipMember(true); } catch (_) {}
+    }
+
+    // 5. Recompute cart totals & free gift eligibility cleanly
+    if (typeof window.updateCartTotal === 'function') {
+      try { window.updateCartTotal(); } catch (_) {}
+    }
+    if (typeof window.tlmStabilizeCheckoutNumbers === 'function') {
+      setTimeout(window.tlmStabilizeCheckoutNumbers, 30);
+    }
+    updateClearBtnVisibility();
+  };
+
+  function updateClearBtnVisibility() {
+    const { inp } = findMemberCardElements();
+    const btn = document.getElementById('tlmMemberClearBtn');
+    if (!inp || !btn) return;
+    btn.style.display = inp.value.trim() ? 'flex' : 'none';
+  }
+
+  function ensureClearButtonMounted() {
+    const { inp } = findMemberCardElements();
+    if (!inp || document.getElementById('tlmMemberClearBtn')) {
+      updateClearBtnVisibility();
+      return;
+    }
+
+    const wrap = inp.parentElement;
+    if (!wrap) return;
+    if (getComputedStyle(wrap).position === 'static') {
+      wrap.style.position = 'relative';
+    }
+    inp.style.paddingRight = '32px';
+
+    const clearBtn = document.createElement('button');
+    clearBtn.type = 'button';
+    clearBtn.id = 'tlmMemberClearBtn';
+    clearBtn.title = 'Member Card / Code ဖြုတ်မည်';
+    clearBtn.textContent = '×';
+    clearBtn.style.cssText = [
+      'position:absolute',
+      'right:8px',
+      'top:50%',
+      'transform:translateY(-50%)',
+      'width:20px',
+      'height:20px',
+      'border-radius:999px',
+      'border:none',
+      'background:rgba(255,255,255,0.14)',
+      'color:#e2e8f0',
+      'font-size:13px',
+      'font-weight:800',
+      'line-height:1',
+      'cursor:pointer',
+      'display:none',
+      'align-items:center',
+      'justify-content:center',
+      'padding:0',
+      'z-index:5'
+    ].join(';');
+
+    clearBtn.addEventListener('click', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      window.tlmClearMemberAndInviteCode(false);
+    });
+
+    wrap.appendChild(clearBtn);
+    inp.addEventListener('input', updateClearBtnVisibility);
+    updateClearBtnVisibility();
+  }
+
+  // Phone-Sync Guard: auto-unlink Member Card if phone is cleared or changed to a different customer
+  function bindPhoneSyncGuard() {
+    const cartModal = document.getElementById('cartModal') || document.querySelector('[id*="cart" i]');
+    if (!cartModal) return;
+    const phoneInp = cartModal.querySelector('#custPhone, #customerPhone, input[placeholder*="09"]');
+    if (!phoneInp || phoneInp.dataset.tlmPhoneGuard === '1') return;
+    phoneInp.dataset.tlmPhoneGuard = '1';
+
+    phoneInp.addEventListener('input', () => {
+      const { inp } = findMemberCardElements();
+      if (!inp || !inp.value.trim()) return;
+      const digits = phoneInp.value.replace(/\D/g, '');
+      // If phone field is emptied completely, clear lingering VIP card
+      if (digits.length === 0) {
+        window.tlmClearMemberAndInviteCode(true);
+        return;
+      }
+      // If a VIP member phone was recorded and new 9+ digit phone differs, auto-clear previous customer's card
+      if (window.__tlmBoundVipPhone && digits.length >= 9 && !digits.endsWith(window.__tlmBoundVipPhone.slice(-8))) {
+        window.tlmClearMemberAndInviteCode(true);
+      }
+    });
+  }
+
+  // Record bound VIP phone when "ချိတ်ဆက်မည်" is clicked
+  document.addEventListener('click', (e) => {
+    const btn = e.target && e.target.closest('button');
+    if (!btn) return;
+    if ((btn.textContent || '').includes('ချိတ်ဆက်မည်')) {
+      const cartModal = document.getElementById('cartModal') || document.querySelector('[id*="cart" i]');
+      const phoneInp = cartModal && cartModal.querySelector('#custPhone, #customerPhone, input[placeholder*="09"]');
+      if (phoneInp) {
+        const d = phoneInp.value.replace(/\D/g, '');
+        if (d.length >= 8) window.__tlmBoundVipPhone = d;
+      }
+      setTimeout(updateClearBtnVisibility, 120);
+      setTimeout(updateClearBtnVisibility, 500);
+    }
+  }, true);
+
+  // Hook into post-order reset flow
+  const prevResetFn = window.tlmResetTownshipAndDelivery;
+  window.tlmResetTownshipAndDelivery = function() {
+    window.tlmClearMemberAndInviteCode(true);
+    if (typeof prevResetFn === 'function') prevResetFn.apply(this, arguments);
+  };
+
+  // Also clear automatically right after an order is submitted to Firebase
+  if (typeof firebase !== 'undefined' && firebase.database && !firebase.database.Database.prototype.ref.__tlmVipClearHooked) {
+    const origRef = firebase.database.Database.prototype.ref;
+    firebase.database.Database.prototype.ref = function(path) {
+      const r = origRef.apply(this, arguments);
+      if (typeof path === 'string' && /^\/?orders(\/|$)/.test(path)) {
+        const origPush = r.push.bind(r);
+        const origSet = r.set.bind(r);
+        r.push = function(val, cb) {
+          if (val && typeof val === 'object' && Array.isArray(val.items)) {
+            setTimeout(() => window.tlmClearMemberAndInviteCode(true), 150);
+          }
+          return origPush(val, cb);
+        };
+        r.set = function(val, cb) {
+          if (val && typeof val === 'object' && Array.isArray(val.items)) {
+            setTimeout(() => window.tlmClearMemberAndInviteCode(true), 150);
+          }
+          return origSet(val, cb);
+        };
+      }
+      return r;
+    };
+    firebase.database.Database.prototype.ref.__tlmVipClearHooked = true;
+  }
+
+  // Mount button when cart modal opens
+  document.addEventListener('click', (e) => {
+    const btn = e.target && e.target.closest('button, [role="button"], div');
+    if (btn && (btn.textContent || '').includes('ခြင်း')) {
+      setTimeout(() => {
+        ensureClearButtonMounted();
+        bindPhoneSyncGuard();
+      }, 60);
+    }
+  }, true);
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', () => {
+      ensureClearButtonMounted();
+      bindPhoneSyncGuard();
+    });
+  } else {
+    ensureClearButtonMounted();
+    bindPhoneSyncGuard();
+  }
+})();
