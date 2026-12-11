@@ -1,47 +1,49 @@
 // ============================================================================
-// TOLIMOLI MYANMAR - CUSTOMER CHOICE FREE GIFT, INVENTORY & ANALYTICS SYSTEM (V192)
+// TOLIMOLI MYANMAR - UNIFIED FOC & CUSTOMER CHOICE FREE GIFT SYSTEM (V193)
 // ============================================================================
 (function() {
-  if (window.__tlmFreeGiftSystemInstalled) return;
-  window.__tlmFreeGiftSystemInstalled = true;
+  if (window.__tlmUnifiedFocSystemInstalled) return;
+  window.__tlmUnifiedFocSystemInstalled = true;
 
-  const DEFAULT_GIFT_CONFIG = {
+  const DEFAULT_FOC_CONFIG = {
     enabled: false,
+    mode: 'choice', // 'choice' (Customer Choice 2-3 items) | 'auto' (Auto-add)
     minSpend: 50000,
+    tier2MinSpend: 0,
     allowWithPromo: false,
     title: '🎁 အထူးလက်ဆောင် ရွေးချယ်ခွင့် (FREE GIFT)',
-    gifts: [] // [{ productId, sku, name, variant, image, costPrice }]
+    gifts: [] // [{ id, type: 'inventory'|'custom', productId, sku, name, variant, tier: 1|2, image, costPrice }]
   };
 
-  window.tlmFreeGiftConfig = Object.assign({}, DEFAULT_GIFT_CONFIG);
-  window.tlmSelectedFreeGift = null; // { productId, sku, name, variant, image, costPrice, qty: 1, price: 0, isFreeGift: true }
+  window.tlmFreeGiftConfig = Object.assign({}, DEFAULT_FOC_CONFIG);
+  window.tlmSelectedFreeGift = null;
 
   // --------------------------------------------------------------------------
   // 1. STYLES
   // --------------------------------------------------------------------------
-  if (!document.getElementById('tlmFreeGiftStyles')) {
+  if (!document.getElementById('tlmUnifiedFocStyles')) {
     const st = document.createElement('style');
-    st.id = 'tlmFreeGiftStyles';
+    st.id = 'tlmUnifiedFocStyles';
     st.textContent = `
       .tlm-gift-box {
         margin: 12px 0;
         padding: 13px 14px;
         border-radius: 16px;
         background: linear-gradient(145deg, rgba(24, 28, 52, 0.96), rgba(13, 16, 32, 0.98));
-        border: 1px solid rgba(251, 191, 36, 0.35);
+        border: 1px solid rgba(251, 191, 36, 0.38);
         box-shadow: 0 10px 26px rgba(0, 0, 0, 0.38);
         font-family: 'Pyidaungsu', 'Noto Sans Myanmar', sans-serif;
         letter-spacing: normal !important;
       }
       .tlm-gift-grid {
         display: grid;
-        grid-template-columns: repeat(auto-fit, minmax(125px, 1fr));
+        grid-template-columns: repeat(auto-fit, minmax(122px, 1fr));
         gap: 9px;
         margin-top: 10px;
       }
       .tlm-gift-card {
         background: rgba(255, 255, 255, 0.04);
-        border: 1.5px solid rgba(255, 255, 255, 0.12);
+        border: 1.5px solid rgba(255, 255, 255, 0.13);
         border-radius: 13px;
         padding: 9px;
         cursor: pointer;
@@ -57,9 +59,9 @@
         transform: translateY(-1px);
       }
       .tlm-gift-card.selected {
-        background: linear-gradient(145deg, rgba(16, 185, 129, 0.18), rgba(212, 175, 55, 0.14));
+        background: linear-gradient(145deg, rgba(16, 185, 129, 0.19), rgba(212, 175, 55, 0.14));
         border-color: #34d399;
-        box-shadow: 0 0 0 1px rgba(52, 211, 153, 0.4), 0 8px 20px rgba(16, 185, 129, 0.2);
+        box-shadow: 0 0 0 1px rgba(52, 211, 153, 0.4), 0 8px 20px rgba(16, 185, 129, 0.22);
       }
       .tlm-gift-badge {
         position: absolute;
@@ -67,7 +69,7 @@
         right: 6px;
         background: linear-gradient(135deg, #10b981, #059669);
         color: #fff;
-        font-size: 0.64rem;
+        font-size: 0.63rem;
         font-weight: 800;
         padding: 2px 7px;
         border-radius: 999px;
@@ -78,22 +80,24 @@
         object-fit: cover;
         border-radius: 10px;
         margin-bottom: 6px;
-        border: 1px solid rgba(255,255,255,0.12);
+        border: 1px solid rgba(255, 255, 255, 0.14);
       }
-      .tlm-admin-gift-panel {
-        background: linear-gradient(145deg, rgba(20, 24, 46, 0.96), rgba(11, 14, 28, 0.98));
-        border: 1px solid rgba(212, 175, 55, 0.35);
-        border-radius: 18px;
-        padding: 18px;
-        margin: 14px 0;
-        color: #f8fafc;
+      .tlm-foc-input {
+        width: 100%;
+        padding: 9px 11px;
+        border-radius: 10px;
+        background: rgba(12, 16, 32, 0.92);
+        border: 1px solid rgba(255, 255, 255, 0.16);
+        color: #fff;
+        font-size: 0.82rem;
+        box-sizing: border-box;
       }
     `;
     document.head.appendChild(st);
   }
 
   // --------------------------------------------------------------------------
-  // 2. HELPERS: PRODUCTS, STOCK & NET SUBTOTAL
+  // 2. HELPERS: INVENTORY, STOCK & NET SUBTOTAL
   // --------------------------------------------------------------------------
   function getAllProductsList() {
     if (Array.isArray(window.products) && window.products.length) return window.products;
@@ -120,16 +124,14 @@
   }
 
   function getNetPaidSubtotal() {
-    // Compute paid items subtotal AFTER VIP & Promo discounts, EXCLUDING Delivery Fee and Free Gift
     const cartArr = Array.isArray(window.cart) ? window.cart : [];
     let gross = 0;
     cartArr.forEach(item => {
-      if (item && !item.isFreeGift) {
+      if (item && !item.isFreeGift && !item.isFoc) {
         gross += (Number(item.price) || 0) * (Number(item.qty || item.quantity) || 1);
       }
     });
 
-    // Try reading computed discount from DOM or global variables
     let discount = 0;
     if (typeof window.promoDiscount === 'number' && window.promoDiscount > 0) {
       discount += window.promoDiscount;
@@ -140,7 +142,6 @@
       discount += Math.round((gross - discount) * (window.vipDiscountPercent / 100));
     }
 
-    // Also parse visible Promo/VIP discount row in checkout summary if available
     const summaryRows = document.querySelectorAll('#cartModal div, #cartModal span');
     for (let i = 0; i < summaryRows.length; i++) {
       const txt = (summaryRows[i].textContent || '').trim();
@@ -151,7 +152,6 @@
         }
       }
     }
-
     return Math.max(0, gross - discount);
   }
 
@@ -162,23 +162,39 @@
     return false;
   }
 
-  function getEligibleGiftChoices() {
-    const cfg = window.tlmFreeGiftConfig || DEFAULT_GIFT_CONFIG;
+  function getEligibleGiftChoicesForTier(activeTier) {
+    const cfg = window.tlmFreeGiftConfig || DEFAULT_FOC_CONFIG;
     if (!cfg.enabled || !Array.isArray(cfg.gifts)) return [];
-    return cfg.gifts.map(g => {
-      const liveProd = findProductByIdOrSku(g.productId || g.sku);
-      const stock = liveProd ? getProductAvailableStock(liveProd, g.variant) : 0;
-      return Object.assign({}, g, {
-        name: (liveProd && liveProd.name) || g.name || g.sku,
-        image: (liveProd && (liveProd.image || (Array.isArray(liveProd.images) && liveProd.images[0]))) || g.image || 'logo.png',
-        costPrice: Number((liveProd && (liveProd.costPrice ?? liveProd.cost ?? liveProd.buyPrice)) ?? g.costPrice ?? 0) || 0,
-        liveStock: stock
-      });
-    }).filter(g => g.liveStock > 0);
+    return cfg.gifts
+      .filter(g => {
+        const gTier = Number(g.tier) || 1;
+        return activeTier === 2 ? (gTier === 2 || gTier === 1) : gTier === 1;
+      })
+      .map(g => {
+        if (g.type === 'custom') {
+          return Object.assign({}, g, {
+            id: g.id || ('CUSTOM-' + (g.name || 'GIFT')),
+            sku: g.sku || 'CUSTOM-GIFT',
+            image: g.image || 'logo.png',
+            costPrice: Number(g.costPrice) || 0,
+            liveStock: 999999
+          });
+        }
+        const liveProd = findProductByIdOrSku(g.productId || g.sku);
+        const stock = liveProd ? getProductAvailableStock(liveProd, g.variant) : 0;
+        return Object.assign({}, g, {
+          id: g.id || g.productId || g.sku,
+          name: (liveProd && liveProd.name) || g.name || g.sku,
+          image: (liveProd && (liveProd.image || (Array.isArray(liveProd.images) && liveProd.images[0]))) || g.image || 'logo.png',
+          costPrice: Number((liveProd && (liveProd.costPrice ?? liveProd.cost ?? liveProd.buyPrice)) ?? g.costPrice ?? 0) || 0,
+          liveStock: stock
+        });
+      })
+      .filter(g => g.liveStock > 0);
   }
 
   // --------------------------------------------------------------------------
-  // 3. FIREBASE REALTIME DB SYNC
+  // 3. FIREBASE REALTIME DB SYNC (UNIFIED PATH: focSettings & promoGiftConfig)
   // --------------------------------------------------------------------------
   function initFirebaseGiftListener() {
     if (typeof firebase === 'undefined' || !firebase.database) {
@@ -189,34 +205,41 @@
     db.ref('promoGiftConfig').on('value', snap => {
       const val = snap.val();
       if (val && typeof val === 'object') {
-        window.tlmFreeGiftConfig = Object.assign({}, DEFAULT_GIFT_CONFIG, val, {
+        window.tlmFreeGiftConfig = Object.assign({}, DEFAULT_FOC_CONFIG, val, {
           gifts: Array.isArray(val.gifts) ? val.gifts : (val.gifts ? Object.values(val.gifts) : [])
         });
-      } else {
-        window.tlmFreeGiftConfig = Object.assign({}, DEFAULT_GIFT_CONFIG);
       }
       evaluateAndRenderCartGiftUI();
-      if (document.getElementById('tlmAdminGiftContainer')) renderAdminGiftManager();
+      if (document.getElementById('tlmUnifiedFocBody')) renderUnifiedFocAdminForm();
     });
   }
 
   // --------------------------------------------------------------------------
-  // 4. CART CUSTOMER CHOICE GIFT SELECTOR & AUTO-REVOKE
+  // 4. CART CUSTOMER CHOICE / AUTO GIFT ENGINE
   // --------------------------------------------------------------------------
-  window.tlmSelectFreeGift = function(skuOrId) {
-    const choices = getEligibleGiftChoices();
-    const picked = choices.find(c => String(c.sku) === String(skuOrId) || String(c.productId) === String(skuOrId));
+  window.tlmSelectFreeGift = function(giftKey) {
+    const cfg = window.tlmFreeGiftConfig || DEFAULT_FOC_CONFIG;
+    const netSubtotal = getNetPaidSubtotal();
+    const tier2Min = Number(cfg.tier2MinSpend) || 0;
+    const activeTier = (tier2Min > 0 && netSubtotal >= tier2Min) ? 2 : 1;
+    const choices = getEligibleGiftChoicesForTier(activeTier);
+
+    const picked = choices.find(
+      c => String(c.id) === String(giftKey) || String(c.sku) === String(giftKey) || String(c.productId) === String(giftKey)
+    );
     if (!picked) return;
 
     window.tlmSelectedFreeGift = {
-      id: picked.productId || picked.sku,
-      productId: picked.productId || picked.sku,
-      sku: picked.sku || picked.productId,
+      id: picked.productId || picked.sku || picked.id,
+      productId: picked.productId || '',
+      sku: picked.sku || 'CUSTOM-GIFT',
+      type: picked.type || 'inventory',
       name: picked.name,
       variant: picked.variant || '',
+      tier: picked.tier || activeTier,
       image: picked.image,
       price: 0,
-      costPrice: picked.costPrice || 0,
+      costPrice: Number(picked.costPrice) || 0,
       qty: 1,
       quantity: 1,
       isFreeGift: true
@@ -224,11 +247,20 @@
     evaluateAndRenderCartGiftUI();
   };
 
+  function hideLegacyFocCartBanners(cartModal) {
+    // Prevent duplicate FOC banners from older code when unified system is active
+    cartModal.querySelectorAll('[id*="foc" i], [class*="foc" i]').forEach(el => {
+      if (!el.closest('#tlmCartFreeGiftHost') && !el.closest('#tlmUnifiedFocBody')) {
+        el.style.display = 'none';
+      }
+    });
+  }
+
   function evaluateAndRenderCartGiftUI() {
     const cartModal = document.getElementById('cartModal') || document.querySelector('[id*="cart" i]');
     if (!cartModal) return;
 
-    const cfg = window.tlmFreeGiftConfig || DEFAULT_GIFT_CONFIG;
+    const cfg = window.tlmFreeGiftConfig || DEFAULT_FOC_CONFIG;
     let host = document.getElementById('tlmCartFreeGiftHost');
 
     if (!cfg.enabled) {
@@ -237,15 +269,10 @@
       return;
     }
 
-    const choices = getEligibleGiftChoices();
-    if (choices.length === 0) {
-      window.tlmSelectedFreeGift = null;
-      if (host) host.remove();
-      return;
-    }
+    hideLegacyFocCartBanners(cartModal);
 
     const cartArr = Array.isArray(window.cart) ? window.cart : [];
-    const paidItemCount = cartArr.filter(i => i && !i.isFreeGift).length;
+    const paidItemCount = cartArr.filter(i => i && !i.isFreeGift && !i.isFoc).length;
     if (paidItemCount === 0) {
       window.tlmSelectedFreeGift = null;
       if (host) host.remove();
@@ -253,28 +280,54 @@
     }
 
     const minSpend = Number(cfg.minSpend) || 50000;
+    const tier2Min = Number(cfg.tier2MinSpend) || 0;
     const netSubtotal = getNetPaidSubtotal();
     const blockedByPromo = !cfg.allowWithPromo && hasActivePromoCode();
+    const activeTier = (tier2Min > 0 && netSubtotal >= tier2Min) ? 2 : 1;
     const isUnlocked = !blockedByPromo && netSubtotal >= minSpend;
+    const choices = getEligibleGiftChoicesForTier(activeTier);
 
-    // Auto-revoke if net subtotal drops below minSpend, promo stacking disallowed, or chosen gift ran out of stock
+    if (choices.length === 0) {
+      window.tlmSelectedFreeGift = null;
+      if (host) host.remove();
+      return;
+    }
+
+    // Auto-revoke if net subtotal drops below minSpend, promo stacking disallowed, or gift ran out of stock
     if (!isUnlocked) {
       window.tlmSelectedFreeGift = null;
     } else if (window.tlmSelectedFreeGift) {
       const stillValid = choices.find(
-        c => String(c.sku) === String(window.tlmSelectedFreeGift.sku) || String(c.productId) === String(window.tlmSelectedFreeGift.productId)
+        c => String(c.sku) === String(window.tlmSelectedFreeGift.sku) && String(c.name) === String(window.tlmSelectedFreeGift.name)
       );
       if (!stillValid) {
         window.tlmSelectedFreeGift = null;
-      } else {
-        // Auto-select first if none selected yet? Keep user choice explicit, or pre-highlight
       }
+    }
+
+    // Auto-assign first gift if mode === 'auto' and unlocked
+    if (isUnlocked && cfg.mode === 'auto' && !window.tlmSelectedFreeGift && choices[0]) {
+      const first = choices[0];
+      window.tlmSelectedFreeGift = {
+        id: first.productId || first.sku || first.id,
+        productId: first.productId || '',
+        sku: first.sku || 'CUSTOM-GIFT',
+        type: first.type || 'inventory',
+        name: first.name,
+        variant: first.variant || '',
+        tier: first.tier || activeTier,
+        image: first.image,
+        price: 0,
+        costPrice: Number(first.costPrice) || 0,
+        qty: 1,
+        quantity: 1,
+        isFreeGift: true
+      };
     }
 
     if (!host) {
       host = document.createElement('div');
       host.id = 'tlmCartFreeGiftHost';
-      // Insert right above the Promo Code input or Customer Details section inside cartModal
       const promoInp = cartModal.querySelector('input[placeholder*="PROMO" i], input[placeholder*="DISCOUNT" i]');
       const anchor = promoInp ? (promoInp.closest('div[style*="margin"], div') || promoInp.parentElement) : null;
       if (anchor && anchor.parentElement) {
@@ -299,10 +352,13 @@
     if (!isUnlocked) {
       const remain = Math.max(0, minSpend - netSubtotal);
       const pct = Math.min(100, Math.round((netSubtotal / minSpend) * 100));
+      const modeDesc = cfg.mode === 'choice'
+        ? `အခမဲ့လက်ဆောင် (${choices.length} မျိုးထဲမှ စိတ်ကြိုက် ၁ မျိုး) ရွေးခွင့်ရပါမည်!`
+        : `အခမဲ့လက်ဆောင် (${choices[0].name}) ရရှိပါမည်!`;
       host.innerHTML = `
         <div class="tlm-gift-box">
           <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:0.8rem;color:#fde047;font-weight:700;">
-            <span>🎁 နောက်ထပ် <span style="color:#fff;font-size:0.88rem;">${remain.toLocaleString()} Ks</span> ထပ်ဝယ်လျှင် အခမဲ့လက်ဆောင် (${choices.length} မျိုးထဲမှ ၁ မျိုး) ရွေးခွင့်ရပါမည်!</span>
+            <span>🎁 နောက်ထပ် <span style="color:#fff;font-size:0.88rem;">${remain.toLocaleString()} Ks</span> ထပ်ဝယ်လျှင် ${modeDesc}</span>
             <span style="color:#34d399;">${pct}%</span>
           </div>
           <div style="height:6px;background:rgba(255,255,255,0.08);border-radius:999px;overflow:hidden;margin-top:8px;">
@@ -314,12 +370,20 @@
       return;
     }
 
-    // Unlocked: Render Customer Choice Gift Selector (Max 1 gift per order)
-    const selectedSku = window.tlmSelectedFreeGift ? String(window.tlmSelectedFreeGift.sku) : '';
+    // Tier 2 upsell hint if Tier 1 unlocked and Tier 2 exists
+    let tier2Hint = '';
+    if (tier2Min > 0 && netSubtotal < tier2Min) {
+      const rem2 = tier2Min - netSubtotal;
+      tier2Hint = `<div style="font-size:0.72rem;color:#fbbf24;margin-top:6px;">✨ နောက်ထပ် ${rem2.toLocaleString()} Ks ထပ်ဝယ်လျှင် အဆင့် (၂) အထူးလက်ဆောင်များပါ ရွေးချယ်နိုင်ပါမည်။</div>`;
+    }
+
+    const selectedKey = window.tlmSelectedFreeGift ? String(window.tlmSelectedFreeGift.sku + '|' + window.tlmSelectedFreeGift.name) : '';
     const cardsHtml = choices.map(g => {
-      const isSel = selectedSku && (String(g.sku) === selectedSku || String(g.productId) === selectedSku);
+      const key = String(g.sku + '|' + g.name);
+      const isSel = selectedKey === key;
+      const arg = String(g.id || g.sku).replace(/'/g, "\\'");
       return `
-        <div class="tlm-gift-card ${isSel ? 'selected' : ''}" onclick="window.tlmSelectFreeGift('${String(g.sku || g.productId).replace(/'/g, "\\'")}')">
+        <div class="tlm-gift-card ${isSel ? 'selected' : ''}" onclick="window.tlmSelectFreeGift('${arg}')">
           <span class="tlm-gift-badge">0 Ks</span>
           <img src="${g.image}" alt="${(g.name || '').replace(/"/g, '&quot;')}" />
           <div style="font-size:0.75rem;font-weight:700;color:#fff;line-height:1.35;">${g.name}</div>
@@ -331,20 +395,25 @@
       `;
     }).join('');
 
+    const headerTitle = cfg.mode === 'choice'
+      ? (cfg.title || '🎉 ဂုဏ်ယူပါတယ်! အခမဲ့လက်ဆောင် ၁ မျိုး စိတ်ကြိုက်ရွေးချယ်ပါ')
+      : '🎉 ဂုဏ်ယူပါတယ်! အခမဲ့လက်ဆောင် (Auto Gift) ရရှိပါပြီ';
+
     host.innerHTML = `
       <div class="tlm-gift-box" style="border-color:rgba(52,211,153,0.5);">
         <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
-          <div style="font-size:0.84rem;font-weight:800;color:#34d399;">🎉 ဂုဏ်ယူပါတယ်! အခမဲ့လက်ဆောင် ၁ မျိုး စိတ်ကြိုက်ရွေးချယ်ပါ</div>
-          <span style="font-size:0.7rem;background:rgba(16,185,129,0.18);color:#34d399;padding:2px 8px;border-radius:999px;font-weight:700;">FREE GIFT</span>
+          <div style="font-size:0.84rem;font-weight:800;color:#34d399;">${headerTitle}</div>
+          <span style="font-size:0.7rem;background:rgba(16,185,129,0.18);color:#34d399;padding:2px 8px;border-radius:999px;font-weight:700;">FREE GIFT (0 Ks)</span>
         </div>
-        ${!selectedSku ? `<div style="font-size:0.74rem;color:#fde047;margin-top:4px;">⚠️ အောက်ပါ လက်ဆောင်များထဲမှ နှစ်သက်ရာ ၁ မျိုးကို နှိပ်ရွေးပေးပါခင်ဗျာ —</div>` : ''}
+        ${cfg.mode === 'choice' && !window.tlmSelectedFreeGift ? `<div style="font-size:0.74rem;color:#fde047;margin-top:4px;">⚠️ အောက်ပါ လက်ဆောင်များထဲမှ နှစ်သက်ရာ ၁ မျိုးကို နှိပ်ရွေးပေးပါခင်ဗျာ —</div>` : ''}
         <div class="tlm-gift-grid">${cardsHtml}</div>
+        ${tier2Hint}
       </div>
     `;
   }
 
   // --------------------------------------------------------------------------
-  // 5. ORDER PAYLOAD INJECTION, INVENTORY STOCK DEDUCT & CANCEL RESTORE
+  // 5. ORDER PAYLOAD, INVENTORY DEDUCT/RESTORE & TELEGRAM LINE
   // --------------------------------------------------------------------------
   window.tlmAttachFreeGiftToOrder = function(orderObj) {
     if (!orderObj || typeof orderObj !== 'object') return orderObj;
@@ -352,12 +421,12 @@
     if (!gift) return orderObj;
 
     const items = Array.isArray(orderObj.items) ? orderObj.items.slice() : [];
-    const alreadyHasGift = items.some(i => i && i.isFreeGift);
-    if (!alreadyHasGift) {
+    if (!items.some(i => i && i.isFreeGift)) {
       items.push({
-        id: gift.productId || gift.sku,
-        productId: gift.productId || gift.sku,
-        sku: gift.sku,
+        id: gift.productId || gift.sku || gift.id,
+        productId: gift.productId || '',
+        sku: gift.sku || 'CUSTOM-GIFT',
+        type: gift.type || 'inventory',
         name: gift.name,
         variant: gift.variant || '',
         image: gift.image || '',
@@ -370,8 +439,9 @@
     }
     orderObj.items = items;
     orderObj.freeGift = {
-      productId: gift.productId || gift.sku,
-      sku: gift.sku,
+      productId: gift.productId || '',
+      sku: gift.sku || 'CUSTOM-GIFT',
+      type: gift.type || 'inventory',
       name: gift.name,
       variant: gift.variant || '',
       costPrice: Number(gift.costPrice) || 0,
@@ -385,17 +455,16 @@
       (orderObj && Array.isArray(orderObj.items) && orderObj.items.find(i => i && i.isFreeGift));
     if (!gift) return '';
     const vText = gift.variant ? ` (${gift.variant})` : '';
-    const skuText = gift.sku ? ` [SKU: ${gift.sku}]` : '';
+    const skuText = gift.sku && gift.sku !== 'CUSTOM-GIFT' ? ` [SKU: ${gift.sku}]` : '';
     return `\n🎁 FREE GIFT (အခမဲ့လက်ဆောင် - 0 Ks): ${gift.name}${vText}${skuText} x1`;
   };
 
   window.tlmAdjustFreeGiftStock = async function(giftItem, delta) {
-    if (!giftItem || typeof firebase === 'undefined' || !firebase.database) return;
+    if (!giftItem || giftItem.type === 'custom' || typeof firebase === 'undefined' || !firebase.database) return;
     const prod = findProductByIdOrSku(giftItem.productId || giftItem.sku);
     if (!prod || !prod.id) return;
     const db = firebase.database();
-    const prodRef = db.ref('products/' + prod.id);
-    await prodRef.transaction(curr => {
+    await db.ref('products/' + prod.id).transaction(curr => {
       if (!curr) return curr;
       const curStock = Number(curr.stock ?? curr.qty ?? 0) || 0;
       curr.stock = Math.max(0, curStock + delta);
@@ -409,14 +478,13 @@
     });
   };
 
-  // Intercept Firebase orders push/set to attach Free Gift, deduct stock & format Telegram
   function hookFirebaseOrderWrites() {
     if (typeof firebase === 'undefined' || !firebase.database) {
       setTimeout(hookFirebaseOrderWrites, 600);
       return;
     }
     const origRef = firebase.database.Database.prototype.ref;
-    if (origRef.__tlmGiftHooked) return;
+    if (origRef.__tlmUnifiedFocHooked) return;
 
     firebase.database.Database.prototype.ref = function(path) {
       const refObj = origRef.apply(this, arguments);
@@ -445,7 +513,6 @@
           return origPush(val, onComplete);
         };
 
-        // Restore free gift stock if Admin cancels or returns an order
         refObj.update = function(updates, onComplete) {
           if (updates && typeof updates === 'object' && updates.status) {
             const newSt = String(updates.status).toLowerCase();
@@ -467,12 +534,11 @@
       }
       return refObj;
     };
-    firebase.database.Database.prototype.ref.__tlmGiftHooked = true;
+    firebase.database.Database.prototype.ref.__tlmUnifiedFocHooked = true;
   }
 
-  // Intercept fetch('/api/telegram...' or similar webhook) to inject FREE GIFT line in Telegram message
   const origFetch = window.fetch;
-  if (origFetch && !origFetch.__tlmGiftTelegramHooked) {
+  if (origFetch && !origFetch.__tlmUnifiedFocFetchHooked) {
     window.fetch = function(input, init) {
       try {
         const url = typeof input === 'string' ? input : (input && input.url) || '';
@@ -489,141 +555,226 @@
       } catch (_) {}
       return origFetch.apply(this, [input, init]);
     };
-    window.fetch.__tlmGiftTelegramHooked = true;
+    window.fetch.__tlmUnifiedFocFetchHooked = true;
   }
 
   // --------------------------------------------------------------------------
-  // 6. ADMIN PANEL FREE GIFT MANAGER UI
+  // 6. UNIFIED ADMIN FOC & CUSTOMER CHOICE GIFT MANAGER (INSIDE EXISTING FOC CARD)
   // --------------------------------------------------------------------------
-  window.renderAdminGiftManager = function() {
-    const container = document.getElementById('tlmAdminGiftContainer');
-    if (!container) return;
+  window.renderUnifiedFocAdminForm = function() {
+    const body = document.getElementById('tlmUnifiedFocBody');
+    if (!body) return;
 
-    const cfg = window.tlmFreeGiftConfig || DEFAULT_GIFT_CONFIG;
+    const cfg = window.tlmFreeGiftConfig || DEFAULT_FOC_CONFIG;
     const prods = getAllProductsList();
     const optionsHtml = prods.map(p => {
       const stk = getProductAvailableStock(p);
       return `<option value="${p.id}">${p.sku ? '[' + p.sku + '] ' : ''}${p.name} (Stock: ${stk})</option>`;
     }).join('');
 
-    const currentGiftsHtml = (cfg.gifts || []).map((g, idx) => {
-      const liveP = findProductByIdOrSku(g.productId || g.sku);
-      const stk = liveP ? getProductAvailableStock(liveP, g.variant) : 0;
-      const cost = liveP ? (liveP.costPrice ?? liveP.cost ?? g.costPrice ?? 0) : (g.costPrice || 0);
+    const giftsListHtml = (cfg.gifts || []).map((g, idx) => {
+      const isCustom = g.type === 'custom';
+      const liveP = !isCustom ? findProductByIdOrSku(g.productId || g.sku) : null;
+      const stk = isCustom ? 'Custom' : (liveP ? getProductAvailableStock(liveP, g.variant) : 0);
+      const cost = isCustom ? (g.costPrice || 0) : (liveP ? (liveP.costPrice ?? liveP.cost ?? g.costPrice ?? 0) : (g.costPrice || 0));
       return `
-        <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 12px;background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.1);border-radius:12px;margin-top:8px;">
-          <div>
-            <div style="font-weight:700;font-size:0.84rem;color:#fff;">🎁 ${g.name} ${g.variant ? `<span style="color:#fbbf24;">(${g.variant})</span>` : ''}</div>
-            <div style="font-size:0.73rem;color:#94a3b8;">SKU: ${g.sku || '-'} • လက်ကျန် Stock: <strong style="color:${stk > 0 ? '#34d399' : '#fb7185'};">${stk}</strong> • အရင်းဈေး: ${Number(cost).toLocaleString()} Ks</div>
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 12px;background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.12);border-radius:12px;margin-top:8px;">
+          <div style="display:flex;align-items:center;gap:10px;">
+            <img src="${g.image || (liveP && liveP.image) || 'logo.png'}" style="width:42px;height:42px;border-radius:8px;object-fit:cover;border:1px solid rgba(255,255,255,0.14);" />
+            <div>
+              <div style="font-weight:700;font-size:0.84rem;color:#fff;">
+                🎁 ${g.name} ${g.variant ? `<span style="color:#fbbf24;">(${g.variant})</span>` : ''}
+                <span style="font-size:0.68rem;background:rgba(251,191,36,0.15);color:#fde047;padding:2px 7px;border-radius:999px;margin-left:4px;">အဆင့် ${g.tier || 1}</span>
+              </div>
+              <div style="font-size:0.73rem;color:#94a3b8;">
+                ${isCustom ? 'Custom လက်ဆောင်' : `SKU: ${g.sku || '-'} • Stock: <strong style="color:${stk > 0 ? '#34d399' : '#fb7185'};">${stk}</strong>`} • အရင်းစရိတ်: ${Number(cost).toLocaleString()} Ks
+              </div>
+            </div>
           </div>
-          <button type="button" onclick="window.tlmAdminRemoveGiftItem(${idx})" style="background:rgba(244,63,94,0.18);border:1px solid rgba(251,113,133,0.45);color:#fb7185;border-radius:999px;padding:5px 12px;font-size:0.74rem;font-weight:700;cursor:pointer;">ဖယ်ရှားမည်</button>
+          <button type="button" onclick="window.tlmFocRemoveGift(${idx})" style="background:rgba(244,63,94,0.18);border:1px solid rgba(251,113,133,0.45);color:#fb7185;border-radius:999px;padding:5px 12px;font-size:0.74rem;font-weight:700;cursor:pointer;">ဖယ်ရှားမည်</button>
         </div>
       `;
-    }).join('') || `<div style="font-size:0.78rem;color:#94a3b8;margin-top:8px;">လက်ဆောင်ပစ္စည်း မထည့်ရသေးပါ (၂–၃ မျိုး ထည့်သွင်းနိုင်ပါသည်)။</div>`;
+    }).join('') || `<div style="font-size:0.78rem;color:#94a3b8;margin-top:6px;">လက်ဆောင်ပစ္စည်း မရွေးရသေးပါ (ဆိုင်တွင်းပစ္စည်း ၂–၃ မျိုး သို့မဟုတ် Custom လက်ဆောင် ထည့်သွင်းနိုင်ပါသည်)။</div>`;
 
-    container.innerHTML = `
-      <div class="tlm-admin-gift-panel">
-        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:14px;">
-          <div>
-            <div style="font-size:1rem;font-weight:800;color:#fde047;">🎁 Customer Choice Free Gift အစီအစဉ် ထိန်းချုပ်ခန်း</div>
-            <div style="font-size:0.76rem;color:#94a3b8;">သတ်မှတ်ငွေပြည့်ပါက ဝယ်သူစိတ်ကြိုက် ၁ မျိုး ရွေးချယ်ခွင့်ပေးမည့် လက်ဆောင်စနစ်</div>
-          </div>
-          <label style="display:flex;align-items:center;gap:8px;cursor:pointer;background:rgba(255,255,255,0.06);padding:7px 14px;border-radius:999px;border:1px solid rgba(255,255,255,0.14);">
-            <input type="checkbox" id="tlmAdminGiftEnabled" ${cfg.enabled ? 'checked' : ''} />
-            <span style="font-size:0.82rem;font-weight:700;color:${cfg.enabled ? '#34d399' : '#cbd5e1'};">${cfg.enabled ? 'ဖွင့်ထားသည် (Active)' : 'ပိတ်ထားသည် (Off)'}</span>
-          </label>
-        </div>
+    body.innerHTML = `
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:14px;padding-bottom:10px;border-bottom:1px solid rgba(255,255,255,0.1);">
+        <div style="font-size:0.86rem;font-weight:800;color:#fde047;">🎁 FOC & Customer Choice လက်ဆောင်ပစ္စည်း စနစ် (Unified)</div>
+        <label style="display:flex;align-items:center;gap:8px;cursor:pointer;background:rgba(255,255,255,0.06);padding:6px 14px;border-radius:999px;border:1px solid rgba(255,255,255,0.15);">
+          <input type="checkbox" id="tlmFocEnabledChk" ${cfg.enabled ? 'checked' : ''} />
+          <span style="font-size:0.8rem;font-weight:700;color:${cfg.enabled ? '#34d399' : '#cbd5e1'};">${cfg.enabled ? 'ဖွင့်ထားသည် (Active)' : 'ပိတ်ထားသည် (OFF)'}</span>
+        </label>
+      </div>
 
-        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px;margin-bottom:14px;">
-          <div>
-            <label style="display:block;font-size:0.76rem;color:#cbd5e1;margin-bottom:4px;">အနည်းဆုံး ဝယ်ယူရမည့် အသားတင်ငွေပမာဏ (Ks)</label>
-            <input type="number" id="tlmAdminGiftMinSpend" value="${Number(cfg.minSpend) || 50000}" style="width:100%;padding:9px 12px;border-radius:10px;background:rgba(15,23,42,0.9);border:1px solid rgba(255,255,255,0.16);color:#fff;font-size:0.85rem;" />
-          </div>
-          <div style="display:flex;align-items:flex-end;">
-            <label style="display:flex;align-items:center;gap:8px;cursor:pointer;padding:9px 12px;border-radius:10px;background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.12);width:100%;">
-              <input type="checkbox" id="tlmAdminGiftAllowPromo" ${cfg.allowWithPromo ? 'checked' : ''} />
-              <span style="font-size:0.78rem;color:#e2e8f0;">Promo Code သုံးထားလျှင်လည်း Free Gift ပေးမည်</span>
-            </label>
-          </div>
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin-bottom:12px;">
+        <div>
+          <label style="display:block;font-size:0.75rem;color:#cbd5e1;margin-bottom:4px;">FOC ပေးမည့် ပုံစံ</label>
+          <select id="tlmFocModeSel" class="tlm-foc-input">
+            <option value="choice" ${cfg.mode === 'choice' ? 'selected' : ''}>🎯 Customer Choice (၂–၃ မျိုးထဲမှ စိတ်ကြိုက် ၁ မျိုးရွေးမည်)</option>
+            <option value="auto" ${cfg.mode === 'auto' ? 'selected' : ''}>🎁 Auto Gift (အလိုအလျောက် ပေးမည်)</option>
+          </select>
         </div>
+        <div>
+          <label style="display:block;font-size:0.75rem;color:#cbd5e1;margin-bottom:4px;">အနည်းဆုံး ဝယ်ယူငွေ (Min Spend အဆင့် ၁ - Ks)</label>
+          <input type="number" id="tlmFocMinSpendInp" class="tlm-foc-input" value="${Number(cfg.minSpend) || 50000}" />
+        </div>
+        <div>
+          <label style="display:block;font-size:0.75rem;color:#cbd5e1;margin-bottom:4px;">အဆင့် ၂ ဝယ်ယူငွေ (Tier 2 Min Spend - Optional)</label>
+          <input type="number" id="tlmFocTier2MinInp" class="tlm-foc-input" value="${Number(cfg.tier2MinSpend) || 0}" placeholder="0 = မသုံးပါ" />
+        </div>
+        <div>
+          <label style="display:block;font-size:0.75rem;color:#cbd5e1;margin-bottom:4px;">ပရိုမိုးရှင်း ခေါင်းစဉ်</label>
+          <input type="text" id="tlmFocTitleInp" class="tlm-foc-input" value="${(cfg.title || '').replace(/"/g, '&quot;')}" />
+        </div>
+      </div>
 
-        <div style="border-top:1px solid rgba(255,255,255,0.1);padding-top:12px;margin-top:8px;">
-          <div style="font-size:0.82rem;font-weight:700;color:#fde047;margin-bottom:8px;">➕ လက်ဆောင်ပစ္စည်း ထပ်ထည့်ရန် (အများဆုံး ၃–၄ မျိုး)</div>
-          <div style="display:grid;grid-template-columns:2fr 1fr auto;gap:8px;">
-            <select id="tlmAdminGiftProdSelect" style="padding:9px 10px;border-radius:10px;background:rgba(15,23,42,0.95);border:1px solid rgba(255,255,255,0.16);color:#fff;font-size:0.8rem;">
-              <option value="">-- ပစ္စည်းရွေးချယ်ပါ --</option>
-              ${optionsHtml}
-            </select>
-            <input type="text" id="tlmAdminGiftVariantInput" placeholder="အရောင်/Variant (ဥပမာ- ပန်းရောင်)" style="padding:9px 10px;border-radius:10px;background:rgba(15,23,42,0.95);border:1px solid rgba(255,255,255,0.16);color:#fff;font-size:0.8rem;" />
-            <button type="button" onclick="window.tlmAdminAddGiftItem()" style="background:linear-gradient(135deg,#fde047,#f59e0b);color:#090d16;border:none;border-radius:10px;padding:9px 14px;font-size:0.8rem;font-weight:800;cursor:pointer;">ထည့်မည်</button>
-          </div>
-          <div style="margin-top:10px;">${currentGiftsHtml}</div>
-        </div>
+      <div style="margin-bottom:14px;">
+        <label style="display:inline-flex;align-items:center;gap:8px;cursor:pointer;padding:8px 12px;border-radius:10px;background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.12);">
+          <input type="checkbox" id="tlmFocAllowPromoChk" ${cfg.allowWithPromo ? 'checked' : ''} />
+          <span style="font-size:0.78rem;color:#e2e8f0;">Promo Code သုံးထားလျှင်လည်း Free Gift ပေးမည် (မခြစ်ထားပါက Promo Code သုံးလျှင် Gift ပိတ်ထားမည်)</span>
+        </label>
+      </div>
 
-        <div style="margin-top:16px;display:flex;justify-content:flex-end;">
-          <button type="button" onclick="window.tlmAdminSaveGiftConfig()" style="background:linear-gradient(135deg,#10b981,#059669);color:#fff;border:none;border-radius:999px;padding:10px 22px;font-size:0.84rem;font-weight:800;cursor:pointer;box-shadow:0 8px 20px rgba(16,185,129,0.3);">💾 လက်ဆောင်အစီအစဉ် သိမ်းဆည်းမည်</button>
+      <div style="background:rgba(255,255,255,0.03);border:1px solid rgba(255,255,255,0.1);border-radius:14px;padding:12px;margin-bottom:12px;">
+        <div style="font-size:0.8rem;font-weight:700;color:#fde047;margin-bottom:8px;">၁။ ဆိုင်တွင်း အရောင်းစာရင်း (Inventory) မှ လက်ဆောင်ပစ္စည်း ရွေးချယ်ထည့်သွင်းရန်:</div>
+        <div style="display:grid;grid-template-columns:2fr 1fr 110px auto;gap:8px;">
+          <select id="tlmFocInvProdSel" class="tlm-foc-input">
+            <option value="">-- ကုန်ပစ္စည်းစာရင်းမှ လက်ဆောင်ပစ္စည်းရွေးပါ --</option>
+            ${optionsHtml}
+          </select>
+          <input type="text" id="tlmFocInvVarInp" class="tlm-foc-input" placeholder="အရောင်/Variant (Optional)" />
+          <select id="tlmFocInvTierSel" class="tlm-foc-input">
+            <option value="1">အဆင့် ၁</option>
+            <option value="2">အဆင့် ၂</option>
+          </select>
+          <button type="button" onclick="window.tlmFocAddInventoryGift()" style="background:linear-gradient(135deg,#fde047,#f59e0b);color:#090d16;border:none;border-radius:10px;padding:9px 14px;font-size:0.8rem;font-weight:800;cursor:pointer;white-space:nowrap;">+ ထည့်မည်</button>
         </div>
+      </div>
+
+      <div style="background:rgba(56,189,248,0.05);border:1px solid rgba(56,189,248,0.22);border-radius:14px;padding:12px;margin-bottom:12px;">
+        <div style="font-size:0.8rem;font-weight:700;color:#38bdf8;margin-bottom:8px;">၂။ အရောင်းထဲမရှိသော သီးသန့်လက်ဆောင် ထည့်သွင်းရန် (Custom Gift With Photo):</div>
+        <div style="display:grid;grid-template-columns:1.5fr 1fr 1fr 110px;gap:8px;margin-bottom:8px;">
+          <input type="text" id="tlmFocCustNameInp" class="tlm-foc-input" placeholder="လက်ဆောင်အမည် (ဥပမာ- သီလီကွန်လက်ဆောင်ထုပ်)..." />
+          <input type="text" id="tlmFocCustImgInp" class="tlm-foc-input" placeholder="ပုံ Link (https://...)" />
+          <input type="number" id="tlmFocCustCostInp" class="tlm-foc-input" placeholder="အရင်းစရိတ် (Ks)" />
+          <select id="tlmFocCustTierSel" class="tlm-foc-input">
+            <option value="1">အဆင့် ၁ လက်ဆောင်</option>
+            <option value="2">အဆင့် ၂ လက်ဆောင်</option>
+          </select>
+        </div>
+        <button type="button" onclick="window.tlmFocAddCustomGift()" style="width:100%;background:linear-gradient(135deg,#0ea5e9,#0284c7);color:#fff;border:none;border-radius:10px;padding:9px;font-size:0.8rem;font-weight:800;cursor:pointer;">🎁 သီးသန့်လက်ဆောင်ပစ္စည်း ထည့်သွင်းမည်</button>
+      </div>
+
+      <div style="margin-top:10px;">
+        <div style="font-size:0.8rem;font-weight:700;color:#fde047;">လက်ရှိ ရွေးချယ်ထားသော လက်ဆောင်များ စာရင်း:</div>
+        ${giftsListHtml}
+      </div>
+
+      <div style="margin-top:14px;">
+        <button type="button" onclick="window.tlmFocSaveUnifiedConfig()" style="width:100%;background:linear-gradient(135deg,#fde047,#f59e0b);color:#090d16;border:none;border-radius:12px;padding:11px;font-size:0.88rem;font-weight:900;cursor:pointer;box-shadow:0 8px 20px rgba(245,158,11,0.3);">💾 FOC အချက်အလက်များ သိမ်းဆည်းမည် (Cloud Sync)</button>
       </div>
     `;
   };
 
-  window.tlmAdminAddGiftItem = function() {
-    const sel = document.getElementById('tlmAdminGiftProdSelect');
-    const varInp = document.getElementById('tlmAdminGiftVariantInput');
+  window.tlmFocAddInventoryGift = function() {
+    const sel = document.getElementById('tlmFocInvProdSel');
     if (!sel || !sel.value) {
-      alert('လက်ဆောင်ပေးမည့် ပစ္စည်းကို အရင်ရွေးချယ်ပေးပါ ခင်ဗျာ။');
+      alert('ကုန်ပစ္စည်းစာရင်းမှ လက်ဆောင်ပစ္စည်းကို အရင်ရွေးချယ်ပေးပါ ခင်ဗျာ။');
       return;
     }
     const prod = findProductByIdOrSku(sel.value);
     if (!prod) return;
-    const cfg = window.tlmFreeGiftConfig || DEFAULT_GIFT_CONFIG;
+    const variant = (document.getElementById('tlmFocInvVarInp')?.value || '').trim();
+    const tier = Number(document.getElementById('tlmFocInvTierSel')?.value) || 1;
+    const cfg = window.tlmFreeGiftConfig || DEFAULT_FOC_CONFIG;
     cfg.gifts = Array.isArray(cfg.gifts) ? cfg.gifts : [];
     cfg.gifts.push({
+      id: 'INV-' + prod.id + '-' + Date.now(),
+      type: 'inventory',
       productId: prod.id,
       sku: prod.sku || prod.id,
       name: prod.name,
-      variant: (varInp && varInp.value.trim()) || '',
-      image: prod.image || (Array.isArray(prod.images) && prod.images[0]) || '',
+      variant,
+      tier,
+      image: prod.image || (Array.isArray(prod.images) && prod.images[0]) || 'logo.png',
       costPrice: Number(prod.costPrice ?? prod.cost ?? prod.buyPrice ?? 0) || 0
     });
-    renderAdminGiftManager();
+    renderUnifiedFocAdminForm();
   };
 
-  window.tlmAdminRemoveGiftItem = function(idx) {
-    const cfg = window.tlmFreeGiftConfig || DEFAULT_GIFT_CONFIG;
+  window.tlmFocAddCustomGift = function() {
+    const name = (document.getElementById('tlmFocCustNameInp')?.value || '').trim();
+    if (!name) {
+      alert('သီးသန့်လက်ဆောင်အမည်ကို ထည့်သွင်းပေးပါ ခင်ဗျာ။');
+      return;
+    }
+    const image = (document.getElementById('tlmFocCustImgInp')?.value || '').trim() || 'logo.png';
+    const costPrice = Number(document.getElementById('tlmFocCustCostInp')?.value) || 0;
+    const tier = Number(document.getElementById('tlmFocCustTierSel')?.value) || 1;
+    const cfg = window.tlmFreeGiftConfig || DEFAULT_FOC_CONFIG;
+    cfg.gifts = Array.isArray(cfg.gifts) ? cfg.gifts : [];
+    cfg.gifts.push({
+      id: 'CUSTOM-' + Date.now(),
+      type: 'custom',
+      productId: '',
+      sku: 'CUSTOM-GIFT',
+      name,
+      variant: '',
+      tier,
+      image,
+      costPrice
+    });
+    renderUnifiedFocAdminForm();
+  };
+
+  window.tlmFocRemoveGift = function(idx) {
+    const cfg = window.tlmFreeGiftConfig || DEFAULT_FOC_CONFIG;
     if (Array.isArray(cfg.gifts)) {
       cfg.gifts.splice(idx, 1);
-      renderAdminGiftManager();
+      renderUnifiedFocAdminForm();
     }
   };
 
-  window.tlmAdminSaveGiftConfig = function() {
+  window.tlmFocSaveUnifiedConfig = function() {
     if (typeof firebase === 'undefined' || !firebase.database) return;
-    const enabled = !!document.getElementById('tlmAdminGiftEnabled')?.checked;
-    const minSpend = Number(document.getElementById('tlmAdminGiftMinSpend')?.value) || 50000;
-    const allowWithPromo = !!document.getElementById('tlmAdminGiftAllowPromo')?.checked;
-    const gifts = (window.tlmFreeGiftConfig && window.tlmFreeGiftConfig.gifts) || [];
-
-    const payload = { enabled, minSpend, allowWithPromo, gifts, updatedAt: Date.now() };
+    const payload = {
+      enabled: !!document.getElementById('tlmFocEnabledChk')?.checked,
+      mode: document.getElementById('tlmFocModeSel')?.value || 'choice',
+      minSpend: Number(document.getElementById('tlmFocMinSpendInp')?.value) || 50000,
+      tier2MinSpend: Number(document.getElementById('tlmFocTier2MinInp')?.value) || 0,
+      title: (document.getElementById('tlmFocTitleInp')?.value || '').trim() || '🎉 ဂုဏ်ယူပါတယ်! အခမဲ့လက်ဆောင် ၁ မျိုး စိတ်ကြိုက်ရွေးချယ်ပါ',
+      allowWithPromo: !!document.getElementById('tlmFocAllowPromoChk')?.checked,
+      gifts: (window.tlmFreeGiftConfig && window.tlmFreeGiftConfig.gifts) || [],
+      updatedAt: Date.now()
+    };
     firebase.database().ref('promoGiftConfig').set(payload).then(() => {
-      alert('✅ Free Gift အစီအစဉ်ကို သိမ်းဆည်းပြီးပါပြီ!');
+      alert('✅ FOC & Customer Choice လက်ဆောင်စနစ်ကို သိမ်းဆည်းပြီးပါပြီ!');
     });
   };
 
-  function mountAdminGiftPanelIfVisible() {
-    const adminRoot = document.getElementById('adminDiscountsSection') ||
-      document.getElementById('discountsTab') ||
-      document.querySelector('[id*="discount" i], [id*="promo" i]');
-    if (adminRoot && !document.getElementById('tlmAdminGiftContainer')) {
-      const div = document.createElement('div');
-      div.id = 'tlmAdminGiftContainer';
-      adminRoot.prepend(div);
-      renderAdminGiftManager();
+  function hijackExistingFocCardInAdmin() {
+    // Locate the existing FOC & လက်ဆောင်ပစ္စည်း စနစ် စီမံခန့်ခွဲမှု box and replace its inner body cleanly
+    const allNodes = document.querySelectorAll('div, section, fieldset');
+    for (let i = 0; i < allNodes.length; i++) {
+      const el = allNodes[i];
+      if (el.dataset.tlmFocHijacked === '1' || el.id === 'tlmUnifiedFocBody') continue;
+      const directText = Array.from(el.childNodes)
+        .filter(n => n.nodeType === 3)
+        .map(n => n.textContent)
+        .join('');
+      if (directText.includes('FOC & လက်ဆောင်ပစ္စည်း စနစ် စီမံခန့်ခွဲမှု')) {
+        const card = el.closest('div[style*="border"], div[style*="background"], div[style*="padding"]') || el.parentElement;
+        if (card && !card.querySelector('#tlmUnifiedFocBody')) {
+          card.dataset.tlmFocHijacked = '1';
+          card.innerHTML = '<div id="tlmUnifiedFocBody"></div>';
+          renderUnifiedFocAdminForm();
+        }
+        break;
+      }
     }
   }
 
   // --------------------------------------------------------------------------
-  // 7. HOOK POST-ORDER RESET & REALTIME CART OBSERVER
+  // 7. HOOK POST-ORDER RESET & REALTIME DOM OBSERVER
   // --------------------------------------------------------------------------
   const origReset = window.tlmResetTownshipAndDelivery;
   window.tlmResetTownshipAndDelivery = function() {
@@ -638,7 +789,7 @@
     if (document.body) {
       const obs = new MutationObserver(() => {
         evaluateAndRenderCartGiftUI();
-        mountAdminGiftPanelIfVisible();
+        hijackExistingFocCardInAdmin();
       });
       obs.observe(document.body, { childList: true, subtree: true });
     }
