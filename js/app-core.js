@@ -9468,3 +9468,28 @@ window.tlmHardResetDeliveryState = function(recalc) {
     window.saveProducts = wrapped;
   }
 })();
+
+
+(function() {
+  if (window.__tlmAdminPinCaptureHooked) return;
+  window.__tlmAdminPinCaptureHooked = true;
+  const _origF = window.fetch;
+  if (typeof _origF === 'function') {
+    window.fetch = async function(res, init) {
+      const url = typeof res === 'string' ? res : (res && res.url) || '';
+      if (url.includes('/api/admin-auth') && init && typeof init.body === 'string') {
+        try {
+          const b = JSON.parse(init.body);
+          const candidate = b.pin || b.adminPin || b.password || '';
+          const r = await _origF.apply(this, arguments);
+          if (r.ok && candidate) {
+            window._tlmCapturedAdminPin = String(candidate).trim();
+            try { sessionStorage.setItem('tlm_verified_pin', window._tlmCapturedAdminPin); } catch (_) {}
+          }
+          return r;
+        } catch (_) {}
+      }
+      return _origF.apply(this, arguments);
+    };
+  }
+})();

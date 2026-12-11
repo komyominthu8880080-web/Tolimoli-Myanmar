@@ -20,6 +20,55 @@ function __tlmParseOrderTs(o) {
   return 0;
 }
 
+
+async function syncSingleOrderToCloudApi(orderObj) {
+  if (!orderObj || !orderObj.id) return false;
+  let pin = window._tlmCapturedAdminPin
+    || sessionStorage.getItem('tlm_verified_pin')
+    || (typeof adminPin !== 'undefined' ? adminPin : '')
+    || (typeof verifiedAdminPin !== 'undefined' ? verifiedAdminPin : '')
+    || localStorage.getItem('tm_admin_pin')
+    || localStorage.getItem('tolimoli_admin_pin')
+    || sessionStorage.getItem('tolimoli_admin_pin')
+    || window.currentAdminPin
+    || '';
+
+  const sendPut = async (p) => {
+    const res = await fetch('/api/orders', {
+      method: 'PUT',
+      headers: {
+        'Content-Type': 'application/json',
+        ...(p ? { 'x-admin-pin': String(p).trim() } : {})
+      },
+      body: JSON.stringify(orderObj)
+    });
+    return res;
+  };
+
+  try {
+    let res = await sendPut(pin);
+    if (res.status === 401) {
+      const entered = prompt('Cloud ပေါ် အော်ဒါအခြေအနေ အတည်ပြုသိမ်းရန် Admin PIN ရိုက်ထည့်ပါ:');
+      if (entered && entered.trim()) {
+        pin = entered.trim();
+        window._tlmCapturedAdminPin = pin;
+        try { sessionStorage.setItem('tlm_verified_pin', pin); } catch (_) {}
+        res = await sendPut(pin);
+      }
+    }
+    if (!res.ok) {
+      const errData = await res.json().catch(() => ({}));
+      console.warn('PUT /api/orders failed:', res.status, errData);
+      return false;
+    }
+    return true;
+  } catch (e) {
+    console.warn('syncSingleOrderToCloudApi error:', e);
+    return false;
+  }
+}
+window.syncSingleOrderToCloudApi = syncSingleOrderToCloudApi;
+
 // Tolimoli Myanmar - Lazy-Loaded Admin Dashboard Controller
 window.__adminScriptLoaded = true;
 
@@ -866,6 +915,7 @@ function confirmStockAdjustment() {
       currentEditingOrder.subTotal = sub;
       currentEditingOrder.total = grand;
 
+      syncSingleOrderToCloudApi(currentEditingOrder);
       saveOrders();
       renderAdminOrders();
       renderAdminCustomers();
@@ -936,16 +986,10 @@ function confirmStockAdjustment() {
         currentActiveOrderForDetail.cancelRemark = cancelRemark;
       }
 
-      // Firebase Realtime Database ပေါ်ရှိ shop_orders status ကို တိုက်ရိုက် Update ပြုလုပ်ခြင်း
-      try {
-        if ((typeof database !== 'undefined' || typeof fbDb !== 'undefined') && currentActiveOrderForDetail.id) {
-          (typeof database !== 'undefined' ? database : fbDb).ref('shop_orders/' + currentActiveOrderForDetail.id).update({
-            status: newStatus,
-            cancelRemark: currentActiveOrderForDetail.cancelRemark || ''
-          });
-        }
-      } catch (e) {
-        console.warn("Firebase Order Status Update Warning:", e);
+      // Server API (/api/orders PUT) မှတစ်ဆင့် Cloud Database ပေါ်သို့ အတည်ပြု သိမ်းဆည်းခြင်း
+      const cloudSaved = await syncSingleOrderToCloudApi(currentActiveOrderForDetail);
+      if (!cloudSaved) {
+        alert('⚠️ Cloud Database ပေါ်သို့ သိမ်းဆည်းမှု မအောင်မြင်ပါ (Admin PIN စစ်ဆေးပါ)');
       }
 
       saveOrders();
@@ -1107,23 +1151,14 @@ async function executeAdminBulkStatusUpdate() {
   const idsToUpdate = Array.from(selectedCbs).map(cb => cb.value);
   let updatedCount = 0;
 
-  orders.forEach(o => {
+  for (const o of orders) {
     if (idsToUpdate.includes(String(o.id))) {
       o.status = newStatus;
-        updatedCount++;
-        // Firebase Realtime Database (shop_orders) သို့ Update ပြုလုပ်ခြင်း
-        try {
-          if ((typeof database !== 'undefined' || typeof fbDb !== 'undefined') && o.id) {
-            (typeof database !== 'undefined' ? database : fbDb).ref('shop_orders/' + o.id).update({ status: newStatus });
-          }
-        } catch (err) {
-          console.warn("Bulk status sync error:", err);
-        }
-        if (typeof db !== 'undefined' && o.docId) {
-          try { db.collection('orders').doc(o.docId).update({ status: newStatus }); } catch (err) {}
-        }
+      const ok = await syncSingleOrderToCloudApi(o);
+      if (ok) updatedCount++;
     }
-  });
+  }
+  if (typeof saveOrders === 'function') saveOrders();
 
   alert(`အော်ဒါ (${updatedCount}) ခု၏ အခြေအနေကို အောင်မြင်စွာ ပြောင်းလဲပြီးပါပြီခင်ဗျာ`);
   renderAdminOrders();
