@@ -1426,7 +1426,7 @@ window.ensureAdminScriptLoaded = function(silent) {
   if (!silent && typeof showToast === 'function') showToast('⏳ Admin Dashboard ဖွင့်နေပါသည်...', 'info');
   window.__adminScriptPromise = new Promise(function(resolve, reject) {
     var s = document.createElement('script');
-    s.src = '/js/admin.js?v=20261210y';
+    s.src = '/js/admin.js?v=20261210z';
     s.onload = function() {
       window.__adminScriptLoaded = true;
       resolve();
@@ -4346,5 +4346,141 @@ window.addEventListener('DOMContentLoaded', () => {
   if (document.body) {
     const obs = new MutationObserver(() => bringImageOverlayToFront());
     obs.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['style', 'class'] });
+  }
+})();
+
+
+// ============================================================================
+// SMART IMAGE AUTO-RETRY, SHIMMER LOADING & BROKEN LINK DETECTOR (V191)
+// ============================================================================
+(function() {
+  if (window.__tlmImageResilienceInstalled) return;
+  window.__tlmImageResilienceInstalled = true;
+
+  if (!document.getElementById('tlmImageResilienceStyle')) {
+    const st = document.createElement('style');
+    st.id = 'tlmImageResilienceStyle';
+    st.textContent = `
+      @keyframes tlmImgShimmer {
+        0% { background-position: -200% 0; }
+        100% { background-position: 200% 0; }
+      }
+      .tlm-img-loading-bg {
+        background: linear-gradient(90deg, rgba(255,255,255,0.03) 25%, rgba(212,175,55,0.10) 50%, rgba(255,255,255,0.03) 75%) !important;
+        background-size: 200% 100% !important;
+        animation: tlmImgShimmer 1.4s infinite linear !important;
+      }
+      .tlm-broken-img-box {
+        display: flex !important;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        width: 100%;
+        height: 100%;
+        min-height: 150px;
+        background: radial-gradient(circle at center, rgba(212,175,55,0.09), rgba(13,16,30,0.95));
+        color: #94a3b8;
+        font-size: 0.72rem;
+        text-align: center;
+        padding: 10px;
+        gap: 6px;
+        box-sizing: border-box;
+      }
+    `;
+    document.head.appendChild(st);
+  }
+
+  window.__tlmBrokenImageUrls = window.__tlmBrokenImageUrls || new Set();
+
+  function showBrandedFallback(img) {
+    if (!img || img.dataset.tlmFallbackShown === '1') return;
+    img.dataset.tlmFallbackShown = '1';
+    if (img.src) window.__tlmBrokenImageUrls.add(img.src);
+
+    const parent = img.parentElement;
+    if (!parent) return;
+    img.style.display = 'none';
+    parent.classList.remove('tlm-img-loading-bg');
+
+    if (!parent.querySelector('.tlm-broken-img-box')) {
+      const box = document.createElement('div');
+      box.className = 'tlm-broken-img-box';
+      box.innerHTML = `
+        <div style="width:36px;height:36px;border-radius:10px;background:rgba(212,175,55,0.14);border:1px solid rgba(212,175,55,0.35);display:flex;align-items:center;justify-content:center;font-size:1.1rem;">🖼️</div>
+        <div style="color:#e2e8f0;font-weight:700;font-size:0.74rem;">Tolimoli Myanmar</div>
+        <div style="color:#64748b;font-size:0.66rem;">ပုံပြန်လည်ပြင်ဆင်နေပါသည်</div>
+      `;
+      parent.appendChild(box);
+    }
+  }
+
+  function enhanceImage(img) {
+    if (!img || img.tagName !== 'IMG' || img.dataset.tlmEnhanced === '1') return;
+    img.dataset.tlmEnhanced = '1';
+    img.decoding = 'async';
+
+    const parent = img.parentElement;
+    if (parent && !img.complete) {
+      parent.classList.add('tlm-img-loading-bg');
+    }
+
+    img.addEventListener('load', () => {
+      img.style.opacity = '1';
+      img.style.display = '';
+      if (parent) {
+        parent.classList.remove('tlm-img-loading-bg');
+        const fb = parent.querySelector('.tlm-broken-img-box');
+        if (fb) fb.remove();
+      }
+    });
+
+    img.addEventListener('error', () => {
+      const retries = parseInt(img.dataset.tlmRetry || '0', 10);
+      const origSrc = img.dataset.tlmOrigSrc || img.getAttribute('src') || '';
+      if (!origSrc || origSrc.startsWith('data:')) {
+        showBrandedFallback(img);
+        return;
+      }
+      if (!img.dataset.tlmOrigSrc) img.dataset.tlmOrigSrc = origSrc;
+
+      if (retries < 2) {
+        img.dataset.tlmRetry = String(retries + 1);
+        setTimeout(() => {
+          const sep = origSrc.includes('?') ? '&' : '?';
+          img.src = origSrc + sep + '_r=' + (retries + 1) + '_' + Date.now();
+        }, 700 * (retries + 1));
+      } else {
+        showBrandedFallback(img);
+      }
+    });
+
+    // If image already failed before listener attached
+    if (img.complete && img.naturalWidth === 0 && img.getAttribute('src')) {
+      img.dispatchEvent(new Event('error'));
+    }
+  }
+
+  function scanAllImages(root) {
+    (root || document).querySelectorAll('img').forEach(enhanceImage);
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', () => scanAllImages(document));
+  } else {
+    scanAllImages(document);
+  }
+
+  const obs = new MutationObserver((mutations) => {
+    for (const m of mutations) {
+      for (const node of m.addedNodes) {
+        if (node.nodeType === 1) {
+          if (node.tagName === 'IMG') enhanceImage(node);
+          else if (node.querySelectorAll) scanAllImages(node);
+        }
+      }
+    }
+  });
+  if (document.body) {
+    obs.observe(document.body, { childList: true, subtree: true });
   }
 })();
