@@ -336,11 +336,25 @@
     });
   }
 
-  function evaluateAndRenderCartGiftUI() {
+  let __tlmLastGiftRenderSig = '';
+  function evaluateAndRenderCartGiftUI(forceRender) {
     const cartModal = document.getElementById('cartModal') || document.querySelector('[id*="cart" i]');
     if (!cartModal) return;
-
-    const cfg = window.tlmFreeGiftConfig || DEFAULT_FOC_CONFIG;
+    const _cfg = window.tlmFreeGiftConfig || DEFAULT_FOC_CONFIG;
+    const _sig = JSON.stringify({
+      en: !!_cfg.enabled,
+      mode: _cfg.mode,
+      min: _cfg.minSpend,
+      t2: _cfg.tier2MinSpend,
+      awp: !!_cfg.allowWithPromo,
+      net: getNetPaidSubtotal(),
+      promo: hasActivePromoCode(),
+      sel: window.tlmSelectedFreeGift ? (window.tlmSelectedFreeGift.sku + '|' + window.tlmSelectedFreeGift.name) : '',
+      gLen: Array.isArray(_cfg.gifts) ? _cfg.gifts.length : 0
+    });
+    if (!forceRender && _sig === __tlmLastGiftRenderSig && document.getElementById('tlmCartFreeGiftHost')) return;
+    __tlmLastGiftRenderSig = _sig;
+    const cfg = _cfg;
     let host = document.getElementById('tlmCartFreeGiftHost');
 
     if (!cfg.enabled) {
@@ -1080,10 +1094,24 @@
   function boot() {
     initFirebaseGiftListener();
     hookFirebaseOrderWrites();
+    let _debTimer = null;
     if (document.body) {
-      const obs = new MutationObserver(() => {
-        evaluateAndRenderCartGiftUI();
-        hijackExistingFocCardInAdmin();
+      const obs = new MutationObserver((mutations) => {
+        // Ignore pure text/input typing mutations outside cart items
+        let relevant = false;
+        for (let i = 0; i < mutations.length; i++) {
+          const t = mutations[i].target;
+          if (t && t.id && (t.id.includes('cart') || t.id.includes('discount') || t.id.includes('admin'))) {
+            relevant = true;
+            break;
+          }
+        }
+        if (!relevant) return;
+        clearTimeout(_debTimer);
+        _debTimer = setTimeout(() => {
+          evaluateAndRenderCartGiftUI(false);
+          hijackExistingFocCardInAdmin();
+        }, 120);
       });
       obs.observe(document.body, { childList: true, subtree: true });
     }

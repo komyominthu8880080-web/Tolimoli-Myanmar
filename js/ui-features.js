@@ -1426,7 +1426,7 @@ window.ensureAdminScriptLoaded = function(silent) {
   if (!silent && typeof showToast === 'function') showToast('⏳ Admin Dashboard ဖွင့်နေပါသည်...', 'info');
   window.__adminScriptPromise = new Promise(function(resolve, reject) {
     var s = document.createElement('script');
-    s.src = '/js/admin.js?v=20261211k';
+    s.src = '/js/admin.js?v=20261211l';
     s.onload = function() {
       window.__adminScriptLoaded = true;
       resolve();
@@ -4495,144 +4495,120 @@ window.__tlmEnsureFocRendered = setInterval(() => {
 
 
 // ============================================================================
-// SYNC STICKY FOOTER TOTAL WITH SUMMARY GRAND TOTAL & CLEAR GHOST DELI FEE (V201)
+// CALM, FLICKER-FREE CHECKOUT TOTAL & DELIVERY FEE SYNCHRONIZER (V203)
 // ============================================================================
 (function() {
-  if (window.__tlmFooterTotalSyncInstalled) return;
-  window.__tlmFooterTotalSyncInstalled = true;
+  if (window.__tlmCalmCheckoutSyncInstalled) return;
+  window.__tlmCalmCheckoutSyncInstalled = true;
 
-  function syncCheckoutFooterTotal() {
-    const cartModal = document.getElementById('cartModal') || document.querySelector('[id*="cart" i]');
-    if (!cartModal) return;
-
-    // 1. If township input is empty ("မြို့နယ် ရွေးပါ"), force all delivery fee globals to 0
+  function clearDeliveryGlobalsIfEmpty(cartModal) {
     const tsInp = cartModal.querySelector('input[placeholder*="လှိုင်"], input[placeholder*="မြို့နယ်"], #custTownship, #townshipInput');
     if (tsInp && !tsInp.value.trim()) {
-      if (typeof window.selectedDeliveryFee !== 'undefined') window.selectedDeliveryFee = 0;
-      if (typeof window.currentDeliveryFee !== 'undefined') window.currentDeliveryFee = 0;
-      if (typeof window.deliveryFee !== 'undefined') window.deliveryFee = 0;
+      window.selectedDeliveryFee = 0;
+      window.currentDeliveryFee = 0;
+      window.deliveryFee = 0;
+      window.selectedTownship = '';
+      try {
+        ['tlm_township', 'tlm_delivery_fee', 'selectedTownship', 'deliveryFee'].forEach(k => localStorage.removeItem(k));
+      } catch (_) {}
+      return true;
     }
-
-    // 2. Read the exact "စုစုပေါင်းကုန်ကျငွေ" value from the middle breakdown summary
-    let exactSummaryTotal = '';
-    const allEls = cartModal.querySelectorAll('div, span, strong, b, p');
-    for (let i = 0; i < allEls.length; i++) {
-      const t = (allEls[i].textContent || '').trim();
-      if (t === 'စုစုပေါင်းကုန်ကျငွေ:' || t === 'စုစုပေါင်းကုန်ကျငွေ') {
-        const row = allEls[i].parentElement;
-        if (row) {
-          const m = (row.textContent || '').match(/([\d,]+)\s*MMK/);
-          if (m) {
-            exactSummaryTotal = m[1] + ' MMK';
-            break;
-          }
-        }
-      }
-    }
-
-    if (!exactSummaryTotal) return;
-
-    // 3. Mirror that exact amount into the sticky bottom checkout bar ("စုစုပေါင်းကျသင့်ငွေ ...")
-    for (let i = 0; i < allEls.length; i++) {
-      const el = allEls[i];
-      if (el.children.length > 0) continue;
-      const txt = (el.textContent || '').trim();
-      if (/^[\d,]+\s*MMK$/.test(txt) && txt !== exactSummaryTotal) {
-        const box = el.parentElement;
-        if (box && (box.textContent || '').includes('စုစုပေါင်းကျသင့်ငွေ')) {
-          el.textContent = exactSummaryTotal;
-        }
-      }
-    }
+    return false;
   }
 
-  setInterval(syncCheckoutFooterTotal, 250);
-  document.addEventListener('input', () => setTimeout(syncCheckoutFooterTotal, 30), true);
-  document.addEventListener('click', () => setTimeout(syncCheckoutFooterTotal, 50), true);
-})();
-
-
-// ============================================================================
-// ENFORCE ZERO DELIVERY FEE & "မြို့နယ် ရွေးပါ" WHEN TOWNSHIP INPUT IS EMPTY (V202)
-// ============================================================================
-(function() {
-  if (window.__tlmEnforceZeroDeliInstalled) return;
-  window.__tlmEnforceZeroDeliInstalled = true;
-
-  function clearAllDeliveryGlobals() {
-    window.selectedDeliveryFee = 0;
-    window.currentDeliveryFee = 0;
-    window.deliveryFee = 0;
-    window.selectedTownship = '';
-    try {
-      ['tlm_township', 'tlm_delivery_fee', 'selectedTownship', 'deliveryFee'].forEach(k => localStorage.removeItem(k));
-    } catch (_) {}
-  }
-
-  function enforceZeroDeliWhenEmpty() {
+  function stabilizeCheckoutNumbers() {
     const cartModal = document.getElementById('cartModal') || document.querySelector('[id*="cart" i]');
     if (!cartModal) return;
 
-    const tsInp = cartModal.querySelector('input[placeholder*="လှိုင်"], input[placeholder*="မြို့နယ်"], #custTownship, #townshipInput');
-    if (!tsInp || tsInp.value.trim() !== '') return;
-
-    clearAllDeliveryGlobals();
-
-    // Find "ပို့ဆောင်ခ (Delivery Fee):" row and replace any lingering fee (e.g. "6,000 Ks") with "မြို့နယ် ရွေးပါ"
+    const isTsEmpty = clearDeliveryGlobalsIfEmpty(cartModal);
     const nodes = cartModal.querySelectorAll('div, span, strong, b');
+
     let paidSubtotal = 0;
     let discountAmt = 0;
+    let deliFee = 0;
+    let summaryTotalEl = null;
 
     for (let i = 0; i < nodes.length; i++) {
-      const t = (nodes[i].textContent || '').trim();
+      const el = nodes[i];
+      if (el.children.length > 0) continue;
+      const t = (el.textContent || '').trim();
+
       if (t.startsWith('ပစ္စည်းကျသင့်ငွေ')) {
-        const m = (nodes[i].parentElement?.textContent || '').match(/([\d,]+)\s*Ks/);
+        const m = (el.parentElement?.textContent || '').match(/([\d,]+)\s*Ks/);
         if (m) paidSubtotal = parseInt(m[1].replace(/,/g, ''), 10) || 0;
-      }
-      if (t.startsWith('လျှော့ဈေး')) {
-        const m = (nodes[i].parentElement?.textContent || '').match(/-\s*([\d,]+)\s*Ks/);
+      } else if (t.startsWith('လျှော့ဈေး')) {
+        const m = (el.parentElement?.textContent || '').match(/-\s*([\d,]+)\s*Ks/);
         if (m) discountAmt = parseInt(m[1].replace(/,/g, ''), 10) || 0;
-      }
-      if (t === 'ပို့ဆောင်ခ (Delivery Fee):' || t === 'ပို့ဆောင်ခ (Delivery Fee)') {
-        const row = nodes[i].parentElement;
+      } else if (t === 'ပို့ဆောင်ခ (Delivery Fee):' || t === 'ပို့ဆောင်ခ (Delivery Fee)') {
+        const row = el.parentElement;
         if (row) {
           Array.from(row.children).forEach(ch => {
-            if (ch !== nodes[i] && /[\d,]+\s*Ks/.test(ch.textContent || '')) {
-              ch.textContent = 'မြို့နယ် ရွေးပါ';
-              ch.style.color = '#fbbf24';
+            if (ch === el) return;
+            const cTxt = (ch.textContent || '').trim();
+            if (isTsEmpty) {
+              if (cTxt !== 'မြို့နယ် ရွေးပါ') {
+                ch.textContent = 'မြို့နယ် ရွေးပါ';
+                ch.style.color = '#fbbf24';
+              }
+              deliFee = 0;
+            } else {
+              const dm = cTxt.match(/([\d,]+)\s*Ks/);
+              if (dm) deliFee = parseInt(dm[1].replace(/,/g, ''), 10) || 0;
+            }
+          });
+        }
+      } else if (t === 'စုစုပေါင်းကုန်ကျငွေ:' || t === 'စုစုပေါင်းကုန်ကျငွေ') {
+        const row = el.parentElement;
+        if (row) {
+          Array.from(row.children).forEach(ch => {
+            if (ch !== el && /MMK/.test(ch.textContent || '')) {
+              summaryTotalEl = ch;
             }
           });
         }
       }
     }
 
-    if (paidSubtotal > 0) {
-      const exactTotalStr = Math.max(0, paidSubtotal - discountAmt).toLocaleString() + ' MMK';
-      for (let i = 0; i < nodes.length; i++) {
-        const t = (nodes[i].textContent || '').trim();
-        if (t === 'စုစုပေါင်းကုန်ကျငွေ:' || t === 'စုစုပေါင်းကုန်ကျငွေ') {
-          const row = nodes[i].parentElement;
-          if (row) {
-            Array.from(row.children).forEach(ch => {
-              if (ch !== nodes[i] && /[\d,]+\s*MMK/.test(ch.textContent || '') && ch.textContent.trim() !== exactTotalStr) {
-                ch.textContent = exactTotalStr;
-              }
-            });
-          }
+    const computedTotal = Math.max(0, paidSubtotal - discountAmt + (isTsEmpty ? 0 : deliFee));
+    const exactTotalStr = computedTotal.toLocaleString() + ' MMK';
+
+    // Only mutate DOM if the displayed text actually differs
+    if (summaryTotalEl && summaryTotalEl.textContent.trim() !== exactTotalStr) {
+      summaryTotalEl.textContent = exactTotalStr;
+    }
+
+    for (let i = 0; i < nodes.length; i++) {
+      const el = nodes[i];
+      if (el.children.length > 0) continue;
+      const txt = (el.textContent || '').trim();
+      if (/^[\d,]+\s*MMK$/.test(txt) && txt !== exactTotalStr) {
+        const box = el.parentElement;
+        if (box && (box.textContent || '').includes('စုစုပေါင်းကျသင့်ငွေ')) {
+          el.textContent = exactTotalStr;
         }
       }
     }
   }
 
-  // Also hook the × clear button next to township input
+  window.tlmStabilizeCheckoutNumbers = stabilizeCheckoutNumbers;
+
+  // Trigger only on meaningful actions (not on every phone-number keystroke)
   document.addEventListener('click', (e) => {
-    const btn = e.target && e.target.closest('button, span, div');
-    if (btn && (btn.textContent || '').trim() === '×') {
-      clearAllDeliveryGlobals();
-      setTimeout(enforceZeroDeliWhenEmpty, 10);
-      setTimeout(enforceZeroDeliWhenEmpty, 80);
+    const btn = e.target && e.target.closest('button, [role="button"], .tlm-gift-card, span');
+    if (!btn) return;
+    const txt = (btn.textContent || '').trim();
+    if (txt === '×' || txt.includes('ခြင်း') || txt.includes('ချိတ်ဆက်') || txt.includes('အသုံးပြု') || /^[+\-−]$/.test(txt)) {
+      requestAnimationFrame(stabilizeCheckoutNumbers);
+      setTimeout(stabilizeCheckoutNumbers, 80);
     }
   }, true);
 
-  setInterval(enforceZeroDeliWhenEmpty, 200);
+  document.addEventListener('change', (e) => {
+    const target = e.target;
+    if (!target) return;
+    // Ignore phone/name/address text inputs so typing never causes cart numbers to jump
+    const ph = (target.getAttribute('placeholder') || '').toLowerCase();
+    if (ph.includes('09') || ph.includes('အမည်') || ph.includes('လိပ်စာ') || ph.includes('မှတ်ချက်')) return;
+    requestAnimationFrame(stabilizeCheckoutNumbers);
+  }, true);
 })();
