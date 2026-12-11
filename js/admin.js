@@ -4364,34 +4364,45 @@ if (typeof window.renderAdminOrders === 'function' && !window.renderAdminOrders.
 })();
 
 // ============================================================================
-// LIGHTWEIGHT DEFAULT PRODUCT IMAGE URL INPUT HELPER (V225 - ZERO BODY OBSERVER)
+// EXACT DEFAULT PRODUCT IMAGE URL INPUT ROW (V228)
 // ============================================================================
 (function() {
   function ensureDefaultProductImageInput() {
-    const adminModal = document.getElementById('adminDashboardModal') || document.getElementById('productsTab');
-    if (!adminModal) return;
-    const btns = adminModal.querySelectorAll('button');
+    const scope = document.getElementById('productsTab') || document.getElementById('adminDashboardModal') || document;
+    const btns = scope.querySelectorAll('button');
     let addBtn = null;
     for (const b of btns) {
       if ((b.textContent || '').includes('ဓာတ်ပုံထပ်တိုးမည်')) { addBtn = b; break; }
     }
     if (!addBtn) return;
-    let wrapper = addBtn.parentElement;
-    while (wrapper && wrapper.parentElement && wrapper.querySelectorAll('input').length === 0 && wrapper.children.length < 3) {
-      wrapper = wrapper.parentElement;
-    }
-    if (wrapper && wrapper.querySelectorAll('input').length === 0) {
+
+    // Check the dedicated image list container (usually nextElementSibling of the header row, or known IDs)
+    const headerRow = addBtn.parentElement;
+    const listBox = document.getElementById('productImagesContainer')
+      || document.getElementById('adminProductImagesContainer')
+      || document.getElementById('productImageInputs')
+      || (headerRow ? headerRow.nextElementSibling : null);
+
+    if (listBox && listBox.querySelectorAll('input').length === 0) {
       addBtn.click();
     }
   }
   window.ensureDefaultProductImageInput = ensureDefaultProductImageInput;
 
-  document.addEventListener('click', (e) => {
-    const t = e.target && e.target.closest ? e.target.closest('button, [onclick]') : null;
-    if (!t) return;
-    const oc = t.getAttribute('onclick') || '';
-    if (oc.includes('openAdmin') || oc.includes('switchAdminTab') || oc.includes('resetProductForm')) {
-      setTimeout(ensureDefaultProductImageInput, 80);
+  // Run immediately when admin.js finishes loading & whenever Admin tabs/forms open
+  setTimeout(ensureDefaultProductImageInput, 80);
+  setTimeout(ensureDefaultProductImageInput, 350);
+
+  ['openAdminDashboard', 'switchAdminTab', 'resetProductForm', 'renderAdminProducts'].forEach(fnName => {
+    const orig = window[fnName];
+    if (typeof orig === 'function' && !orig.__tlmPhotoRowHooked) {
+      const wrapped = function() {
+        const res = orig.apply(this, arguments);
+        setTimeout(ensureDefaultProductImageInput, 30);
+        return res;
+      };
+      wrapped.__tlmPhotoRowHooked = true;
+      window[fnName] = wrapped;
     }
-  }, { passive: true });
+  });
 })();
