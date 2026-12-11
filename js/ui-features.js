@@ -1426,7 +1426,7 @@ window.ensureAdminScriptLoaded = function(silent) {
   if (!silent && typeof showToast === 'function') showToast('⏳ Admin Dashboard ဖွင့်နေပါသည်...', 'info');
   window.__adminScriptPromise = new Promise(function(resolve, reject) {
     var s = document.createElement('script');
-    s.src = '/js/admin.js?v=20261211d';
+    s.src = '/js/admin.js?v=20261211e';
     s.onload = function() {
       window.__adminScriptLoaded = true;
       resolve();
@@ -4484,3 +4484,11 @@ window.addEventListener('DOMContentLoaded', () => {
     obs.observe(document.body, { childList: true, subtree: true });
   }
 })();
+
+// Guaranteed backup trigger for Unified FOC Admin Panel
+window.__tlmEnsureFocRendered = setInterval(() => {
+  const b = document.getElementById('tlmUnifiedFocBody');
+  if (b && !b.innerHTML.trim() && typeof window.renderUnifiedFocAdminForm === 'function') {
+    window.renderUnifiedFocAdminForm();
+  }
+}, 400);
