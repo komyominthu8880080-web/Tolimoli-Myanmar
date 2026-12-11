@@ -4362,3 +4362,46 @@ if (typeof window.renderAdminOrders === 'function' && !window.renderAdminOrders.
 
   setInterval(window.__installSupplierHooks, 600);
 })();
+
+
+// ============================================================================
+// ENSURE AT LEAST ONE PRODUCT IMAGE URL INPUT IS ALWAYS VISIBLE (V223)
+// ============================================================================
+(function() {
+  function ensureDefaultProductImageInput() {
+    const box = document.getElementById('productImagesContainer');
+    if (!box) return;
+    if (box.querySelectorAll('input').length === 0) {
+      try { addProductImageField(); } catch (_) {}
+    }
+  }
+  window.ensureDefaultProductImageInput = ensureDefaultProductImageInput;
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', () => setTimeout(ensureDefaultProductImageInput, 120));
+  } else {
+    setTimeout(ensureDefaultProductImageInput, 120);
+  }
+
+  const _origReset = window.resetProductForm;
+  if (typeof _origReset === 'function' && !_origReset.__tlmImgWrapped) {
+    const wrappedReset = function() {
+      const r = _origReset.apply(this, arguments);
+      setTimeout(ensureDefaultProductImageInput, 20);
+      return r;
+    };
+    wrappedReset.__tlmImgWrapped = true;
+    window.resetProductForm = wrappedReset;
+  }
+
+  const _origOpenAdmin = window.openAdminDashboard;
+  if (typeof _origOpenAdmin === 'function' && !_origOpenAdmin.__tlmImgWrapped) {
+    const wrappedOpen = function() {
+      const r = _origOpenAdmin.apply(this, arguments);
+      setTimeout(ensureDefaultProductImageInput, 60);
+      return r;
+    };
+    wrappedOpen.__tlmImgWrapped = true;
+    window.openAdminDashboard = wrappedOpen;
+  }
+})();
