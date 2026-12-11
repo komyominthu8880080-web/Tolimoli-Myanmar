@@ -1426,7 +1426,7 @@ window.ensureAdminScriptLoaded = function(silent) {
   if (!silent && typeof showToast === 'function') showToast('⏳ Admin Dashboard ဖွင့်နေပါသည်...', 'info');
   window.__adminScriptPromise = new Promise(function(resolve, reject) {
     var s = document.createElement('script');
-    s.src = '/js/admin.js?v=20261210w';
+    s.src = '/js/admin.js?v=20261210x';
     s.onload = function() {
       window.__adminScriptLoaded = true;
       resolve();
@@ -4232,4 +4232,61 @@ window.addEventListener('DOMContentLoaded', () => {
       overlay.addEventListener('click', (e) => { if (e.target === overlay) close(false); });
     });
   };
+})();
+
+
+// ============================================================================
+// ENSURE FULL-SIZE IMAGE LIGHTBOX ALWAYS OPENS IN FRONT OF PRODUCT MODAL (V189)
+// ============================================================================
+(function() {
+  if (window.__tlmLightboxZIndexFix) return;
+  window.__tlmLightboxZIndexFix = true;
+
+  if (!document.getElementById('tlmLightboxZFixStyle')) {
+    const st = document.createElement('style');
+    st.id = 'tlmLightboxZFixStyle';
+    st.textContent = `
+      #imageModal, #zoomModal, #fullImageModal, #lightboxModal, #tlmImageLightbox,
+      [id*="lightbox" i], [id*="zoomModal" i], [id*="imageModal" i], [class*="lightbox" i] {
+        z-index: 2147483646 !important;
+      }
+    `;
+    document.head.appendChild(st);
+  }
+
+  function elevateVisibleLightbox() {
+    const candidates = document.querySelectorAll(
+      '#imageModal, #zoomModal, #fullImageModal, #lightboxModal, #tlmImageLightbox, [id*="lightbox" i], [id*="zoom" i], [id*="imageModal" i]'
+    );
+    candidates.forEach(el => {
+      if (el.id === 'productModal' || el.id === 'cartModal' || el.id === 'tlmToastStack') return;
+      const style = window.getComputedStyle(el);
+      if (style.display !== 'none' && style.visibility !== 'hidden' && el.offsetWidth > 0) {
+        el.style.setProperty('z-index', '2147483646', 'important');
+        if (el.parentElement && el.parentElement !== document.body && style.position === 'fixed') {
+          document.body.appendChild(el);
+        }
+      }
+    });
+  }
+
+  // Also hook common image viewer functions if present
+  ['openImageModal', 'openZoomModal', 'viewFullImage', 'openLightbox', 'showFullImage'].forEach(fnName => {
+    if (typeof window[fnName] === 'function' && !window[fnName].__tlmWrapped) {
+      const orig = window[fnName];
+      window[fnName] = function(...args) {
+        const res = orig.apply(this, args);
+        setTimeout(elevateVisibleLightbox, 0);
+        return res;
+      };
+      window[fnName].__tlmWrapped = true;
+    }
+  });
+
+  document.addEventListener('click', (e) => {
+    if (e.target && e.target.tagName === 'IMG') {
+      setTimeout(elevateVisibleLightbox, 10);
+      setTimeout(elevateVisibleLightbox, 80);
+    }
+  }, true);
 })();
