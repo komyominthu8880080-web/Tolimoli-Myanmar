@@ -15,7 +15,17 @@
     gifts: []
   };
 
-  window.tlmFreeGiftConfig = Object.assign({}, DEFAULT_FOC_CONFIG);
+  window.tlmFreeGiftConfig = (function() {
+    try {
+      const saved = JSON.parse(localStorage.getItem('tlm_unified_foc_cfg') || 'null');
+      if (saved && typeof saved === 'object') {
+        return Object.assign({}, DEFAULT_FOC_CONFIG, saved, {
+          gifts: Array.isArray(saved.gifts) ? saved.gifts : []
+        });
+      }
+    } catch (_) {}
+    return Object.assign({}, DEFAULT_FOC_CONFIG);
+  })();
   window.tlmSelectedFreeGift = null;
   window.__tlmSelectedSearchProdId = '';
 
@@ -902,7 +912,7 @@
     const btn = btnEl || document.getElementById('tlmFocSaveBtn');
     const origLabel = btn ? btn.innerHTML : '💾 FOC အချက်အလက်များ သိမ်းဆည်းမည် (Cloud Sync)';
 
-    // Auto-add any pending product left in search box
+    // Auto-add any pending searched product if user didn't click "+ ထည့်မည်"
     const pendingSearch = (document.getElementById('tlmFocSearchInp')?.value || '').trim();
     if (window.__tlmSelectedSearchProdId || pendingSearch) {
       const pendingProd = findProductByIdOrSku(window.__tlmSelectedSearchProdId) ||
@@ -928,26 +938,47 @@
 
     if (btn) {
       btn.disabled = true;
-      btn.innerHTML = '⏳ သိမ်းဆည်းနေပါသည်...';
+      btn.innerHTML = '⏳ Cloud သို့ သိမ်းဆည်းနေပါသည်...';
     }
 
     try {
-      let saved = false;
-      const adminPin = localStorage.getItem('tlm_admin_pin') || localStorage.getItem('adminPin') || sessionStorage.getItem('adminPin') || '';
+      let cloudVerified = false;
+      let lastErrMsg = '';
 
-      // 1) Try built-in Admin DB write helper if exposed in js/admin.js
-      for (const fnName of ['adminDbSet', 'saveAdminSetting', 'writeAdminData', 'fbAdminSet', 'adminSaveToFirebase']) {
-        if (typeof window[fnName] === 'function') {
-          await window[fnName]('foc_campaign_settings', payload);
-          saved = true;
-          break;
+      // Collect any stored admin PIN / session token from localStorage or sessionStorage
+      let adminPin = '';
+      for (const store of [localStorage, sessionStorage]) {
+        for (let i = 0; i < store.length; i++) {
+          const k = store.key(i);
+          if (/pin|admin|auth|token/i.test(k)) {
+            const v = store.getItem(k);
+            if (v && v.length >= 4 && v.length <= 64 && !v.startsWith('{')) {
+              adminPin = v;
+              break;
+            }
+          }
+        }
+        if (adminPin) break;
+      }
+
+      // 1) Try native Admin write helpers from js/admin.js if available
+      for (const fnName of ['adminDbSet', 'saveAdminSetting', 'writeAdminData', 'fbAdminSet', 'adminSaveToFirebase', 'saveFocSettings']) {
+        if (typeof window[fnName] === 'function' && window[fnName] !== window.tlmFocSaveUnifiedConfig) {
+          try {
+            await window[fnName]('foc_campaign_settings', payload);
+            cloudVerified = true;
+            break;
+          } catch (e) {
+            lastErrMsg = e && e.message ? e.message : String(e);
+          }
         }
       }
 
-      // 2) Try Admin serverless API endpoint with admin PIN/token
-      if (!saved) {
-        const candidateApis = Array.from(new Set(['/api/telegram-webhook', '/api/admin-db', '/api/admin-save', '/api/firebase-admin', '/api/admin']));
-        for (const ep of candidateApis) {
+      // 2) Call real serverless Admin API endpoints discovered in functions/api/
+      if (!cloudVerified) {
+        const routes = ['/api/admin-auth', '/api/orders', '/api/products', '/api/members', '/api/upload', '/api/admin-db', '/api/sms', '/api/telegram-webhook', '/api/share'];
+        for (const ep of routes) {
+          if (/telegram|webhook|upload|image/i.test(ep)) continue;
           try {
             const resp = await fetch(ep, {
               method: 'POST',
@@ -957,35 +988,50 @@
               },
               body: JSON.stringify({
                 action: 'set',
+                op: 'set',
                 path: 'foc_campaign_settings',
+                node: 'foc_campaign_settings',
+                key: 'foc_campaign_settings',
                 data: payload,
+                value: payload,
                 pin: adminPin,
                 adminPin: adminPin
               })
             });
-            if (resp.ok) {
-              const rj = await resp.json().catch(() => ({ ok: true }));
-              if (!rj || rj.error === undefined) {
-                saved = true;
+            const ct = resp.headers.get('content-type') || '';
+            if (resp.ok && ct.includes('application/json')) {
+              const rj = await resp.json();
+              if (rj && (rj.ok === true || rj.success === true || rj.saved === true) && !rj.error) {
+                cloudVerified = true;
                 break;
+              } else if (rj && rj.error) {
+                lastErrMsg = rj.error;
               }
             }
-          } catch (_) {}
+          } catch (e) {
+            lastErrMsg = e && e.message ? e.message : String(e);
+          }
         }
       }
 
-      // 3) Fallback to direct Firebase RTDB write
-      if (!saved && typeof firebase !== 'undefined' && firebase.database) {
-        await firebase.database().ref('foc_campaign_settings').set(payload);
-        saved = true;
+      // 3) Direct Firebase RTDB write (works if Admin signed in via Firebase Auth)
+      if (!cloudVerified && typeof firebase !== 'undefined' && firebase.database) {
+        try {
+          await firebase.database().ref('foc_campaign_settings').set(payload);
+          cloudVerified = true;
+        } catch (e) {
+          lastErrMsg = e && e.message ? e.message : String(e);
+        }
       }
 
       evaluateAndRenderCartGiftUI();
       renderUnifiedFocAdminForm();
-      alert('✅ FOC & Customer Choice လက်ဆောင်စနစ်ကို အောင်မြင်စွာ သိမ်းဆည်းပြီးပါပြီ!');
-    } catch (err) {
-      console.error('FOC Save Error:', err);
-      alert('⚠️ Firebase သိမ်းဆည်းမှု အမှား: ' + (err && err.message ? err.message : 'Permission Denied'));
+
+      if (cloudVerified) {
+        alert('✅ FOC & Customer Choice လက်ဆောင်စနစ်ကို Cloud သို့ အောင်မြင်စွာ သိမ်းဆည်းပြီးပါပြီ!');
+      } else {
+        alert('⚠️ ယခု Browser ထဲတွင် ယာယီသိမ်းထားပြီးပါပြီ (Cloud Sync မအောင်မြင်ပါ: ' + (lastErrMsg || 'Admin API route မတွေ့ပါ') + ')');
+      }
     } finally {
       const freshBtn = document.getElementById('tlmFocSaveBtn');
       if (freshBtn) {
