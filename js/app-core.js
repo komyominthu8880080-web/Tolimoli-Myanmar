@@ -9301,7 +9301,7 @@ window.tlmHardResetDeliveryState = function(recalc) {
     const nodes = cartModal.querySelectorAll('div, span, strong, b');
     let paidSubtotal = 0;
     let discountAmt = 0;
-    let deliFee = 0;
+    var deliFee = 0;
     let summaryTotalEl = null;
 
     for (let i = 0; i < nodes.length; i++) {
