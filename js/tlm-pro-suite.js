@@ -51,6 +51,7 @@
     const { vipEnabled, cartProgressBarEnabled } = getSuiteToggles();
     syncAdminSwitchUI();
 
+    document.documentElement.classList.toggle('tlm-hide-vip', !vipEnabled);
     // 1. Header VIP button (#btnVipMemberHeader)
     const hdrVip = document.getElementById('btnVipMemberHeader');
     if (hdrVip) hdrVip.style.display = vipEnabled ? 'inline-flex' : 'none';
@@ -71,6 +72,13 @@
     // 3. Top Cart Progress Bar permanently removed
   }
 
+  function getRtdbInstance() {
+    if (typeof fbDb !== 'undefined' && fbDb) return fbDb;
+    if (typeof database !== 'undefined' && database) return database;
+    if (typeof firebase !== 'undefined' && firebase.database) return firebase.database();
+    return null;
+  }
+
   window.tlmToggleSuiteSetting = function(key, checked) {
     const merged = Object.assign(getSuiteToggles(), { [key]: !!checked });
     try { localStorage.setItem(SUITE_STATE_KEY, JSON.stringify(merged)); } catch (_) {}
@@ -78,21 +86,32 @@
     if (typeof window.renderCartUI === 'function') {
       try { window.renderCartUI(); } catch (_) {}
     }
-    if (typeof firebase !== 'undefined' && firebase.database) {
-      firebase.database().ref('foc_campaign_settings/suiteToggles').set(merged).catch(() => {});
+    const rdb = getRtdbInstance();
+    if (rdb) {
+      rdb.ref('shop_settings/vipSystemEnabled').set(!!merged.vipEnabled).catch(() => {});
+      rdb.ref('tlm_member_config/vipSystemEnabled').set(!!merged.vipEnabled).catch(() => {});
+      rdb.ref('foc_campaign_settings/suiteToggles').set(merged).catch(() => {});
     }
   };
 
   function initSuiteToggleListener() {
-    if (typeof firebase === 'undefined' || !firebase.database) {
-      setTimeout(initSuiteToggleListener, 700);
+    const rdb = getRtdbInstance();
+    if (!rdb) {
+      setTimeout(initSuiteToggleListener, 600);
       return;
     }
-    firebase.database().ref('foc_campaign_settings/suiteToggles').on('value', snap => {
+    const applyRemoteVipFlag = (flag) => {
+      if (typeof flag !== 'boolean') return;
+      const merged = Object.assign(getSuiteToggles(), { vipEnabled: flag });
+      try { localStorage.setItem(SUITE_STATE_KEY, JSON.stringify(merged)); } catch (_) {}
+      applyStorefrontToggleVisibility();
+    };
+    rdb.ref('shop_settings/vipSystemEnabled').on('value', snap => applyRemoteVipFlag(snap.val()));
+    rdb.ref('tlm_member_config/vipSystemEnabled').on('value', snap => applyRemoteVipFlag(snap.val()));
+    rdb.ref('foc_campaign_settings/suiteToggles').on('value', snap => {
       const val = snap.val();
-      if (val && typeof val === 'object') {
-        try { localStorage.setItem(SUITE_STATE_KEY, JSON.stringify(Object.assign(getSuiteToggles(), val))); } catch (_) {}
-        applyStorefrontToggleVisibility();
+      if (val && typeof val === 'object' && typeof val.vipEnabled === 'boolean') {
+        applyRemoteVipFlag(val.vipEnabled);
       }
     });
   }

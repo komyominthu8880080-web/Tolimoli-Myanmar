@@ -41,10 +41,10 @@
   <script defer src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
   <script defer src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
   <script defer src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-    <script src="/js/helpers.js?v=20261212d"></script>
+    <script src="/js/helpers.js?v=20261212e"></script>
 
   
-  <link rel="stylesheet" href="/css/style.css?v=20261212d">
+  <link rel="stylesheet" href="/css/style.css?v=20261212e">
 <script>
 window._tlmEarlyAlertQueue = [];
 window.alert = function(msg) {
@@ -78,6 +78,23 @@ setInterval(function() {
   } catch (_) {}
 </script>
 <!-- /TLM INSTANT PIN SHIELD -->
+<!-- TLM ZERO FLICKER VIP GUARD -->
+<style>
+  html.tlm-hide-vip #btnVipMemberHeader,
+  html.tlm-hide-vip #tlmCheckoutMemberPanel,
+  html.tlm-hide-vip #custVipNotice {
+    display: none !important;
+  }
+</style>
+<script>
+  try {
+    var _vSt = JSON.parse(localStorage.getItem('tlm_pro_suite_toggles_v1') || 'null');
+    if (_vSt && _vSt.vipEnabled === false) {
+      document.documentElement.classList.add('tlm-hide-vip');
+    }
+  } catch (_) {}
+</script>
+<!-- /TLM ZERO FLICKER VIP GUARD -->
 </head>
 <body>
 
@@ -2767,7 +2784,7 @@ setInterval(function() {
   <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
 
-    <script src="/js/app-core.js?v=20261212d"></script>
+    <script src="/js/app-core.js?v=20261212e"></script>
 
   <!-- Category Selector Bottom Sheet Modal -->
 <div id="categorySheetModal" onclick="if(event.target===this) closeCategorySheet();">
@@ -2853,7 +2870,7 @@ setInterval(function() {
   </div>
 </div>
 
-  <script src="/js/ui-features.js?v=20261212d"></script>
+  <script src="/js/ui-features.js?v=20261212e"></script>
 
 <!-- STOREFRONT KNOWLEDGE BASE LIST MODAL -->
 <div id="knowledgeListModal" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.85); z-index:9998; backdrop-filter:blur(6px); overflow-y:auto; padding:16px;">
@@ -2890,7 +2907,7 @@ setInterval(function() {
 
 <!-- SMART AUTO BACK BUTTON FOR ALL MODALS -->
 
-  <script src="/js/perf-cache.js?v=20261212d"></script>
+  <script src="/js/perf-cache.js?v=20261212e"></script>
 
 <!-- DIGITAL STEALTH MEMBER CARD MODAL -->
 <div class="modal-overlay" id="memberCardModal" style="z-index:2147483647;">
@@ -2984,9 +3001,9 @@ setInterval(function() {
   </div>
 </div>
 
-  <script src="/js/sales-analytics-pro.js?v=20261212d" defer></script>
-  <script id="tlmMemberSystemScript" src="/js/vip-member.js?v=20261212d"></script>
-  <script src="/js/free-gift-system.js?v=20261212d"></script>
-  <script src="/js/tlm-pro-suite.js?v=20261212d"></script>
+  <script src="/js/sales-analytics-pro.js?v=20261212e" defer></script>
+  <script id="tlmMemberSystemScript" src="/js/vip-member.js?v=20261212e"></script>
+  <script src="/js/free-gift-system.js?v=20261212e"></script>
+  <script src="/js/tlm-pro-suite.js?v=20261212e"></script>
 </body>
 </html>
