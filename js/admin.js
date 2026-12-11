@@ -1778,7 +1778,6 @@ function renderAdminColorInputs() {
                     <button class="action-badge" style="background:linear-gradient(135deg,#8b5cf6,#6366f1); color:#fff; margin-right:2px; font-weight:800;" onclick="window.openInlineProductRowEdit('${escId}')" title="ဤအတန်းမှာပဲ အမြန်ပြင်မည်"><i class="fas fa-bolt"></i> ပြင်</button>
                     <button class="action-badge" style="background:#10b981; color:#fff; margin-right:2px;" onclick="openStockAdjustmentModal('${escId}')" title="Stock ချက်ချင်းဖြည့်မည်"><i class="fas fa-boxes"></i> +Stock</button>
                     <button class="action-badge" style="background:${p.isHidden ? '#64748b' : '#0284c7'}; color:#fff; margin-right:2px;" onclick="toggleProductVisibility('${escId}')" title="${p.isHidden ? 'ဝယ်သူထံ ပြန်ပြမည်' : 'ဝယ်သူထံမှ ဖျောက်ထားမည်'}"><i class="fas ${p.isHidden ? 'fa-eye-slash' : 'fa-eye'}"></i></button>
-                    <button class="action-badge" style="background:#f59e0b; color:#000; margin-right:2px;" onclick="editProduct('${escId}')" title="Form အပြည့်အစုံဖြင့် ပြင်ဆင်မည်"><i class="fas fa-edit"></i></button>
                     <button class="action-badge" style="background:#ef4444; color:#fff;" onclick="deleteProduct('${escId}')" title="ဖျက်မည်"><i class="fas fa-trash"></i></button>
                   </td>
                 </tr>
