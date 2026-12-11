@@ -9493,3 +9493,43 @@ window.tlmHardResetDeliveryState = function(recalc) {
     };
   }
 })();
+
+
+// ============================================================================
+// INSTANT ABOVE-THE-FOLD IMAGE PRIORITY BOOSTER (V227)
+// ============================================================================
+(function() {
+  if (window.__tlmFastImgPriorityInstalled) return;
+  window.__tlmFastImgPriorityInstalled = true;
+
+  function boostVisibleImages() {
+    const catImgs = document.querySelectorAll('#categorySlider img, .category-scroll img, .cat-item img');
+    catImgs.forEach(img => {
+      img.loading = 'eager';
+      img.decoding = 'async';
+      try { img.fetchPriority = 'high'; } catch (_) {}
+    });
+    const prodImgs = document.querySelectorAll('#productGrid img, .product-grid img, .product-card img');
+    prodImgs.forEach((img, i) => {
+      if (i < 12) {
+        img.loading = 'eager';
+        img.decoding = 'async';
+        try { img.fetchPriority = 'high'; } catch (_) {}
+      }
+    });
+  }
+
+  const origRenderCat = window.renderCatalog;
+  if (typeof origRenderCat === 'function') {
+    window.renderCatalog = function() {
+      const r = origRenderCat.apply(this, arguments);
+      boostVisibleImages();
+      return r;
+    };
+  }
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', boostVisibleImages);
+  } else {
+    boostVisibleImages();
+  }
+})();
