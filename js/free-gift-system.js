@@ -259,8 +259,8 @@
       return;
     }
     const db = firebase.database();
-    const syncPaths = ['settings/foc', 'shop_delivery_config', 'shop_bot_config', 'promo_codes', 'shop_vip_config', 'loyalty_settings', 'shop_promo_status/abandonedVoucher', 'shop_delivery_config/logisticsRules', 'shop_stock_config', 'foc_campaign_settings', 'shop_promo_status/flashSaleEnabled', 'shop_promo_status/mysteryBoxEnabled', 'shop_promo_status/comboDealsEnabled', 'shop_promo_status'];
-    const primaryPath = syncPaths[0] || 'settings/foc';
+    const syncPaths = ['foc_campaign_settings'];
+    const primaryPath = 'foc_campaign_settings';
 
     // Load cached config immediately if available
     try {
@@ -934,13 +934,12 @@
     }
 
     const db = firebase.database();
-    const syncPaths = ['settings/foc', 'shop_delivery_config', 'shop_bot_config', 'promo_codes', 'shop_vip_config', 'loyalty_settings', 'shop_promo_status/abandonedVoucher', 'shop_delivery_config/logisticsRules', 'shop_stock_config', 'foc_campaign_settings', 'shop_promo_status/flashSaleEnabled', 'shop_promo_status/mysteryBoxEnabled', 'shop_promo_status/comboDealsEnabled', 'shop_promo_status'];
-    const primaryPath = syncPaths[0] || 'settings/foc';
+    const syncPaths = ['foc_campaign_settings'];
+    const primaryPath = 'foc_campaign_settings';
 
     try {
       await db.ref(primaryPath).set(payload);
-      // Also mirror silently to promoGiftConfig if allowed
-      db.ref('promoGiftConfig').set(payload).catch(() => {});
+      
       evaluateAndRenderCartGiftUI();
       renderUnifiedFocAdminForm();
       alert('✅ FOC & Customer Choice လက်ဆောင်စနစ်ကို အောင်မြင်စွာ သိမ်းဆည်းပြီးပါပြီ!');
