@@ -1,3 +1,4 @@
+window.__tlmFreeGiftAnalyticsFilter = true;
 // ============================================================================
 // TOLIMOLI PRO SALES ANALYTICS: CATEGORY, ALL-PRODUCTS, PERIOD & STATUS SUITE
 // ============================================================================

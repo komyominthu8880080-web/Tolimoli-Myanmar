@@ -1,3 +1,4 @@
+window.__tlmFreeGiftAdminHook = true;
 
 function __tlmParseOrderTs(o) {
   if (!o) return 0;
