@@ -4567,3 +4567,48 @@ if (typeof window.renderAdminOrders === 'function' && !window.renderAdminOrders.
     }
   });
 })();
+
+
+// ============================================================================
+// KEEP SUPPLIER SUMMARY & UNASSIGNED FILTER STEADY IN ITEMS & PRODUCTS TAB (V238)
+// ============================================================================
+(function() {
+  if (window.__tlmStableProductsSupplierV238) return;
+  window.__tlmStableProductsSupplierV238 = true;
+
+  function ensureProductsSupplierVisible() {
+    if (typeof window.renderSupplierSystemUI === 'function') {
+      window.renderSupplierSystemUI();
+    }
+    const prodTab = document.getElementById('productsTab');
+    if (!prodTab) return;
+    const card = prodTab.querySelector('#tlmProductsSupplierSummary, [id*="SupplierSummary"]');
+    if (card) {
+      card.style.display = 'block';
+      card.style.visibility = 'visible';
+      card.style.opacity = '1';
+    }
+  }
+
+  ['filterAdminProductList', 'switchAdminTab', 'renderAdminProducts'].forEach(fnName => {
+    const orig = window[fnName];
+    if (typeof orig === 'function' && !orig.__tlmSupplierSteadyV238) {
+      const wrapped = function() {
+        const res = orig.apply(this, arguments);
+        if (typeof window.renderSupplierSystemUI === 'function') {
+          window.renderSupplierSystemUI();
+        }
+        return res;
+      };
+      wrapped.__tlmSupplierSteadyV238 = true;
+      window[fnName] = wrapped;
+    }
+  });
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', ensureProductsSupplierVisible);
+  } else {
+    ensureProductsSupplierVisible();
+  }
+  window.addEventListener('load', ensureProductsSupplierVisible);
+})();
