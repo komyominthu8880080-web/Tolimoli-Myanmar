@@ -1,11 +1,13 @@
 // ============================================================================
-// TOLIMOLI RUNTIME ACCELERATOR & RENDER COALESCER (V230)
-// Eliminates redundant listener re-renders, throttles background timers,
-// and progressively chunks large product/order lists for instant UI response.
+// TOLIMOLI RUNTIME ACCELERATOR, INSTANT CACHE & SMART SCROLL BATCHING (V231)
+// Zero data modification: keeps all 300+ products & 330+ orders intact while
+// painting frame-1 from local snapshot and batching offscreen DOM nodes.
 // ============================================================================
 (function() {
-  if (window.__tlmPerfBoosterV230) return;
-  window.__tlmPerfBoosterV230 = true;
+  if (window.__tlmPerfBoosterV231) return;
+  window.__tlmPerfBoosterV231 = true;
+
+  const SNAPSHOT_KEY = 'tlm_fast_products_snapshot_v1';
 
   // 1. Throttle hyper-frequent background setIntervals (< 1500ms -> min 2200ms) & pause when tab hidden
   const _origSetInterval = window.setInterval;
@@ -19,7 +21,16 @@
     return _origSetInterval.call(window, wrappedFn, safeDelay);
   };
 
-  // 2. Coalesce burst calls to heavy UI renderers triggered by 30+ Firebase listeners
+  // 2. Make scroll & touchmove listeners passive by default for 60fps mobile scrolling
+  const _origAddEvent = EventTarget.prototype.addEventListener;
+  EventTarget.prototype.addEventListener = function(type, listener, options) {
+    if ((type === 'scroll' || type === 'touchstart' || type === 'touchmove' || type === 'wheel') && options === undefined) {
+      return _origAddEvent.call(this, type, listener, { passive: true });
+    }
+    return _origAddEvent.call(this, type, listener, options);
+  };
+
+  // 3. Coalesce burst calls to heavy UI renderers triggered by 30+ Firebase listeners
   function coalesceMethod(obj, methodName, waitMs) {
     const orig = obj && obj[methodName];
     if (typeof orig !== 'function' || orig.__tlmCoalesced) return;
@@ -46,37 +57,108 @@
     coalesceMethod(window, 'renderVipTierProgressBanner', 90);
   }
 
-  // 3. Progressive chunked DOM insertion for large product grids (renders first 24 cards immediately)
-  function installProgressiveGridChunking() {
-    const grid = document.getElementById('productGrid') || document.querySelector('.product-grid');
-    if (!grid || grid.__tlmChunkObserverInstalled) return;
-    grid.__tlmChunkObserverInstalled = true;
-
-    let rafId = null;
-    const enforceProgressivePaint = () => {
-      if (rafId) cancelAnimationFrame(rafId);
-      rafId = requestAnimationFrame(() => {
-        const cards = grid.children;
-        const total = cards.length;
-        if (total <= 30) return;
-
-        // Immediately paint first 24 cards, defer offscreen cards in lightweight batches
-        for (let i = 24; i < total; i++) {
-          if (cards[i].dataset.tlmDeferred !== '1') {
-            cards[i].dataset.tlmDeferred = '1';
-            cards[i].style.contentVisibility = 'auto';
-            cards[i].style.containIntrinsicSize = '240px 320px';
-          }
+  // 4. Instant Frame-1 Product Snapshot Hydration (renders immediately before Firebase cold start)
+  function hydrateInstantProductSnapshot() {
+    try {
+      if (Array.isArray(window.products) && window.products.length > 0) {
+        localStorage.setItem(SNAPSHOT_KEY, JSON.stringify(window.products));
+        return;
+      }
+      const raw = localStorage.getItem(SNAPSHOT_KEY);
+      if (!raw) return;
+      const cachedList = JSON.parse(raw);
+      if (Array.isArray(cachedList) && cachedList.length > 0) {
+        window.products = cachedList;
+        if (typeof window.renderCatalog === 'function') {
+          window.renderCatalog();
         }
-      });
-    };
-
-    const gridObs = new MutationObserver(enforceProgressivePaint);
-    gridObs.observe(grid, { childList: true });
-    enforceProgressivePaint();
+      }
+    } catch (_) {}
   }
 
-  // 4. Apply CSS content-visibility to admin order cards so 330+ orders scroll smoothly at 60fps
+  function hookSaveProductsSnapshot() {
+    const origSave = window.saveProducts;
+    if (typeof origSave === 'function' && !origSave.__tlmSnapHooked) {
+      const wrapped = function() {
+        const res = origSave.apply(this, arguments);
+        try {
+          if (Array.isArray(window.products) && window.products.length > 0) {
+            localStorage.setItem(SNAPSHOT_KEY, JSON.stringify(window.products));
+          }
+        } catch (_) {}
+        return res;
+      };
+      wrapped.__tlmSnapHooked = true;
+      window.saveProducts = wrapped;
+    }
+  }
+
+  // 5. Smart Scroll-Windowed DOM Batching (keeps initial DOM tiny; reveals next batch smoothly on scroll)
+  function attachSmartContainerBatcher(containerId, initialCount, stepCount) {
+    const el = document.getElementById(containerId);
+    if (!el || el.__tlmBatcherReady) return;
+    el.__tlmBatcherReady = true;
+
+    let visibleLimit = initialCount;
+    let isAdjusting = false;
+
+    const applyBatchVisibility = () => {
+      if (isAdjusting) return;
+      isAdjusting = true;
+      try {
+        const kids = el.children;
+        const total = kids.length;
+        for (let i = 0; i < total; i++) {
+          const node = kids[i];
+          if (i < visibleLimit) {
+            if (node.dataset.tlmBatchedHide === '1') {
+              node.style.display = node.dataset.tlmOrigDisplay || '';
+              delete node.dataset.tlmBatchedHide;
+            }
+          } else {
+            if (node.dataset.tlmBatchedHide !== '1') {
+              node.dataset.tlmOrigDisplay = node.style.display || '';
+              node.style.display = 'none';
+              node.dataset.tlmBatchedHide = '1';
+            }
+          }
+        }
+      } finally {
+        isAdjusting = false;
+      }
+    };
+
+    const obs = new MutationObserver(() => {
+      if (isAdjusting) return;
+      visibleLimit = initialCount;
+      applyBatchVisibility();
+      // Keep latest snapshot updated whenever catalog renders
+      if (containerId === 'productGrid' && Array.isArray(window.products) && window.products.length > 0) {
+        try { localStorage.setItem(SNAPSHOT_KEY, JSON.stringify(window.products)); } catch (_) {}
+      }
+    });
+    obs.observe(el, { childList: true });
+
+    const revealMoreIfNearBottom = () => {
+      const total = el.children.length;
+      if (visibleLimit >= total) return;
+      const rect = el.getBoundingClientRect();
+      if (rect.bottom <= window.innerHeight + 900) {
+        visibleLimit = Math.min(total, visibleLimit + stepCount);
+        applyBatchVisibility();
+      }
+    };
+
+    window.addEventListener('scroll', revealMoreIfNearBottom, { passive: true });
+    const modalScroller = el.closest('.modal-content, .admin-modal-body, [style*="overflow-y"]');
+    if (modalScroller) {
+      modalScroller.addEventListener('scroll', revealMoreIfNearBottom, { passive: true });
+    }
+
+    applyBatchVisibility();
+  }
+
+  // 6. Fast CSS containment & async image decoding
   function injectFastRenderCss() {
     if (document.getElementById('tlmPerfBoosterCss')) return;
     const st = document.createElement('style');
@@ -98,19 +180,19 @@
     document.head.appendChild(st);
   }
 
-  injectFastRenderCss();
-
-  if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', () => {
-      installRenderCoalescers();
-      installProgressiveGridChunking();
-    });
-  } else {
+  function bootAccelerator() {
     installRenderCoalescers();
-    installProgressiveGridChunking();
+    hookSaveProductsSnapshot();
+    hydrateInstantProductSnapshot();
+    attachSmartContainerBatcher('productGrid', 30, 30);
+    attachSmartContainerBatcher('adminOrdersList', 45, 45);
   }
-  window.addEventListener('load', () => {
-    installRenderCoalescers();
-    installProgressiveGridChunking();
-  });
+
+  injectFastRenderCss();
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', bootAccelerator);
+  } else {
+    bootAccelerator();
+  }
+  window.addEventListener('load', bootAccelerator);
 })();
