@@ -778,3 +778,146 @@
   window.addEventListener('load', wrapUnifiedCheckoutTotals);
   setTimeout(wrapUnifiedCheckoutTotals, 200);
 })();
+
+
+// ============================================================================
+// STRICT VIP MASTER-SWITCH & PHONE-MATCH DISCOUNT GUARD (V242)
+// Prevents stale localStorage VIP members from applying discounts or showing
+// VIP tier banners when VIP Master Switch is OFF or checkout phone is empty/unmatched.
+// ============================================================================
+(function() {
+  if (window.__tlmStrictVipGuardV242) return;
+  window.__tlmStrictVipGuardV242 = true;
+
+  function normalizePhoneDigits(raw) {
+    let d = String(raw || '').replace(/[^0-9]/g, '');
+    if (d.startsWith('959')) d = '0' + d.slice(2);
+    return d;
+  }
+
+  function getCheckoutEnteredPhone() {
+    const el = document.getElementById('custPhone')
+      || document.getElementById('checkoutPhone')
+      || document.getElementById('orderPhone')
+      || document.querySelector('#checkoutModal input[placeholder*="09"], #cartModal input[placeholder*="09"]');
+    return el ? normalizePhoneDigits(el.value) : '';
+  }
+
+  function isVipMasterOn() {
+    try {
+      const cb = document.getElementById('vipSystemEnabled') || document.getElementById('vipMasterSwitch');
+      if (cb && typeof cb.checked === 'boolean') return cb.checked === true;
+      if (window.vipConfig && typeof window.vipConfig.enabled === 'boolean') return window.vipConfig.enabled === true;
+      if (window.loyaltySettings && typeof window.loyaltySettings.vipEnabled === 'boolean') return window.loyaltySettings.vipEnabled === true;
+      const cached = JSON.parse(localStorage.getItem('tlm_vip_config_cache') || 'null');
+      if (cached && typeof cached.enabled === 'boolean') return cached.enabled === true;
+    } catch (_) {}
+    return false;
+  }
+
+  window.getValidatedActiveVipMember = function() {
+    if (!isVipMasterOn()) return null;
+    const typedPhone = getCheckoutEnteredPhone();
+    if (!typedPhone || typedPhone.length < 7) return null;
+    const m = window._rawActiveVipMember || window.activeVipMember;
+    if (!m || typeof m !== 'object') return null;
+    const memberPhone = normalizePhoneDigits(m.phone || m.mobile || m.id || '');
+    if (!memberPhone || memberPhone !== typedPhone) return null;
+    return m;
+  };
+
+  function sanitizeVipStateAndBanner() {
+    if (window.activeVipMember && !window.activeVipMember.__tlmProxy) {
+      window._rawActiveVipMember = window.activeVipMember;
+    }
+    const validMember = window.getValidatedActiveVipMember();
+    if (!validMember) {
+      window.activeVipMember = null;
+      // Hide VIP tier progress/status banner under phone field when no valid VIP applies
+      document.querySelectorAll('#vipTierProgressBanner, #checkoutVipBanner, .vip-tier-banner, [id*="vipBanner"], [id*="VipBanner"]').forEach(el => {
+        el.style.display = 'none';
+      });
+      const checkoutRoot = document.getElementById('checkoutModal') || document.getElementById('cartModal') || document.body;
+      if (checkoutRoot) {
+        checkoutRoot.querySelectorAll('div, span').forEach(el => {
+          if (el.children.length <= 2) {
+            const txt = (el.textContent || '').trim();
+            if ((txt.includes('Silver (') && txt.includes('Gold (')) || txt.includes('လျှော့ဈေး) • Gold')) {
+              el.style.display = 'none';
+            }
+          }
+        });
+      }
+    } else {
+      window.activeVipMember = validMember;
+    }
+  }
+
+  // Wrap computeUnifiedCheckoutTotals so unauthorized VIP discount is stripped to 0
+  function installVipTotalsGuard() {
+    const orig = window.computeUnifiedCheckoutTotals;
+    if (typeof orig !== 'function' || orig.__tlmVipGuardedV242) return;
+
+    const guarded = function() {
+      sanitizeVipStateAndBanner();
+      const res = orig.apply(this, arguments);
+      if (res && typeof res === 'object') {
+        const validMember = window.getValidatedActiveVipMember();
+        const hasCoupon = Boolean(String(window.currentAppliedCouponCode || '').trim()) || Number(window.appliedPromoDiscount || 0) > 0;
+        if (!validMember && !hasCoupon && Number(res.discount || 0) > 0) {
+          res.discount = 0;
+          res.vipDiscount = 0;
+          const sub = Number(res.sub || 0);
+          const authDeli = typeof window.getAuthoritativeDeliveryFee === 'function'
+            ? window.getAuthoritativeDeliveryFee()
+            : (res.isFreeDeli ? 0 : Number(res.rawDeli || 0));
+          res.grandTotal = sub + (res.isFreeDeli ? 0 : authDeli);
+        }
+      }
+      return res;
+    };
+    guarded.__tlmVipGuardedV242 = true;
+    window.computeUnifiedCheckoutTotals = guarded;
+  }
+
+  // Re-validate immediately whenever user types in the phone input or opens checkout
+  document.addEventListener('input', (e) => {
+    const t = e.target;
+    if (t && (t.id === 'custPhone' || t.id === 'checkoutPhone' || (t.placeholder && t.placeholder.includes('09')))) {
+      sanitizeVipStateAndBanner();
+      if (typeof window.syncAllCheckoutDisplays === 'function') window.syncAllCheckoutDisplays();
+    }
+  }, { capture: true, passive: true });
+
+  ['syncAllCheckoutDisplays', 'renderVipTierProgressBanner', 'updateCartTotal', 'openCheckoutModal'].forEach(fnName => {
+    const orig = window[fnName];
+    if (typeof orig === 'function' && !orig.__tlmVipCleanV242) {
+      const wrapped = function() {
+        sanitizeVipStateAndBanner();
+        const r = orig.apply(this, arguments);
+        sanitizeVipStateAndBanner();
+        return r;
+      };
+      wrapped.__tlmVipCleanV242 = true;
+      window[fnName] = wrapped;
+    }
+  });
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', () => {
+      sanitizeVipStateAndBanner();
+      installVipTotalsGuard();
+    });
+  } else {
+    sanitizeVipStateAndBanner();
+    installVipTotalsGuard();
+  }
+  window.addEventListener('load', () => {
+    sanitizeVipStateAndBanner();
+    installVipTotalsGuard();
+  });
+  setTimeout(() => {
+    sanitizeVipStateAndBanner();
+    installVipTotalsGuard();
+  }, 250);
+})();
