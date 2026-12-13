@@ -538,196 +538,446 @@
 
 
 // ============================================================================
-// UNIFIED SINGLE-PASS CHECKOUT & STICKY FOOTER ENGINE (V244)
-// Eliminates all competing overwrites on #stickyCartTotalPrice and #cartTotalPrice.
+// AUTHORITATIVE SINGLE-SOURCE-OF-TRUTH DELIVERY FEE ENGINE (V240)
+// Eliminates conflicting Free Deli overrides across app-core, ui-features,
+// and vip-member. Enforces strict carrier fee unless VIP Master Switch is ON
+// with a qualified Free-Deli tier/repeat rule OR a Free-Deli coupon is active.
 // ============================================================================
 (function() {
-  if (window.__tlmUnifiedCheckoutV244) return;
-  window.__tlmUnifiedCheckoutV244 = true;
+  if (window.__tlmAuthDeliEngineV240) return;
+  window.__tlmAuthDeliEngineV240 = true;
 
-  function normPhone(raw) {
+  function isVipMasterEnabledStrict() {
+    try {
+      const cb = document.getElementById('vipSystemEnabled') || document.getElementById('vipMasterSwitch');
+      if (cb && typeof cb.checked === 'boolean') return cb.checked === true;
+      if (window.vipConfig && typeof window.vipConfig.enabled === 'boolean') return window.vipConfig.enabled === true;
+      if (window.loyaltySettings && typeof window.loyaltySettings.vipEnabled === 'boolean') return window.loyaltySettings.vipEnabled === true;
+      const cached = JSON.parse(localStorage.getItem('tlm_vip_config_cache') || 'null');
+      if (cached && typeof cached.enabled === 'boolean') return cached.enabled === true;
+    } catch (_) {}
+    return false;
+  }
+
+  function hasActiveFreeDeliCoupon() {
+    try {
+      const code = String(window.currentAppliedCouponCode || '').trim();
+      if (!code) return false;
+      const cat = String(window.currentAppliedCouponCategory || '').toLowerCase();
+      if (cat.includes('deli') || cat.includes('free_ship') || cat.includes('shipping')) return true;
+      if (Array.isArray(window.discounts)) {
+        const found = window.discounts.find(d => String(d.code || '').trim().toUpperCase() === code.toUpperCase());
+        if (found) {
+          const typeStr = String(found.type || found.category || '').toLowerCase();
+          if (typeStr.includes('deli') || typeStr.includes('ship') || found.freeDeli === true) return true;
+        }
+      }
+    } catch (_) {}
+    return false;
+  }
+
+  function hasQualifiedVipFreeDeli() {
+    if (!isVipMasterEnabledStrict()) return false;
+    try {
+      const m = window.activeVipMember;
+      if (!m) return false;
+      const tier = String(m.tier || m.level || '').toLowerCase();
+      const cfg = window.vipConfig || {};
+      if (tier.includes('platinum') && cfg.platinumFreeDeli !== false) return true;
+      if (tier.includes('gold') && cfg.goldFreeDeli === true) return true;
+      if (tier.includes('silver') && cfg.silverFreeDeli === true) return true;
+      const reqOrders = Number(window.loyaltySettings && window.loyaltySettings.freeDeliOrders || 0);
+      const orderCount = Number(m.orderCount || m.orders || 0);
+      if (reqOrders > 0 && orderCount >= reqOrders) return true;
+    } catch (_) {}
+    return false;
+  }
+
+  // Read the raw base fee of the currently selected shipping option (e.g. Royal Express 6,000 Ks / Bus Gate 2,500 Ks)
+  window.getRawSelectedCarrierFee = function() {
+    let fee = Number(window._rawSelectedDeliFee);
+    if (!Number.isFinite(fee) || fee <= 0) {
+      // Inspect active/selected delivery option card in checkout modal
+      const activeOpt = document.querySelector(
+        '.delivery-option.active, .deli-option.active, [data-deli-fee].active, input[name="deliveryMethod"]:checked'
+      );
+      if (activeOpt) {
+        const attrFee = Number(activeOpt.getAttribute('data-deli-fee') || activeOpt.dataset?.fee || activeOpt.value);
+        if (Number.isFinite(attrFee) && attrFee > 0) fee = attrFee;
+        if (!fee) {
+          const txt = (activeOpt.closest('label, div') || activeOpt).textContent || '';
+          const m = txt.match(/([0-9]{1,3}(?:,[0-9]{3})+|[0-9]{4,5})\s*Ks/i);
+          if (m) fee = Number(m[1].replace(/,/g, ''));
+        }
+      }
+    }
+    if (!Number.isFinite(fee) || fee < 0) {
+      const fallback = Number(window.selectedDeliveryFee || window.currentDeliveryFee || window.deliFee || 0);
+      fee = fallback > 0 ? fallback : 0;
+    }
+    return fee;
+  };
+
+  // Single authoritative decision: returns exact Ks to charge for delivery
+  window.getAuthoritativeDeliveryFee = function() {
+    const baseFee = window.getRawSelectedCarrierFee();
+    if (baseFee <= 0) return 0;
+    if (hasActiveFreeDeliCoupon()) return 0;
+    if (hasQualifiedVipFreeDeli()) return 0;
+    return baseFee;
+  };
+
+  function enforceAuthoritativeCheckoutDisplay() {
+    const trueDeli = window.getAuthoritativeDeliveryFee();
+
+    // Keep global state variables synchronized to the single truth
+    window.selectedDeliveryFee = trueDeli;
+    window.currentDeliveryFee = trueDeli;
+    window.deliFee = trueDeli;
+    window.deliveryFee = trueDeli;
+    window.activeDeliFee = trueDeli;
+
+    // Fix any Checkout summary DOM row showing "0 Ks (Free Deli)" when trueDeli > 0
+    const checkoutRoot = document.getElementById('checkoutModal') || document.getElementById('cartModal') || document.body;
+    if (!checkoutRoot) return;
+
+    const allNodes = checkoutRoot.querySelectorAll('span, div, b, strong, td');
+    let subtotalVal = 0;
+    let discountVal = 0;
+
+    allNodes.forEach(el => {
+      if (el.children.length > 0) return;
+      const t = (el.textContent || '').trim();
+      if (!t) return;
+
+      // Capture subtotal & discount from sibling cells if present
+      const row = el.parentElement;
+      const rowTxt = row ? (row.textContent || '') : '';
+      if (rowTxt.includes('ပစ္စည်းကျသင့်ငွေ')) {
+        const m = t.match(/^([0-9,]+)\s*Ks$/i);
+        if (m) subtotalVal = Number(m[1].replace(/,/g, ''));
+      } else if (rowTxt.includes('လျှော့ဈေး')) {
+        const m = t.match(/([0-9,]+)\s*Ks$/i);
+        if (m) discountVal = Number(m[1].replace(/,/g, ''));
+      }
+
+      // Overwrite false "0 Ks (Free Deli)" text with actual carrier fee
+      if (trueDeli > 0 && (t.includes('Free Deli') || (rowTxt.includes('ပို့ဆောင်ခ') && /^0\s*Ks/i.test(t)))) {
+        el.textContent = `${trueDeli.toLocaleString()} Ks`;
+        el.style.color = '#fbbf24';
+      }
+    });
+
+    // Ensure grand total includes trueDeli when subtotal is visible
+    if (subtotalVal > 0) {
+      const expectedTotal = Math.max(0, subtotalVal - discountVal) + trueDeli;
+      const totalEl = document.getElementById('checkoutTotalDisplay')
+        || document.getElementById('finalTotalAmount')
+        || document.getElementById('stickyCheckoutTotal');
+      if (totalEl) {
+        totalEl.textContent = `${expectedTotal.toLocaleString()} MMK`;
+      }
+      // Also update footer total if it wrongly equals subtotal without delivery fee
+      checkoutRoot.querySelectorAll('div, span, b, strong').forEach(el => {
+        if (el.children.length > 0) return;
+        const txt = (el.textContent || '').trim();
+        if (/^[0-9,]+\s*MMK$/.test(txt)) {
+          const shown = Number(txt.replace(/[^0-9]/g, ''));
+          if (shown === Math.max(0, subtotalVal - discountVal) && trueDeli > 0) {
+            el.textContent = `${expectedTotal.toLocaleString()} MMK`;
+          }
+        }
+      });
+    }
+  }
+
+  // Capture raw carrier fee whenever user clicks a delivery method card (Royal Express / Bus Gate)
+  document.addEventListener('click', (e) => {
+    const opt = e.target && e.target.closest ? e.target.closest('.delivery-option, .deli-option, [onclick*="selectDelivery"], [onclick*="Delivery"]') : null;
+    if (opt) {
+      const txt = opt.textContent || '';
+      const m = txt.match(/([0-9]{1,3}(?:,[0-9]{3})+|[0-9]{4,5})\s*Ks/i);
+      if (m) {
+        window._rawSelectedDeliFee = Number(m[1].replace(/,/g, ''));
+      }
+      setTimeout(enforceAuthoritativeCheckoutDisplay, 30);
+      setTimeout(enforceAuthoritativeCheckoutDisplay, 140);
+    }
+  }, { capture: true, passive: true });
+
+  // Wrap all checkout total & display synchronizers so none can overwrite trueDeli with 0 Ks
+  function wrapCheckoutGuards() {
+    ['syncAllCheckoutDisplays', 'updateCartTotal', 'renderCartUI', 'tlmStabilizeCheckoutNumbers', 'selectedDeliveryFee'].forEach(fnName => {
+      const orig = window[fnName];
+      if (typeof orig === 'function' && !orig.__tlmDeliGuardedV240) {
+        const guarded = function() {
+          const res = orig.apply(this, arguments);
+          try { enforceAuthoritativeCheckoutDisplay(); } catch (_) {}
+          return res;
+        };
+        guarded.__tlmDeliGuardedV240 = true;
+        window[fnName] = guarded;
+      }
+    });
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', () => {
+      wrapCheckoutGuards();
+      enforceAuthoritativeCheckoutDisplay();
+    });
+  } else {
+    wrapCheckoutGuards();
+    enforceAuthoritativeCheckoutDisplay();
+  }
+  window.addEventListener('load', () => {
+    wrapCheckoutGuards();
+    enforceAuthoritativeCheckoutDisplay();
+  });
+})();
+
+
+// ============================================================================
+// HOOK computeUnifiedCheckoutTotals FOR ORDER PAYLOAD ACCURACY (V241)
+// Ensures submitted orders (Firebase, Admin, Telegram) never save isFreeDeli=true
+// when VIP Master Switch is OFF or no Free-Deli coupon is active.
+// ============================================================================
+(function() {
+  if (window.__tlmUnifiedTotalsGuardV241) return;
+  window.__tlmUnifiedTotalsGuardV241 = true;
+
+  function wrapUnifiedCheckoutTotals() {
+    const orig = window.computeUnifiedCheckoutTotals;
+    if (typeof orig !== 'function' || orig.__tlmWrappedV241) return;
+
+    const wrapped = function() {
+      const res = orig.apply(this, arguments);
+      if (res && typeof res === 'object' && typeof window.getAuthoritativeDeliveryFee === 'function') {
+        const rawFee = Number(res.rawDeli || 0);
+        if (rawFee > 0) {
+          window._rawSelectedDeliFee = rawFee;
+        }
+        const authFee = window.getAuthoritativeDeliveryFee();
+        const trueFree = rawFee > 0 ? authFee === 0 : Boolean(res.isFreeDeli);
+        const appliedDeli = trueFree ? 0 : (authFee > 0 ? authFee : rawFee);
+        res.isFreeDeli = trueFree;
+        res.freeDeliTarget = 0;
+        res.grandTotal = Math.max(0, Number(res.sub || 0) - Number(res.discount || 0)) + appliedDeli;
+      }
+      return res;
+    };
+    wrapped.__tlmWrappedV241 = true;
+    window.computeUnifiedCheckoutTotals = wrapped;
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', wrapUnifiedCheckoutTotals);
+  } else {
+    wrapUnifiedCheckoutTotals();
+  }
+  window.addEventListener('load', wrapUnifiedCheckoutTotals);
+  setTimeout(wrapUnifiedCheckoutTotals, 200);
+})();
+
+
+// ============================================================================
+// STRICT VIP MASTER-SWITCH & PHONE-MATCH DISCOUNT GUARD (V242)
+// Prevents stale localStorage VIP members from applying discounts or showing
+// VIP tier banners when VIP Master Switch is OFF or checkout phone is empty/unmatched.
+// ============================================================================
+(function() {
+  if (window.__tlmStrictVipGuardV242) return;
+  window.__tlmStrictVipGuardV242 = true;
+
+  function normalizePhoneDigits(raw) {
     let d = String(raw || '').replace(/[^0-9]/g, '');
     if (d.startsWith('959')) d = '0' + d.slice(2);
     return d;
   }
 
-  function isVipEnabled() {
-    if (typeof window.tlmIsVipSystemEnabled === 'function') return window.tlmIsVipSystemEnabled();
+  function getCheckoutEnteredPhone() {
+    const el = document.getElementById('custPhone')
+      || document.getElementById('checkoutPhone')
+      || document.getElementById('orderPhone')
+      || document.querySelector('#checkoutModal input[placeholder*="09"], #cartModal input[placeholder*="09"]');
+    return el ? normalizePhoneDigits(el.value) : '';
+  }
+
+  function isVipMasterOn() {
     try {
-      const cb = document.getElementById('tlmMasterVipChk') || document.getElementById('vipSystemEnabled');
-      if (cb && typeof cb.checked === 'boolean') return cb.checked;
+      const cb = document.getElementById('vipSystemEnabled') || document.getElementById('vipMasterSwitch');
+      if (cb && typeof cb.checked === 'boolean') return cb.checked === true;
+      if (window.vipConfig && typeof window.vipConfig.enabled === 'boolean') return window.vipConfig.enabled === true;
+      if (window.loyaltySettings && typeof window.loyaltySettings.vipEnabled === 'boolean') return window.loyaltySettings.vipEnabled === true;
+      const cached = JSON.parse(localStorage.getItem('tlm_vip_config_cache') || 'null');
+      if (cached && typeof cached.enabled === 'boolean') return cached.enabled === true;
     } catch (_) {}
     return false;
   }
 
-  function getTypedPhone() {
-    const el = document.getElementById('custPhone');
-    return el ? normPhone(el.value) : '';
-  }
+  window.getValidatedActiveVipMember = function() {
+    if (!isVipMasterOn()) return null;
+    const typedPhone = getCheckoutEnteredPhone();
+    if (!typedPhone || typedPhone.length < 7) return null;
+    const m = window._rawActiveVipMember || window.activeVipMember;
+    if (!m || typeof m !== 'object') return null;
+    const memberPhone = normalizePhoneDigits(m.phone || m.mobile || m.id || '');
+    if (!memberPhone || memberPhone !== typedPhone) return null;
+    return m;
+  };
 
-  function hasValidVipMember() {
-    if (!isVipEnabled()) return false;
-    const typed = getTypedPhone();
-    if (!typed || typed.length < 7) return false;
-    const m = window.tlmActiveMember || window.activeVipMember;
-    if (!m || typeof m !== 'object') return false;
-    const mp = normPhone(m.phone || m._enteredPhone || '');
-    return Boolean(mp && (mp === typed || mp.endsWith(typed.slice(-8)) || typed.endsWith(mp.slice(-8))));
-  }
-
-  // Single authoritative calculation of subtotal, discount, deliveryFee, and grandTotal
-  window.computeTrueCheckoutTotals = function() {
-    const cartArr = Array.isArray(window.cart) ? window.cart : [];
-    const subTotal = cartArr.reduce((sum, it) => sum + ((Number(it.price) || 0) * (Number(it.qty) || 1)), 0);
-
-    // Strip unauthorized VIP discount if VIP is OFF or phone is empty/unmatched
-    if (!hasValidVipMember()) {
+  function sanitizeVipStateAndBanner() {
+    if (window.activeVipMember && !window.activeVipMember.__tlmProxy) {
+      window._rawActiveVipMember = window.activeVipMember;
+    }
+    const validMember = window.getValidatedActiveVipMember();
+    if (!validMember) {
       window.activeVipMember = null;
-      if (typeof currentVipStatus === 'object' && currentVipStatus) {
-        currentVipStatus.discountAmount = 0;
-        currentVipStatus.isFreeDelivery = false;
-        currentVipStatus.isVip = false;
-      }
-      document.querySelectorAll('#vipTierProgressBanner, #checkoutVipBanner, .vip-tier-banner').forEach(el => {
+      // Hide VIP tier progress/status banner under phone field when no valid VIP applies
+      document.querySelectorAll('#vipTierProgressBanner, #checkoutVipBanner, .vip-tier-banner, [id*="vipBanner"], [id*="VipBanner"]').forEach(el => {
         el.style.display = 'none';
       });
-    }
-
-    const promoDisc = Number(typeof currentAppliedDiscount !== 'undefined' ? currentAppliedDiscount : (window.currentAppliedDiscount || 0)) || 0;
-    const vipDisc = hasValidVipMember() ? (Number(typeof currentVipStatus !== 'undefined' && currentVipStatus?.discountAmount) || 0) : 0;
-    const ptsDisc = Number(typeof currentRedeemedPointsDiscount !== 'undefined' ? currentRedeemedPointsDiscount : 0) || 0;
-    const totalDiscount = promoDisc + vipDisc + ptsDisc;
-
-    // Determine exact delivery fee from active selection
-    const isTaxi = Boolean(window._isTaxiDeliverySelected);
-    const vipFreeDeli = Boolean(hasValidVipMember() && typeof currentVipStatus !== 'undefined' && currentVipStatus?.isFreeDelivery);
-    const isDeliCoupon = (window.currentAppliedCouponCategory === 'deli') ||
-      (typeof window.currentAppliedCouponCode === 'string' && /^(DE|FREEDELI)/i.test(window.currentAppliedCouponCode.trim()));
-
-    let rawDeli = 0;
-    if (!isTaxi) {
-      const curFee = Number(typeof currentDeliveryFee !== 'undefined' ? currentDeliveryFee : 0) || 0;
-      const rawStored = Number(window._rawSelectedDeliFee || 0) || 0;
-      rawDeli = curFee > 0 ? curFee : rawStored;
-    }
-
-    const actualDeli = (subTotal <= 0 || isTaxi || vipFreeDeli || isDeliCoupon) ? 0 : rawDeli;
-    const grandTotal = subTotal <= 0 ? 0 : Math.max(0, subTotal - totalDiscount) + actualDeli;
-
-    // Synchronize all global fee/total variables so every module reads the exact same number
-    if (typeof currentDeliveryFee !== 'undefined') currentDeliveryFee = actualDeli;
-    window.currentDeliveryFee = actualDeli;
-    window.selectedDeliveryFee = actualDeli;
-    window.deliFee = actualDeli;
-    window.deliveryFee = actualDeli;
-    window.currentCheckoutTotalAmount = grandTotal;
-
-    return { subTotal, totalDiscount, actualDeli, grandTotal, isTaxi, vipFreeDeli, isDeliCoupon };
-  };
-
-  window.renderUnifiedCheckoutDisplays = function() {
-    const { subTotal, totalDiscount, actualDeli, grandTotal, isTaxi, vipFreeDeli, isDeliCoupon } = window.computeTrueCheckoutTotals();
-    const townVal = (document.getElementById('custTownshipInput')?.value || '').trim();
-
-    const subEl = document.getElementById('cartSubTotal');
-    if (subEl) subEl.innerText = subTotal.toLocaleString() + ' Ks';
-
-    const discEl = document.getElementById('cartDiscountText');
-    if (discEl) discEl.innerText = '- ' + totalDiscount.toLocaleString() + ' Ks';
-
-    const feeEl = document.getElementById('cartDeliveryFeeText');
-    if (feeEl) {
-      if (isTaxi && townVal) {
-        feeEl.innerHTML = '<span style="color:#38bdf8;font-weight:700;">Taxi ခ ကျသင့်ငွေအတိုင်း</span>';
-      } else if ((vipFreeDeli || isDeliCoupon) && townVal) {
-        feeEl.innerHTML = '<span style="color:#10b981;font-weight:700;">0 Ks (Free Deli)</span>';
-      } else {
-        feeEl.innerText = actualDeli.toLocaleString() + ' Ks';
+      const checkoutRoot = document.getElementById('checkoutModal') || document.getElementById('cartModal') || document.body;
+      if (checkoutRoot) {
+        checkoutRoot.querySelectorAll('div, span').forEach(el => {
+          if (el.children.length <= 2) {
+            const txt = (el.textContent || '').trim();
+            if ((txt.includes('Silver (') && txt.includes('Gold (')) || txt.includes('လျှော့ဈေး) • Gold')) {
+              el.style.display = 'none';
+            }
+          }
+        });
       }
+    } else {
+      window.activeVipMember = validMember;
     }
-
-    const exactMmk = grandTotal.toLocaleString() + ' MMK';
-    const totalEl = document.getElementById('cartTotalPrice');
-    if (totalEl && totalEl.innerText !== exactMmk) totalEl.innerText = exactMmk;
-
-    const stickyTotEl = document.getElementById('stickyCartTotalPrice');
-    if (stickyTotEl && stickyTotEl.innerText !== exactMmk) stickyTotEl.innerText = exactMmk;
-
-    const stickyBadgeEl = document.getElementById('stickyDeliBadge');
-    if (stickyBadgeEl) {
-      if (!townVal) {
-        stickyBadgeEl.innerText = '(မြို့နယ် ရွေးပါ)';
-        stickyBadgeEl.style.color = '#f59e0b';
-      } else if (isTaxi) {
-        stickyBadgeEl.innerText = '(Taxi ခ သီးသန့်)';
-        stickyBadgeEl.style.color = '#38bdf8';
-      } else {
-        stickyBadgeEl.innerText = '(Deli ပါပြီး)';
-        stickyBadgeEl.style.color = '#10b981';
-      }
-    }
-  };
-
-  // Override all competing display sync functions to point cleanly to renderUnifiedCheckoutDisplays
-  window.syncStickyCheckoutFooter = window.renderUnifiedCheckoutDisplays;
-  window.syncAllCheckoutDisplays = window.renderUnifiedCheckoutDisplays;
-
-  // Guard #stickyCartTotalPrice and #cartTotalPrice against any external script overwriting them with subtotal-only
-  function attachStickyTotalLock() {
-    ['stickyCartTotalPrice', 'cartTotalPrice'].forEach(id => {
-      const el = document.getElementById(id);
-      if (!el || el.__tlmLockedV244) return;
-      el.__tlmLockedV244 = true;
-      let locking = false;
-      const obs = new MutationObserver(() => {
-        if (locking) return;
-        const { grandTotal } = window.computeTrueCheckoutTotals();
-        const expected = grandTotal.toLocaleString() + ' MMK';
-        if (el.innerText.trim() !== expected) {
-          locking = true;
-          el.innerText = expected;
-          locking = false;
-        }
-      });
-      obs.observe(el, { childList: true, characterData: true, subtree: true });
-    });
   }
 
-  // Wrap computeUnifiedCheckoutTotals so /api/orders payload uses the exact same grandTotal & deliveryFee
-  function bindOrderTotalsHook() {
+  // Wrap computeUnifiedCheckoutTotals so unauthorized VIP discount is stripped to 0
+  function installVipTotalsGuard() {
     const orig = window.computeUnifiedCheckoutTotals;
-    if (typeof orig === 'function' && !orig.__tlmV244Bound) {
-      const wrapped = function() {
-        const res = orig.apply(this, arguments);
-        const { subTotal, totalDiscount, actualDeli, grandTotal } = window.computeTrueCheckoutTotals();
-        if (res && typeof res === 'object') {
-          res.sub = subTotal;
-          res.discount = totalDiscount;
-          res.rawDeli = actualDeli;
-          res.isFreeDeli = actualDeli === 0;
-          res.freeDeliTarget = 0;
-          res.grandTotal = grandTotal;
+    if (typeof orig !== 'function' || orig.__tlmVipGuardedV242) return;
+
+    const guarded = function() {
+      sanitizeVipStateAndBanner();
+      const res = orig.apply(this, arguments);
+      if (res && typeof res === 'object') {
+        const validMember = window.getValidatedActiveVipMember();
+        const hasCoupon = Boolean(String(window.currentAppliedCouponCode || '').trim()) || Number(window.appliedPromoDiscount || 0) > 0;
+        if (!validMember && !hasCoupon && Number(res.discount || 0) > 0) {
+          res.discount = 0;
+          res.vipDiscount = 0;
+          const sub = Number(res.sub || 0);
+          const authDeli = typeof window.getAuthoritativeDeliveryFee === 'function'
+            ? window.getAuthoritativeDeliveryFee()
+            : (res.isFreeDeli ? 0 : Number(res.rawDeli || 0));
+          res.grandTotal = sub + (res.isFreeDeli ? 0 : authDeli);
         }
-        return res;
-      };
-      wrapped.__tlmV244Bound = true;
-      window.computeUnifiedCheckoutTotals = wrapped;
-    }
+      }
+      return res;
+    };
+    guarded.__tlmVipGuardedV242 = true;
+    window.computeUnifiedCheckoutTotals = guarded;
   }
 
-  function initV244() {
-    window.syncStickyCheckoutFooter = window.renderUnifiedCheckoutDisplays;
-    window.syncAllCheckoutDisplays = window.renderUnifiedCheckoutDisplays;
-    attachStickyTotalLock();
-    bindOrderTotalsHook();
-    window.renderUnifiedCheckoutDisplays();
-  }
+  // Re-validate immediately whenever user types in the phone input or opens checkout
+  document.addEventListener('input', (e) => {
+    const t = e.target;
+    if (t && (t.id === 'custPhone' || t.id === 'checkoutPhone' || (t.placeholder && t.placeholder.includes('09')))) {
+      sanitizeVipStateAndBanner();
+      if (typeof window.syncAllCheckoutDisplays === 'function') window.syncAllCheckoutDisplays();
+    }
+  }, { capture: true, passive: true });
+
+  ['syncAllCheckoutDisplays', 'renderVipTierProgressBanner', 'updateCartTotal', 'openCheckoutModal'].forEach(fnName => {
+    const orig = window[fnName];
+    if (typeof orig === 'function' && !orig.__tlmVipCleanV242) {
+      const wrapped = function() {
+        sanitizeVipStateAndBanner();
+        const r = orig.apply(this, arguments);
+        sanitizeVipStateAndBanner();
+        return r;
+      };
+      wrapped.__tlmVipCleanV242 = true;
+      window[fnName] = wrapped;
+    }
+  });
 
   if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', initV244);
+    document.addEventListener('DOMContentLoaded', () => {
+      sanitizeVipStateAndBanner();
+      installVipTotalsGuard();
+    });
   } else {
-    initV244();
+    sanitizeVipStateAndBanner();
+    installVipTotalsGuard();
   }
-  window.addEventListener('load', initV244);
-  setTimeout(initV244, 200);
+  window.addEventListener('load', () => {
+    sanitizeVipStateAndBanner();
+    installVipTotalsGuard();
+  });
+  setTimeout(() => {
+    sanitizeVipStateAndBanner();
+    installVipTotalsGuard();
+  }, 250);
+})();
+
+
+// ============================================================================
+// SAFE LOOP-FREE CHECKOUT & STICKY FOOTER SYNC (V245)
+// Zero MutationObservers, zero polling intervals — runs strictly on user action.
+// ============================================================================
+(function() {
+  if (window.__tlmSafeCheckoutV245) return;
+  window.__tlmSafeCheckoutV245 = true;
+
+  function syncCheckoutTotalsOnce() {
+    try {
+      const cartArr = Array.isArray(window.cart) ? window.cart : [];
+      const subTotal = cartArr.reduce((s, it) => s + ((Number(it.price) || 0) * (Number(it.qty) || 1)), 0);
+
+      const promoDisc = Number(typeof currentAppliedDiscount !== 'undefined' ? currentAppliedDiscount : 0) || 0;
+      const vipEnabled = typeof window.tlmIsVipSystemEnabled === 'function' ? window.tlmIsVipSystemEnabled() : false;
+      const typedPhone = (document.getElementById('custPhone')?.value || '').replace(/[^0-9]/g, '');
+      const vipDisc = (vipEnabled && typedPhone.length >= 7 && typeof currentVipStatus !== 'undefined' && currentVipStatus?.discountAmount)
+        ? (Number(currentVipStatus.discountAmount) || 0)
+        : 0;
+      const ptsDisc = Number(typeof currentRedeemedPointsDiscount !== 'undefined' ? currentRedeemedPointsDiscount : 0) || 0;
+      const totalDiscount = promoDisc + vipDisc + ptsDisc;
+
+      const isTaxi = Boolean(window._isTaxiDeliverySelected);
+      const vipFreeDeli = Boolean(vipEnabled && typedPhone.length >= 7 && typeof currentVipStatus !== 'undefined' && currentVipStatus?.isFreeDelivery);
+      const isDeliCoupon = (window.currentAppliedCouponCategory === 'deli') ||
+        (typeof window.currentAppliedCouponCode === 'string' && /^(DE|FREEDELI)/i.test(window.currentAppliedCouponCode.trim()));
+
+      const rawDeli = isTaxi ? 0 : (Number(typeof currentDeliveryFee !== 'undefined' && currentDeliveryFee > 0 ? currentDeliveryFee : (window._rawSelectedDeliFee || 0)) || 0);
+      const actualDeli = (subTotal <= 0 || isTaxi || vipFreeDeli || isDeliCoupon) ? 0 : rawDeli;
+      const grandTotal = subTotal <= 0 ? 0 : Math.max(0, subTotal - totalDiscount) + actualDeli;
+
+      if (typeof currentDeliveryFee !== 'undefined') currentDeliveryFee = actualDeli;
+      window.currentDeliveryFee = actualDeli;
+      window.selectedDeliveryFee = actualDeli;
+      window.currentCheckoutTotalAmount = grandTotal;
+
+      const exactMmk = grandTotal.toLocaleString() + ' MMK';
+      const t1 = document.getElementById('cartTotalPrice');
+      const t2 = document.getElementById('stickyCartTotalPrice');
+      if (t1 && t1.textContent !== exactMmk) t1.textContent = exactMmk;
+      if (t2 && t2.textContent !== exactMmk) t2.textContent = exactMmk;
+    } catch (_) {}
+  }
+
+  // Wrap renderCartUI & updateCheckoutGrandTotal without any observers or intervals
+  ['renderCartUI', 'updateCheckoutGrandTotal', 'selectDeliSmartCard'].forEach(fnName => {
+    const orig = window[fnName];
+    if (typeof orig === 'function' && !orig.__tlmSafeV245) {
+      const wrapped = function() {
+        const res = orig.apply(this, arguments);
+        syncCheckoutTotalsOnce();
+        return res;
+      };
+      wrapped.__tlmSafeV245 = true;
+      window[fnName] = wrapped;
+    }
+  });
 })();
