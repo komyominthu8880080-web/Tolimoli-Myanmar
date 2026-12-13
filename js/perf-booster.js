@@ -936,10 +936,22 @@
     #cartModal, #cartModal * {
       box-sizing: border-box;
     }
-    #cartModal .modal-content,
-    #cartModal > div {
-      max-width: 100vw !important;
-      overflow-x: hidden !important;
+    @media (min-width: 769px) {
+      #cartModal .modal-content,
+      #cartModal > div {
+        width: 94% !important;
+        max-width: 540px !important;
+        margin: auto !important;
+        border-radius: 16px !important;
+        overflow-x: hidden !important;
+      }
+    }
+    @media (max-width: 768px) {
+      #cartModal .modal-content,
+      #cartModal > div {
+        max-width: 100vw !important;
+        overflow-x: hidden !important;
+      }
     }
     #tlmSmartUpsellHost {
       width: 100% !important;
@@ -949,7 +961,7 @@
     #searchSuggestionsBox {
       box-sizing: border-box !important;
       width: 100% !important;
-      max-width: calc(100vw - 24px) !important;
+      max-width: 100% !important;
       left: 0 !important;
       right: 0 !important;
       overflow-x: hidden !important;
