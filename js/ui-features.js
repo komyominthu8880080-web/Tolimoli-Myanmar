@@ -1426,7 +1426,7 @@ window.ensureAdminScriptLoaded = function(silent) {
   if (!silent && typeof showToast === 'function') showToast('⏳ Admin Dashboard ဖွင့်နေပါသည်...', 'info');
   window.__adminScriptPromise = new Promise(function(resolve, reject) {
     var s = document.createElement('script');
-    s.src = '/js/admin.js?v=20261213r';
+    s.src = '/js/admin.js?v=20261213s';
     s.onload = function() {
       window.__adminScriptLoaded = true;
       resolve();
@@ -3450,7 +3450,7 @@ window.addEventListener('DOMContentLoaded', () => {
     } catch (_) {}
   };
 
-  setInterval(removeDuplicateFreeDeliBar, 350);
+  /* Removed 350ms DOM poll (V249) */
 
   // Watch for cart emptying after an order is placed and automatically clear township & delivery
   let prevCartLen = 0;
@@ -3519,7 +3519,7 @@ window.addEventListener('DOMContentLoaded', () => {
       }
     });
   }
-  setInterval(hideDuplicateCodNotice, 300);
+  /* Removed 300ms DOM poll (V249) */
 })();
 
 
@@ -4292,60 +4292,19 @@ window.addEventListener('DOMContentLoaded', () => {
 
 
 // ============================================================================
-// UNIVERSAL FULL-SIZE IMAGE OVERLAY FRONT-ELEVATOR (V190)
+// LIGHTWEIGHT FULL-SIZE IMAGE OVERLAY CSS (V249 - ZERO MUTATION OBSERVER)
 // ============================================================================
 (function() {
-  if (window.__tlmUniversalImgFrontFix) return;
-  window.__tlmUniversalImgFrontFix = true;
-
-  function bringImageOverlayToFront() {
-    // 1) Cap product detail modal z-index so it never blocks full-screen image viewers
-    ['productModal', 'productDetailModal', 'itemModal', 'detailModal'].forEach(id => {
-      const pm = document.getElementById(id);
-      if (pm) pm.style.setProperty('z-index', '9999', 'important');
-    });
-
-    // 2) Scan all fixed overlays on screen; any visible full-screen overlay with an IMG (that isn't product/cart/toast) goes to front
-    const allEls = document.body ? document.body.querySelectorAll('div, section, dialog') : [];
-    allEls.forEach(el => {
-      if (!el || el.id === 'productModal' || el.id === 'productDetailModal' || el.id === 'cartModal' || el.id === 'tlmToastStack' || el.id === 'tlmModalOverlay') return;
-      if (el.closest('#productModal, #productDetailModal, #cartModal')) {
-        // If it's a fixed overlay trapped inside productModal's stacking context, hoist it out to document.body
-        const csIn = window.getComputedStyle(el);
-        if (csIn.position === 'fixed' && csIn.display !== 'none' && el.querySelector('img')) {
-          document.body.appendChild(el);
-          el.style.setProperty('z-index', '2147483646', 'important');
-        }
-        return;
-      }
-
-      const cs = window.getComputedStyle(el);
-      if (cs.position !== 'fixed' || cs.display === 'none' || cs.visibility === 'hidden') return;
-      if (el.offsetWidth < window.innerWidth * 0.6 || el.offsetHeight < window.innerHeight * 0.5) return;
-
-      const hasImg = el.querySelector('img');
-      const idOrCls = (el.id + ' ' + (typeof el.className === 'string' ? el.className : '')).toLowerCase();
-      if (hasImg && (/img|image|photo|pic|zoom|preview|viewer|lightbox|media|modal|overlay/.test(idOrCls) || parseInt(cs.zIndex || '0', 10) >= 1000)) {
-        if (el.parentElement !== document.body) {
-          document.body.appendChild(el);
-        }
-        el.style.setProperty('z-index', '2147483646', 'important');
-      }
-    });
-  }
-
-  document.addEventListener('click', (e) => {
-    if (e.target && (e.target.tagName === 'IMG' || e.target.closest('[onclick*="img" i], [onclick*="zoom" i], [onclick*="photo" i], [onclick*="preview" i], [onclick*="image" i]'))) {
-      setTimeout(bringImageOverlayToFront, 0);
-      setTimeout(bringImageOverlayToFront, 50);
-      setTimeout(bringImageOverlayToFront, 180);
+  if (document.getElementById('tlmLightweightImgFrontCss')) return;
+  const st = document.createElement('style');
+  st.id = 'tlmLightweightImgFrontCss';
+  st.textContent = `
+    #productModal, #productDetailModal, #itemModal, #detailModal { z-index: 9999 !important; }
+    #imageModal, #zoomModal, #fullImageModal, #lightboxModal, #tlmImageLightbox, #inAppMediaModal {
+      z-index: 2147483646 !important;
     }
-  }, true);
-
-  if (document.body) {
-    const obs = new MutationObserver(() => bringImageOverlayToFront());
-    obs.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['style', 'class'] });
-  }
+  `;
+  document.head.appendChild(st);
 })();
 
 

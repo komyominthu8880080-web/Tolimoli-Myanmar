@@ -957,3 +957,97 @@
   `;
   document.head.appendChild(st);
 })();
+
+
+// ============================================================================
+// FAST DEBOUNCED SEARCH & WINDOWED MOBILE CATALOG RENDERER (V249)
+// Eliminates typing lag in search bar and mid-session UI freezes on phones.
+// ============================================================================
+(function() {
+  if (window.__tlmFastSearchAndCatalogV249) return;
+  window.__tlmFastSearchAndCatalogV249 = true;
+
+  // 1. Align #searchSuggestionsBox cleanly with #searchInput width on mobile
+  const st = document.createElement('style');
+  st.id = 'tlmSearchBoxAlignV249';
+  st.textContent = `
+    #searchSuggestionsBox {
+      box-sizing: border-box !important;
+      width: 100% !important;
+      max-width: 100% !important;
+      left: 0 !important;
+      right: 0 !important;
+    }
+  `;
+  document.head.appendChild(st);
+
+  // 2. Debounce handleSearch so typing never blocks keystrokes
+  let searchDebounceTimer = null;
+  window.handleSearch = function() {
+    clearTimeout(searchDebounceTimer);
+    searchDebounceTimer = setTimeout(() => {
+      if (typeof window.renderCatalog === 'function') {
+        window.renderCatalog();
+      }
+    }, 180);
+  };
+
+  // 3. Lightweight windowed catalog rendering on phones (renders 24 cards first, loads more on scroll)
+  function installWindowedCatalog() {
+    const origRender = window.renderCatalog;
+    if (typeof origRender !== 'function' || origRender.__tlmWindowedV249) return;
+
+    const isMobile = () => window.innerWidth <= 900;
+
+    const windowedRender = function() {
+      if (!isMobile() || !Array.isArray(window.products) || window.products.length <= 36) {
+        return origRender.apply(this, arguments);
+      }
+
+      const fullProducts = window.products;
+      const limit = window.__tlmStorefrontVisibleLimit || 24;
+
+      // Only slice when viewing unfiltered 'All' catalog with empty search
+      const searchVal = (document.getElementById('searchInput')?.value || '').trim();
+      const catVal = typeof selectedCategory !== 'undefined' ? selectedCategory : 'All';
+      const priceVal = window.currentPriceRangeFilter || 'all';
+
+      if (!searchVal && catVal === 'All' && priceVal === 'all' && fullProducts.length > limit) {
+        window.products = fullProducts.slice(0, limit);
+        try {
+          return origRender.apply(this, arguments);
+        } finally {
+          window.products = fullProducts;
+        }
+      }
+
+      return origRender.apply(this, arguments);
+    };
+
+    windowedRender.__tlmWindowedV249 = true;
+    window.renderCatalog = windowedRender;
+
+    // Automatically expand visible limit smoothly when user scrolls near bottom
+    let scrollTicking = false;
+    window.addEventListener('scroll', () => {
+      if (scrollTicking || !isMobile()) return;
+      scrollTicking = true;
+      requestAnimationFrame(() => {
+        scrollTicking = false;
+        const totalLen = Array.isArray(window.products) ? window.products.length : 0;
+        const curLimit = window.__tlmStorefrontVisibleLimit || 24;
+        if (curLimit < totalLen && (window.innerHeight + window.scrollY) >= (document.body.offsetHeight - 700)) {
+          window.__tlmStorefrontVisibleLimit = curLimit + 24;
+          window.renderCatalog();
+        }
+      });
+    }, { passive: true });
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', installWindowedCatalog);
+  } else {
+    installWindowedCatalog();
+  }
+  window.addEventListener('load', installWindowedCatalog);
+})();
