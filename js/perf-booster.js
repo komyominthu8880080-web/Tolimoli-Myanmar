@@ -196,3 +196,173 @@
   }
   window.addEventListener('load', bootAccelerator);
 })();
+
+
+// ============================================================================
+// ADMIN PIN ENTRY & INSTANT TAB-SWITCH ACCELERATOR (V233)
+// ============================================================================
+(function() {
+  if (window.__tlmAdminSpeedV233) return;
+  window.__tlmAdminSpeedV233 = true;
+
+  // 1. Remove heavy GPU backdrop-filter blur on PIN & Admin modals so PIN typing is instant
+  function injectAdminFastCss() {
+    if (document.getElementById('tlmAdminSpeedCss')) return;
+    const st = document.createElement('style');
+    st.id = 'tlmAdminSpeedCss';
+    st.textContent = `
+      #adminPinModal, #adminDashboardModal, .admin-modal-overlay, #tlmPrivacyPinOverlay {
+        backdrop-filter: none !important;
+        -webkit-backdrop-filter: none !important;
+      }
+      #adminPinModal {
+        background: rgba(5, 8, 18, 0.94) !important;
+      }
+      #adminDashboardModal {
+        background: rgba(5, 8, 18, 0.96) !important;
+      }
+      #stockTableBody tr, #adminProductTableBody tr {
+        content-visibility: auto;
+        contain-intrinsic-size: 54px;
+      }
+    `;
+    document.head.appendChild(st);
+  }
+  injectAdminFastCss();
+
+  // 2. Give instant visual feedback when submitting Admin PIN so it never feels frozen
+  document.addEventListener('click', (e) => {
+    const btn = e.target && e.target.closest ? e.target.closest('#adminPinModal button, [onclick*="Pin"], [onclick*="openAdmin"]') : null;
+    if (!btn) return;
+    const pinInput = document.getElementById('adminPinInput') || document.querySelector('#adminPinModal input[type="password"], #adminPinModal input[type="tel"]');
+    if (pinInput && document.activeElement === pinInput) {
+      pinInput.blur();
+    }
+  }, { capture: true, passive: true });
+
+  // 3. Stagger heavy Admin Dashboard initial renders across frames instead of blocking PIN submit
+  function wrapDeferredRenderer(fnName, delayMs) {
+    const orig = window[fnName];
+    if (typeof orig !== 'function' || orig.__tlmFrameDeferred) return;
+    let pending = false;
+    let lastArgs = null;
+    let lastCtx = null;
+    const wrapped = function() {
+      lastArgs = arguments;
+      lastCtx = this;
+      if (pending) return;
+      pending = true;
+      setTimeout(() => {
+        requestAnimationFrame(() => {
+          pending = false;
+          try { orig.apply(lastCtx, lastArgs); } catch (err) { console.warn(fnName, err); }
+        });
+      }, delayMs);
+    };
+    wrapped.__tlmFrameDeferred = true;
+    window[fnName] = wrapped;
+  }
+
+  // 4. Make switchAdminTab switch tab button & panel on Frame 1 (0ms), deferring heavy table/analytics work
+  function optimizeSwitchAdminTab() {
+    const origSwitch = window.switchAdminTab;
+    if (typeof origSwitch !== 'function' || origSwitch.__tlmFastTabWrapped) return;
+
+    const fastSwitch = function(tabName) {
+      // Immediately highlight active tab button & show target tab panel on Frame 1
+      try {
+        const btns = document.querySelectorAll('#adminDashboardModal .admin-tab-btn, #adminDashboardModal [onclick*="switchAdminTab"]');
+        btns.forEach(b => {
+          const oc = b.getAttribute('onclick') || '';
+          const isTarget = oc.includes(`'${tabName}'`) || oc.includes(`"${tabName}"`);
+          b.classList.toggle('active', isTarget);
+        });
+      } catch (_) {}
+
+      const ctx = this;
+      const args = arguments;
+      requestAnimationFrame(() => {
+        origSwitch.apply(ctx, args);
+      });
+    };
+    fastSwitch.__tlmFastTabWrapped = true;
+    window.switchAdminTab = fastSwitch;
+  }
+
+  // 5. Windowed rendering for Admin Product & Stock table bodies (first 45 rows instant, rest on scroll)
+  function attachTableBodyWindow(tbodyId, initialRows, stepRows) {
+    const tbody = document.getElementById(tbodyId);
+    if (!tbody || tbody.__tlmRowWindowed) return;
+    tbody.__tlmRowWindowed = true;
+
+    let limit = initialRows;
+    let adjusting = false;
+
+    const applyWindow = () => {
+      if (adjusting) return;
+      adjusting = true;
+      try {
+        const rows = tbody.children;
+        const total = rows.length;
+        // If user is actively searching/filtering (fewer rows), show all immediately
+        const effectiveLimit = total <= initialRows + 10 ? total : limit;
+        for (let i = 0; i < total; i++) {
+          const tr = rows[i];
+          if (i < effectiveLimit) {
+            if (tr.dataset.tlmRowHide === '1') {
+              tr.style.display = '';
+              delete tr.dataset.tlmRowHide;
+            }
+          } else {
+            if (tr.dataset.tlmRowHide !== '1') {
+              tr.style.display = 'none';
+              tr.dataset.tlmRowHide = '1';
+            }
+          }
+        }
+      } finally {
+        adjusting = false;
+      }
+    };
+
+    const obs = new MutationObserver(() => {
+      if (adjusting) return;
+      limit = initialRows;
+      applyWindow();
+    });
+    obs.observe(tbody, { childList: true });
+
+    const expandOnScroll = () => {
+      const total = tbody.children.length;
+      if (limit >= total) return;
+      const rect = tbody.getBoundingClientRect();
+      if (rect.bottom <= window.innerHeight + 900) {
+        limit = Math.min(total, limit + stepRows);
+        applyWindow();
+      }
+    };
+
+    window.addEventListener('scroll', expandOnScroll, { passive: true });
+    const modalScroller = tbody.closest('.modal-content, .admin-modal-body, [style*="overflow-y"]');
+    if (modalScroller) {
+      modalScroller.addEventListener('scroll', expandOnScroll, { passive: true });
+    }
+    applyWindow();
+  }
+
+  function initAdminAccelerator() {
+    optimizeSwitchAdminTab();
+    wrapDeferredRenderer('renderSalesAnalyticsPro', 40);
+    wrapDeferredRenderer('renderStockTable', 25);
+    wrapDeferredRenderer('renderSupplierSystemUI', 35);
+    attachTableBodyWindow('adminProductTableBody', 45, 45);
+    attachTableBodyWindow('stockTableBody', 45, 45);
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', initAdminAccelerator);
+  } else {
+    initAdminAccelerator();
+  }
+  window.addEventListener('load', initAdminAccelerator);
+})();
