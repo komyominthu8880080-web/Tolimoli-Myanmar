@@ -535,3 +535,203 @@
   window.addEventListener('load', installPaintFirstTabSwitcher);
   setTimeout(installPaintFirstTabSwitcher, 250);
 })();
+
+
+// ============================================================================
+// AUTHORITATIVE SINGLE-SOURCE-OF-TRUTH DELIVERY FEE ENGINE (V240)
+// Eliminates conflicting Free Deli overrides across app-core, ui-features,
+// and vip-member. Enforces strict carrier fee unless VIP Master Switch is ON
+// with a qualified Free-Deli tier/repeat rule OR a Free-Deli coupon is active.
+// ============================================================================
+(function() {
+  if (window.__tlmAuthDeliEngineV240) return;
+  window.__tlmAuthDeliEngineV240 = true;
+
+  function isVipMasterEnabledStrict() {
+    try {
+      const cb = document.getElementById('vipSystemEnabled') || document.getElementById('vipMasterSwitch');
+      if (cb && typeof cb.checked === 'boolean') return cb.checked === true;
+      if (window.vipConfig && typeof window.vipConfig.enabled === 'boolean') return window.vipConfig.enabled === true;
+      if (window.loyaltySettings && typeof window.loyaltySettings.vipEnabled === 'boolean') return window.loyaltySettings.vipEnabled === true;
+      const cached = JSON.parse(localStorage.getItem('tlm_vip_config_cache') || 'null');
+      if (cached && typeof cached.enabled === 'boolean') return cached.enabled === true;
+    } catch (_) {}
+    return false;
+  }
+
+  function hasActiveFreeDeliCoupon() {
+    try {
+      const code = String(window.currentAppliedCouponCode || '').trim();
+      if (!code) return false;
+      const cat = String(window.currentAppliedCouponCategory || '').toLowerCase();
+      if (cat.includes('deli') || cat.includes('free_ship') || cat.includes('shipping')) return true;
+      if (Array.isArray(window.discounts)) {
+        const found = window.discounts.find(d => String(d.code || '').trim().toUpperCase() === code.toUpperCase());
+        if (found) {
+          const typeStr = String(found.type || found.category || '').toLowerCase();
+          if (typeStr.includes('deli') || typeStr.includes('ship') || found.freeDeli === true) return true;
+        }
+      }
+    } catch (_) {}
+    return false;
+  }
+
+  function hasQualifiedVipFreeDeli() {
+    if (!isVipMasterEnabledStrict()) return false;
+    try {
+      const m = window.activeVipMember;
+      if (!m) return false;
+      const tier = String(m.tier || m.level || '').toLowerCase();
+      const cfg = window.vipConfig || {};
+      if (tier.includes('platinum') && cfg.platinumFreeDeli !== false) return true;
+      if (tier.includes('gold') && cfg.goldFreeDeli === true) return true;
+      if (tier.includes('silver') && cfg.silverFreeDeli === true) return true;
+      const reqOrders = Number(window.loyaltySettings && window.loyaltySettings.freeDeliOrders || 0);
+      const orderCount = Number(m.orderCount || m.orders || 0);
+      if (reqOrders > 0 && orderCount >= reqOrders) return true;
+    } catch (_) {}
+    return false;
+  }
+
+  // Read the raw base fee of the currently selected shipping option (e.g. Royal Express 6,000 Ks / Bus Gate 2,500 Ks)
+  window.getRawSelectedCarrierFee = function() {
+    let fee = Number(window._rawSelectedDeliFee);
+    if (!Number.isFinite(fee) || fee <= 0) {
+      // Inspect active/selected delivery option card in checkout modal
+      const activeOpt = document.querySelector(
+        '.delivery-option.active, .deli-option.active, [data-deli-fee].active, input[name="deliveryMethod"]:checked'
+      );
+      if (activeOpt) {
+        const attrFee = Number(activeOpt.getAttribute('data-deli-fee') || activeOpt.dataset?.fee || activeOpt.value);
+        if (Number.isFinite(attrFee) && attrFee > 0) fee = attrFee;
+        if (!fee) {
+          const txt = (activeOpt.closest('label, div') || activeOpt).textContent || '';
+          const m = txt.match(/([0-9]{1,3}(?:,[0-9]{3})+|[0-9]{4,5})\s*Ks/i);
+          if (m) fee = Number(m[1].replace(/,/g, ''));
+        }
+      }
+    }
+    if (!Number.isFinite(fee) || fee < 0) {
+      const fallback = Number(window.selectedDeliveryFee || window.currentDeliveryFee || window.deliFee || 0);
+      fee = fallback > 0 ? fallback : 0;
+    }
+    return fee;
+  };
+
+  // Single authoritative decision: returns exact Ks to charge for delivery
+  window.getAuthoritativeDeliveryFee = function() {
+    const baseFee = window.getRawSelectedCarrierFee();
+    if (baseFee <= 0) return 0;
+    if (hasActiveFreeDeliCoupon()) return 0;
+    if (hasQualifiedVipFreeDeli()) return 0;
+    return baseFee;
+  };
+
+  function enforceAuthoritativeCheckoutDisplay() {
+    const trueDeli = window.getAuthoritativeDeliveryFee();
+
+    // Keep global state variables synchronized to the single truth
+    window.selectedDeliveryFee = trueDeli;
+    window.currentDeliveryFee = trueDeli;
+    window.deliFee = trueDeli;
+    window.deliveryFee = trueDeli;
+    window.activeDeliFee = trueDeli;
+
+    // Fix any Checkout summary DOM row showing "0 Ks (Free Deli)" when trueDeli > 0
+    const checkoutRoot = document.getElementById('checkoutModal') || document.getElementById('cartModal') || document.body;
+    if (!checkoutRoot) return;
+
+    const allNodes = checkoutRoot.querySelectorAll('span, div, b, strong, td');
+    let subtotalVal = 0;
+    let discountVal = 0;
+
+    allNodes.forEach(el => {
+      if (el.children.length > 0) return;
+      const t = (el.textContent || '').trim();
+      if (!t) return;
+
+      // Capture subtotal & discount from sibling cells if present
+      const row = el.parentElement;
+      const rowTxt = row ? (row.textContent || '') : '';
+      if (rowTxt.includes('ပစ္စည်းကျသင့်ငွေ')) {
+        const m = t.match(/^([0-9,]+)\s*Ks$/i);
+        if (m) subtotalVal = Number(m[1].replace(/,/g, ''));
+      } else if (rowTxt.includes('လျှော့ဈေး')) {
+        const m = t.match(/([0-9,]+)\s*Ks$/i);
+        if (m) discountVal = Number(m[1].replace(/,/g, ''));
+      }
+
+      // Overwrite false "0 Ks (Free Deli)" text with actual carrier fee
+      if (trueDeli > 0 && (t.includes('Free Deli') || (rowTxt.includes('ပို့ဆောင်ခ') && /^0\s*Ks/i.test(t)))) {
+        el.textContent = `${trueDeli.toLocaleString()} Ks`;
+        el.style.color = '#fbbf24';
+      }
+    });
+
+    // Ensure grand total includes trueDeli when subtotal is visible
+    if (subtotalVal > 0) {
+      const expectedTotal = Math.max(0, subtotalVal - discountVal) + trueDeli;
+      const totalEl = document.getElementById('checkoutTotalDisplay')
+        || document.getElementById('finalTotalAmount')
+        || document.getElementById('stickyCheckoutTotal');
+      if (totalEl) {
+        totalEl.textContent = `${expectedTotal.toLocaleString()} MMK`;
+      }
+      // Also update footer total if it wrongly equals subtotal without delivery fee
+      checkoutRoot.querySelectorAll('div, span, b, strong').forEach(el => {
+        if (el.children.length > 0) return;
+        const txt = (el.textContent || '').trim();
+        if (/^[0-9,]+\s*MMK$/.test(txt)) {
+          const shown = Number(txt.replace(/[^0-9]/g, ''));
+          if (shown === Math.max(0, subtotalVal - discountVal) && trueDeli > 0) {
+            el.textContent = `${expectedTotal.toLocaleString()} MMK`;
+          }
+        }
+      });
+    }
+  }
+
+  // Capture raw carrier fee whenever user clicks a delivery method card (Royal Express / Bus Gate)
+  document.addEventListener('click', (e) => {
+    const opt = e.target && e.target.closest ? e.target.closest('.delivery-option, .deli-option, [onclick*="selectDelivery"], [onclick*="Delivery"]') : null;
+    if (opt) {
+      const txt = opt.textContent || '';
+      const m = txt.match(/([0-9]{1,3}(?:,[0-9]{3})+|[0-9]{4,5})\s*Ks/i);
+      if (m) {
+        window._rawSelectedDeliFee = Number(m[1].replace(/,/g, ''));
+      }
+      setTimeout(enforceAuthoritativeCheckoutDisplay, 30);
+      setTimeout(enforceAuthoritativeCheckoutDisplay, 140);
+    }
+  }, { capture: true, passive: true });
+
+  // Wrap all checkout total & display synchronizers so none can overwrite trueDeli with 0 Ks
+  function wrapCheckoutGuards() {
+    ['syncAllCheckoutDisplays', 'updateCartTotal', 'renderCartUI', 'tlmStabilizeCheckoutNumbers', 'selectedDeliveryFee'].forEach(fnName => {
+      const orig = window[fnName];
+      if (typeof orig === 'function' && !orig.__tlmDeliGuardedV240) {
+        const guarded = function() {
+          const res = orig.apply(this, arguments);
+          try { enforceAuthoritativeCheckoutDisplay(); } catch (_) {}
+          return res;
+        };
+        guarded.__tlmDeliGuardedV240 = true;
+        window[fnName] = guarded;
+      }
+    });
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', () => {
+      wrapCheckoutGuards();
+      enforceAuthoritativeCheckoutDisplay();
+    });
+  } else {
+    wrapCheckoutGuards();
+    enforceAuthoritativeCheckoutDisplay();
+  }
+  window.addEventListener('load', () => {
+    wrapCheckoutGuards();
+    enforceAuthoritativeCheckoutDisplay();
+  });
+})();
