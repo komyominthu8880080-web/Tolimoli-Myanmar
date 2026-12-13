@@ -1426,8 +1426,27 @@ orders = deduplicateOrders(raw);
           </span>
         ` : '';
         
-        const colors = Array.isArray(p.colors) ? p.colors.filter(c => c && c.trim() !== '') : [];
+        const rawVariantList = (Array.isArray(p.colors) && p.colors.length > 0)
+          ? p.colors
+          : (Array.isArray(p.colorVariants) ? p.colorVariants.map(v => v && v.color) : []);
+        const colors = rawVariantList.map(c => String(c || '').trim()).filter(Boolean);
         if (!cardSelectedColors[p.id] && colors.length > 0) cardSelectedColors[p.id] = colors[0];
+        const hasMultiVariants = colors.length > 1;
+        const cardVariantsHtml = hasMultiVariants ? `
+          <div class="card-variant-strip" onclick="event.stopPropagation();" style="margin:5px 0 6px;">
+            <div style="font-size:9.5px; color:#fde047; font-weight:700; margin-bottom:3px; display:flex; align-items:center; justify-content:space-between;">
+              <span>🎨 ရွေးရန် (${colors.length} မျိုး)</span>
+              <span style="color:#38bdf8; font-size:9px;">ရွေးပြီးထည့်ပါ</span>
+            </div>
+            <div style="display:flex; gap:4px; overflow-x:auto; padding-bottom:2px; scrollbar-width:none;">
+              ${colors.map(c => {
+                const isSel = cardSelectedColors[p.id] === c;
+                const escC = c.replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+                return `<button type="button" onclick="event.stopPropagation(); selectCardVariantChip('${p.id}', '${escC}', this)" style="flex-shrink:0; padding:2px 7px; border-radius:6px; font-size:10px; font-weight:700; cursor:pointer; border:1px solid ${isSel ? '#facc15' : 'rgba(255,255,255,0.22)'}; background:${isSel ? 'rgba(250,204,21,0.22)' : 'rgba(15,23,42,0.85)'}; color:${isSel ? '#fde047' : '#e2e8f0'};">${c}</button>`;
+              }).join('')}
+            </div>
+          </div>
+        ` : '';
 
         const urgencyMsg = isLowStock ? `<div class="low-stock-urgency"><i class="fas fa-fire"></i> လက်ကျန် ${stockNum} ခုသာ ကျန်ပါတော့သည်! အမြန်ဝယ်ယူပါ</div>` : '';
         const mainImg = (Array.isArray(p.images) && p.images.length > 0) ? p.images[0] : (p.image || 'logo.png');
@@ -1477,6 +1496,7 @@ orders = deduplicateOrders(raw);
                   <span class="save-discount-badge">-${Math.round(((p.originalPrice - p.price) / p.originalPrice) * 100)}%</span>
                 ` : ''}
               </div>
+              ${cardVariantsHtml}
               <div class="product-card-actions">
   <!-- ၁။ ခြင်းထဲထည့်မည် (အပေါ်တန်း - အပြည့်) -->
   <button type="button" class="btn-quick-add-cart" ${isOutOfStock ? 'disabled' : ''} onclick="event.stopPropagation(); if(typeof quickAddToCart === 'function'){ quickAddToCart('${p.id}'); } else if(typeof addToCart === 'function'){ addToCart('${p.id}'); }">
@@ -8746,14 +8766,160 @@ window.addEventListener('scroll', function() {
   }
 });
 
-// ၃။ ကတ်ပေါ်မှ တိုက်ရိုက် ခြင်းထဲထည့်သည့် Quick Add-to-Cart Function
+// ၃။ ကတ်ပေါ်မှ တိုက်ရိုက် အရောင်/နံပါတ် ရွေးချယ်ပြီး ခြင်းထဲထည့်သည့်စနစ် (V247)
+window.selectCardVariantChip = function(productId, variantName, btnEl) {
+  cardSelectedColors[productId] = variantName;
+  const strip = btnEl && btnEl.parentElement;
+  if (strip) {
+    strip.querySelectorAll('button').forEach(b => {
+      const active = b === btnEl;
+      b.style.borderColor = active ? '#facc15' : 'rgba(255,255,255,0.22)';
+      b.style.background = active ? 'rgba(250,204,21,0.22)' : 'rgba(15,23,42,0.85)';
+      b.style.color = active ? '#fde047' : '#e2e8f0';
+    });
+  }
+};
+
+window.openQuickVariantPickerModal = function(p) {
+  if (!p) return;
+  const rawList = (Array.isArray(p.colors) && p.colors.length > 0)
+    ? p.colors
+    : (Array.isArray(p.colorVariants) ? p.colorVariants.map(v => v && v.color) : []);
+  const variants = rawList.map(c => String(c || '').trim()).filter(Boolean);
+  if (variants.length <= 1) {
+    if (typeof addToCart === 'function') addToCart(p.id, variants[0] || '');
+    return;
+  }
+
+  const preselected = cardSelectedColors[p.id] || variants[0];
+  window.__tlmQuickVariantQtys = {};
+  variants.forEach(v => {
+    window.__tlmQuickVariantQtys[v] = (v === preselected) ? 1 : 0;
+  });
+
+  let modal = document.getElementById('tlmQuickVariantPickerModal');
+  if (!modal) {
+    modal = document.createElement('div');
+    modal.id = 'tlmQuickVariantPickerModal';
+    modal.style.cssText = 'position:fixed; inset:0; z-index:2147483647; background:rgba(2,6,23,0.82); backdrop-filter:blur(6px); display:flex; align-items:center; justify-content:center; padding:14px;';
+    document.body.appendChild(modal);
+  }
+
+  const thumb = (Array.isArray(p.images) && p.images[0]) || p.image || 'logo.png';
+  modal.innerHTML = `
+    <div onclick="event.stopPropagation();" style="width:100%; max-width:390px; background:linear-gradient(160deg,#16132b,#0f172a); border:1.5px solid #facc15; border-radius:16px; padding:16px; color:#fff; box-shadow:0 20px 50px rgba(0,0,0,0.8);">
+      <div style="display:flex; align-items:center; gap:10px; padding-bottom:10px; border-bottom:1px solid rgba(255,255,255,0.1);">
+        <img src="${thumb}" style="width:48px; height:48px; border-radius:8px; object-fit:cover; border:1px solid rgba(250,204,21,0.4);">
+        <div style="flex:1; min-width:0;">
+          <div style="font-size:0.84rem; font-weight:800; color:#fff; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${p.name}</div>
+          <div style="font-size:0.78rem; color:#fde047; font-weight:700; margin-top:2px;">${Number(p.price || 0).toLocaleString()} MMK</div>
+        </div>
+        <button type="button" onclick="document.getElementById('tlmQuickVariantPickerModal').style.display='none'" style="background:rgba(255,255,255,0.1); border:none; color:#fff; width:28px; height:28px; border-radius:50%; cursor:pointer; font-weight:bold;">✕</button>
+      </div>
+
+      <div style="font-size:0.74rem; color:#94a3b8; margin:10px 0 8px;">
+        🎨 လိုချင်သော <b style="color:#fde047;">အရောင် / နံပါတ်</b> နှင့် အရေအတွက် ရွေးချယ်ပါ:
+      </div>
+
+      <div style="max-height:240px; overflow-y:auto; display:flex; flex-direction:column; gap:7px; margin-bottom:14px;">
+        ${variants.map((v, idx) => {
+          const escV = v.replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+          const initQ = window.__tlmQuickVariantQtys[v] || 0;
+          return `
+            <div style="display:flex; align-items:center; justify-content:space-between; background:rgba(255,255,255,0.04); border:1px solid rgba(255,255,255,0.12); border-radius:10px; padding:7px 10px;">
+              <span style="font-size:0.8rem; font-weight:700; color:#f8fafc;">${v}</span>
+              <div style="display:flex; align-items:center; gap:8px;">
+                <button type="button" onclick="adjustQuickVariantQty('${escV}', ${idx}, -1)" style="width:26px; height:26px; border-radius:7px; border:1px solid #475569; background:#1e293b; color:#fff; font-weight:800; cursor:pointer;">-</button>
+                <span id="qvQtyVal_${idx}" style="min-width:18px; text-align:center; font-weight:800; color:#fde047; font-size:0.82rem;">${initQ}</span>
+                <button type="button" onclick="adjustQuickVariantQty('${escV}', ${idx}, 1)" style="width:26px; height:26px; border-radius:7px; border:none; background:#facc15; color:#000; font-weight:800; cursor:pointer;">+</button>
+              </div>
+            </div>
+          `;
+        }).join('')}
+      </div>
+
+      <div style="display:flex; gap:8px;">
+        <button type="button" onclick="document.getElementById('tlmQuickVariantPickerModal').style.display='none'" style="flex:1; padding:9px; border-radius:10px; border:1px solid #475569; background:transparent; color:#cbd5e1; font-size:0.78rem; font-weight:700; cursor:pointer;">ပိတ်မည်</button>
+        <button type="button" onclick="confirmQuickVariantAddToCart('${p.id}')" style="flex:1.7; padding:9px; border-radius:10px; border:none; background:linear-gradient(135deg,#fde047,#f59e0b); color:#000; font-size:0.82rem; font-weight:900; cursor:pointer;">🛒 ခြင်းတောင်းထဲထည့်မည်</button>
+      </div>
+    </div>
+  `;
+  modal.onclick = () => { modal.style.display = 'none'; };
+  modal.style.display = 'flex';
+};
+
+window.adjustQuickVariantQty = function(variantName, idx, delta) {
+  if (!window.__tlmQuickVariantQtys) window.__tlmQuickVariantQtys = {};
+  const next = Math.max(0, (window.__tlmQuickVariantQtys[variantName] || 0) + delta);
+  window.__tlmQuickVariantQtys[variantName] = next;
+  const el = document.getElementById('qvQtyVal_' + idx);
+  if (el) el.textContent = next;
+};
+
+window.confirmQuickVariantAddToCart = function(productId) {
+  const p = (typeof products !== 'undefined' && Array.isArray(products)) ? products.find(x => x.id === productId) : null;
+  if (!p) return;
+  const qtys = window.__tlmQuickVariantQtys || {};
+  const chosenEntries = Object.entries(qtys).filter(([, q]) => q > 0);
+  if (chosenEntries.length === 0) {
+    alert('ကျေးဇူးပြု၍ အနည်းဆုံး အရောင်/နံပါတ် ၁ မျိုးအတွက် အရေအတွက် ရွေးချယ်ပေးပါခင်ဗျာ');
+    return;
+  }
+  const maxStock = Number(p.stock) || 0;
+  const totalReq = chosenEntries.reduce((s, [, q]) => s + q, 0);
+  if (totalReq > maxStock) {
+    alert('လက်ကျန် (' + maxStock + ' ခု) ထက် ကျော်လွန်၍ မရနိုင်ပါခင်ဗျာ');
+    return;
+  }
+
+  const thumb = (Array.isArray(p.images) && p.images[0]) || p.image || 'logo.png';
+  chosenEntries.forEach(([colorLabel, qty]) => {
+    const cartKey = productId + '_' + colorLabel;
+    const exist = cart.find(c => c.cartKey === cartKey);
+    if (exist) {
+      exist.qty = Math.min(maxStock, exist.qty + qty);
+    } else {
+      cart.push({
+        cartKey,
+        id: p.id,
+        sku: p.sku || '',
+        name: p.name,
+        color: colorLabel,
+        price: p.price,
+        cost: p.cost || 0,
+        thumb,
+        qty
+      });
+    }
+    cardSelectedColors[productId] = colorLabel;
+  });
+
+  if (typeof saveCart === 'function') saveCart();
+  localStorage.setItem('tm_cart_last_activity', Date.now().toString());
+  const modal = document.getElementById('tlmQuickVariantPickerModal');
+  if (modal) modal.style.display = 'none';
+  const summary = chosenEntries.map(([c, q]) => `${c} (${q})`).join('၊ ');
+  if (typeof showToast === 'function') {
+    showToast(`${p.name} [${summary}] ကို ခြင်းတောင်းထဲ ထည့်ပြီးပါပြီ`, 'success');
+  }
+};
+
 function quickAddToCart(productId, event) {
-  if (event) event.stopPropagation(); // ကတ်အသေးစိတ် popup မပွင့်သွားစေရန် တားဆီးခြင်း
-  
+  if (event) event.stopPropagation();
+  const p = (typeof products !== 'undefined' && Array.isArray(products)) ? products.find(x => x.id === productId) : null;
+  if (!p) return;
+  const rawList = (Array.isArray(p.colors) && p.colors.length > 0)
+    ? p.colors
+    : (Array.isArray(p.colorVariants) ? p.colorVariants.map(v => v && v.color) : []);
+  const variants = rawList.map(c => String(c || '').trim()).filter(Boolean);
+
+  if (variants.length > 1) {
+    window.openQuickVariantPickerModal(p);
+    return;
+  }
+  const singleColor = variants[0] || '';
   if (typeof addToCart === 'function') {
-    addToCart(productId);
-  } else {
-    console.log('Added product to cart:', productId);
+    addToCart(productId, singleColor);
   }
 }
 
