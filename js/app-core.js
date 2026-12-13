@@ -8775,8 +8775,8 @@ function syncStickyCheckoutFooter() {
         stickyBadgeEl.textContent = '(Deli ပါပြီး)';
         stickyBadgeEl.style.color = '#10b981';
       } else if (t.rawDeli > 0) {
-        stickyBadgeEl.textContent = `(+ Deli ${t.rawDeli.toLocaleString()} Ks)`;
-        stickyBadgeEl.style.color = '#38bdf8';
+        stickyBadgeEl.textContent = '(Deli ပါပြီး)';
+        stickyBadgeEl.style.color = '#10b981';
       } else {
         stickyBadgeEl.textContent = '';
       }
@@ -8984,12 +8984,14 @@ window.computeUnifiedCheckoutTotals = function() {
   const _liveCart = (typeof cart !== 'undefined' && Array.isArray(cart)) ? cart : (Array.isArray(window.cart) ? window.cart : []);
   const sub = _liveCart.reduce((s, it) => s + ((Number(it.price) || 0) * (Number(it.qty) || 1)), 0);
 
-  const m = window.tlmActiveMember;
+  const vipSystemOn = (typeof window.tlmIsVipSystemEnabled === 'function') ? window.tlmIsVipSystemEnabled() : false;
+  const m = vipSystemOn ? window.tlmActiveMember : null;
   const cfg = window.tlmMemberConfig || {};
-  const freeDeliTarget = Number(cfg.cartFreeDeliTarget || 100000);
-  const enteredPhone = (document.getElementById('custPhone')?.value || '').trim();
-  const phoneValid = !m || !m.phone || !enteredPhone ||
-    String(m.phone).replace(/[^0-9]/g, '').endsWith(enteredPhone.replace(/[^0-9]/g, '').slice(-7));
+  const enteredPhone = (document.getElementById('custPhone')?.value || '').replace(/[^0-9]/g, '');
+  const phoneValid = Boolean(
+    vipSystemOn && m && enteredPhone.length >= 7 &&
+    (!m.phone || String(m.phone).replace(/[^0-9]/g, '').endsWith(enteredPhone.slice(-7)))
+  );
 
   let memberDisc = 0;
   if (m && phoneValid) {
@@ -8999,7 +9001,7 @@ window.computeUnifiedCheckoutTotals = function() {
     else if (tier.includes('gold')) pct = Number(cfg.goldPct ?? 3);
     else pct = Number(cfg.silverPct ?? 2);
     memberDisc = Math.round((sub * pct) / 100);
-  } else if (!m && window.tlmActiveReferral) {
+  } else if (vipSystemOn && !m && window.tlmActiveReferral) {
     memberDisc = Math.round((sub * (Number(cfg.referralFriendPct ?? 5))) / 100);
   }
 
@@ -9010,7 +9012,7 @@ window.computeUnifiedCheckoutTotals = function() {
     : 0;
 
   const promoDisc = Number(typeof currentAppliedDiscount !== 'undefined' ? currentAppliedDiscount : 0) || 0;
-  const vipPhoneDisc = (phoneValid && typeof currentVipStatus !== 'undefined' && currentVipStatus?.discountAmount)
+  const vipPhoneDisc = (vipSystemOn && enteredPhone.length >= 7 && typeof currentVipStatus !== 'undefined' && currentVipStatus?.discountAmount)
     ? Number(currentVipStatus.discountAmount)
     : 0;
   const ptsDisc = Number(typeof currentRedeemedPointsDiscount !== 'undefined' ? currentRedeemedPointsDiscount : 0) || 0;
@@ -9023,19 +9025,22 @@ window.computeUnifiedCheckoutTotals = function() {
   );
 
   const isTaxi = Boolean(window._isTaxiDeliverySelected && hasTownship);
-  // Taxi delivery never receives Free Deli regardless of VIP tier or cart milestone; all other deli modes do
+  const isDeliCoupon = (window.currentAppliedCouponCategory === 'deli') ||
+    (typeof window.currentAppliedCouponCode === 'string' && /^(DE|FREEDELI)/i.test(window.currentAppliedCouponCode.trim()));
+
   const isFreeDeli = Boolean(
-    sub > 0 && !isTaxi && (
+    sub > 0 && hasTownship && !isTaxi && (
+      isDeliCoupon ||
       (m && phoneValid && m.freeDelivery) ||
-      (typeof currentVipStatus !== 'undefined' && currentVipStatus?.isFreeDelivery) ||
-      (freeDeliTarget > 0 && sub >= freeDeliTarget)
+      (vipSystemOn && enteredPhone.length >= 7 && typeof currentVipStatus !== 'undefined' && currentVipStatus?.isFreeDelivery)
     )
   );
 
-  const rawDeli = (sub <= 0 || isFreeDeli || isTaxi) ? 0 : (Number(window._rawSelectedDeliFee ?? currentDeliveryFee ?? 0) || 0);
-  const grandTotal = Math.max(0, sub - discount) + rawDeli;
+  const selectedCarrierFee = Number(window._rawSelectedDeliFee || (typeof currentDeliveryFee !== 'undefined' ? currentDeliveryFee : 0) || 0) || 0;
+  const rawDeli = (sub <= 0 || !hasTownship || isFreeDeli || isTaxi) ? 0 : selectedCarrierFee;
+  const grandTotal = sub <= 0 ? 0 : Math.max(0, sub - discount) + rawDeli;
 
-  return { sub, discount, rawDeli, isFreeDeli, isTaxi, hasTownship, grandTotal, freeDeliTarget };
+  return { sub, discount, rawDeli, isFreeDeli, isTaxi, hasTownship, grandTotal, freeDeliTarget: 0 };
 };
 window.syncAllCheckoutDisplays = function() {
   window.ensureYangonTaxiOption();
@@ -9086,7 +9091,7 @@ window.syncAllCheckoutDisplays = function() {
     } else if (t.isFreeDeli) {
       labelHtml = '<span id="stickyDeliBadge" style="color:#10b981;">(Free Deli)</span>';
     } else if (t.rawDeli > 0) {
-      labelHtml = `<span id="stickyDeliBadge" style="color:#38bdf8;">(Deli ${t.rawDeli.toLocaleString()} Ks)</span>`;
+      labelHtml = `<span id="stickyDeliBadge" style="color:#10b981;">(Deli ပါပြီး)</span>`;
     } else {
       labelHtml = '<span id="stickyDeliBadge"></span>';
     }
