@@ -427,13 +427,14 @@ function selectDeliSmartCard(idx) {
   }
 
   const _subNow = Array.isArray(cart) ? cart.reduce((s, c) => s + ((Number(c.price) || 0) * (Number(c.qty) || 1)), 0) : 0;
-  const _freeDeliGoal = Number(window.tlmMemberConfig?.cartFreeDeliTarget || 0);
-  const _isCartFreeDeli = (_freeDeliGoal > 0 && _subNow >= _freeDeliGoal);
+  const _freeDeliGoal = 0;
+  const _isCartFreeDeli = false;
   const isTaxiChoice = Boolean(chosen.isTaxi);
   window._isTaxiDeliverySelected = isTaxiChoice;
   window._rawSelectedDeliFee = isTaxiChoice ? 0 : (Number(chosen.fee) || 0);
   window._disabledCartMilestoneFreeDeli = !isTaxiChoice && _isCartFreeDeli;
-  currentDeliveryFee = (isTaxiChoice || (typeof currentVipStatus !== 'undefined' && currentVipStatus.isFreeDelivery) || _isCartFreeDeli) ? 0 : (Number(chosen.fee) || 0);
+  const _vipOnNow = (!window.tlmIsVipSystemEnabled || window.tlmIsVipSystemEnabled());
+  currentDeliveryFee = (isTaxiChoice || (_vipOnNow && typeof currentVipStatus !== 'undefined' && currentVipStatus.isFreeDelivery)) ? 0 : (Number(chosen.fee) || 0);
   currentDeliveryService = chosen.name;
   window.currentDeliveryService = chosen.name;
   currentEstimatedDays = chosen.duration;
@@ -512,8 +513,8 @@ function updateCheckoutGrandTotal(deliFee) {
   if (discEl) discEl.innerText = '- ' + totalDiscount.toLocaleString() + ' Ks';
 
   const feeText = document.getElementById('cartDeliveryFeeText');
-  const _freeGoal2 = Number(window.tlmMemberConfig?.cartFreeDeliTarget || 0);
-  const _isFreeNow = Boolean((typeof currentVipStatus !== 'undefined' && currentVipStatus && currentVipStatus.isFreeDelivery) || (_freeGoal2 > 0 && subTotal >= _freeGoal2));
+  const _vipAllowed2 = (!window.tlmIsVipSystemEnabled || window.tlmIsVipSystemEnabled());
+  const _isFreeNow = Boolean(_vipAllowed2 && typeof currentVipStatus !== 'undefined' && currentVipStatus && currentVipStatus.isFreeDelivery);
   if (feeText) {
     if (_isFreeNow && currentSelectedTownship) {
       feeText.innerHTML = '<span style="color:#10b981; font-weight:700;">0 Ks (Free Deli)</span>';
@@ -3193,7 +3194,7 @@ setTimeout(() => {
       const phone = pInput ? pInput.value.replace(/[^0-9]/g, '') : '';
       const noticeBox = document.getElementById('custVipNotice');
 
-      if (!phone || phone.length < 8) {
+      if ((window.tlmIsVipSystemEnabled && !window.tlmIsVipSystemEnabled()) || !phone || phone.length < 8) {
         currentVipStatus = { isFreeDelivery: false, isVip: false, discountAmount: 0 };
         if (noticeBox) noticeBox.innerHTML = '';
         renderCartUI();
@@ -3523,8 +3524,9 @@ function renderCartUI() {
 
   const _exactSubFinal = Array.isArray(cart) ? cart.reduce((s, c) => s + ((Number(c.price) || 0) * (Number(c.qty) || 1)), 0) : baseSubTotal;
   const _exactDiscFinal = Number(currentAppliedDiscount || 0) + Number(currentVipStatus?.discountAmount || 0) + Number(currentRedeemedPointsDiscount || 0);
-  const _freeGoalFinal = Number(window.tlmMemberConfig?.cartFreeDeliTarget || minFreeAmount || 100000);
-  const _isFreeFinal = Boolean(currentVipStatus?.isFreeDelivery || (_freeGoalFinal > 0 && _exactSubFinal >= _freeGoalFinal));
+  const _freeGoalFinal = 0;
+  const _vipAllowedFinal = (!window.tlmIsVipSystemEnabled || window.tlmIsVipSystemEnabled());
+  const _isFreeFinal = Boolean(_vipAllowedFinal && currentVipStatus?.isFreeDelivery);
   const _exactDeliFinal = _isFreeFinal ? 0 : (Number(currentDeliveryFee) || 0);
   const _exactGrandFinal = Math.max(0, _exactSubFinal - _exactDiscFinal) + _exactDeliFinal;
 

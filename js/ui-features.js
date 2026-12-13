@@ -1426,7 +1426,7 @@ window.ensureAdminScriptLoaded = function(silent) {
   if (!silent && typeof showToast === 'function') showToast('⏳ Admin Dashboard ဖွင့်နေပါသည်...', 'info');
   window.__adminScriptPromise = new Promise(function(resolve, reject) {
     var s = document.createElement('script');
-    s.src = '/js/admin.js?v=20261213l';
+    s.src = '/js/admin.js?v=20261213m';
     s.onload = function() {
       window.__adminScriptLoaded = true;
       resolve();
@@ -1549,8 +1549,7 @@ async function forceOpenAdminDashboard() {
     }
   }
 
-  // စက္ကန့်ဝက်တိုင်း မျက်နှာပြင်ပေါ်က SubTotal - Discount + DeliFee ကို အမြဲ အတိအကျ ညှိပေးခြင်း
-  setInterval(forceExactCheckoutSync, 400);
+  // Disabled 400ms polling overwrite to prevent checkout total flickering (V243)
 
   // Page Refresh / Load လုပ်တိုင်း Form အကွက်အဟောင်းများကို ရှင်းလင်းခြင်း
   window.addEventListener('pageshow', () => {

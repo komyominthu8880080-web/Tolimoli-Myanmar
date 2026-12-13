@@ -130,7 +130,7 @@
     silverPct: 5, silverTarget: 50000, silverOrders: 2, silverFreeDeli: false,
     goldTarget: 250000, goldOrders: 5, goldPct: 8, goldFreeDeli: true,
     platinumTarget: 500000, platinumOrders: 10, platinumPct: 10, platinumFreeDeli: true, platinumGift: true,
-    cartFreeDeliTarget: 50000, cartMysteryGiftTarget: 80000,
+    cartFreeDeliTarget: 0, cartMysteryGiftTarget: 80000,
     pointsPerKs: 1000, pointRedeemKs: 10,
     referralFriendPct: 5, referrerCreditKs: 3000,
     restockBonusPct: 3, restockDays: 30,
@@ -534,7 +534,7 @@
         : 0;
       const m = window.tlmActiveMember;
       const cfg = window.tlmMemberConfig || {};
-      const freeDeliTarget = Number(cfg.cartFreeDeliTarget || 100000);
+      const freeDeliTarget = 0;
 
       // Compute Member Card / Referral discount if applicable
       let memberDiscount = 0;
@@ -583,12 +583,7 @@
     if (totEl) totEl.innerText = exactStr;
       const stTot = document.getElementById('stickyCartTotalPrice');
       if (stTot) stTot.innerText = exactStr;
-      setTimeout(() => {
-        const t1 = document.getElementById('cartTotalPrice');
-        const t2 = document.getElementById('stickyCartTotalPrice');
-        if (t1 && t1.innerText !== exactStr) t1.innerText = exactStr;
-        if (t2 && t2.innerText !== exactStr) t2.innerText = exactStr;
-      }, 30);
+      /* Removed competing 30ms checkout total overwrite (V243) */
       if (typeof updateGamifiedMilestoneBar === 'function') {
         updateGamifiedMilestoneBar(sub);
       }
