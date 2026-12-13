@@ -1756,7 +1756,7 @@ function renderAdminColorInputs() {
       }
     };
 
-    window.__tlmProdRenderLimit = window.__tlmProdRenderLimit || (window.innerWidth <= 900 ? 30 : 80);
+    window.__tlmProdRenderLimit = window.__tlmProdRenderLimit || (window.innerWidth <= 900 ? 15 : 80);
     window.loadMoreAdminProducts = function() {
       window.__tlmProdRenderLimit = (window.__tlmProdRenderLimit || 30) + 40;
       filterAdminProductList();

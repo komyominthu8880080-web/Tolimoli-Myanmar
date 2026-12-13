@@ -435,3 +435,103 @@
   window.addEventListener('load', bootV235);
   setTimeout(bootV235, 300);
 })();
+
+
+// ============================================================================
+// PAINT-FIRST TAB REVEAL & SMART TAB DIRTY-FLAG CACHING (V236)
+// ============================================================================
+(function() {
+  if (window.__tlmPaintFirstTabsV236) return;
+  window.__tlmPaintFirstTabsV236 = true;
+
+  const isPhone = () => window.innerWidth <= 900;
+  let dataGeneration = 1;
+  const tabRenderedGen = {};
+
+  // Bump dataGeneration whenever products, orders, or stock change so stale tabs refresh cleanly
+  ['saveProducts', 'saveOrders', 'saveDiscounts', 'fetchAdminOrdersWithPin'].forEach(fn => {
+    const orig = window[fn];
+    if (typeof orig === 'function' && !orig.__tlmGenHooked) {
+      const wrapped = function() {
+        dataGeneration++;
+        return orig.apply(this, arguments);
+      };
+      wrapped.__tlmGenHooked = true;
+      window[fn] = wrapped;
+    }
+  });
+
+  // Also bump generation on any input/search inside Admin Dashboard so search filters always run immediately
+  document.addEventListener('input', (e) => {
+    if (e.target && e.target.closest && e.target.closest('#adminDashboardModal')) {
+      dataGeneration++;
+    }
+  }, { capture: true, passive: true });
+
+  function installPaintFirstTabSwitcher() {
+    const origSwitch = window.switchAdminTab;
+    if (typeof origSwitch !== 'function' || origSwitch.__tlmPaintFirstV236) return;
+
+    const paintFirstSwitch = function(tId, btn) {
+      // 1. Immediately switch .admin-tab panels and .admin-nav-btn active states BEFORE heavy JS work
+      try {
+        document.querySelectorAll('.admin-tab').forEach(t => {
+          if (t.id === tId) {
+            t.classList.add('active');
+            t.style.display = 'block';
+          } else {
+            t.classList.remove('active');
+            t.style.display = 'none';
+          }
+        });
+        document.querySelectorAll('.admin-nav-btn').forEach(b => b.classList.remove('active'));
+        if (btn && btn.classList) {
+          btn.classList.add('active');
+        } else {
+          document.querySelectorAll('.admin-nav-btn, [onclick*="switchAdminTab"]').forEach(b => {
+            const oc = b.getAttribute('onclick') || '';
+            if (oc.includes(`'${tId}'`) || oc.includes(`"${tId}"`)) b.classList.add('active');
+          });
+        }
+      } catch (_) {}
+
+      const targetTab = document.getElementById(tId);
+      const alreadyHasContent = targetTab && targetTab.children.length > 0 && targetTab.innerHTML.trim().length > 120;
+
+      // 2. If this tab was already rendered for the current data generation, skip rebuilding DOM (0ms instant switch!)
+      if (alreadyHasContent && tabRenderedGen[tId] === dataGeneration) {
+        return;
+      }
+
+      window.__tlmProdRenderLimit = isPhone() ? 15 : 80;
+      window.__tlmOrderRenderLimit = isPhone() ? 15 : 70;
+      tabRenderedGen[tId] = dataGeneration;
+
+      // 3. Let browser paint the visible tab panel first, then populate/refresh heavy inner tables
+      const ctx = this;
+      const args = arguments;
+      requestAnimationFrame(() => {
+        setTimeout(() => {
+          origSwitch.apply(ctx, args);
+        }, 0);
+      });
+    };
+
+    paintFirstSwitch.__tlmPaintFirstV236 = true;
+    window.switchAdminTab = paintFirstSwitch;
+  }
+
+  // Ensure initial mobile order limit is 15 for instant first frame
+  if (isPhone()) {
+    window.__tlmOrderRenderLimit = 15;
+    window.__tlmProdRenderLimit = 15;
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', installPaintFirstTabSwitcher);
+  } else {
+    installPaintFirstTabSwitcher();
+  }
+  window.addEventListener('load', installPaintFirstTabSwitcher);
+  setTimeout(installPaintFirstTabSwitcher, 250);
+})();
