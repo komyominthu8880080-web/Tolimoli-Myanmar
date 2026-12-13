@@ -4570,45 +4570,164 @@ if (typeof window.renderAdminOrders === 'function' && !window.renderAdminOrders.
 
 
 // ============================================================================
-// KEEP SUPPLIER SUMMARY & UNASSIGNED FILTER STEADY IN ITEMS & PRODUCTS TAB (V238)
+// DEDICATED STEADY SUPPLIER SUMMARY & UNASSIGNED FILTER IN ITEMS & PRODUCTS TAB (V239)
 // ============================================================================
 (function() {
-  if (window.__tlmStableProductsSupplierV238) return;
-  window.__tlmStableProductsSupplierV238 = true;
+  if (window.__tlmProductsSupplierCardV239) return;
+  window.__tlmProductsSupplierCardV239 = true;
 
-  function ensureProductsSupplierVisible() {
-    if (typeof window.renderSupplierSystemUI === 'function') {
-      window.renderSupplierSystemUI();
-    }
+  window.renderProductsTabSupplierCard = function() {
     const prodTab = document.getElementById('productsTab');
-    if (!prodTab) return;
-    const card = prodTab.querySelector('#tlmProductsSupplierSummary, [id*="SupplierSummary"]');
-    if (card) {
-      card.style.display = 'block';
-      card.style.visibility = 'visible';
-      card.style.opacity = '1';
-    }
-  }
+    if (!prodTab || !Array.isArray(window.products)) return;
 
-  ['filterAdminProductList', 'switchAdminTab', 'renderAdminProducts'].forEach(fnName => {
+    let host = document.getElementById('tlmProductsTabSupplierCard');
+    if (!host) {
+      host = document.createElement('div');
+      host.id = 'tlmProductsTabSupplierCard';
+      host.style.cssText = 'margin:14px 0 16px; background:rgba(15,23,42,0.92); border:1px solid rgba(250,204,21,0.35); border-radius:14px; padding:14px;';
+
+      // Place directly above "လက်ရှိ ကုန်ပစ္စည်းများ စာရင်း" heading or product table inside #productsTab
+      const anchorHeading = Array.from(prodTab.querySelectorAll('h2, h3, h4, div')).find(
+        el => el.children.length === 0 && (el.textContent || '').includes('လက်ရှိ ကုန်ပစ္စည်းများ စာရင်း')
+      );
+      const tableWrap = prodTab.querySelector('table')?.closest('div') || prodTab.querySelector('table');
+      const targetNode = anchorHeading || tableWrap;
+      if (targetNode && targetNode.parentNode) {
+        targetNode.parentNode.insertBefore(host, targetNode);
+      } else {
+        prodTab.appendChild(host);
+      }
+    }
+
+    const getSups = typeof window.getProductSuppliers === 'function'
+      ? window.getProductSuppliers
+      : (p) => Array.isArray(p.suppliers) ? p.suppliers : (p.supplier ? [p.supplier] : []);
+
+    const activeFilter = String(window.currentSupplierFilter || 'ALL');
+    let unassignedCount = 0;
+    let totalCost = 0;
+    let totalSell = 0;
+    let totalStock = 0;
+    const statsMap = {};
+
+    window.products.forEach(p => {
+      const stk = Math.max(0, Number(p.stock !== undefined ? p.stock : 0));
+      const sell = Number(p.price || 0);
+      const cost = Number(p.cost || 0);
+      if (stk > 0) {
+        totalStock += stk;
+        totalCost += cost * stk;
+        totalSell += sell * stk;
+      }
+      const sups = getSups(p).map(s => String(s || '').trim()).filter(Boolean);
+      if (sups.length === 0) {
+        unassignedCount++;
+      } else {
+        sups.forEach(s => {
+          if (!statsMap[s]) statsMap[s] = { count: 0, stock: 0, cost: 0, profit: 0 };
+          statsMap[s].count += 1;
+          if (stk > 0) {
+            statsMap[s].stock += stk;
+            statsMap[s].cost += cost * stk;
+            statsMap[s].profit += (sell - cost) * stk;
+          }
+        });
+      }
+    });
+
+    const totalProfit = totalSell - totalCost;
+    const avgMargin = totalSell > 0 ? Math.round((totalProfit / totalSell) * 100) : 0;
+    const supplierNames = Object.keys(statsMap).sort((a, b) => statsMap[b].count - statsMap[a].count);
+
+    const chipStyle = (isActive, accent) => isActive
+      ? `background:${accent}; color:#000; border:1px solid ${accent}; font-weight:900;`
+      : `background:rgba(30,41,59,0.9); color:#e2e8f0; border:1px solid rgba(148,163,184,0.35); font-weight:700;`;
+
+    host.innerHTML = `
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
+        <div style="color:#fde047; font-weight:900; font-size:0.86rem;">
+          �� ဆိုင်အလိုက် ပစ္စည်းစစ်ထုတ်ရန် နှင့် လက်ကျန်ရှင်းတမ်း:
+        </div>
+        <div style="font-size:0.74rem; color:#cbd5e1; font-weight:700;">
+          စုစုပေါင်းအရင်း: <b style="color:#fbbf24;">${totalCost.toLocaleString()} Ks</b> |
+          ခန့်မှန်းအမြတ်: <b style="color:#34d399;">+${totalProfit.toLocaleString()} Ks (${avgMargin}%)</b>
+        </div>
+      </div>
+
+      <div style="display:flex; flex-wrap:wrap; gap:6px; margin-bottom:10px;">
+        <button type="button" onclick="window.applyProductsTabSupplierFilter('ALL')" style="${chipStyle(activeFilter === 'ALL', '#facc15')} border-radius:8px; padding:5px 10px; font-size:0.75rem; cursor:pointer;">
+          🏪 ဆိုင်အားလုံး (${window.products.length})
+        </button>
+        <button type="button" onclick="window.applyProductsTabSupplierFilter('UNASSIGNED')" style="${chipStyle(activeFilter === 'UNASSIGNED', '#f87171')} border-radius:8px; padding:5px 10px; font-size:0.75rem; cursor:pointer;">
+          ❓ ဆိုင်မတပ်ရသေး (${unassignedCount} မျိုး)
+        </button>
+        ${supplierNames.map(name => {
+          const esc = name.replace(/'/g, "\\'");
+          const isAct = activeFilter === name;
+          return `<button type="button" onclick="window.applyProductsTabSupplierFilter('${esc}')" style="${chipStyle(isAct, '#38bdf8')} border-radius:8px; padding:5px 10px; font-size:0.75rem; cursor:pointer;">
+            🏪 ${name} (${statsMap[name].count} မျိုး)
+          </button>`;
+        }).join('')}
+      </div>
+
+      <div style="overflow-x:auto;">
+        <table style="width:100%; border-collapse:collapse; font-size:0.74rem;">
+          <thead>
+            <tr style="color:#94a3b8; border-bottom:1px solid rgba(255,255,255,0.1); text-align:left;">
+              <th style="padding:5px 6px;">ဆိုင်နာမည် (နှိပ်ပြီး စစ်ထုတ်ရန်)</th>
+              <th style="padding:5px 6px; text-align:right;">အမျိုး</th>
+              <th style="padding:5px 6px; text-align:right;">လက်ကျန်</th>
+              <th style="padding:5px 6px; text-align:right;">လက်ကျန်အရင်း</th>
+              <th style="padding:5px 6px; text-align:right;">ခန့်မှန်းအမြတ်</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${supplierNames.map(name => {
+              const st = statsMap[name];
+              const esc = name.replace(/'/g, "\\'");
+              const isAct = activeFilter === name;
+              return `<tr onclick="window.applyProductsTabSupplierFilter('${esc}')" style="cursor:pointer; border-bottom:1px solid rgba(255,255,255,0.05); background:${isAct ? 'rgba(56,189,248,0.14)' : 'transparent'};">
+                <td style="padding:5px 6px; color:#7dd3fc; font-weight:800;">🏪 ${name}</td>
+                <td style="padding:5px 6px; text-align:right; color:#e2e8f0;">${st.count} မျိုး</td>
+                <td style="padding:5px 6px; text-align:right; color:#e2e8f0;">${st.stock.toLocaleString()} ခု</td>
+                <td style="padding:5px 6px; text-align:right; color:#fbbf24; font-weight:700;">${st.cost.toLocaleString()} Ks</td>
+                <td style="padding:5px 6px; text-align:right; color:#34d399; font-weight:800;">+${st.profit.toLocaleString()} Ks</td>
+              </tr>`;
+            }).join('')}
+          </tbody>
+        </table>
+      </div>
+    `;
+  };
+
+  window.applyProductsTabSupplierFilter = function(val) {
+    if (typeof window.setSupplierFilter === 'function') {
+      window.setSupplierFilter(val);
+    } else {
+      window.currentSupplierFilter = val;
+      if (typeof window.filterAdminProductList === 'function') window.filterAdminProductList();
+    }
+    window.renderProductsTabSupplierCard();
+  };
+
+  // Hook into product & supplier updates so this card stays 100% live and never disappears
+  ['renderSupplierSystemUI', 'filterAdminProductList', 'saveProducts', 'switchAdminTab'].forEach(fnName => {
     const orig = window[fnName];
-    if (typeof orig === 'function' && !orig.__tlmSupplierSteadyV238) {
+    if (typeof orig === 'function' && !orig.__tlmProdSupV239) {
       const wrapped = function() {
         const res = orig.apply(this, arguments);
-        if (typeof window.renderSupplierSystemUI === 'function') {
-          window.renderSupplierSystemUI();
-        }
+        try { window.renderProductsTabSupplierCard(); } catch (_) {}
         return res;
       };
-      wrapped.__tlmSupplierSteadyV238 = true;
+      wrapped.__tlmProdSupV239 = true;
       window[fnName] = wrapped;
     }
   });
 
   if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', ensureProductsSupplierVisible);
+    document.addEventListener('DOMContentLoaded', () => setTimeout(window.renderProductsTabSupplierCard, 150));
   } else {
-    ensureProductsSupplierVisible();
+    setTimeout(window.renderProductsTabSupplierCard, 150);
   }
-  window.addEventListener('load', ensureProductsSupplierVisible);
+  window.addEventListener('load', () => setTimeout(window.renderProductsTabSupplierCard, 250));
 })();
