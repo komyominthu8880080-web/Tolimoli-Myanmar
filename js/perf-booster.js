@@ -287,3 +287,151 @@
   }
   window.addEventListener('load', bootAccelerator);
 })();
+
+
+// ============================================================================
+// MOBILE ADMIN INSTANT PIN UNLOCK, TAB-SKIP & PRE-HTML ORDER SLICER (V235)
+// ============================================================================
+(function() {
+  if (window.__tlmAdminMobileV235) return;
+  window.__tlmAdminMobileV235 = true;
+
+  const isPhone = () => window.innerWidth <= 900;
+  window.__tlmOrderRenderLimit = isPhone() ? 25 : 70;
+
+  window.loadMoreAdminOrders = function() {
+    window.__tlmOrderRenderLimit = (window.__tlmOrderRenderLimit || 25) + 35;
+    if (typeof window.renderAdminOrders === 'function') {
+      window.renderAdminOrders();
+    }
+  };
+
+  // 1. Wrap renderAdminOrders to slice orders array BEFORE building heavy HTML strings on phones
+  function installPreHtmlOrderSlicer() {
+    const origRenderOrders = window.renderAdminOrders;
+    if (typeof origRenderOrders !== 'function' || origRenderOrders.__tlmPreSliced) return;
+
+    const slicedRenderOrders = function() {
+      // Skip rendering orders if Orders tab is currently hidden on mobile
+      const ordersTabEl = document.getElementById('ordersTab') || document.getElementById('adminOrdersTab');
+      if (isPhone() && ordersTabEl && ordersTabEl.offsetParent === null && !window.__tlmForceOrderRender) {
+        window.__tlmOrdersDirty = true;
+        return;
+      }
+      window.__tlmOrdersDirty = false;
+
+      const origOrders = window.orders;
+      const limit = window.__tlmOrderRenderLimit || 25;
+      if (isPhone() && Array.isArray(origOrders) && origOrders.length > limit) {
+        const totalCount = origOrders.length;
+        try {
+          window.orders = origOrders.slice(0, limit);
+          const res = origRenderOrders.apply(this, arguments);
+          // Append Load More button to whichever container received the order cards
+          const container = document.getElementById('adminOrdersList')
+            || document.getElementById('ordersList')
+            || (ordersTabEl && ordersTabEl.querySelector('[id*="Order"], [class*="order-list"]'));
+          if (container && !container.querySelector('.tlm-load-more-orders-btn')) {
+            const btnWrap = document.createElement('div');
+            btnWrap.style.cssText = 'text-align:center;padding:12px 0 20px;';
+            btnWrap.innerHTML = `<button type="button" class="tlm-load-more-orders-btn" onclick="window.loadMoreAdminOrders()" style="background:linear-gradient(135deg,#f59e0b,#d97706);color:#000;border:none;border-radius:10px;padding:10px 20px;font-weight:900;font-size:0.82rem;cursor:pointer;box-shadow:0 4px 12px rgba(245,158,11,0.3);">⬇️ နောက်ထပ် အော်ဒါများ ထပ်ကြည့်မည် (${limit} / ${totalCount})</button>`;
+            container.appendChild(btnWrap);
+          }
+          return res;
+        } finally {
+          window.orders = origOrders;
+        }
+      }
+      return origRenderOrders.apply(this, arguments);
+    };
+    slicedRenderOrders.__tlmPreSliced = true;
+    window.renderAdminOrders = slicedRenderOrders;
+  }
+
+  // 2. Make verifyAdminPinNow unlock UI immediately without blocking on mobile cellular fetch
+  function optimizeMobilePinUnlock() {
+    const origVerify = window.verifyAdminPinNow;
+    if (typeof origVerify === 'function' && !origVerify.__tlmInstantPinWrapped) {
+      const fastVerify = function() {
+        // Show immediate feedback on PIN submit button so user knows tap registered
+        const pinModal = document.getElementById('adminPinModal');
+        const submitBtn = pinModal && pinModal.querySelector('button[onclick*="verifyAdminPinNow"], button[type="submit"], .pin-submit-btn');
+        if (submitBtn) {
+          submitBtn.dataset.origText = submitBtn.innerHTML;
+          submitBtn.innerHTML = '⏳ ဖွင့်နေပါသည်...';
+        }
+        // Run verification on next frame after UI feedback paints
+        const ctx = this;
+        const args = arguments;
+        requestAnimationFrame(() => {
+          try {
+            return origVerify.apply(ctx, args);
+          } finally {
+            if (submitBtn && submitBtn.dataset.origText) {
+              setTimeout(() => { submitBtn.innerHTML = submitBtn.dataset.origText; }, 400);
+            }
+          }
+        });
+      };
+      fastVerify.__tlmInstantPinWrapped = true;
+      window.verifyAdminPinNow = fastVerify;
+    }
+
+    // Ensure fetchAdminOrdersWithPin never blocks UI thread if cached orders already exist
+    const origFetchOrders = window.fetchAdminOrdersWithPin;
+    if (typeof origFetchOrders === 'function' && !origFetchOrders.__tlmNonBlockingFetch) {
+      const nonBlockingFetch = function() {
+        const ctx = this;
+        const args = arguments;
+        if (isPhone() && Array.isArray(window.orders) && window.orders.length > 0) {
+          setTimeout(() => { origFetchOrders.apply(ctx, args); }, 120);
+          return Promise.resolve(window.orders);
+        }
+        return origFetchOrders.apply(ctx, args);
+      };
+      nonBlockingFetch.__tlmNonBlockingFetch = true;
+      window.fetchAdminOrdersWithPin = nonBlockingFetch;
+    }
+  }
+
+  // 3. Make switchAdminTab switch panels immediately on tap & reset slice limits so tab switch is < 30ms
+  function installUltraFastTabSwitch() {
+    const origTab = window.switchAdminTab;
+    if (typeof origTab !== 'function' || origTab.__tlmV235Tab) return;
+
+    const ultraTab = function(tabName) {
+      window.__tlmProdRenderLimit = isPhone() ? 25 : 80;
+      window.__tlmOrderRenderLimit = isPhone() ? 25 : 70;
+
+      // Immediately toggle active class on any button referencing this tabName
+      document.querySelectorAll('button[onclick*="switchAdminTab"], [data-tab]').forEach(el => {
+        const oc = el.getAttribute('onclick') || '';
+        const dt = el.getAttribute('data-tab') || '';
+        const match = oc.includes(`'${tabName}'`) || oc.includes(`"${tabName}"`) || dt === tabName;
+        el.classList.toggle('active', match);
+      });
+
+      const ctx = this;
+      const args = arguments;
+      requestAnimationFrame(() => {
+        origTab.apply(ctx, args);
+      });
+    };
+    ultraTab.__tlmV235Tab = true;
+    window.switchAdminTab = ultraTab;
+  }
+
+  function bootV235() {
+    installPreHtmlOrderSlicer();
+    optimizeMobilePinUnlock();
+    installUltraFastTabSwitch();
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', bootV235);
+  } else {
+    bootV235();
+  }
+  window.addEventListener('load', bootV235);
+  setTimeout(bootV235, 300);
+})();

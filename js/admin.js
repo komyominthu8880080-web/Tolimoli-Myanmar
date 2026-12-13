@@ -1756,6 +1756,11 @@ function renderAdminColorInputs() {
       }
     };
 
+    window.__tlmProdRenderLimit = window.__tlmProdRenderLimit || (window.innerWidth <= 900 ? 30 : 80);
+    window.loadMoreAdminProducts = function() {
+      window.__tlmProdRenderLimit = (window.__tlmProdRenderLimit || 30) + 40;
+      filterAdminProductList();
+    };
     function filterAdminProductList() {
       ensureAdminInlineEditorStyles();
       const box = document.getElementById('adminProductTableContainer');
