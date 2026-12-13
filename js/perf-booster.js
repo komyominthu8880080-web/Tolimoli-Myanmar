@@ -735,3 +735,46 @@
     enforceAuthoritativeCheckoutDisplay();
   });
 })();
+
+
+// ============================================================================
+// HOOK computeUnifiedCheckoutTotals FOR ORDER PAYLOAD ACCURACY (V241)
+// Ensures submitted orders (Firebase, Admin, Telegram) never save isFreeDeli=true
+// when VIP Master Switch is OFF or no Free-Deli coupon is active.
+// ============================================================================
+(function() {
+  if (window.__tlmUnifiedTotalsGuardV241) return;
+  window.__tlmUnifiedTotalsGuardV241 = true;
+
+  function wrapUnifiedCheckoutTotals() {
+    const orig = window.computeUnifiedCheckoutTotals;
+    if (typeof orig !== 'function' || orig.__tlmWrappedV241) return;
+
+    const wrapped = function() {
+      const res = orig.apply(this, arguments);
+      if (res && typeof res === 'object' && typeof window.getAuthoritativeDeliveryFee === 'function') {
+        const rawFee = Number(res.rawDeli || 0);
+        if (rawFee > 0) {
+          window._rawSelectedDeliFee = rawFee;
+        }
+        const authFee = window.getAuthoritativeDeliveryFee();
+        const trueFree = rawFee > 0 ? authFee === 0 : Boolean(res.isFreeDeli);
+        const appliedDeli = trueFree ? 0 : (authFee > 0 ? authFee : rawFee);
+        res.isFreeDeli = trueFree;
+        res.freeDeliTarget = 0;
+        res.grandTotal = Math.max(0, Number(res.sub || 0) - Number(res.discount || 0)) + appliedDeli;
+      }
+      return res;
+    };
+    wrapped.__tlmWrappedV241 = true;
+    window.computeUnifiedCheckoutTotals = wrapped;
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', wrapUnifiedCheckoutTotals);
+  } else {
+    wrapUnifiedCheckoutTotals();
+  }
+  window.addEventListener('load', wrapUnifiedCheckoutTotals);
+  setTimeout(wrapUnifiedCheckoutTotals, 200);
+})();
