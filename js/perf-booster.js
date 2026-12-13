@@ -1,18 +1,20 @@
 // ============================================================================
-// TOLIMOLI RUNTIME ACCELERATOR, INSTANT CACHE & SMART SCROLL BATCHING (V231)
-// Zero data modification: keeps all 300+ products & 330+ orders intact while
-// painting frame-1 from local snapshot and batching offscreen DOM nodes.
+// TOLIMOLI RUNTIME ACCELERATOR & MOBILE-FIRST OPTIMIZER (V234)
+// Eliminates main-thread JSON.stringify inside MutationObservers, disables
+// heavy mobile GPU blur/shadows, enforces instant touch-action, and uses
+// mobile-adaptive DOM batch sizes (16 cards / 20 admin rows on phones).
 // ============================================================================
 (function() {
-  if (window.__tlmPerfBoosterV231) return;
-  window.__tlmPerfBoosterV231 = true;
+  if (window.__tlmPerfBoosterV234) return;
+  window.__tlmPerfBoosterV234 = true;
 
   const SNAPSHOT_KEY = 'tlm_fast_products_snapshot_v1';
+  const isMobileDevice = () => window.innerWidth <= 900 || /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
 
-  // 1. Throttle hyper-frequent background setIntervals (< 1500ms -> min 2200ms) & pause when tab hidden
+  // 1. Throttle hyper-frequent background setIntervals (< 1500ms -> min 2500ms) & pause when tab hidden
   const _origSetInterval = window.setInterval;
   window.setInterval = function(fn, delay) {
-    const safeDelay = Math.max(Number(delay) || 0, 2200);
+    const safeDelay = Math.max(Number(delay) || 0, 2500);
     const args = Array.prototype.slice.call(arguments, 2);
     const wrappedFn = function() {
       if (document.hidden) return;
@@ -21,7 +23,7 @@
     return _origSetInterval.call(window, wrappedFn, safeDelay);
   };
 
-  // 2. Make scroll & touchmove listeners passive by default for 60fps mobile scrolling
+  // 2. Make scroll & touch listeners passive by default for smooth 60fps mobile scrolling
   const _origAddEvent = EventTarget.prototype.addEventListener;
   EventTarget.prototype.addEventListener = function(type, listener, options) {
     if ((type === 'scroll' || type === 'touchstart' || type === 'touchmove' || type === 'wheel') && options === undefined) {
@@ -30,7 +32,7 @@
     return _origAddEvent.call(this, type, listener, options);
   };
 
-  // 3. Coalesce burst calls to heavy UI renderers triggered by 30+ Firebase listeners
+  // 3. Coalesce burst calls to heavy UI renderers triggered by Firebase listeners
   function coalesceMethod(obj, methodName, waitMs) {
     const orig = obj && obj[methodName];
     if (typeof orig !== 'function' || orig.__tlmCoalesced) return;
@@ -51,17 +53,37 @@
   }
 
   function installRenderCoalescers() {
-    coalesceMethod(window, 'renderCartUI', 60);
-    coalesceMethod(window, 'syncAllCheckoutDisplays', 60);
-    coalesceMethod(window, 'updateCartTotal', 50);
-    coalesceMethod(window, 'renderVipTierProgressBanner', 90);
+    const wait = isMobileDevice() ? 90 : 60;
+    coalesceMethod(window, 'renderCartUI', wait);
+    coalesceMethod(window, 'syncAllCheckoutDisplays', wait);
+    coalesceMethod(window, 'updateCartTotal', wait);
+    coalesceMethod(window, 'renderVipTierProgressBanner', 120);
   }
 
-  // 4. Instant Frame-1 Product Snapshot Hydration (renders immediately before Firebase cold start)
+  // 4. Idle-scheduled Product Snapshot (never blocks mobile UI thread during DOM mutations)
+  let snapshotTimer = null;
+  function scheduleSnapshotSave() {
+    if (snapshotTimer) clearTimeout(snapshotTimer);
+    snapshotTimer = setTimeout(() => {
+      const writeWork = () => {
+        try {
+          if (Array.isArray(window.products) && window.products.length > 0) {
+            localStorage.setItem(SNAPSHOT_KEY, JSON.stringify(window.products));
+          }
+        } catch (_) {}
+      };
+      if (typeof requestIdleCallback === 'function') {
+        requestIdleCallback(writeWork, { timeout: 2000 });
+      } else {
+        setTimeout(writeWork, 50);
+      }
+    }, 1200);
+  }
+
   function hydrateInstantProductSnapshot() {
     try {
       if (Array.isArray(window.products) && window.products.length > 0) {
-        localStorage.setItem(SNAPSHOT_KEY, JSON.stringify(window.products));
+        scheduleSnapshotSave();
         return;
       }
       const raw = localStorage.getItem(SNAPSHOT_KEY);
@@ -81,11 +103,7 @@
     if (typeof origSave === 'function' && !origSave.__tlmSnapHooked) {
       const wrapped = function() {
         const res = origSave.apply(this, arguments);
-        try {
-          if (Array.isArray(window.products) && window.products.length > 0) {
-            localStorage.setItem(SNAPSHOT_KEY, JSON.stringify(window.products));
-          }
-        } catch (_) {}
+        scheduleSnapshotSave();
         return res;
       };
       wrapped.__tlmSnapHooked = true;
@@ -93,13 +111,14 @@
     }
   }
 
-  // 5. Smart Scroll-Windowed DOM Batching (keeps initial DOM tiny; reveals next batch smoothly on scroll)
-  function attachSmartContainerBatcher(containerId, initialCount, stepCount) {
+  // 5. Mobile-Adaptive Scroll-Windowed DOM Batching
+  function attachSmartContainerBatcher(containerId, desktopInit, mobileInit, stepCount) {
     const el = document.getElementById(containerId);
     if (!el || el.__tlmBatcherReady) return;
     el.__tlmBatcherReady = true;
 
-    let visibleLimit = initialCount;
+    const getInitial = () => (isMobileDevice() ? mobileInit : desktopInit);
+    let visibleLimit = getInitial();
     let isAdjusting = false;
 
     const applyBatchVisibility = () => {
@@ -108,9 +127,10 @@
       try {
         const kids = el.children;
         const total = kids.length;
+        const effectiveLimit = total <= getInitial() + 6 ? total : visibleLimit;
         for (let i = 0; i < total; i++) {
           const node = kids[i];
-          if (i < visibleLimit) {
+          if (i < effectiveLimit) {
             if (node.dataset.tlmBatchedHide === '1') {
               node.style.display = node.dataset.tlmOrigDisplay || '';
               delete node.dataset.tlmBatchedHide;
@@ -130,11 +150,10 @@
 
     const obs = new MutationObserver(() => {
       if (isAdjusting) return;
-      visibleLimit = initialCount;
+      visibleLimit = getInitial();
       applyBatchVisibility();
-      // Keep latest snapshot updated whenever catalog renders
-      if (containerId === 'productGrid' && Array.isArray(window.products) && window.products.length > 0) {
-        try { localStorage.setItem(SNAPSHOT_KEY, JSON.stringify(window.products)); } catch (_) {}
+      if (containerId === 'productGrid') {
+        scheduleSnapshotSave();
       }
     });
     obs.observe(el, { childList: true });
@@ -143,7 +162,7 @@
       const total = el.children.length;
       if (visibleLimit >= total) return;
       const rect = el.getBoundingClientRect();
-      if (rect.bottom <= window.innerHeight + 900) {
+      if (rect.bottom <= window.innerHeight + 700) {
         visibleLimit = Math.min(total, visibleLimit + stepCount);
         applyBatchVisibility();
       }
@@ -158,89 +177,7 @@
     applyBatchVisibility();
   }
 
-  // 6. Fast CSS containment & async image decoding
-  function injectFastRenderCss() {
-    if (document.getElementById('tlmPerfBoosterCss')) return;
-    const st = document.createElement('style');
-    st.id = 'tlmPerfBoosterCss';
-    st.textContent = `
-      #productGrid > *, .product-grid > * {
-        content-visibility: auto;
-        contain-intrinsic-size: 220px 310px;
-      }
-      #adminOrdersList > *, .admin-order-card {
-        content-visibility: auto;
-        contain-intrinsic-size: 140px;
-      }
-      .tlm-prod-row {
-        content-visibility: auto;
-        contain-intrinsic-size: 56px;
-      }
-    `;
-    document.head.appendChild(st);
-  }
-
-  function bootAccelerator() {
-    installRenderCoalescers();
-    hookSaveProductsSnapshot();
-    hydrateInstantProductSnapshot();
-    attachSmartContainerBatcher('productGrid', 30, 30);
-    attachSmartContainerBatcher('adminOrdersList', 45, 45);
-  }
-
-  injectFastRenderCss();
-  if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', bootAccelerator);
-  } else {
-    bootAccelerator();
-  }
-  window.addEventListener('load', bootAccelerator);
-})();
-
-
-// ============================================================================
-// ADMIN PIN ENTRY & INSTANT TAB-SWITCH ACCELERATOR (V233)
-// ============================================================================
-(function() {
-  if (window.__tlmAdminSpeedV233) return;
-  window.__tlmAdminSpeedV233 = true;
-
-  // 1. Remove heavy GPU backdrop-filter blur on PIN & Admin modals so PIN typing is instant
-  function injectAdminFastCss() {
-    if (document.getElementById('tlmAdminSpeedCss')) return;
-    const st = document.createElement('style');
-    st.id = 'tlmAdminSpeedCss';
-    st.textContent = `
-      #adminPinModal, #adminDashboardModal, .admin-modal-overlay, #tlmPrivacyPinOverlay {
-        backdrop-filter: none !important;
-        -webkit-backdrop-filter: none !important;
-      }
-      #adminPinModal {
-        background: rgba(5, 8, 18, 0.94) !important;
-      }
-      #adminDashboardModal {
-        background: rgba(5, 8, 18, 0.96) !important;
-      }
-      #stockTableBody tr, #adminProductTableBody tr {
-        content-visibility: auto;
-        contain-intrinsic-size: 54px;
-      }
-    `;
-    document.head.appendChild(st);
-  }
-  injectAdminFastCss();
-
-  // 2. Give instant visual feedback when submitting Admin PIN so it never feels frozen
-  document.addEventListener('click', (e) => {
-    const btn = e.target && e.target.closest ? e.target.closest('#adminPinModal button, [onclick*="Pin"], [onclick*="openAdmin"]') : null;
-    if (!btn) return;
-    const pinInput = document.getElementById('adminPinInput') || document.querySelector('#adminPinModal input[type="password"], #adminPinModal input[type="tel"]');
-    if (pinInput && document.activeElement === pinInput) {
-      pinInput.blur();
-    }
-  }, { capture: true, passive: true });
-
-  // 3. Stagger heavy Admin Dashboard initial renders across frames instead of blocking PIN submit
+  // 6. Frame-first instant tab switch & deferred heavy analytics/stock renders
   function wrapDeferredRenderer(fnName, delayMs) {
     const orig = window[fnName];
     if (typeof orig !== 'function' || orig.__tlmFrameDeferred) return;
@@ -263,13 +200,11 @@
     window[fnName] = wrapped;
   }
 
-  // 4. Make switchAdminTab switch tab button & panel on Frame 1 (0ms), deferring heavy table/analytics work
   function optimizeSwitchAdminTab() {
     const origSwitch = window.switchAdminTab;
     if (typeof origSwitch !== 'function' || origSwitch.__tlmFastTabWrapped) return;
 
     const fastSwitch = function(tabName) {
-      // Immediately highlight active tab button & show target tab panel on Frame 1
       try {
         const btns = document.querySelectorAll('#adminDashboardModal .admin-tab-btn, #adminDashboardModal [onclick*="switchAdminTab"]');
         btns.forEach(b => {
@@ -289,80 +224,66 @@
     window.switchAdminTab = fastSwitch;
   }
 
-  // 5. Windowed rendering for Admin Product & Stock table bodies (first 45 rows instant, rest on scroll)
-  function attachTableBodyWindow(tbodyId, initialRows, stepRows) {
-    const tbody = document.getElementById(tbodyId);
-    if (!tbody || tbody.__tlmRowWindowed) return;
-    tbody.__tlmRowWindowed = true;
-
-    let limit = initialRows;
-    let adjusting = false;
-
-    const applyWindow = () => {
-      if (adjusting) return;
-      adjusting = true;
-      try {
-        const rows = tbody.children;
-        const total = rows.length;
-        // If user is actively searching/filtering (fewer rows), show all immediately
-        const effectiveLimit = total <= initialRows + 10 ? total : limit;
-        for (let i = 0; i < total; i++) {
-          const tr = rows[i];
-          if (i < effectiveLimit) {
-            if (tr.dataset.tlmRowHide === '1') {
-              tr.style.display = '';
-              delete tr.dataset.tlmRowHide;
-            }
-          } else {
-            if (tr.dataset.tlmRowHide !== '1') {
-              tr.style.display = 'none';
-              tr.dataset.tlmRowHide = '1';
-            }
-          }
+  // 7. Mobile GPU Lite CSS & Zero-Delay Touch Action
+  function injectFastRenderCss() {
+    if (document.getElementById('tlmPerfBoosterCss')) return;
+    const st = document.createElement('style');
+    st.id = 'tlmPerfBoosterCss';
+    st.textContent = `
+      button, a, input, select, textarea, [onclick], .action-badge, .cat-item {
+        touch-action: manipulation;
+      }
+      #adminPinModal, #adminDashboardModal, .admin-modal-overlay, #tlmPrivacyPinOverlay {
+        backdrop-filter: none !important;
+        -webkit-backdrop-filter: none !important;
+      }
+      #adminPinModal { background: rgba(5, 8, 18, 0.95) !important; }
+      #adminDashboardModal { background: rgba(5, 8, 18, 0.97) !important; }
+      #productGrid > *, .product-grid > * {
+        content-visibility: auto;
+        contain-intrinsic-size: 200px 290px;
+      }
+      #adminOrdersList > *, .admin-order-card {
+        content-visibility: auto;
+        contain-intrinsic-size: 130px;
+      }
+      .tlm-prod-row, #stockTableBody tr, #adminProductTableBody tr {
+        content-visibility: auto;
+        contain-intrinsic-size: 52px;
+      }
+      @media (max-width: 900px) {
+        *, *::before, *::after {
+          backdrop-filter: none !important;
+          -webkit-backdrop-filter: none !important;
         }
-      } finally {
-        adjusting = false;
+        .product-card, .admin-order-card, .modal-content {
+          box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35) !important;
+        }
       }
-    };
-
-    const obs = new MutationObserver(() => {
-      if (adjusting) return;
-      limit = initialRows;
-      applyWindow();
-    });
-    obs.observe(tbody, { childList: true });
-
-    const expandOnScroll = () => {
-      const total = tbody.children.length;
-      if (limit >= total) return;
-      const rect = tbody.getBoundingClientRect();
-      if (rect.bottom <= window.innerHeight + 900) {
-        limit = Math.min(total, limit + stepRows);
-        applyWindow();
-      }
-    };
-
-    window.addEventListener('scroll', expandOnScroll, { passive: true });
-    const modalScroller = tbody.closest('.modal-content, .admin-modal-body, [style*="overflow-y"]');
-    if (modalScroller) {
-      modalScroller.addEventListener('scroll', expandOnScroll, { passive: true });
-    }
-    applyWindow();
+    `;
+    document.head.appendChild(st);
   }
 
-  function initAdminAccelerator() {
+  function bootAccelerator() {
+    installRenderCoalescers();
+    hookSaveProductsSnapshot();
+    hydrateInstantProductSnapshot();
     optimizeSwitchAdminTab();
-    wrapDeferredRenderer('renderSalesAnalyticsPro', 40);
-    wrapDeferredRenderer('renderStockTable', 25);
-    wrapDeferredRenderer('renderSupplierSystemUI', 35);
-    attachTableBodyWindow('adminProductTableBody', 45, 45);
-    attachTableBodyWindow('stockTableBody', 45, 45);
+    const extraDelay = isMobileDevice() ? 50 : 25;
+    wrapDeferredRenderer('renderSalesAnalyticsPro', extraDelay + 15);
+    wrapDeferredRenderer('renderStockTable', extraDelay);
+    wrapDeferredRenderer('renderSupplierSystemUI', extraDelay + 10);
+    attachSmartContainerBatcher('productGrid', 30, 16, 20);
+    attachSmartContainerBatcher('adminOrdersList', 45, 22, 25);
+    attachSmartContainerBatcher('adminProductTableBody', 45, 22, 25);
+    attachSmartContainerBatcher('stockTableBody', 45, 22, 25);
   }
 
+  injectFastRenderCss();
   if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', initAdminAccelerator);
+    document.addEventListener('DOMContentLoaded', bootAccelerator);
   } else {
-    initAdminAccelerator();
+    bootAccelerator();
   }
-  window.addEventListener('load', initAdminAccelerator);
+  window.addEventListener('load', bootAccelerator);
 })();
