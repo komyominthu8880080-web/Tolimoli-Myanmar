@@ -921,3 +921,39 @@
     installVipTotalsGuard();
   }, 250);
 })();
+
+
+// ============================================================================
+// MOBILE CART MODAL & SEARCH SUGGESTIONS VIEWPORT CONTAINMENT FIX (V248)
+// ============================================================================
+(function() {
+  if (window.__tlmMobileOverflowFixV248) return;
+  window.__tlmMobileOverflowFixV248 = true;
+
+  const st = document.createElement('style');
+  st.id = 'tlmMobileOverflowFixCssV248';
+  st.textContent = `
+    #cartModal, #cartModal * {
+      box-sizing: border-box;
+    }
+    #cartModal .modal-content,
+    #cartModal > div {
+      max-width: 100vw !important;
+      overflow-x: hidden !important;
+    }
+    #tlmSmartUpsellHost {
+      width: 100% !important;
+      max-width: 100% !important;
+      overflow: hidden !important;
+    }
+    #searchSuggestionsBox {
+      box-sizing: border-box !important;
+      width: 100% !important;
+      max-width: calc(100vw - 24px) !important;
+      left: 0 !important;
+      right: 0 !important;
+      overflow-x: hidden !important;
+    }
+  `;
+  document.head.appendChild(st);
+})();

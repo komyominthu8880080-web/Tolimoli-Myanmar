@@ -331,11 +331,11 @@
     host.dataset.upsellSig = sig;
 
     host.innerHTML = `
-      <div style="margin:8px 0;padding:9px 10px;border-radius:12px;background:rgba(255,255,255,0.03);border:1px solid rgba(255,255,255,0.1);">
-        <div style="font-size:0.74rem;font-weight:800;color:#fde047;margin-bottom:6px;">✨ တွဲဖက်ဝယ်ယူရန် အကြံပြုပစ္စည်းများ (တစ်ချက်နှိပ် ထပ်ထည့်နိုင်သည်)</div>
-        <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;">
+      <div style="margin:8px 0;padding:9px 10px;border-radius:12px;background:rgba(255,255,255,0.03);border:1px solid rgba(255,255,255,0.1);max-width:100%;box-sizing:border-box;overflow:hidden;">
+        <div style="font-size:0.74rem;font-weight:800;color:#fde047;margin-bottom:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">✨ တွဲဖက်ဝယ်ယူရန် အကြံပြုပစ္စည်းများ</div>
+        <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;width:100%;box-sizing:border-box;">
           ${candidates.map(p => `
-            <div style="background:rgba(15,23,42,0.85);border:1px solid rgba(255,255,255,0.1);border-radius:9px;padding:6px;text-align:center;">
+            <div style="min-width:0;overflow:hidden;background:rgba(15,23,42,0.85);border:1px solid rgba(255,255,255,0.1);border-radius:9px;padding:6px;text-align:center;box-sizing:border-box;">
               <img src="${p.image || 'logo.png'}" style="width:40px;height:40px;object-fit:cover;border-radius:6px;margin-bottom:3px;" />
               <div style="font-size:0.66rem;font-weight:700;color:#f8fafc;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${p.name}</div>
               <div style="font-size:0.66rem;color:#34d399;font-weight:800;margin:2px 0 4px;">${Number(p.price).toLocaleString()} Ks</div>
