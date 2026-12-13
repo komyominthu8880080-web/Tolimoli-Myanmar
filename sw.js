@@ -1,5 +1,5 @@
-const STATIC_CACHE = 'tolimoli-static-v227';
-const DYNAMIC_CACHE = 'tolimoli-dynamic-v227';
+const STATIC_CACHE = 'tolimoli-static-v230';
+const DYNAMIC_CACHE = 'tolimoli-dynamic-v230';
 
 const STATIC_ASSETS = [
   '/',
