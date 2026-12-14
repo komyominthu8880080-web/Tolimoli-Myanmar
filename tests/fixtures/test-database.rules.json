@@ -1,0 +1,15 @@
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+    "shop_products": {
+      ".read": "auth != null"
+    },
+    "shop_settings": {
+      ".read": "auth != null"
+    },
+    "shop_categories": {
+      ".read": "auth != null"
+    }
+  }
+}
