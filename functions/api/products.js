@@ -1,3 +1,4 @@
+import { createPreviewFetch } from '../../lib/preview-fetch.js';
 import { validateEnvironment, environmentBlocked } from '../../lib/environment.js';
 const ALLOWED_ORIGINS = [
   'https://www.tolimolimyanmar.com',
@@ -38,6 +39,7 @@ export async function onRequest(context) {
   const validated = validateEnvironment(request, context.env, false);
   if (!validated) return environmentBlocked();
   const env = validated.env;
+  const dbFetch = createPreviewFetch(validated, context.env.TEST_FIREBASE_SERVICE_ACCOUNT);
   const cors = getCorsHeaders(request);
 
   if (request.method === 'OPTIONS') return new Response(null, { status: 200, headers: cors });
@@ -54,7 +56,7 @@ export async function onRequest(context) {
         ? 'public, s-maxage=3600, stale-while-revalidate=86400'
         : 'public, s-maxage=300, stale-while-revalidate=600';
 
-      const response = await fetch(FIREBASE_URL);
+      const response = await dbFetch(FIREBASE_URL);
       if (!response.ok) throw new Error('Firebase Fetch Failed');
       const data = await response.json();
       return jsonResponse(data, 200, { ...cors, 'Cache-Control': cacheControl });
@@ -80,7 +82,7 @@ export async function onRequest(context) {
         return jsonResponse({ error: 'Invalid products data format' }, 400, cors);
       }
 
-      const response = await fetch(FIREBASE_URL, {
+      const response = await dbFetch(FIREBASE_URL, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(updatedProducts)
@@ -89,7 +91,7 @@ export async function onRequest(context) {
       if (!response.ok) throw new Error('Failed to update products');
 
       const newVersion = Date.now();
-      await fetch(VERSION_URL, {
+      await dbFetch(VERSION_URL, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(newVersion)
