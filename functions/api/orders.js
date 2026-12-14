@@ -90,14 +90,20 @@ export async function onRequest(context) {
       const stockUpdates = new Map();
 
       for (const item of orderData.items) {
-        const qty = Math.max(1, Math.min(999, Math.floor(Number(item.qty) || 1)));
+        const qty = Number(item?.qty);
+        if (!item || !Number.isSafeInteger(qty) || qty < 1 || qty > 999) {
+          return jsonResponse({ error: 'Invalid item quantity' }, 400, cors);
+        }
         const matchedEntry = productEntries.find(([, p]) => p && String(p.id) === String(item.id));
         const matchedKey = matchedEntry ? matchedEntry[0] : null;
         const matched = matchedEntry ? matchedEntry[1] : null;
 
         if (matched && matched.stock !== undefined && matched.stock !== null && matched.stock !== '') {
           const currentStock = stockUpdates.has(matchedKey) ? stockUpdates.get(matchedKey).newStock : Number(matched.stock);
-          if (!Number.isNaN(currentStock)) {
+          if (!Number.isSafeInteger(currentStock) || currentStock < 0) {
+            return jsonResponse({ error: 'Product stock requires verification' }, 422, cors);
+          }
+          {
             if (currentStock < qty) {
               outOfStockItems.push({
                 id: matched.id,
@@ -111,7 +117,7 @@ export async function onRequest(context) {
           }
         }
 
-        if (matched && Number(matched.price) > 0) {
+        if (matched && Number.isFinite(Number(matched.price)) && Number(matched.price) > 0) {
           const realPrice = Number(matched.price);
           verifiedSubTotal += realPrice * qty;
           verifiedItems.push({ ...item, name: matched.name || item.name, price: realPrice, qty });
