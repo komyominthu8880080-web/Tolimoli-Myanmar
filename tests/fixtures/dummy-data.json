@@ -140,7 +140,8 @@
       "discount": 0,
       "discountAmount": 0,
       "deliveryFee": 0,
-      "deliFee": 0
+      "deliFee": 0,
+      "ownerUid": "qa-user-1"
     },
     "TEST_ORDER_002": {
       "id": "TEST_ORDER_002",
@@ -160,7 +161,8 @@
       "discount": 0,
       "discountAmount": 0,
       "deliveryFee": 0,
-      "deliFee": 0
+      "deliFee": 0,
+      "ownerUid": "qa-user-2"
     },
     "TEST_ORDER_003": {
       "id": "TEST_ORDER_003",
@@ -180,7 +182,8 @@
       "discount": 0,
       "discountAmount": 0,
       "deliveryFee": 0,
-      "deliFee": 0
+      "deliFee": 0,
+      "ownerUid": "qa-user-3"
     },
     "TEST_ORDER_004": {
       "id": "TEST_ORDER_004",
@@ -200,7 +203,8 @@
       "discount": 0,
       "discountAmount": 0,
       "deliveryFee": 0,
-      "deliFee": 0
+      "deliFee": 0,
+      "ownerUid": "qa-user-4"
     },
     "TEST_ORDER_005": {
       "id": "TEST_ORDER_005",
@@ -220,7 +224,8 @@
       "discount": 0,
       "discountAmount": 0,
       "deliveryFee": 0,
-      "deliFee": 0
+      "deliFee": 0,
+      "ownerUid": "qa-user-5"
     },
     "TEST_ORDER_006": {
       "id": "TEST_ORDER_006",
@@ -240,7 +245,8 @@
       "discount": 0,
       "discountAmount": 0,
       "deliveryFee": 0,
-      "deliFee": 0
+      "deliFee": 0,
+      "ownerUid": "qa-user-6"
     },
     "TEST_ORDER_007": {
       "id": "TEST_ORDER_007",
@@ -260,7 +266,8 @@
       "discount": 0,
       "discountAmount": 0,
       "deliveryFee": 0,
-      "deliFee": 0
+      "deliFee": 0,
+      "ownerUid": "qa-user-7"
     },
     "TEST_ORDER_008": {
       "id": "TEST_ORDER_008",
@@ -280,7 +287,8 @@
       "discount": 0,
       "discountAmount": 0,
       "deliveryFee": 0,
-      "deliFee": 0
+      "deliFee": 0,
+      "ownerUid": "qa-user-8"
     },
     "TEST_ORDER_009": {
       "id": "TEST_ORDER_009",
@@ -300,7 +308,8 @@
       "discount": 0,
       "discountAmount": 0,
       "deliveryFee": 0,
-      "deliFee": 0
+      "deliFee": 0,
+      "ownerUid": "qa-user-9"
     },
     "TEST_ORDER_010": {
       "id": "TEST_ORDER_010",
@@ -320,7 +329,8 @@
       "discount": 0,
       "discountAmount": 0,
       "deliveryFee": 0,
-      "deliFee": 0
+      "deliFee": 0,
+      "ownerUid": "qa-user-10"
     },
     "TEST_ORDER_011": {
       "id": "TEST_ORDER_011",
@@ -340,7 +350,8 @@
       "discount": 0,
       "discountAmount": 0,
       "deliveryFee": 0,
-      "deliFee": 0
+      "deliFee": 0,
+      "ownerUid": "qa-user-1"
     },
     "TEST_ORDER_012": {
       "id": "TEST_ORDER_012",
@@ -360,7 +371,8 @@
       "discount": 0,
       "discountAmount": 0,
       "deliveryFee": 0,
-      "deliFee": 0
+      "deliFee": 0,
+      "ownerUid": "qa-user-2"
     },
     "TEST_ORDER_013": {
       "id": "TEST_ORDER_013",
@@ -380,7 +392,8 @@
       "discount": 0,
       "discountAmount": 0,
       "deliveryFee": 0,
-      "deliFee": 0
+      "deliFee": 0,
+      "ownerUid": "qa-user-3"
     },
     "TEST_ORDER_014": {
       "id": "TEST_ORDER_014",
@@ -400,7 +413,8 @@
       "discount": 0,
       "discountAmount": 0,
       "deliveryFee": 0,
-      "deliFee": 0
+      "deliFee": 0,
+      "ownerUid": "qa-user-4"
     },
     "TEST_ORDER_015": {
       "id": "TEST_ORDER_015",
@@ -420,7 +434,8 @@
       "discount": 0,
       "discountAmount": 0,
       "deliveryFee": 0,
-      "deliFee": 0
+      "deliFee": 0,
+      "ownerUid": "qa-user-5"
     },
     "TEST_ORDER_016": {
       "id": "TEST_ORDER_016",
@@ -440,7 +455,8 @@
       "discount": 0,
       "discountAmount": 0,
       "deliveryFee": 0,
-      "deliFee": 0
+      "deliFee": 0,
+      "ownerUid": "qa-user-6"
     },
     "TEST_ORDER_017": {
       "id": "TEST_ORDER_017",
@@ -460,7 +476,8 @@
       "discount": 0,
       "discountAmount": 0,
       "deliveryFee": 0,
-      "deliFee": 0
+      "deliFee": 0,
+      "ownerUid": "qa-user-7"
     },
     "TEST_ORDER_018": {
       "id": "TEST_ORDER_018",
@@ -480,7 +497,8 @@
       "discount": 0,
       "discountAmount": 0,
       "deliveryFee": 0,
-      "deliFee": 0
+      "deliFee": 0,
+      "ownerUid": "qa-user-8"
     },
     "TEST_ORDER_019": {
       "id": "TEST_ORDER_019",
@@ -500,7 +518,8 @@
       "discount": 0,
       "discountAmount": 0,
       "deliveryFee": 0,
-      "deliFee": 0
+      "deliFee": 0,
+      "ownerUid": "qa-user-9"
     },
     "TEST_ORDER_020": {
       "id": "TEST_ORDER_020",
@@ -520,7 +539,8 @@
       "discount": 0,
       "discountAmount": 0,
       "deliveryFee": 0,
-      "deliFee": 0
+      "deliFee": 0,
+      "ownerUid": "qa-user-10"
     },
     "TEST_ORDER_021": {
       "id": "TEST_ORDER_021",
@@ -540,7 +560,8 @@
       "discount": 0,
       "discountAmount": 0,
       "deliveryFee": 0,
-      "deliFee": 0
+      "deliFee": 0,
+      "ownerUid": "qa-user-1"
     },
     "TEST_ORDER_022": {
       "id": "TEST_ORDER_022",
@@ -560,7 +581,8 @@
       "discount": 0,
       "discountAmount": 0,
       "deliveryFee": 0,
-      "deliFee": 0
+      "deliFee": 0,
+      "ownerUid": "qa-user-2"
     },
     "TEST_ORDER_023": {
       "id": "TEST_ORDER_023",
@@ -580,7 +602,8 @@
       "discount": 0,
       "discountAmount": 0,
       "deliveryFee": 0,
-      "deliFee": 0
+      "deliFee": 0,
+      "ownerUid": "qa-user-3"
     },
     "TEST_ORDER_024": {
       "id": "TEST_ORDER_024",
@@ -600,7 +623,8 @@
       "discount": 0,
       "discountAmount": 0,
       "deliveryFee": 0,
-      "deliFee": 0
+      "deliFee": 0,
+      "ownerUid": "qa-user-4"
     },
     "TEST_ORDER_025": {
       "id": "TEST_ORDER_025",
@@ -620,7 +644,8 @@
       "discount": 0,
       "discountAmount": 0,
       "deliveryFee": 0,
-      "deliFee": 0
+      "deliFee": 0,
+      "ownerUid": "qa-user-5"
     },
     "TEST_ORDER_026": {
       "id": "TEST_ORDER_026",
@@ -640,7 +665,8 @@
       "discount": 0,
       "discountAmount": 0,
       "deliveryFee": 0,
-      "deliFee": 0
+      "deliFee": 0,
+      "ownerUid": "qa-user-6"
     },
     "TEST_ORDER_027": {
       "id": "TEST_ORDER_027",
@@ -660,7 +686,8 @@
       "discount": 0,
       "discountAmount": 0,
       "deliveryFee": 0,
-      "deliFee": 0
+      "deliFee": 0,
+      "ownerUid": "qa-user-7"
     },
     "TEST_ORDER_028": {
       "id": "TEST_ORDER_028",
@@ -680,7 +707,8 @@
       "discount": 0,
       "discountAmount": 0,
       "deliveryFee": 0,
-      "deliFee": 0
+      "deliFee": 0,
+      "ownerUid": "qa-user-8"
     },
     "TEST_ORDER_029": {
       "id": "TEST_ORDER_029",
@@ -700,7 +728,8 @@
       "discount": 0,
       "discountAmount": 0,
       "deliveryFee": 0,
-      "deliFee": 0
+      "deliFee": 0,
+      "ownerUid": "qa-user-9"
     },
     "TEST_ORDER_030": {
       "id": "TEST_ORDER_030",
@@ -720,7 +749,8 @@
       "discount": 0,
       "discountAmount": 0,
       "deliveryFee": 0,
-      "deliFee": 0
+      "deliFee": 0,
+      "ownerUid": "qa-user-10"
     }
   },
   "shop_members": {
@@ -728,31 +758,306 @@
       "code": "QA0001",
       "name": "Synthetic QA member 1",
       "phone": "",
-      "points": 100
+      "points": 100,
+      "ownerUid": "qa-user-1"
     },
     "QA0002": {
       "code": "QA0002",
       "name": "Synthetic QA member 2",
       "phone": "",
-      "points": 200
+      "points": 200,
+      "ownerUid": "qa-user-2"
     },
     "QA0003": {
       "code": "QA0003",
       "name": "Synthetic QA member 3",
       "phone": "",
-      "points": 300
+      "points": 300,
+      "ownerUid": "qa-user-3"
     },
     "QA0004": {
       "code": "QA0004",
       "name": "Synthetic QA member 4",
       "phone": "",
-      "points": 400
+      "points": 400,
+      "ownerUid": "qa-user-4"
     },
     "QA0005": {
       "code": "QA0005",
       "name": "Synthetic QA member 5",
       "phone": "",
-      "points": 500
+      "points": 500,
+      "ownerUid": "qa-user-5"
+    }
+  },
+  "shop_customers": {
+    "qa-user-1": {
+      "ownerUid": "qa-user-1",
+      "name": "Synthetic customer 1"
+    },
+    "qa-user-2": {
+      "ownerUid": "qa-user-2",
+      "name": "Synthetic customer 2"
+    },
+    "qa-user-3": {
+      "ownerUid": "qa-user-3",
+      "name": "Synthetic customer 3"
+    },
+    "qa-user-4": {
+      "ownerUid": "qa-user-4",
+      "name": "Synthetic customer 4"
+    },
+    "qa-user-5": {
+      "ownerUid": "qa-user-5",
+      "name": "Synthetic customer 5"
+    },
+    "qa-user-6": {
+      "ownerUid": "qa-user-6",
+      "name": "Synthetic customer 6"
+    },
+    "qa-user-7": {
+      "ownerUid": "qa-user-7",
+      "name": "Synthetic customer 7"
+    },
+    "qa-user-8": {
+      "ownerUid": "qa-user-8",
+      "name": "Synthetic customer 8"
+    },
+    "qa-user-9": {
+      "ownerUid": "qa-user-9",
+      "name": "Synthetic customer 9"
+    },
+    "qa-user-10": {
+      "ownerUid": "qa-user-10",
+      "name": "Synthetic customer 10"
+    }
+  },
+  "support_chats": {
+    "QA_CHAT_1": {
+      "ownerUid": "qa-user-1",
+      "status": "open"
+    },
+    "QA_CHAT_2": {
+      "ownerUid": "qa-user-2",
+      "status": "open"
+    },
+    "QA_CHAT_3": {
+      "ownerUid": "qa-user-3",
+      "status": "open"
+    },
+    "QA_CHAT_4": {
+      "ownerUid": "qa-user-4",
+      "status": "open"
+    },
+    "QA_CHAT_5": {
+      "ownerUid": "qa-user-5",
+      "status": "open"
+    },
+    "QA_CHAT_6": {
+      "ownerUid": "qa-user-6",
+      "status": "open"
+    },
+    "QA_CHAT_7": {
+      "ownerUid": "qa-user-7",
+      "status": "open"
+    },
+    "QA_CHAT_8": {
+      "ownerUid": "qa-user-8",
+      "status": "open"
+    },
+    "QA_CHAT_9": {
+      "ownerUid": "qa-user-9",
+      "status": "open"
+    },
+    "QA_CHAT_10": {
+      "ownerUid": "qa-user-10",
+      "status": "open"
+    }
+  },
+  "chat_messages": {
+    "QA_CHAT_1": {
+      "ownerUid": "qa-user-1",
+      "messages": {
+        "m1": {
+          "text": "Synthetic QA message",
+          "sender": "customer"
+        }
+      }
+    },
+    "QA_CHAT_2": {
+      "ownerUid": "qa-user-2",
+      "messages": {
+        "m1": {
+          "text": "Synthetic QA message",
+          "sender": "customer"
+        }
+      }
+    },
+    "QA_CHAT_3": {
+      "ownerUid": "qa-user-3",
+      "messages": {
+        "m1": {
+          "text": "Synthetic QA message",
+          "sender": "customer"
+        }
+      }
+    },
+    "QA_CHAT_4": {
+      "ownerUid": "qa-user-4",
+      "messages": {
+        "m1": {
+          "text": "Synthetic QA message",
+          "sender": "customer"
+        }
+      }
+    },
+    "QA_CHAT_5": {
+      "ownerUid": "qa-user-5",
+      "messages": {
+        "m1": {
+          "text": "Synthetic QA message",
+          "sender": "customer"
+        }
+      }
+    },
+    "QA_CHAT_6": {
+      "ownerUid": "qa-user-6",
+      "messages": {
+        "m1": {
+          "text": "Synthetic QA message",
+          "sender": "customer"
+        }
+      }
+    },
+    "QA_CHAT_7": {
+      "ownerUid": "qa-user-7",
+      "messages": {
+        "m1": {
+          "text": "Synthetic QA message",
+          "sender": "customer"
+        }
+      }
+    },
+    "QA_CHAT_8": {
+      "ownerUid": "qa-user-8",
+      "messages": {
+        "m1": {
+          "text": "Synthetic QA message",
+          "sender": "customer"
+        }
+      }
+    },
+    "QA_CHAT_9": {
+      "ownerUid": "qa-user-9",
+      "messages": {
+        "m1": {
+          "text": "Synthetic QA message",
+          "sender": "customer"
+        }
+      }
+    },
+    "QA_CHAT_10": {
+      "ownerUid": "qa-user-10",
+      "messages": {
+        "m1": {
+          "text": "Synthetic QA message",
+          "sender": "customer"
+        }
+      }
+    }
+  },
+  "customer_points_adjustments": {
+    "QA_POINTS_1": {
+      "ownerUid": "qa-user-1",
+      "points": 100
+    },
+    "QA_POINTS_2": {
+      "ownerUid": "qa-user-2",
+      "points": 100
+    },
+    "QA_POINTS_3": {
+      "ownerUid": "qa-user-3",
+      "points": 100
+    },
+    "QA_POINTS_4": {
+      "ownerUid": "qa-user-4",
+      "points": 100
+    },
+    "QA_POINTS_5": {
+      "ownerUid": "qa-user-5",
+      "points": 100
+    },
+    "QA_POINTS_6": {
+      "ownerUid": "qa-user-6",
+      "points": 100
+    },
+    "QA_POINTS_7": {
+      "ownerUid": "qa-user-7",
+      "points": 100
+    },
+    "QA_POINTS_8": {
+      "ownerUid": "qa-user-8",
+      "points": 100
+    },
+    "QA_POINTS_9": {
+      "ownerUid": "qa-user-9",
+      "points": 100
+    },
+    "QA_POINTS_10": {
+      "ownerUid": "qa-user-10",
+      "points": 100
+    }
+  },
+  "shop_coupons": {
+    "QA_COUPON_1": {
+      "code": "QA1",
+      "discount": 100,
+      "active": true
+    },
+    "QA_COUPON_2": {
+      "code": "QA2",
+      "discount": 100,
+      "active": true
+    },
+    "QA_COUPON_3": {
+      "code": "QA3",
+      "discount": 100,
+      "active": true
+    },
+    "QA_COUPON_4": {
+      "code": "QA4",
+      "discount": 100,
+      "active": true
+    },
+    "QA_COUPON_5": {
+      "code": "QA5",
+      "discount": 100,
+      "active": true
+    },
+    "QA_COUPON_6": {
+      "code": "QA6",
+      "discount": 100,
+      "active": true
+    },
+    "QA_COUPON_7": {
+      "code": "QA7",
+      "discount": 100,
+      "active": true
+    },
+    "QA_COUPON_8": {
+      "code": "QA8",
+      "discount": 100,
+      "active": true
+    },
+    "QA_COUPON_9": {
+      "code": "QA9",
+      "discount": 100,
+      "active": true
+    },
+    "QA_COUPON_10": {
+      "code": "QA10",
+      "discount": 100,
+      "active": true
     }
   }
 }
