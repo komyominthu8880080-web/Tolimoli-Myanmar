@@ -1651,9 +1651,13 @@ async function forceOpenAdminDashboard() {
     if (bar) {
       bar.style.display = 'flex';
       bar.innerHTML = `
-        <div><strong style="color:#fde047;">↩ Replying to ${senderName}:</strong> <span>${window.activeChatReplyQuote.text}</span></div>
+        <div><strong style="color:#fde047;"></strong> <span></span></div>
         <button type="button" onclick="clearChatReplyQuote()" style="background:none;border:none;color:#f87171;cursor:pointer;font-weight:bold;">✕</button>
       `;
+    }
+    if (bar) {
+      bar.querySelector("strong").textContent = `↩ Replying to ${senderName}:`;
+      bar.querySelector("span").textContent = window.activeChatReplyQuote.text;
     }
     if (input) input.focus();
   };
