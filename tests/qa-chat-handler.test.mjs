@@ -21,3 +21,17 @@ test('authenticated chat boundary rejects missing token without database access'
  const response=await handleAuthenticatedQaChat(new Request('https://qa.invalid/chat',{method:'POST',body:JSON.stringify({identity:{uid:'a',admin:true},sessionId:'QA1',text:'hello'})}),{apiKey:'qa',transport:fail,readSession:fail,appendMessage:fail});
  assert.equal(response.status,401);
 });
+
+test('preview chat rejects production and unconfigured hosts before network access',async()=>{
+ const {handlePreviewChat}=await import('../lib/qa-chat-preview.js');
+ const {TEST_DB,PROD_DB}=await import('../lib/environment.js');
+ let calls=0;
+ const transport=async()=>{calls++;throw Error('Unexpected network');};
+ const env={APP_ENV:'preview',FIREBASE_DB_URL:TEST_DB,PREVIEW_ALLOWED_HOSTS:'qa.example.invalid',TEST_FIREBASE_SERVICE_ACCOUNT:'dummy',TEST_ADMIN_PIN:'dummy',TEST_FIREBASE_API_KEY:'dummy'};
+ const send=(url,config)=>handlePreviewChat(new Request(url,{method:'POST',body:'{}'}),config,transport);
+ for(const url of ['https://www.tolimolimyanmar.com/chat','https://qa.example.invalid.evil.invalid/chat','http://qa.example.invalid/chat'])assert.equal((await send(url,env)).status,503);
+ assert.equal((await send('https://www.tolimolimyanmar.com/chat',{APP_ENV:'production',FIREBASE_DB_URL:PROD_DB})).status,503);
+ assert.equal((await send('https://qa.example.invalid/chat',{...env,FIREBASE_DB_URL:PROD_DB})).status,503);
+ assert.equal((await send('https://qa.example.invalid/chat',env)).status,401);
+ assert.equal(calls,0);
+});
