@@ -45,6 +45,11 @@ function base64ToUint8Array(base64) {
 
 export async function onRequest(context) {
   const { request, env } = context;
+  // Preview must never invoke production external services or share caches.
+  if (env.APP_ENV === 'preview' || !['www.tolimolimyanmar.com', 'tolimolimyanmar.com'].includes(new URL(request.url).hostname)) {
+    return new Response('Disabled outside production', { status: 503, headers: { 'Cache-Control': 'no-store' } });
+  }
+
   const cors = getCorsHeaders(request);
 
   if (request.method === 'OPTIONS') return new Response(null, { status: 200, headers: cors });
