@@ -1,3 +1,4 @@
+import { createPreviewFetch } from '../../lib/preview-fetch.js';
 import { validateEnvironment, environmentBlocked } from '../../lib/environment.js';
 const ALLOWED_ORIGINS = [
   'https://www.tolimolimyanmar.com',
@@ -162,6 +163,7 @@ export async function onRequest(context) {
   const validated = validateEnvironment(request, context.env, false);
   if (!validated) return environmentBlocked();
   const env = validated.env;
+  const dbFetch = createPreviewFetch(validated, context.env.TEST_FIREBASE_SERVICE_ACCOUNT);
   const cors = getCorsHeaders(request);
   if (request.method === 'OPTIONS') return new Response(null, { status: 200, headers: cors });
 
@@ -174,7 +176,7 @@ export async function onRequest(context) {
 
   if (request.method === 'GET') {
     try {
-      const cfgRes = await fetch(withFbAuth(`${FIREBASE_BASE}/shop_member_config.json`, env));
+      const cfgRes = await dbFetch(withFbAuth(`${FIREBASE_BASE}/shop_member_config.json`, env));
       const liveCfg = mergeMemberConfig(cfgRes.ok ? await cfgRes.json() : null);
       if (url.searchParams.get('config') === '1') {
         return jsonResponse({ config: liveCfg }, 200, cors);
@@ -183,7 +185,7 @@ export async function onRequest(context) {
       const phoneParam = normPhone(url.searchParams.get('phone') || '');
 
       if (isAdmin && url.searchParams.get('all') === '1') {
-        const res = await fetch(withFbAuth(`${FIREBASE_BASE}/shop_members.json`, env));
+        const res = await dbFetch(withFbAuth(`${FIREBASE_BASE}/shop_members.json`, env));
         const raw = res.ok ? await res.json() : {};
         const list = raw ? Object.values(raw).filter(Boolean) : [];
         list.sort((a, b) => String(a.code).localeCompare(String(b.code)));
@@ -191,14 +193,14 @@ export async function onRequest(context) {
       }
 
       if (codeParam) {
-        const res = await fetch(withFbAuth(`${FIREBASE_BASE}/shop_members/${encodeURIComponent(codeParam)}.json`, env));
+        const res = await dbFetch(withFbAuth(`${FIREBASE_BASE}/shop_members/${encodeURIComponent(codeParam)}.json`, env));
         const m = res.ok ? await res.json() : null;
         if (!m) return jsonResponse({ error: 'Member Card မတွေ့ပါ' }, 404, cors);
         return jsonResponse({ member: sanitizeMemberForPublic(m, phoneParam, liveCfg) }, 200, cors);
       }
 
       if (phoneParam && phoneParam.length >= 8) {
-        const res = await fetch(withFbAuth(`${FIREBASE_BASE}/shop_members.json`, env));
+        const res = await dbFetch(withFbAuth(`${FIREBASE_BASE}/shop_members.json`, env));
         const raw = res.ok ? await res.json() : {};
         const list = raw ? Object.values(raw).filter(Boolean) : [];
         const found = list.find(x => normPhone(x.phone) === phoneParam);
@@ -221,7 +223,7 @@ export async function onRequest(context) {
       if (action === 'saveConfig') {
         if (!isAdmin) return jsonResponse({ error: 'Unauthorized Admin PIN' }, 401, cors);
         const merged = mergeMemberConfig(body.config);
-        await fetch(withFbAuth(`${FIREBASE_BASE}/shop_member_config.json`, env), {
+        await dbFetch(withFbAuth(`${FIREBASE_BASE}/shop_member_config.json`, env), {
           method: 'PUT',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(merged)
@@ -235,14 +237,14 @@ export async function onRequest(context) {
         if (action === 'deleteMember') {
           const code = normCode(body.code);
           if (!code) return jsonResponse({ error: 'Code required' }, 400, cors);
-          await fetch(withFbAuth(`${FIREBASE_BASE}/shop_members/${encodeURIComponent(code)}.json`, env), { method: 'DELETE' });
+          await dbFetch(withFbAuth(`${FIREBASE_BASE}/shop_members/${encodeURIComponent(code)}.json`, env), { method: 'DELETE' });
           return jsonResponse({ success: true }, 200, cors);
         }
 
         if (action === 'bulkGenerate') {
           const startNum = Math.max(1, parseInt(body.startNum || 1001, 10));
           const count = Math.min(100, Math.max(1, parseInt(body.count || 20, 10)));
-          const res = await fetch(withFbAuth(`${FIREBASE_BASE}/shop_members.json`, env));
+          const res = await dbFetch(withFbAuth(`${FIREBASE_BASE}/shop_members.json`, env));
           const existing = (res.ok ? await res.json() : {}) || {};
           const created = [];
           for (let i = 0; i < count; i++) {
@@ -264,7 +266,7 @@ export async function onRequest(context) {
               created.push(existing[code]);
             }
           }
-          await fetch(withFbAuth(`${FIREBASE_BASE}/shop_members.json`, env), {
+          await dbFetch(withFbAuth(`${FIREBASE_BASE}/shop_members.json`, env), {
             method: 'PUT',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify(existing)
@@ -272,7 +274,7 @@ export async function onRequest(context) {
           return jsonResponse({ success: true, created }, 200, cors);
         }
 
-        const res = await fetch(withFbAuth(`${FIREBASE_BASE}/shop_members.json`, env));
+        const res = await dbFetch(withFbAuth(`${FIREBASE_BASE}/shop_members.json`, env));
         const all = (res.ok ? await res.json() : {}) || {};
         let code = normCode(body.code);
         if (!code) {
@@ -301,7 +303,7 @@ export async function onRequest(context) {
           updatedAt: Date.now()
         };
 
-        await fetch(withFbAuth(`${FIREBASE_BASE}/shop_members/${encodeURIComponent(code)}.json`, env), {
+        await dbFetch(withFbAuth(`${FIREBASE_BASE}/shop_members/${encodeURIComponent(code)}.json`, env), {
           method: 'PUT',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(updated)
@@ -314,7 +316,7 @@ export async function onRequest(context) {
         const code = normCode(body.code);
         const phone = normPhone(body.phone);
         if (!code) return jsonResponse({ error: 'Member Code လိုအပ်ပါသည်' }, 400, cors);
-        const mRes = await fetch(withFbAuth(`${FIREBASE_BASE}/shop_members/${encodeURIComponent(code)}.json`, env));
+        const mRes = await dbFetch(withFbAuth(`${FIREBASE_BASE}/shop_members/${encodeURIComponent(code)}.json`, env));
         const m = mRes.ok ? await mRes.json() : null;
         if (!m) return jsonResponse({ error: 'Member မတွေ့ပါ' }, 404, cors);
         if (m.phone && normPhone(m.phone) !== phone) {
@@ -339,7 +341,7 @@ export async function onRequest(context) {
         m.lastSpinPrize = won.label;
         m.updatedAt = Date.now();
 
-        await fetch(withFbAuth(`${FIREBASE_BASE}/shop_members/${encodeURIComponent(code)}.json`, env), {
+        await dbFetch(withFbAuth(`${FIREBASE_BASE}/shop_members/${encodeURIComponent(code)}.json`, env), {
           method: 'PUT',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(m)
@@ -349,7 +351,7 @@ export async function onRequest(context) {
 
       // Customer: Record Completed Order (Points, Wallet Deduction, Tier Upgrade, Consumable Restock Tracking, Referral Reward)
       if (action === 'recordOrder') {
-        const cfgRes = await fetch(withFbAuth(`${FIREBASE_BASE}/shop_member_config.json`, env));
+        const cfgRes = await dbFetch(withFbAuth(`${FIREBASE_BASE}/shop_member_config.json`, env));
         const liveCfg = mergeMemberConfig(cfgRes.ok ? await cfgRes.json() : null);
         const code = normCode(body.memberCode);
         const phone = normPhone(body.phone);
@@ -364,7 +366,7 @@ export async function onRequest(context) {
 
         let updatedMember = null;
         if (code) {
-          const mRes = await fetch(withFbAuth(`${FIREBASE_BASE}/shop_members/${encodeURIComponent(code)}.json`, env));
+          const mRes = await dbFetch(withFbAuth(`${FIREBASE_BASE}/shop_members/${encodeURIComponent(code)}.json`, env));
           const m = mRes.ok ? await mRes.json() : null;
           if (m) {
             if (!m.phone && phone) m.phone = phone;
@@ -406,7 +408,7 @@ export async function onRequest(context) {
             else if (tInfo.tier === 'Gold' && m.manualTier !== 'Platinum') m.manualTier = 'Gold';
 
             m.updatedAt = nowTs;
-            await fetch(withFbAuth(`${FIREBASE_BASE}/shop_members/${encodeURIComponent(code)}.json`, env), {
+            await dbFetch(withFbAuth(`${FIREBASE_BASE}/shop_members/${encodeURIComponent(code)}.json`, env), {
               method: 'PUT',
               headers: { 'Content-Type': 'application/json' },
               body: JSON.stringify(m)
@@ -417,7 +419,7 @@ export async function onRequest(context) {
 
         // Handle Double-Sided Referral Reward (3,000 Ks Wallet Credit to Referrer)
         if (refCode && refCode !== code && phone) {
-          const refRes = await fetch(withFbAuth(`${FIREBASE_BASE}/shop_members/${encodeURIComponent(refCode)}.json`, env));
+          const refRes = await dbFetch(withFbAuth(`${FIREBASE_BASE}/shop_members/${encodeURIComponent(refCode)}.json`, env));
           const refMember = refRes.ok ? await refRes.json() : null;
           if (refMember && normPhone(refMember.phone) !== phone) {
             const referredPhones = Array.isArray(refMember.referredPhones) ? refMember.referredPhones : [];
@@ -426,7 +428,7 @@ export async function onRequest(context) {
               refMember.referredPhones = referredPhones;
               refMember.walletCredit = Number(refMember.walletCredit || 0) + Number(liveCfg.referrerCreditKs || 3000);
               refMember.updatedAt = Date.now();
-              await fetch(withFbAuth(`${FIREBASE_BASE}/shop_members/${encodeURIComponent(refCode)}.json`, env), {
+              await dbFetch(withFbAuth(`${FIREBASE_BASE}/shop_members/${encodeURIComponent(refCode)}.json`, env), {
                 method: 'PUT',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify(refMember)
