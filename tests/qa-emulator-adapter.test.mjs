@@ -234,3 +234,21 @@ test('real emulator commits payment approval and audit event exactly once',{skip
    assert.throws(()=>plan(final.snapshot,admins[results.indexOf(false)]));
  } finally {assert.ok((await fetch(url,{method:'DELETE',redirect:'error'})).ok);}
 });
+
+test('real emulator restores cancellation inventory exactly once',{skip:process.env.RUN_ATOMIC_EMULATOR_QA!=='1'},async()=>{
+ const {planQaCancellation}=await import('../lib/qa-cancellation.js');
+ const url='http://127.0.0.1:9000/atomic_order_qa.json?ns=demo-tolimoli-qa';
+ const seed={shop_products:{p:{stock:3}},shop_orders:{QA1:{status:'pending',paymentStatus:'unpaid',reservations:[{key:'p',qty:2}]}}};
+ assert.ok((await fetch(url,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(seed),redirect:'error'})).ok);
+ const adapter=createQaEmulatorAdapter();
+ try{
+ const initial=await adapter.read();
+ const admins=['a','b'];
+ const results=await Promise.all(admins.map(uid=>adapter.compareAndSwap(initial.version,planQaCancellation(initial.snapshot,'QA1',{uid,admin:true},123))));
+ assert.equal(results.filter(Boolean).length,1);
+ const final=await adapter.read();
+ assert.equal(final.snapshot.shop_products.p.stock,5);
+ assert.equal(final.snapshot.shop_orders.QA1.status,'cancelled');
+ assert.throws(()=>planQaCancellation(final.snapshot,'QA1',{uid:'a',admin:true},124));
+ }finally{assert.ok((await fetch(url,{method:'DELETE',redirect:'error'})).ok);}
+});
