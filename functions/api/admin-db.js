@@ -1,3 +1,4 @@
+import { createPreviewFetch } from '../../lib/preview-fetch.js';
 import { validateEnvironment, environmentBlocked } from '../../lib/environment.js';
 const ALLOWED_ORIGINS = [
   'https://www.tolimolimyanmar.com',
@@ -50,6 +51,7 @@ export async function onRequest(context) {
   const validated = validateEnvironment(request, context.env, false);
   if (!validated) return environmentBlocked();
   const env = validated.env;
+  const dbFetch = createPreviewFetch(validated, context.env.TEST_FIREBASE_SERVICE_ACCOUNT);
   const cors = getCorsHeaders(request);
 
   if (request.method === 'OPTIONS') return new Response(null, { status: 200, headers: cors });
@@ -74,7 +76,7 @@ export async function onRequest(context) {
       return jsonResponse({ error: 'Path not allowed' }, 403, cors);
     }
     try {
-      const fbRes = await fetch(withFbAuth(`${FIREBASE_BASE}/${rawPath}.json`, env));
+      const fbRes = await dbFetch(withFbAuth(`${FIREBASE_BASE}/${rawPath}.json`, env));
       const data = await fbRes.json();
       return jsonResponse(data, 200, cors);
     } catch (err) {
@@ -101,7 +103,7 @@ export async function onRequest(context) {
         fetchOpts.body = JSON.stringify(value === undefined ? null : value);
       }
 
-      const fbRes = await fetch(withFbAuth(`${FIREBASE_BASE}/${cleanPath}.json`, env), fetchOpts);
+      const fbRes = await dbFetch(withFbAuth(`${FIREBASE_BASE}/${cleanPath}.json`, env), fetchOpts);
       if (!fbRes.ok) {
         const errTxt = await fbRes.text();
         throw new Error(errTxt || 'Firebase Admin Write Failed');
