@@ -77,6 +77,13 @@ export async function onRequest(context) {
             : Object.entries(rawProducts).filter(([, p]) => Boolean(p)))
         : [];
 
+      if (!prodRes.ok || !rawProducts) {
+        return jsonResponse({ error: 'Product catalog unavailable' }, 503, cors);
+      }
+      if (!existingRes.ok) {
+        return jsonResponse({ error: 'Order lookup unavailable' }, 503, cors);
+      }
+
       let verifiedSubTotal = 0;
       const verifiedItems = [];
       const outOfStockItems = [];
@@ -109,9 +116,7 @@ export async function onRequest(context) {
           verifiedSubTotal += realPrice * qty;
           verifiedItems.push({ ...item, name: matched.name || item.name, price: realPrice, qty });
         } else {
-          const fallbackPrice = Math.max(100, Number(item.price) || 0);
-          verifiedSubTotal += fallbackPrice * qty;
-          verifiedItems.push({ ...item, price: fallbackPrice, qty });
+          return jsonResponse({ error: 'Product price requires verification' }, 422, cors);
         }
       }
 
