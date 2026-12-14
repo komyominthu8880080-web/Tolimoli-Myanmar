@@ -2,7 +2,7 @@ window.attachAdminChatNoti = window.attachAdminChatNoti || function(){};
 window.cartReservationTimer = window.cartReservationTimer || null;
 // === Extracted from script [10] ===
 function updateSoundToggleUI() { if (typeof applySoundToggleUI === "function") applySoundToggleUI(typeof isAudioMuted !== "undefined" ? isAudioMuted : false); }
-    if ('serviceWorker' in navigator) {
+    if (['www.tolimolimyanmar.com', 'tolimolimyanmar.com'].includes(location.hostname) && 'serviceWorker' in navigator) {
       
     // GLOBAL ADMIN BACKGROUND CHAT NOTIFICATION LISTENER
 
@@ -663,7 +663,7 @@ window.addEventListener('load', function() {
     var adminProductColors = [''];
     var adminProductImages = [''];
 
-    const firebaseConfig = {
+    const firebaseConfig = ['www.tolimolimyanmar.com', 'tolimolimyanmar.com'].includes(location.hostname) ? {
       apiKey: "AIzaSyDu_fj1xyQ2Kg6zh59Ldiaxl0GyMdg-CTA",
       authDomain: "tolimoli-myanmar.firebaseapp.com",
       databaseURL: "https://tolimoli-myanmar-default-rtdb.asia-southeast1.firebasedatabase.app",
@@ -671,6 +671,14 @@ window.addEventListener('load', function() {
       storageBucket: "tolimoli-myanmar.firebasestorage.app",
       messagingSenderId: "735927568202",
       appId: "1:735927568202:web:df9ca669990aaa16ebe3b3"
+    } : {
+      apiKey: "AIzaSyCnXAi9HtugIyYP21yUCE5JkgSAj9EE3MQ",
+      authDomain: "tolimoli-myanmar-test.firebaseapp.com",
+      databaseURL: "https://tolimoli-myanmar-test-default-rtdb.asia-southeast1.firebasedatabase.app",
+      projectId: "tolimoli-myanmar-test",
+      storageBucket: "tolimoli-myanmar-test.firebasestorage.app",
+      messagingSenderId: "335018722434",
+      appId: "1:335018722434:web:48aa96dbf87ea83bf0a09b"
     };
     firebase.initializeApp(firebaseConfig);
     const _rawFbDb = firebase.database();
@@ -1022,7 +1030,7 @@ async function loadComboDealsFromRTDB() {
   if (container) container.innerHTML = '<div style="color: #94a3b8; text-align: center; padding: 10px;">ဒေတာ ရယူနေပါသည်...</div>';
 
   try {
-    const res = await fetch("https://tolimoli-myanmar-default-rtdb.asia-southeast1.firebasedatabase.app/combo_deals.json");
+    const res = await fetch(`${firebaseConfig.databaseURL}/combo_deals.json`);
     if (!res.ok) throw new Error("Fetch failed");
     const data = await res.json();
     
@@ -1128,7 +1136,7 @@ async function saveComboDeal() {
 
   try {
     const dealId = editId ? editId : `combo_${Date.now()}`;
-    const url = `https://tolimoli-myanmar-default-rtdb.asia-southeast1.firebasedatabase.app/combo_deals/${dealId}.json`;
+    const url = `${firebaseConfig.databaseURL}/combo_deals/${dealId}.json`;
     
     const res = await fetch(url, {
       method: "PUT",
@@ -1152,7 +1160,7 @@ async function saveComboDeal() {
 // ၅။ ဖွင့်/ပိတ် Toggle ခလုတ်
 async function toggleComboStatus(dealId, newStatus) {
   try {
-    const url = `https://tolimoli-myanmar-default-rtdb.asia-southeast1.firebasedatabase.app/combo_deals/${dealId}/isActive.json`;
+    const url = `${firebaseConfig.databaseURL}/combo_deals/${dealId}/isActive.json`;
     await fetch(url, {
       method: "PUT",
       headers: { "Content-Type": "application/json" },
@@ -1196,7 +1204,7 @@ function resetComboForm() {
 async function deleteComboDeal(dealId) {
   if (!confirm("ဤ Combo Deal ကို အပြီးတိုင် ဖျက်ပစ်ရန် သေချာပါသလား?")) return;
   try {
-    const url = `https://tolimoli-myanmar-default-rtdb.asia-southeast1.firebasedatabase.app/combo_deals/${dealId}.json`;
+    const url = `${firebaseConfig.databaseURL}/combo_deals/${dealId}.json`;
     await fetch(url, { method: "DELETE" });
     comboDeals = comboDeals.filter(x => x.id !== dealId);
     renderComboDealsList();
@@ -1214,7 +1222,7 @@ async function checkAndRenderProductComboDeal(mainProduct) {
 
   try {
     if (!comboDeals || comboDeals.length === 0) {
-      const res = await fetch("https://tolimoli-myanmar-default-rtdb.asia-southeast1.firebasedatabase.app/combo_deals.json");
+      const res = await fetch(`${firebaseConfig.databaseURL}/combo_deals.json`);
       if (res.ok) {
         const data = await res.json();
         comboDeals = [];
