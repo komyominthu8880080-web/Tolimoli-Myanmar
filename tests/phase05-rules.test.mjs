@@ -22,5 +22,13 @@ test('QA ownership and client write denial',async()=>{
  await assertFails(get(ref(a,'shop_orders')));
  await assertFails(set(ref(a,'shop_orders/qa-order/total'),0));
  await assertFails(set(ref(admin,'shop_orders/qa-order/total'),0));
+ await env.withSecurityRulesDisabled(async ctx=>set(ref(ctx.database(),'paymentAudit/QA1'),{actor:'qa-admin',amount:5000}));
+ await assertSucceeds(get(ref(admin,'paymentAudit/QA1')));
+ for(const db of [a,b,guest,ordinary])await assertFails(get(ref(db,'paymentAudit/QA1')));
+ for(const db of [a,b,guest,ordinary,admin]){
+   await assertFails(set(ref(db,'paymentAudit/QA1'),null));
+   await assertFails(set(ref(db,'paymentAudit/QA1/amount'),0));
+   await assertFails(set(ref(db,'paymentAudit/QA2'),{actor:'fake'}));
+ }
  }finally{await env.cleanup();}
 });
