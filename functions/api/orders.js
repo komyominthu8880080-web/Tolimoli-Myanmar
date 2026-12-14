@@ -1,3 +1,4 @@
+import { createPreviewFetch } from '../../lib/preview-fetch.js';
 import { validateEnvironment, environmentBlocked } from '../../lib/environment.js';
 const ALLOWED_ORIGINS = [
   'https://www.tolimolimyanmar.com',
@@ -44,6 +45,7 @@ export async function onRequest(context) {
   const validated = validateEnvironment(request, context.env, false);
   if (!validated) return environmentBlocked();
   const env = validated.env;
+  const dbFetch = createPreviewFetch(validated, context.env.TEST_FIREBASE_SERVICE_ACCOUNT);
   const cors = getCorsHeaders(request);
 
   if (request.method === 'OPTIONS') return new Response(null, { status: 200, headers: cors });
@@ -58,13 +60,13 @@ export async function onRequest(context) {
       }
 
       const orderUrl = withFbAuth(`${FIREBASE_BASE_URL}/shop_orders/${encodeURIComponent(orderData.id)}.json`, env);
-      const existingRes = await fetch(orderUrl);
+      const existingRes = await dbFetch(orderUrl);
       const existingOrder = existingRes.ok ? await existingRes.json() : null;
       if (existingOrder) {
         return jsonResponse({ error: 'Order ID already exists' }, 409, cors);
       }
 
-      const prodRes = await fetch(withFbAuth(`${FIREBASE_BASE_URL}/shop_products.json`, env));
+      const prodRes = await dbFetch(withFbAuth(`${FIREBASE_BASE_URL}/shop_products.json`, env));
       const rawProducts = prodRes.ok ? await prodRes.json() : null;
       const productEntries = rawProducts
         ? (Array.isArray(rawProducts)
@@ -133,7 +135,7 @@ export async function onRequest(context) {
         serverVerifiedAt: Date.now()
       };
 
-      const response = await fetch(orderUrl, {
+      const response = await dbFetch(orderUrl, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(safeOrder)
@@ -144,14 +146,14 @@ export async function onRequest(context) {
       if (stockUpdates.length > 0) {
         await Promise.all(
           stockUpdates.map(u =>
-            fetch(withFbAuth(`${FIREBASE_BASE_URL}/shop_products/${encodeURIComponent(u.key)}.json`, env), {
+            dbFetch(withFbAuth(`${FIREBASE_BASE_URL}/shop_products/${encodeURIComponent(u.key)}.json`, env), {
               method: 'PATCH',
               headers: { 'Content-Type': 'application/json' },
               body: JSON.stringify({ stock: u.newStock })
             }).catch(() => {})
           )
         );
-        await fetch(withFbAuth(`${FIREBASE_BASE_URL}/shop_settings/catalogVersion.json`, env), {
+        await dbFetch(withFbAuth(`${FIREBASE_BASE_URL}/shop_settings/catalogVersion.json`, env), {
           method: 'PUT',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(Date.now())
@@ -182,7 +184,7 @@ export async function onRequest(context) {
       }
 
       const orderUrl = withFbAuth(`${FIREBASE_BASE_URL}/shop_orders/${encodeURIComponent(orderData.id)}.json`, env);
-      const response = await fetch(orderUrl, {
+      const response = await dbFetch(orderUrl, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(orderData)
@@ -204,11 +206,11 @@ export async function onRequest(context) {
       const isAdmin = Boolean(SERVER_ADMIN_PIN && clientPin && String(clientPin).trim() === String(SERVER_ADMIN_PIN).trim());
 
       if (id) {
-        const directRes = await fetch(withFbAuth(`${FIREBASE_BASE_URL}/shop_orders/${encodeURIComponent(id)}.json`, env));
+        const directRes = await dbFetch(withFbAuth(`${FIREBASE_BASE_URL}/shop_orders/${encodeURIComponent(id)}.json`, env));
         let data = directRes.ok ? await directRes.json() : null;
 
         if (!data) {
-          const allRes = await fetch(withFbAuth(`${FIREBASE_BASE_URL}/shop_orders.json`, env));
+          const allRes = await dbFetch(withFbAuth(`${FIREBASE_BASE_URL}/shop_orders.json`, env));
           const allData = allRes.ok ? await allRes.json() : null;
           if (allData) {
             const list = Array.isArray(allData) ? allData : Object.values(allData);
@@ -244,7 +246,7 @@ export async function onRequest(context) {
         return jsonResponse({ error: 'Unauthorized: လျှို့ဝှက် Admin PIN မှားယွင်းနေပါသည်' }, 401, cors);
       }
 
-      const response = await fetch(withFbAuth(`${FIREBASE_BASE_URL}/shop_orders.json`, env));
+      const response = await dbFetch(withFbAuth(`${FIREBASE_BASE_URL}/shop_orders.json`, env));
       if (!response.ok) throw new Error('Failed to fetch all orders');
       const data = await response.json();
 
