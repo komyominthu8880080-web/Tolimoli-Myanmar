@@ -67,3 +67,29 @@ test('real emulator prevents concurrent wallet overspending',{skip:process.env.R
    assert.throws(()=>planQaOrderWithWallet(final.snapshot,orders[results.indexOf(false)],context));
  } finally {assert.ok((await fetch(url,{method:'DELETE',redirect:'error'})).ok);}
 });
+
+test('real emulator prevents concurrent points overspending with wallet and stock',{skip:process.env.RUN_ATOMIC_EMULATOR_QA!=='1'},async()=>{
+ const {planQaOrderWithWallet}=await import('../lib/qa-order-wallet-plan.js');
+ const {planPointsRedemption}=await import('../lib/qa-points-redemption.js');
+ const url='http://127.0.0.1:9000/atomic_order_qa.json?ns=demo-tolimoli-qa';
+ const seed={shop_products:{p:{id:'P',stock:10}},members:{m:{ownerUid:'qa1',wallet:5000,points:100}}};
+ assert.ok((await fetch(url,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(seed),redirect:'error'})).ok);
+ const adapter=createQaEmulatorAdapter(),identity={uid:'qa1'};
+ const plan=(snapshot,order)=>{
+   const next=planQaOrderWithWallet(snapshot,order,{identity,memberKey:'m',debit:1000});
+   next.members.m=planPointsRedemption(next.members.m,identity,60,10,2000).member;
+   return next;
+ };
+ try {
+   const initial=await adapter.read();
+   const orders=['QA_P1','QA_P2'].map(id=>({id,ownerUid:'qa1',items:[{id:'P',qty:2}]}));
+   const results=await Promise.all(orders.map(order=>adapter.compareAndSwap(initial.version,plan(initial.snapshot,order))));
+   assert.equal(results.filter(Boolean).length,1);
+   const final=await adapter.read();
+   assert.equal(final.snapshot.members.m.points,40);
+   assert.equal(final.snapshot.members.m.wallet,4000);
+   assert.equal(final.snapshot.shop_products.p.stock,8);
+   assert.equal(Object.keys(final.snapshot.shop_orders).length,1);
+   assert.throws(()=>plan(final.snapshot,orders[results.indexOf(false)]));
+ } finally {assert.ok((await fetch(url,{method:'DELETE',redirect:'error'})).ok);}
+});
