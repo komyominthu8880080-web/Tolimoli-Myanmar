@@ -1,3 +1,4 @@
+import { validateEnvironment, environmentBlocked } from '../../lib/environment.js';
 const ALLOWED_ORIGINS = [
   'https://www.tolimolimyanmar.com',
   'https://tolimolimyanmar.com',
@@ -41,12 +42,10 @@ function normalizeMmPhone(phone) {
 }
 
 export async function onRequest(context) {
-  const { request, env } = context;
-  // Preview must never invoke production external services or share caches.
-  if (env.APP_ENV === 'preview' || !['www.tolimolimyanmar.com', 'tolimolimyanmar.com'].includes(new URL(request.url).hostname)) {
-    return new Response('Disabled outside production', { status: 503, headers: { 'Cache-Control': 'no-store' } });
-  }
-
+  const { request } = context;
+  const validated = validateEnvironment(request, context.env, true);
+  if (!validated) return environmentBlocked();
+  const env = validated.env;
   const cors = getCorsHeaders(request);
 
   if (request.method === 'OPTIONS') return new Response(null, { status: 200, headers: cors });
@@ -64,7 +63,7 @@ export async function onRequest(context) {
       return jsonResponse({ success: false, message: 'Invalid Myanmar phone number' }, 400, cors);
     }
 
-    const FIREBASE_BASE = env.FIREBASE_DB_URL || 'https://tolimoli-myanmar-default-rtdb.asia-southeast1.firebasedatabase.app';
+    const FIREBASE_BASE = validated.db;
     let matchedOrder = null;
     try {
       const directCheck = await fetch(withFbAuth(`${FIREBASE_BASE}/shop_orders/${encodeURIComponent(orderId)}.json`, env));
