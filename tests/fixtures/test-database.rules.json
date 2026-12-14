@@ -3,13 +3,41 @@
     ".read": false,
     ".write": false,
     "shop_products": {
-      ".read": "auth != null"
+      ".read": "auth != null && auth.token.qa === true"
     },
     "shop_settings": {
-      ".read": "auth != null"
+      ".read": "auth != null && auth.token.qa === true"
     },
     "shop_categories": {
-      ".read": "auth != null"
+      ".read": "auth != null && auth.token.qa === true"
+    },
+    "combo_deals": {
+      ".read": "auth != null && auth.token.qa === true"
+    },
+    "shop_orders": {
+      "$id": {
+        ".read": "auth != null && auth.token.qa === true && (auth.token.admin === true || data.child('ownerUid').val() === auth.uid)"
+      }
+    },
+    "shop_members": {
+      "$id": {
+        ".read": "auth != null && auth.token.qa === true && (auth.token.admin === true || data.child('ownerUid').val() === auth.uid)"
+      }
+    },
+    "support_chats": {
+      "$id": {
+        ".read": "auth != null && auth.token.qa === true && (auth.token.admin === true || data.child('ownerUid').val() === auth.uid)"
+      }
+    },
+    "chat_messages": {
+      "$id": {
+        ".read": "auth != null && auth.token.qa === true && (auth.token.admin === true || data.child('ownerUid').val() === auth.uid)"
+      }
+    },
+    "customer_points_adjustments": {
+      "$id": {
+        ".read": "auth != null && auth.token.qa === true && (auth.token.admin === true || data.child('ownerUid').val() === auth.uid)"
+      }
     }
   }
 }
