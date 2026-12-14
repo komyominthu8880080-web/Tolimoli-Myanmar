@@ -62,6 +62,9 @@ export async function onRequest(context) {
         return jsonResponse({ error: 'Order data, ID, or items missing' }, 400, cors);
       }
 
+      if (typeof orderData.id !== 'string' || !orderData.id.trim() || /[.#$\[\]\/\\%\u0000-\u001f\u007f]/u.test(orderData.id)) {
+        return jsonResponse({ error: 'Invalid order ID' }, 400, cors);
+      }
       const orderUrl = withFbAuth(`${FIREBASE_BASE_URL}/shop_orders/${encodeURIComponent(orderData.id)}.json`, env);
       const existingRes = await dbFetch(orderUrl, { headers: { 'X-Firebase-ETag': 'true' } });
       const existingOrder = existingRes.ok ? await existingRes.json() : null;
@@ -200,6 +203,9 @@ export async function onRequest(context) {
         return jsonResponse({ error: 'Order data or ID missing' }, 400, cors);
       }
 
+      if (typeof orderData.id !== 'string' || !orderData.id.trim() || /[.#$\[\]\/\\%\u0000-\u001f\u007f]/u.test(orderData.id)) {
+        return jsonResponse({ error: 'Invalid order ID' }, 400, cors);
+      }
       const orderUrl = withFbAuth(`${FIREBASE_BASE_URL}/shop_orders/${encodeURIComponent(orderData.id)}.json`, env);
       const response = await dbFetch(orderUrl, {
         method: 'PUT',
