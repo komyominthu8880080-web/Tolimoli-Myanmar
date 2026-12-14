@@ -63,7 +63,7 @@ export async function onRequest(context) {
       }
 
       const orderUrl = withFbAuth(`${FIREBASE_BASE_URL}/shop_orders/${encodeURIComponent(orderData.id)}.json`, env);
-      const existingRes = await dbFetch(orderUrl);
+      const existingRes = await dbFetch(orderUrl, { headers: { 'X-Firebase-ETag': 'true' } });
       const existingOrder = existingRes.ok ? await existingRes.json() : null;
       if (existingOrder) {
         return jsonResponse({ error: 'Order ID already exists' }, 409, cors);
@@ -143,12 +143,15 @@ export async function onRequest(context) {
         serverVerifiedAt: Date.now()
       };
 
+      const orderETag = existingRes.headers.get('ETag');
+      if (!orderETag) return jsonResponse({ error: 'Order concurrency check unavailable' }, 503, cors);
       const response = await dbFetch(orderUrl, {
         method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', 'If-Match': orderETag },
         body: JSON.stringify(safeOrder)
       });
 
+      if (response.status === 412) return jsonResponse({ error: 'Order ID already exists or changed' }, 409, cors);
       if (!response.ok) throw new Error('Firebase Order Write Failed');
 
       if (stockUpdates.length > 0) {
