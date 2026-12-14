@@ -46,3 +46,24 @@ test('real emulator preserves unrelated records and rejects concurrent duplicate
    assert.equal(Object.keys(snapshot.shop_orders).length,1);
  } finally {const cleanup=await fetch(url,{method:'DELETE',redirect:'error'});assert.ok(cleanup.ok);}
 });
+
+test('real emulator prevents concurrent wallet overspending',{skip:process.env.RUN_ATOMIC_EMULATOR_QA!=='1'},async()=>{
+ const {planQaOrderWithWallet}=await import('../lib/qa-order-wallet-plan.js');
+ const url='http://127.0.0.1:9000/atomic_order_qa.json?ns=demo-tolimoli-qa';
+ const seed={shop_products:{p:{id:'P',stock:10}},members:{m:{ownerUid:'qa1',wallet:5000}}};
+ assert.ok((await fetch(url,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(seed),redirect:'error'})).ok);
+ const adapter=createQaEmulatorAdapter();
+ const context={identity:{uid:'qa1'},memberKey:'m',debit:3000};
+ try {
+   const initial=await adapter.read();
+   const orders=['QA_W1','QA_W2'].map(id=>({id,ownerUid:'qa1',items:[{id:'P',qty:2}]}));
+   const plans=orders.map(order=>planQaOrderWithWallet(initial.snapshot,order,context));
+   const results=await Promise.all(plans.map(plan=>adapter.compareAndSwap(initial.version,plan)));
+   assert.equal(results.filter(Boolean).length,1);
+   const final=await adapter.read();
+   assert.equal(final.snapshot.members.m.wallet,2000);
+   assert.equal(final.snapshot.shop_products.p.stock,8);
+   assert.equal(Object.keys(final.snapshot.shop_orders).length,1);
+   assert.throws(()=>planQaOrderWithWallet(final.snapshot,orders[results.indexOf(false)],context));
+ } finally {assert.ok((await fetch(url,{method:'DELETE',redirect:'error'})).ok);}
+});
