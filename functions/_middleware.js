@@ -4,6 +4,17 @@ export async function onRequest(context) {
   const url = new URL(request.url);
   const path = url.pathname;
 
+  // Phase 0.5 safety gate: do not serve unfinished preview application.
+  // Only the existing production custom domains may use legacy configuration.
+  const productionHost = ['www.tolimolimyanmar.com', 'tolimolimyanmar.com'].includes(url.hostname);
+  if (!productionHost || context.env.APP_ENV === 'preview') {
+    return new Response('Preview isolation is not ready. Deployment access is temporarily blocked.', {
+      status: 503,
+      headers: { 'Cache-Control': 'no-store', 'Content-Type': 'text/plain; charset=utf-8' }
+    });
+  }
+
+
   // ၁။ vercel.json rewrites: /a/:article, /c/:cat, /p/:product
   const shortMatch = path.match(/^\/(a|c|p)\/(.+)$/);
   if (shortMatch) {
