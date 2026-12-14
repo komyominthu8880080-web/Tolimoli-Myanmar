@@ -158,10 +158,17 @@ function sanitizeMemberForPublic(m, verifiedPhone, rawCfg) {
 
 export async function onRequest(context) {
   const { request, env } = context;
+  const phaseHost = new URL(request.url).hostname;
+  const phaseProduction = ['www.tolimolimyanmar.com', 'tolimolimyanmar.com'].includes(phaseHost) && env.APP_ENV !== 'preview';
+  const phaseDb = String(env.FIREBASE_DB_URL || '').replace(/\/$/, '');
+  if (!phaseProduction && (false || env.APP_ENV !== 'preview' || phaseDb !== 'https://tolimoli-myanmar-test-default-rtdb.asia-southeast1.firebasedatabase.app')) {
+    return new Response(JSON.stringify({ error: 'Preview operation disabled or environment invalid' }), { status: 503, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } });
+  }
+
   const cors = getCorsHeaders(request);
   if (request.method === 'OPTIONS') return new Response(null, { status: 200, headers: cors });
 
-  const FIREBASE_BASE = env.FIREBASE_DB_URL || 'https://tolimoli-myanmar-default-rtdb.asia-southeast1.firebasedatabase.app';
+  const FIREBASE_BASE = (phaseDb || (phaseProduction ? 'https://tolimoli-myanmar-default-rtdb.asia-southeast1.firebasedatabase.app' : ''));
   const SERVER_ADMIN_PIN = env.ADMIN_SECRET_PIN || env.ADMIN_PIN;
   const clientPin = request.headers.get('x-admin-pin');
   const isAdmin = Boolean(SERVER_ADMIN_PIN && clientPin && String(clientPin).trim() === String(SERVER_ADMIN_PIN).trim());
