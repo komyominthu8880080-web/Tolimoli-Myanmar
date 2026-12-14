@@ -21,6 +21,14 @@ const ALLOWED_ROOT_PATHS = [
   'support_chats', 'shop_settings', 'delivery_rates', 'shop_members', 'shop_member_config'
 ];
 
+function safeDbPath(value) {
+  if (typeof value !== 'string') return null;
+  const parts = value.replace(/^\/+|\/+$/g, '').split('/');
+  if (!ALLOWED_ROOT_PATHS.includes(parts[0]) ||
+      parts.some(part => !part || /[.#$\[\]\\%?\u0000-\u001f\u007f]/u.test(part))) return null;
+  return parts.map(encodeURIComponent).join('/');
+}
+
 function getCorsHeaders(request) {
   const origin = request.headers.get('origin') || '';
   const allowOrigin = ALLOWED_ORIGINS.includes(origin) ? origin : 'https://www.tolimolimyanmar.com';
@@ -35,7 +43,7 @@ function getCorsHeaders(request) {
 function jsonResponse(data, status, cors) {
   return new Response(JSON.stringify(data), {
     status,
-    headers: { 'Content-Type': 'application/json', ...cors }
+    headers: { 'Content-Type': 'application/json', ...cors, 'Cache-Control': 'no-store' }
   });
 }
 
@@ -70,32 +78,31 @@ export async function onRequest(context) {
 
   if (request.method === 'GET') {
     const url = new URL(request.url);
-    const rawPath = String(url.searchParams.get('path') || '').replace(/^\/+|\/+$/g, '');
-    const rootNode = rawPath.split('/')[0];
-    if (!ALLOWED_ROOT_PATHS.includes(rootNode)) {
+    const rawPath = safeDbPath(url.searchParams.get('path'));
+    if (!rawPath) {
       return jsonResponse({ error: 'Path not allowed' }, 403, cors);
     }
     try {
       const fbRes = await dbFetch(withFbAuth(`${FIREBASE_BASE}/${rawPath}.json`, env));
+      if (!fbRes.ok) return jsonResponse({ error: 'Database read failed' }, 502, cors);
       const data = await fbRes.json();
       return jsonResponse(data, 200, cors);
     } catch (err) {
-      return jsonResponse({ error: err.message }, 500, cors);
+      return jsonResponse({ error: 'Database operation failed' }, 502, cors);
     }
   }
 
   if (request.method === 'POST') {
     try {
       const { path, op, value } = (await request.json()) || {};
-      const cleanPath = String(path || '').replace(/^\/+|\/+$/g, '');
-      const rootNode = cleanPath.split('/')[0];
+      const cleanPath = safeDbPath(path);
 
-      if (!cleanPath || !ALLOWED_ROOT_PATHS.includes(rootNode)) {
+      if (!cleanPath) {
         return jsonResponse({ error: `Path "${cleanPath}" is not allowed` }, 403, cors);
       }
 
       const methodMap = { set: 'PUT', update: 'PATCH', push: 'POST', remove: 'DELETE' };
-      const httpMethod = methodMap[op];
+      const httpMethod = Object.hasOwn(methodMap, op) ? methodMap[op] : null;
       if (!httpMethod) return jsonResponse({ error: 'Invalid operation' }, 400, cors);
 
       const fetchOpts = { method: httpMethod, headers: { 'Content-Type': 'application/json' } };
@@ -111,7 +118,7 @@ export async function onRequest(context) {
       const data = await fbRes.json();
       return jsonResponse({ success: true, data }, 200, cors);
     } catch (err) {
-      return jsonResponse({ error: err.message }, 500, cors);
+      return jsonResponse({ error: 'Database operation failed' }, 502, cors);
     }
   }
 
