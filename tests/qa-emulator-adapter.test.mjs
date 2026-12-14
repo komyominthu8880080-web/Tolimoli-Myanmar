@@ -174,3 +174,32 @@ test('real emulator prevents combo and standalone shared stock oversell',{skip:p
    assert.throws(()=>plan(final.snapshot,ids[results.indexOf(false)]));
  } finally {assert.ok((await fetch(url,{method:'DELETE',redirect:'error'})).ok);}
 });
+
+test('real emulator prevents concurrent duplicate payment reference claims',{skip:process.env.RUN_ATOMIC_EMULATOR_QA!=='1'},async()=>{
+ const {planQaPayment}=await import('../lib/qa-payment.js');
+ const {planAtomicOrder}=await import('../lib/atomic-order-plan.js');
+ const url='http://127.0.0.1:9000/atomic_order_qa.json?ns=demo-tolimoli-qa';
+ const seed={shop_products:{p:{id:'P',stock:10,price:5000}}};
+ assert.ok((await fetch(url,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(seed),redirect:'error'})).ok);
+ const adapter=createQaEmulatorAdapter();
+ const plan=(snapshot,id,reference)=>{
+   const payment=planQaPayment({method:'KBZPay',reference,slipUrl:'https://example.invalid/slip.png',orderId:id,claims:snapshot.paymentClaims});
+   const next=planAtomicOrder(snapshot,{id,items:[{id:'P',qty:1}],total:5000,paymentStatus:payment.paymentStatus});
+   next.paymentClaims??={};
+   next.paymentClaims[payment.claimKey]=id;
+   return next;
+ };
+ try {
+   const initial=await adapter.read();
+   const ids=['QA_PAY1','QA_PAY2'],refs=[' abc-123 ','ABC-123'];
+   const results=await Promise.all(ids.map((id,i)=>adapter.compareAndSwap(initial.version,plan(initial.snapshot,id,refs[i]))));
+   assert.equal(results.filter(Boolean).length,1);
+   const final=await adapter.read();
+   assert.equal(final.snapshot.shop_products.p.stock,9);
+   assert.equal(Object.keys(final.snapshot.shop_orders).length,1);
+   assert.equal(Object.keys(final.snapshot.paymentClaims).length,1);
+   assert.equal(final.snapshot.paymentClaims['KBZPay:ABC-123'],ids[results.indexOf(true)]);
+   assert.equal(Object.values(final.snapshot.shop_orders)[0].paymentStatus,'pending_review');
+   assert.throws(()=>plan(final.snapshot,ids[results.indexOf(false)],refs[results.indexOf(false)]));
+ } finally {assert.ok((await fetch(url,{method:'DELETE',redirect:'error'})).ok);}
+});
