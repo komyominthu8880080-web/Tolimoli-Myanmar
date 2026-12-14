@@ -40,3 +40,10 @@ jobs:
         env:
           RUN_ATOMIC_EMULATOR_QA: '1'
         run: npx --yes firebase-tools@15.39.0 emulators:exec --only database --project demo-tolimoli-qa --config firebase.atomic-qa.json "node --test tests/qa-emulator-adapter.test.mjs"
+      - name: Install isolated rules test dependencies
+        run: |
+          npm init -y
+          npm pkg set "overrides.@grpc/grpc-js=1.14.7"
+          npm install --ignore-scripts --save-exact firebase@12.19.0 @firebase/rules-unit-testing@5.0.2
+      - name: Run ownership and audit access rules
+        run: npx --yes firebase-tools@15.39.0 emulators:exec --only database --project demo-tolimoli-qa --config firebase.atomic-qa.json "node --test tests/phase05-rules.test.mjs"
