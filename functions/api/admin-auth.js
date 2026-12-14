@@ -1,3 +1,4 @@
+import { validateEnvironment, environmentBlocked } from '../../lib/environment.js';
 const ALLOWED_ORIGINS = [
   'https://www.tolimolimyanmar.com',
   'https://tolimolimyanmar.com',
@@ -39,7 +40,10 @@ async function hmacSha256Hex(secret, message) {
 }
 
 export async function onRequest(context) {
-  const { request, env } = context;
+  const { request } = context;
+  const validated = validateEnvironment(request, context.env, false);
+  if (!validated) return environmentBlocked();
+  const env = validated.env;
   const cors = getCorsHeaders(request, 'POST, OPTIONS', 'Content-Type');
 
   if (request.method === 'OPTIONS') return new Response(null, { status: 200, headers: cors });
