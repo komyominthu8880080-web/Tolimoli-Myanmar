@@ -271,3 +271,28 @@ test('real emulator records concurrent refund only once',{skip:process.env.RUN_A
  assert.throws(()=>planQaRefund(final.snapshot,'QA1',{uid:'a',admin:true},confirmation,124));
  }finally{assert.ok((await fetch(url,{method:'DELETE',redirect:'error'})).ok);}
 });
+
+test('real emulator chat concurrent append and ownership change',{skip:process.env.RUN_ATOMIC_EMULATOR_QA!=='1'},async()=>{
+ const {createQaChatAdapter}=await import('../lib/qa-chat-adapter.js');
+ const {handleQaChat}=await import('../lib/qa-chat-handler.js');
+ const url='http://127.0.0.1:9000/atomic_order_qa.json?ns=demo-tolimoli-qa';
+ assert.ok((await fetch(url,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({chats:{QA1:{ownerUid:'a'}},unrelated:{keep:true}}),redirect:'error'})).ok);
+ const adapter=createQaEmulatorAdapter();
+ let n=0;
+ const chat=createQaChatAdapter(adapter,()=> 'msg'+(++n));
+ const send=(uid,text)=>handleQaChat(new Request('https://qa.invalid/chat',{method:'POST',body:JSON.stringify({sessionId:'QA1',text,role:'admin'})}),{...chat,identity:{uid},now:()=>123});
+ try{
+ assert.equal((await send('b','denied')).status,403);
+ const results=await Promise.all([send('a','first'),send('a','second')]);
+ assert.deepEqual(results.map(r=>r.status),[201,201]);
+ const {snapshot,version}=await adapter.read();
+ assert.equal(Object.keys(snapshot.chats.QA1.messages).length,2);
+ assert.deepEqual(Object.values(snapshot.chats.QA1.messages).map(m=>m.text).sort(),['first','second']);
+ assert.ok(Object.values(snapshot.chats.QA1.messages).every(m=>m.authorUid==='a'&&m.role==='customer'));
+ assert.equal(snapshot.unrelated.keep,true);
+ snapshot.chats.QA1.ownerUid='b';
+ assert.equal(await adapter.compareAndSwap(version,snapshot),true);
+ assert.equal(await chat.appendMessage('QA1','a',{ownerUid:'a',text:'stale'}),false);
+ assert.equal(Object.keys((await adapter.read()).snapshot.chats.QA1.messages).length,2);
+ }finally{assert.ok((await fetch(url,{method:'DELETE',redirect:'error'})).ok);}
+});
