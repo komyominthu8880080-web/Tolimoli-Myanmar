@@ -87,7 +87,7 @@ export async function onRequest(context) {
       let verifiedSubTotal = 0;
       const verifiedItems = [];
       const outOfStockItems = [];
-      const stockUpdates = [];
+      const stockUpdates = new Map();
 
       for (const item of orderData.items) {
         const qty = Math.max(1, Math.min(999, Math.floor(Number(item.qty) || 1)));
@@ -96,7 +96,7 @@ export async function onRequest(context) {
         const matched = matchedEntry ? matchedEntry[1] : null;
 
         if (matched && matched.stock !== undefined && matched.stock !== null && matched.stock !== '') {
-          const currentStock = Number(matched.stock);
+          const currentStock = stockUpdates.has(matchedKey) ? stockUpdates.get(matchedKey).newStock : Number(matched.stock);
           if (!Number.isNaN(currentStock)) {
             if (currentStock < qty) {
               outOfStockItems.push({
@@ -106,7 +106,7 @@ export async function onRequest(context) {
                 requested: qty
               });
             } else if (matchedKey !== null) {
-              stockUpdates.push({ key: matchedKey, newStock: Math.max(0, currentStock - qty) });
+              stockUpdates.set(matchedKey, { key: matchedKey, newStock: Math.max(0, currentStock - qty) });
             }
           }
         }
@@ -154,9 +154,9 @@ export async function onRequest(context) {
       if (response.status === 412) return jsonResponse({ error: 'Order ID already exists or changed' }, 409, cors);
       if (!response.ok) throw new Error('Firebase Order Write Failed');
 
-      if (stockUpdates.length > 0) {
+      if (stockUpdates.size > 0) {
         await Promise.all(
-          stockUpdates.map(u =>
+          Array.from(stockUpdates.values()).map(u =>
             dbFetch(withFbAuth(`${FIREBASE_BASE_URL}/shop_products/${encodeURIComponent(u.key)}.json`, env), {
               method: 'PATCH',
               headers: { 'Content-Type': 'application/json' },
