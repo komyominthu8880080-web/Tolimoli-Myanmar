@@ -1,3 +1,8 @@
+const PHASE_PRODUCTION = ['www.tolimolimyanmar.com', 'tolimolimyanmar.com'].includes(self.location.hostname);
+if (!PHASE_PRODUCTION) {
+  self.addEventListener('install', () => self.skipWaiting());
+  self.addEventListener('activate', e => e.waitUntil(self.registration.unregister()));
+} else {
 const STATIC_CACHE = 'tolimoli-static-v250';
 const DYNAMIC_CACHE = 'tolimoli-dynamic-v250';
 
@@ -109,3 +114,5 @@ self.addEventListener('fetch', (e) => {
     );
   }
 });
+
+}
