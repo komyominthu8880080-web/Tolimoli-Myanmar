@@ -1,0 +1,23 @@
+name: Isolated QA regression
+on:
+  push:
+    branches: [fix/phase-0-environment-isolation]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  offline-tests:
+    if: github.ref == 'refs/heads/fix/phase-0-environment-isolation'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Syntax checks
+        run: find functions lib -name '*.js' -print0 | xargs -0 -n1 node --check
+      - name: Offline regression tests
+        run: node --test tests/phase05-hardening.test.mjs tests/phase05-oauth.test.mjs
