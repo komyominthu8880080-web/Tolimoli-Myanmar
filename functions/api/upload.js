@@ -1,3 +1,4 @@
+import { validateEnvironment, environmentBlocked } from '../../lib/environment.js';
 const ALLOWED_ORIGINS = [
   'https://www.tolimolimyanmar.com',
   'https://tolimolimyanmar.com',
@@ -26,12 +27,10 @@ function jsonResponse(data, status, cors) {
 }
 
 export async function onRequest(context) {
-  const { request, env } = context;
-  // Preview must never invoke production external services or share caches.
-  if (env.APP_ENV === 'preview' || !['www.tolimolimyanmar.com', 'tolimolimyanmar.com'].includes(new URL(request.url).hostname)) {
-    return new Response('Disabled outside production', { status: 503, headers: { 'Cache-Control': 'no-store' } });
-  }
-
+  const { request } = context;
+  const validated = validateEnvironment(request, context.env, true);
+  if (!validated) return environmentBlocked();
+  const env = validated.env;
   const cors = getCorsHeaders(request);
 
   if (request.method === 'OPTIONS') return new Response(null, { status: 200, headers: cors });
