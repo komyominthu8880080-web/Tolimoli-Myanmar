@@ -150,3 +150,27 @@ test('real emulator reserves last inventory gift exactly once with paid stock',{
    assert.throws(()=>plan(final.snapshot,ids[results.indexOf(false)]));
  } finally {assert.ok((await fetch(url,{method:'DELETE',redirect:'error'})).ok);}
 });
+
+test('real emulator prevents combo and standalone shared stock oversell',{skip:process.env.RUN_ATOMIC_EMULATOR_QA!=='1'},async()=>{
+ const {expandQaCombo}=await import('../lib/qa-combo.js');
+ const {planAtomicOrder}=await import('../lib/atomic-order-plan.js');
+ const url='http://127.0.0.1:9000/atomic_order_qa.json?ns=demo-tolimoli-qa';
+ const seed={shop_products:{p:{id:'P',stock:5},q:{id:'Q',stock:2}},combo:{price:5000,bundleItems:[{id:'P',qty:3},{id:'Q',qty:1}]}};
+ assert.ok((await fetch(url,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(seed),redirect:'error'})).ok);
+ const adapter=createQaEmulatorAdapter();
+ const plan=(snapshot,id)=>{
+   const combo=expandQaCombo(snapshot.combo,1);
+   return planAtomicOrder(snapshot,{id,items:[...combo.items,{id:'P',qty:1}],comboSubtotal:combo.subtotal});
+ };
+ try {
+   const initial=await adapter.read();
+   const ids=['QA_B1','QA_B2'];
+   const results=await Promise.all(ids.map(id=>adapter.compareAndSwap(initial.version,plan(initial.snapshot,id))));
+   assert.equal(results.filter(Boolean).length,1);
+   const final=await adapter.read();
+   assert.equal(final.snapshot.shop_products.p.stock,1);
+   assert.equal(final.snapshot.shop_products.q.stock,1);
+   assert.equal(Object.keys(final.snapshot.shop_orders).length,1);
+   assert.throws(()=>plan(final.snapshot,ids[results.indexOf(false)]));
+ } finally {assert.ok((await fetch(url,{method:'DELETE',redirect:'error'})).ok);}
+});
