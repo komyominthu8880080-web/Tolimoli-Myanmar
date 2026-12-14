@@ -93,3 +93,31 @@ test('real emulator prevents concurrent points overspending with wallet and stoc
    assert.throws(()=>plan(final.snapshot,orders[results.indexOf(false)]));
  } finally {assert.ok((await fetch(url,{method:'DELETE',redirect:'error'})).ok);}
 });
+
+test('real emulator enforces last coupon use with atomic order and stock',{skip:process.env.RUN_ATOMIC_EMULATOR_QA!=='1'},async()=>{
+ const {verifyCoupon}=await import('../lib/verify-coupon.js');
+ const {planAtomicOrder}=await import('../lib/atomic-order-plan.js');
+ const url='http://127.0.0.1:9000/atomic_order_qa.json?ns=demo-tolimoli-qa';
+ const seed={shop_products:{p:{id:'P',stock:10,price:1000}},shop_discounts:{c:{code:'SAVE',type:'fixed',val:100,limit:1,used:0}}};
+ assert.ok((await fetch(url,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(seed),redirect:'error'})).ok);
+ const adapter=createQaEmulatorAdapter();
+ const plan=(snapshot,id)=>{
+   const benefit=verifyCoupon({catalog:snapshot.shop_discounts,code:'SAVE',subtotal:2000,delivery:0,today:'2026-12-14'});
+   const next=planAtomicOrder(snapshot,{id,items:[{id:'P',qty:2}],subtotal:2000,discount:benefit.promotion,total:2000-benefit.promotion});
+   next.shop_discounts.c.used=1;
+   next.shop_discounts.c.usedCount=1;
+   return next;
+ };
+ try {
+   const initial=await adapter.read();
+   const ids=['QA_C1','QA_C2'];
+   const results=await Promise.all(ids.map(id=>adapter.compareAndSwap(initial.version,plan(initial.snapshot,id))));
+   assert.equal(results.filter(Boolean).length,1);
+   const final=await adapter.read();
+   assert.equal(final.snapshot.shop_discounts.c.used,1);
+   assert.equal(final.snapshot.shop_products.p.stock,8);
+   assert.equal(Object.keys(final.snapshot.shop_orders).length,1);
+   assert.equal(Object.values(final.snapshot.shop_orders)[0].total,1900);
+   assert.throws(()=>plan(final.snapshot,ids[results.indexOf(false)]));
+ } finally {assert.ok((await fetch(url,{method:'DELETE',redirect:'error'})).ok);}
+});
