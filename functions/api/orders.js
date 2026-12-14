@@ -44,6 +44,9 @@ export async function onRequest(context) {
   const { request } = context;
   const validated = validateEnvironment(request, context.env, false);
   if (!validated) return environmentBlocked();
+  // Fail closed in preview until verified customer identity and ownership checks exist.
+  if (!validated.production) return environmentBlocked();
+
   const env = validated.env;
   const dbFetch = createPreviewFetch(validated, context.env.TEST_FIREBASE_SERVICE_ACCOUNT);
   const cors = getCorsHeaders(request);
