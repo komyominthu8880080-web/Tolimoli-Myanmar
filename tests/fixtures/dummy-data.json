@@ -1,0 +1,25 @@
+{
+  "shop_products": {
+    "TEST001": {
+      "id": "TEST001",
+      "name": "Synthetic QA item",
+      "price": 10000,
+      "stock": 10
+    }
+  },
+  "shop_orders": {
+    "TEST_ORDER_001": {
+      "id": "TEST_ORDER_001",
+      "customerName": "Synthetic QA customer",
+      "totalAmount": 10000,
+      "status": "pending",
+      "items": [
+        {
+          "id": "TEST001",
+          "quantity": 1,
+          "price": 10000
+        }
+      ]
+    }
+  }
+}
