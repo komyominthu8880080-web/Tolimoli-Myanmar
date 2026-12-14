@@ -1,3 +1,4 @@
+import { validateEnvironment, environmentBlocked } from '../../lib/environment.js';
 const ALLOWED_ORIGINS = [
   'https://www.tolimolimyanmar.com',
   'https://tolimolimyanmar.com',
@@ -44,12 +45,10 @@ function base64ToUint8Array(base64) {
 }
 
 export async function onRequest(context) {
-  const { request, env } = context;
-  // Preview must never invoke production external services or share caches.
-  if (env.APP_ENV === 'preview' || !['www.tolimolimyanmar.com', 'tolimolimyanmar.com'].includes(new URL(request.url).hostname)) {
-    return new Response('Disabled outside production', { status: 503, headers: { 'Cache-Control': 'no-store' } });
-  }
-
+  const { request } = context;
+  const validated = validateEnvironment(request, context.env, true);
+  if (!validated) return environmentBlocked();
+  const env = validated.env;
   const cors = getCorsHeaders(request);
 
   if (request.method === 'OPTIONS') return new Response(null, { status: 200, headers: cors });
@@ -59,7 +58,7 @@ export async function onRequest(context) {
   const LIVECHAT_BOT_TOKEN = env.CHAT_BOT_TOKEN;
   const CHAT_GROUP_ID = env.CHAT_GROUP_ID;
   const SERVER_ADMIN_PIN = env.ADMIN_SECRET_PIN || env.ADMIN_PIN;
-  const FIREBASE_URL = env.FIREBASE_DB_URL || 'https://tolimoli-myanmar-default-rtdb.asia-southeast1.firebasedatabase.app';
+  const FIREBASE_URL = validated.db;
 
   function escapeTgHtml(str) {
     return String(str || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
