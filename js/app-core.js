@@ -681,6 +681,26 @@ window.addEventListener('load', function() {
       appId: "1:335018722434:web:48aa96dbf87ea83bf0a09b"
     };
     firebase.initializeApp(firebaseConfig);
+    // Preview-only QA sign-in API; no production login or UI changes.
+    if (firebaseConfig.projectId === 'tolimoli-myanmar-test') {
+      window.tolimoliQaAuth = Object.freeze({
+        async signIn(email, password) {
+          const app = firebase.app();
+          if (app.options.projectId !== 'tolimoli-myanmar-test') throw new Error('Wrong Firebase project');
+          if (typeof app.auth !== 'function') throw new Error('QA Auth SDK unavailable');
+          const auth = app.auth();
+          await auth.setPersistence(firebase.auth.Auth.Persistence.NONE);
+          const result = await auth.signInWithEmailAndPassword(email, password);
+          try {
+            const token = await result.user.getIdTokenResult();
+            if (token.claims.qa !== true) throw new Error('QA role required');
+            return {uid: result.user.uid};
+          } catch (e) { await auth.signOut(); throw e; }
+        },
+        async signOut() { await firebase.app().auth().signOut(); }
+      });
+    }
+
     const _rawFbDb = firebase.database();
   const ADMIN_PROTECTED_ROOTS = [
     'shop_stock_config', 'shop_min_order_presets', 'shop_products', 'products',
