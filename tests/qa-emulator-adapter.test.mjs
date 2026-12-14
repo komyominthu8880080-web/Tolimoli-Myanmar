@@ -203,3 +203,34 @@ test('real emulator prevents concurrent duplicate payment reference claims',{ski
    assert.throws(()=>plan(final.snapshot,ids[results.indexOf(false)],refs[results.indexOf(false)]));
  } finally {assert.ok((await fetch(url,{method:'DELETE',redirect:'error'})).ok);}
 });
+
+test('real emulator commits payment approval and audit event exactly once',{skip:process.env.RUN_ATOMIC_EMULATOR_QA!=='1'},async()=>{
+ const {planQaPaymentApproval}=await import('../lib/qa-payment-approval.js');
+ const url='http://127.0.0.1:9000/atomic_order_qa.json?ns=demo-tolimoli-qa';
+ const seed={shop_orders:{QA1:{id:'QA1',total:5000,paymentStatus:'pending_review'}},shop_products:{p:{stock:9}}};
+ assert.ok((await fetch(url,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(seed),redirect:'error'})).ok);
+ const adapter=createQaEmulatorAdapter();
+ const plan=(snapshot,uid)=>{
+   const next=structuredClone(snapshot);
+   const approved=planQaPaymentApproval(snapshot.shop_orders.QA1,{uid,admin:true},{confirmed:true,orderId:'QA1',amount:5000,currency:'MMK',reference:'QA_REF'},123);
+   next.shop_orders.QA1=approved;
+   next.paymentAudit??={};
+   if(Object.hasOwn(next.paymentAudit,'QA1'))throw new Error('Existing approval audit');
+   next.paymentAudit.QA1={orderId:'QA1',actor:uid,at:123,amount:5000,from:'pending_review',to:'verified_paid'};
+   return next;
+ };
+ try {
+   const initial=await adapter.read();
+   const admins=['admin1','admin2'];
+   const results=await Promise.all(admins.map(uid=>adapter.compareAndSwap(initial.version,plan(initial.snapshot,uid))));
+   assert.equal(results.filter(Boolean).length,1);
+   const final=await adapter.read();
+   const winner=admins[results.indexOf(true)];
+   assert.equal(final.snapshot.shop_orders.QA1.paymentStatus,'verified_paid');
+   assert.equal(final.snapshot.shop_orders.QA1.paymentApprovedBy,winner);
+   assert.equal(final.snapshot.paymentAudit.QA1.actor,winner);
+   assert.equal(Object.keys(final.snapshot.paymentAudit).length,1);
+   assert.equal(final.snapshot.shop_products.p.stock,9);
+   assert.throws(()=>plan(final.snapshot,admins[results.indexOf(false)]));
+ } finally {assert.ok((await fetch(url,{method:'DELETE',redirect:'error'})).ok);}
+});
