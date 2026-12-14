@@ -290,6 +290,10 @@ test('real emulator chat concurrent append and ownership change',{skip:process.e
  assert.deepEqual(Object.values(snapshot.chats.QA1.messages).map(m=>m.text).sort(),['first','second']);
  assert.ok(Object.values(snapshot.chats.QA1.messages).every(m=>m.authorUid==='a'&&m.role==='customer'));
  assert.equal(snapshot.unrelated.keep,true);
+ assert.equal(snapshot.chats.QA1.lastSender,'user');
+ assert.equal(snapshot.chats.QA1.lastUpdate,123);
+ assert.ok(['first','second'].includes(snapshot.chats.QA1.lastMessage));
+ assert.ok(Object.values(snapshot.chats.QA1.messages).every(m=>m.sender==='user'&&m.timestamp===123));
  snapshot.chats.QA1.ownerUid='b';
  assert.equal(await adapter.compareAndSwap(version,snapshot),true);
  assert.equal(await chat.appendMessage('QA1','a',{ownerUid:'a',text:'stale'}),false);
