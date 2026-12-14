@@ -133,3 +133,91 @@ window.syncVideoOrientationTag = function(inpEl, selEl) {
                 });
                 return res;
               };
+
+// === Security Helpers (XSS Protection) ===
+/**
+ * Escape HTML special characters to prevent XSS when inserting user/product data into DOM.
+ * Use this instead of raw string interpolation inside innerHTML.
+ */
+window.escapeHtml = function(str) {
+  if (str === null || str === undefined) return '';
+  return String(str)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+};
+
+/**
+ * Safer alternative for simple text content. Prefer this over innerHTML when only text is needed.
+ */
+window.setText = function(el, text) {
+  if (!el) return;
+  el.textContent = text == null ? '' : String(text);
+};
+
+/**
+ * Sanitize a limited set of safe HTML tags (b, i, br, span, strong, em).
+ * Strips scripts, event handlers, and dangerous attributes.
+ */
+window.sanitizeHtml = function(html) {
+  if (!html) return '';
+  const tmp = document.createElement('div');
+  tmp.innerHTML = String(html);
+  // Remove script/style/iframe/object
+  tmp.querySelectorAll('script, style, iframe, object, embed, link, meta').forEach(n => n.remove());
+  // Strip event handlers and javascript: urls
+  tmp.querySelectorAll('*').forEach(el => {
+    [...el.attributes].forEach(attr => {
+      const name = attr.name.toLowerCase();
+      const val = (attr.value || '').toLowerCase();
+      if (name.startsWith('on') || val.includes('javascript:') || name === 'srcdoc') {
+        el.removeAttribute(attr.name);
+      }
+    });
+  });
+  return tmp.innerHTML;
+};
+
+/**
+ * Get admin PIN preferring sessionStorage (clears on tab close) over long-lived localStorage.
+ * Reduces risk of PIN persistence after XSS or shared device.
+ */
+window.getAdminPinHeader = function() {
+  return (
+    window._tlmCapturedAdminPin ||
+    sessionStorage.getItem('tlm_verified_pin') ||
+    sessionStorage.getItem('tolimoli_admin_pin') ||
+    localStorage.getItem('tm_admin_pin') ||
+    localStorage.getItem('tolimoli_admin_pin') ||
+    ''
+  );
+};
+
+/**
+ * Store admin PIN: prefer sessionStorage; keep localStorage only if user explicitly wants "remember".
+ */
+window.setAdminPin = function(pin, remember) {
+  const p = String(pin || '').trim();
+  if (!p) return;
+  window._tlmCapturedAdminPin = p;
+  try { sessionStorage.setItem('tlm_verified_pin', p); } catch (_) {}
+  try { sessionStorage.setItem('tolimoli_admin_pin', p); } catch (_) {}
+  if (remember) {
+    try { localStorage.setItem('tm_admin_pin', p); } catch (_) {}
+  } else {
+    // Prefer not keeping PIN forever unless user asked
+    try { localStorage.removeItem('tm_admin_pin'); } catch (_) {}
+  }
+};
+
+window.clearAdminPin = function() {
+  window._tlmCapturedAdminPin = '';
+  try {
+    sessionStorage.removeItem('tlm_verified_pin');
+    sessionStorage.removeItem('tolimoli_admin_pin');
+    localStorage.removeItem('tm_admin_pin');
+    localStorage.removeItem('tolimoli_admin_pin');
+  } catch (_) {}
+};

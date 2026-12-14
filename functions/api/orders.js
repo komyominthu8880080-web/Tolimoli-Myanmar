@@ -32,6 +32,25 @@ function withFbAuth(url, env) {
   return `${url}${sep}auth=${encodeURIComponent(secret)}`;
 }
 
+
+const _orderRateMap = new Map();
+function checkOrderRateLimit(ip, maxPerWindow = 8, windowMs = 10 * 60 * 1000) {
+  const now = Date.now();
+  const key = String(ip || 'unknown');
+  let entry = _orderRateMap.get(key);
+  if (!entry || now - entry.start > windowMs) {
+    entry = { start: now, count: 0 };
+  }
+  entry.count += 1;
+  _orderRateMap.set(key, entry);
+  if (_orderRateMap.size > 5000) {
+    for (const [k, v] of _orderRateMap) {
+      if (now - v.start > windowMs) _orderRateMap.delete(k);
+    }
+  }
+  return entry.count <= maxPerWindow;
+}
+
 function maskPhone(phone) {
   const s = String(phone || '').trim();
   if (s.length <= 6) return '***';
@@ -48,6 +67,10 @@ export async function onRequest(context) {
 
   if (request.method === 'POST') {
     try {
+      const clientIp = (request.headers.get('cf-connecting-ip') || request.headers.get('x-forwarded-for') || 'unknown').split(',')[0].trim();
+      if (!checkOrderRateLimit(clientIp)) {
+        return jsonResponse({ error: 'Order requests too frequent. Please wait a few minutes.' }, 429, cors);
+      }
       const orderData = await request.json();
       if (!orderData || !orderData.id || !Array.isArray(orderData.items) || orderData.items.length === 0) {
         return jsonResponse({ error: 'Order data, ID, or items missing' }, 400, cors);

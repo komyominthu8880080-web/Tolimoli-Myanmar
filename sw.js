@@ -1,24 +1,27 @@
-const STATIC_CACHE = 'tolimoli-static-v250';
-const DYNAMIC_CACHE = 'tolimoli-dynamic-v250';
+const CACHE_VERSION = '251';
+const STATIC_CACHE = `tolimoli-static-v${CACHE_VERSION}`;
+const DYNAMIC_CACHE = `tolimoli-dynamic-v${CACHE_VERSION}`;
 
 const STATIC_ASSETS = [
   '/',
   '/index.html',
   '/manifest.json',
   '/logo.png',
+  '/icon-192.png',
+  '/icon-512-maskable.png',
   '/css/style.css?v=20261212i',
-  '/js/helpers.js?v=20261212i',
-  '/js/app-core.js?v=20261212i',
+  '/js/helpers.js?v=20261214s',
+  '/js/app-core.js?v=20261214s',
   '/js/ui-features.js?v=20261212i',
   '/js/perf-cache.js?v=20261212i',
   '/js/vip-member.js?v=20261212i',
-  '/js/admin.js?v=20261212i'
+  '/js/admin.js?v=20261214s'
 ];
 
 self.addEventListener('install', (e) => {
   e.waitUntil(
     caches.open(STATIC_CACHE).then((cache) =>
-      Promise.allSettled(STATIC_ASSETS.map((url) => cache.add(url)))
+      Promise.allSettled(STATIC_ASSETS.map((url) => cache.add(url).catch(() => null)))
     )
   );
   self.skipWaiting();
@@ -44,16 +47,18 @@ self.addEventListener('fetch', (e) => {
 
   const requestUrl = new URL(e.request.url);
 
+  // Never cache API or Firebase
   if (
     requestUrl.pathname.startsWith('/api/') ||
     requestUrl.hostname.includes('firebasedatabase.app') ||
     requestUrl.hostname.includes('firebaseio.com') ||
-    requestUrl.hostname.includes('firebaseapp.com')
+    requestUrl.hostname.includes('firebaseapp.com') ||
+    requestUrl.hostname.includes('googleapis.com')
   ) {
     return;
   }
 
-  // HTML navigation: Network-First (2.5s timeout) so updates apply immediately, fallback to cache offline
+  // HTML navigation: Network-First (2.5s timeout) → cache fallback
   if (e.request.mode === 'navigate' || requestUrl.pathname === '/' || requestUrl.pathname.endsWith('.html')) {
     e.respondWith(
       Promise.race([
@@ -74,7 +79,8 @@ self.addEventListener('fetch', (e) => {
   if (
     requestUrl.origin.includes('fonts.googleapis.com') ||
     requestUrl.origin.includes('fonts.gstatic.com') ||
-    requestUrl.origin.includes('cdnjs.cloudflare.com')
+    requestUrl.origin.includes('cdnjs.cloudflare.com') ||
+    requestUrl.origin.includes('cdn.jsdelivr.net')
   ) {
     e.respondWith(
       caches.match(e.request).then((cached) => {
@@ -85,7 +91,7 @@ self.addEventListener('fetch', (e) => {
             caches.open(DYNAMIC_CACHE).then((cache) => cache.put(e.request, copy));
           }
           return res;
-        });
+        }).catch(() => cached);
       })
     );
     return;

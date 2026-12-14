@@ -1442,7 +1442,8 @@ orders = deduplicateOrders(raw);
               ${colors.map(c => {
                 const isSel = cardSelectedColors[p.id] === c;
                 const escC = c.replace(/\\/g, '\\\\').replace(/'/g, "\\'");
-                return `<button type="button" onclick="event.stopPropagation(); selectCardVariantChip('${p.id}', '${escC}', this)" style="flex-shrink:0; padding:2px 7px; border-radius:6px; font-size:10px; font-weight:700; cursor:pointer; border:1px solid ${isSel ? '#facc15' : 'rgba(255,255,255,0.22)'}; background:${isSel ? 'rgba(250,204,21,0.22)' : 'rgba(15,23,42,0.85)'}; color:${isSel ? '#fde047' : '#e2e8f0'};">${c}</button>`;
+                const safeC = (typeof window.escapeHtml === 'function') ? window.escapeHtml(c) : String(c).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+                return `<button type="button" onclick="event.stopPropagation(); selectCardVariantChip('${String(p.id).replace(/'/g,"&#39;")}', '${escC}', this)" style="flex-shrink:0; padding:2px 7px; border-radius:6px; font-size:10px; font-weight:700; cursor:pointer; border:1px solid ${isSel ? '#facc15' : 'rgba(255,255,255,0.22)'}; background:${isSel ? 'rgba(250,204,21,0.22)' : 'rgba(15,23,42,0.85)'}; color:${isSel ? '#fde047' : '#e2e8f0'};">${safeC}</button>`;
               }).join('')}
             </div>
           </div>
@@ -1450,24 +1451,29 @@ orders = deduplicateOrders(raw);
 
         const urgencyMsg = isLowStock ? `<div class="low-stock-urgency"><i class="fas fa-fire"></i> လက်ကျန် ${stockNum} ခုသာ ကျန်ပါတော့သည်! အမြန်ဝယ်ယူပါ</div>` : '';
         const mainImg = (Array.isArray(p.images) && p.images.length > 0) ? p.images[0] : (p.image || 'logo.png');
-        const displayName = isDiscreetMaskActive ? getDiscreetMaskName(p.name) : p.name;
+        const rawName = isDiscreetMaskActive ? getDiscreetMaskName(p.name) : p.name;
+        const esc = (typeof window.escapeHtml === 'function') ? window.escapeHtml : (s => String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;'));
+        const displayName = esc(rawName);
+        const safeSku = p.sku ? esc(p.sku) : '';
+        const safeDiscountReason = p.discountReason ? esc(p.discountReason) : '';
+        const safeMainImg = esc(mainImg);
 
         return `
-          <div class="product-card ${isOutOfStock ? 'out-of-stock' : ''}" onclick="openProductDetail('${p.id}')" style="cursor: pointer;">
+          <div class="product-card ${isOutOfStock ? 'out-of-stock' : ''}" onclick="openProductDetail('${esc(p.id)}')" style="cursor: pointer;">
             ${isOutOfStock ? '<div class="out-of-stock-banner">❌ ပစ္စည်းကုန်ပါပြီ</div>' : ''}
-            <button class="btn-card-wishlist ${isWishlisted ? 'active' : ''}" onclick="event.stopPropagation(); toggleWishlist('${p.id}')" title="အသဲပုံ (Wishlist)">
+            <button class="btn-card-wishlist ${isWishlisted ? 'active' : ''}" onclick="event.stopPropagation(); toggleWishlist('${esc(p.id)}')" title="အသဲပုံ (Wishlist)">
               <i class="${isWishlisted ? 'fas' : 'far'} fa-heart"></i>
             </button>
             <div class="img-wrap">
               ${badgeHtml}
               ${nonCodBadge}
-              ${(p.discountReason && !isOutOfStock) ? `
-                <span class="badge-discount-reason" title="${p.discountReason}">
-                  <i class="fas fa-percent"></i> ${p.discountReason}
+              ${(safeDiscountReason && !isOutOfStock) ? `
+                <span class="badge-discount-reason" title="${safeDiscountReason}">
+                  <i class="fas fa-percent"></i> ${safeDiscountReason}
                 </span>
               ` : ''}
-              ${p.sku ? `<span class="badge-sku">${p.sku}</span>` : ''}
-              <img src="${mainImg}" alt="${displayName}" loading="lazy" onerror="if(!this.dataset.fb){this.dataset.fb='1';this.src='/logo.png';}else{this.onerror=null;}">
+              ${safeSku ? `<span class="badge-sku">${safeSku}</span>` : ''}
+              <img src="${safeMainImg}" alt="${displayName}" loading="lazy" onerror="if(!this.dataset.fb){this.dataset.fb='1';this.src='/logo.png';}else{this.onerror=null;}">
             </div>
             <div class="card-body">
               <h3 class="product-title">${displayName}</h3>

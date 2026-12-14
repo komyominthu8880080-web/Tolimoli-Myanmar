@@ -23,7 +23,8 @@ function __tlmParseOrderTs(o) {
 
 async function syncSingleOrderToCloudApi(orderObj) {
   if (!orderObj || !orderObj.id) return false;
-  let pin = window._tlmCapturedAdminPin
+  let pin = (typeof window.getAdminPinHeader === 'function' ? window.getAdminPinHeader() : '')
+    || window._tlmCapturedAdminPin
     || sessionStorage.getItem('tlm_verified_pin')
     || (typeof adminPin !== 'undefined' ? adminPin : '')
     || (typeof verifiedAdminPin !== 'undefined' ? verifiedAdminPin : '')
@@ -2696,7 +2697,12 @@ function onSearchCompanyTown(cIdx, query) {
       if (o !== cur) return alert('လက်ရှိ PIN မှားယွင်းနေပါသည်');
       if (!n || n.length < 4) return alert('PIN အသစ် အနည်းဆုံး ၄ လုံး ရိုက်ထည့်ပါ');
       
-      localStorage.setItem('tm_admin_pin', n);
+      if (typeof window.setAdminPin === 'function') {
+        window.setAdminPin(n, true);
+      } else {
+        localStorage.setItem('tm_admin_pin', n);
+        try { sessionStorage.setItem('tlm_verified_pin', n); } catch(_) {}
+      }
       if ((typeof database !== 'undefined' || typeof fbDb !== 'undefined')) {
         await (typeof database !== 'undefined' ? database : fbDb).ref('shop_admin_pin').set(n);
       }

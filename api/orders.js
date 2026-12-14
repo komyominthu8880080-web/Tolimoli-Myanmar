@@ -27,6 +27,27 @@ function withFbAuth(url) {
   return `${url}${sep}auth=${encodeURIComponent(secret)}`;
 }
 
+
+// Simple in-memory rate limit (per-instance). Limits order spam from same IP.
+const _orderRateMap = new Map();
+function checkOrderRateLimit(ip, maxPerWindow = 8, windowMs = 10 * 60 * 1000) {
+  const now = Date.now();
+  const key = String(ip || 'unknown');
+  let entry = _orderRateMap.get(key);
+  if (!entry || now - entry.start > windowMs) {
+    entry = { start: now, count: 0 };
+  }
+  entry.count += 1;
+  _orderRateMap.set(key, entry);
+  // opportunistic cleanup
+  if (_orderRateMap.size > 5000) {
+    for (const [k, v] of _orderRateMap) {
+      if (now - v.start > windowMs) _orderRateMap.delete(k);
+    }
+  }
+  return entry.count <= maxPerWindow;
+}
+
 function maskPhone(phone) {
   const s = String(phone || '').trim();
   if (s.length <= 6) return '***';
@@ -45,6 +66,10 @@ export default async function handler(req, res) {
   // ၁။ ဝယ်သူ အော်ဒါအသစ် တင်ခြင်း (POST - Server-side Price & Stock Verification)
   if (req.method === 'POST') {
     try {
+      const clientIp = (req.headers['x-forwarded-for'] || req.headers['x-real-ip'] || req.socket?.remoteAddress || 'unknown').toString().split(',')[0].trim();
+      if (!checkOrderRateLimit(clientIp)) {
+        return res.status(429).json({ error: 'Order requests too frequent. Please wait a few minutes.' });
+      }
       const orderData = req.body;
       if (!orderData || !orderData.id || !Array.isArray(orderData.items) || orderData.items.length === 0) {
         return res.status(400).json({ error: 'Order data, ID, or items missing' });
