@@ -10,3 +10,11 @@ test('coupon policy calculates fixed, percentage and delivery discounts',()=>{
 test('coupon policy rejects paused, expired, exhausted and invalid coupons',()=>{
  for(const d of [{paused:true},{expiry:'2026-12-13'},{limit:1,usedCount:1},{type:'percent',val:101}])assert.throws(()=>run({val:10,...d}));
 });
+
+test('ambiguous coupon and conflicting usage counters fail closed',()=>{
+ const context={subtotal:10000,delivery:0,today:'2026-12-14',code:'SAVE'};
+ assert.throws(()=>verifyCoupon({...context,catalog:[]}));
+ assert.throws(()=>verifyCoupon({...context,catalog:[{code:'SAVE',val:100},{code:' save ',val:200}]}));
+ assert.deepEqual(verifyCoupon({...context,code:'DELI',catalog:[{code:'DELI',type:'percent',val:100}]}),{promotion:0,deliveryDiscount:0});
+ assert.throws(()=>run({limit:2,used:1,usedCount:2,val:100}));
+});
