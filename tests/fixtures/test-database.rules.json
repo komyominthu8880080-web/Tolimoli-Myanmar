@@ -38,6 +38,10 @@
       "$id": {
         ".read": "auth != null && auth.token.qa === true && (auth.token.admin === true || data.child('ownerUid').val() === auth.uid)"
       }
+    },
+    "paymentAudit": {
+      ".read": "auth != null && auth.token.qa === true && auth.token.admin === true",
+      ".write": false
     }
   }
 }
