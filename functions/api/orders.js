@@ -23,7 +23,7 @@ function getCorsHeaders(request) {
 function jsonResponse(data, status, cors) {
   return new Response(JSON.stringify(data), {
     status,
-    headers: { 'Content-Type': 'application/json', ...cors }
+    headers: { 'Content-Type': 'application/json', ...cors, 'Cache-Control': 'no-store' }
   });
 }
 
@@ -165,7 +165,7 @@ export async function onRequest(context) {
 
       return jsonResponse({ success: true, orderId: safeOrder.id, total: verifiedTotal }, 200, cors);
     } catch (error) {
-      return jsonResponse({ error: error.message }, 500, cors);
+      return jsonResponse({ error: 'Order operation failed' }, 500, cors);
     }
   }
 
@@ -196,7 +196,7 @@ export async function onRequest(context) {
       if (!response.ok) throw new Error('Firebase Order Update Failed');
       return jsonResponse({ success: true, orderId: orderData.id }, 200, cors);
     } catch (error) {
-      return jsonResponse({ error: error.message }, 500, cors);
+      return jsonResponse({ error: 'Order operation failed' }, 500, cors);
     }
   }
 
@@ -261,7 +261,7 @@ export async function onRequest(context) {
       }
       return jsonResponse(ordersArray, 200, cors);
     } catch (error) {
-      return jsonResponse({ error: error.message }, 500, cors);
+      return jsonResponse({ error: 'Order operation failed' }, 500, cors);
     }
   }
 
