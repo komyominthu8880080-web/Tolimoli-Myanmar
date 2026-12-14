@@ -2,31 +2,757 @@
   "shop_products": {
     "TEST001": {
       "id": "TEST001",
-      "name": "Synthetic QA item",
+      "name": "Synthetic QA product 1",
+      "price": 1000,
+      "stock": 20
+    },
+    "TEST002": {
+      "id": "TEST002",
+      "name": "Synthetic QA product 2",
+      "price": 2000,
+      "stock": 20
+    },
+    "TEST003": {
+      "id": "TEST003",
+      "name": "Synthetic QA product 3",
+      "price": 3000,
+      "stock": 20
+    },
+    "TEST004": {
+      "id": "TEST004",
+      "name": "Synthetic QA product 4",
+      "price": 4000,
+      "stock": 20
+    },
+    "TEST005": {
+      "id": "TEST005",
+      "name": "Synthetic QA product 5",
+      "price": 5000,
+      "stock": 20
+    },
+    "TEST006": {
+      "id": "TEST006",
+      "name": "Synthetic QA product 6",
+      "price": 6000,
+      "stock": 20
+    },
+    "TEST007": {
+      "id": "TEST007",
+      "name": "Synthetic QA product 7",
+      "price": 7000,
+      "stock": 20
+    },
+    "TEST008": {
+      "id": "TEST008",
+      "name": "Synthetic QA product 8",
+      "price": 8000,
+      "stock": 20
+    },
+    "TEST009": {
+      "id": "TEST009",
+      "name": "Synthetic QA product 9",
+      "price": 9000,
+      "stock": 20
+    },
+    "TEST010": {
+      "id": "TEST010",
+      "name": "Synthetic QA product 10",
       "price": 10000,
-      "stock": 10
+      "stock": 20
+    },
+    "TEST011": {
+      "id": "TEST011",
+      "name": "Synthetic QA product 11",
+      "price": 11000,
+      "stock": 20
+    },
+    "TEST012": {
+      "id": "TEST012",
+      "name": "Synthetic QA product 12",
+      "price": 12000,
+      "stock": 20
+    },
+    "TEST013": {
+      "id": "TEST013",
+      "name": "Synthetic QA product 13",
+      "price": 13000,
+      "stock": 20
+    },
+    "TEST014": {
+      "id": "TEST014",
+      "name": "Synthetic QA product 14",
+      "price": 14000,
+      "stock": 20
+    },
+    "TEST015": {
+      "id": "TEST015",
+      "name": "Synthetic QA product 15",
+      "price": 15000,
+      "stock": 20
+    },
+    "TEST016": {
+      "id": "TEST016",
+      "name": "Synthetic QA product 16",
+      "price": 16000,
+      "stock": 20
+    },
+    "TEST017": {
+      "id": "TEST017",
+      "name": "Synthetic QA product 17",
+      "price": 17000,
+      "stock": 20
+    },
+    "TEST018": {
+      "id": "TEST018",
+      "name": "Synthetic QA product 18",
+      "price": 18000,
+      "stock": 20
+    },
+    "TEST019": {
+      "id": "TEST019",
+      "name": "Synthetic QA product 19",
+      "price": 19000,
+      "stock": 1
+    },
+    "TEST020": {
+      "id": "TEST020",
+      "name": "Synthetic QA product 20",
+      "price": 20000,
+      "stock": 0
     }
   },
   "shop_orders": {
     "TEST_ORDER_001": {
       "id": "TEST_ORDER_001",
-      "customerName": "Synthetic QA customer",
+      "customerName": "Synthetic QA customer 1",
       "status": "အော်ဒါလက်ခံရရှိ (Pending)",
       "items": [
         {
           "id": "TEST001",
-          "price": 10000,
-          "qty": 1,
-          "name": "Synthetic QA item"
+          "name": "Synthetic QA product 1",
+          "price": 1000,
+          "qty": 2
         }
       ],
-      "total": 10000,
-      "subtotal": 10000,
-      "subTotal": 10000,
+      "total": 2000,
+      "subtotal": 2000,
+      "subTotal": 2000,
       "discount": 0,
       "discountAmount": 0,
       "deliveryFee": 0,
       "deliFee": 0
+    },
+    "TEST_ORDER_002": {
+      "id": "TEST_ORDER_002",
+      "customerName": "Synthetic QA customer 2",
+      "status": "အော်ဒါလက်ခံရရှိ (Pending)",
+      "items": [
+        {
+          "id": "TEST002",
+          "name": "Synthetic QA product 2",
+          "price": 2000,
+          "qty": 3
+        }
+      ],
+      "total": 6000,
+      "subtotal": 6000,
+      "subTotal": 6000,
+      "discount": 0,
+      "discountAmount": 0,
+      "deliveryFee": 0,
+      "deliFee": 0
+    },
+    "TEST_ORDER_003": {
+      "id": "TEST_ORDER_003",
+      "customerName": "Synthetic QA customer 3",
+      "status": "အော်ဒါလက်ခံရရှိ (Pending)",
+      "items": [
+        {
+          "id": "TEST003",
+          "name": "Synthetic QA product 3",
+          "price": 3000,
+          "qty": 1
+        }
+      ],
+      "total": 3000,
+      "subtotal": 3000,
+      "subTotal": 3000,
+      "discount": 0,
+      "discountAmount": 0,
+      "deliveryFee": 0,
+      "deliFee": 0
+    },
+    "TEST_ORDER_004": {
+      "id": "TEST_ORDER_004",
+      "customerName": "Synthetic QA customer 4",
+      "status": "အော်ဒါလက်ခံရရှိ (Pending)",
+      "items": [
+        {
+          "id": "TEST004",
+          "name": "Synthetic QA product 4",
+          "price": 4000,
+          "qty": 2
+        }
+      ],
+      "total": 8000,
+      "subtotal": 8000,
+      "subTotal": 8000,
+      "discount": 0,
+      "discountAmount": 0,
+      "deliveryFee": 0,
+      "deliFee": 0
+    },
+    "TEST_ORDER_005": {
+      "id": "TEST_ORDER_005",
+      "customerName": "Synthetic QA customer 5",
+      "status": "အော်ဒါလက်ခံရရှိ (Pending)",
+      "items": [
+        {
+          "id": "TEST005",
+          "name": "Synthetic QA product 5",
+          "price": 5000,
+          "qty": 3
+        }
+      ],
+      "total": 15000,
+      "subtotal": 15000,
+      "subTotal": 15000,
+      "discount": 0,
+      "discountAmount": 0,
+      "deliveryFee": 0,
+      "deliFee": 0
+    },
+    "TEST_ORDER_006": {
+      "id": "TEST_ORDER_006",
+      "customerName": "Synthetic QA customer 6",
+      "status": "အော်ဒါလက်ခံရရှိ (Pending)",
+      "items": [
+        {
+          "id": "TEST006",
+          "name": "Synthetic QA product 6",
+          "price": 6000,
+          "qty": 1
+        }
+      ],
+      "total": 6000,
+      "subtotal": 6000,
+      "subTotal": 6000,
+      "discount": 0,
+      "discountAmount": 0,
+      "deliveryFee": 0,
+      "deliFee": 0
+    },
+    "TEST_ORDER_007": {
+      "id": "TEST_ORDER_007",
+      "customerName": "Synthetic QA customer 7",
+      "status": "အော်ဒါလက်ခံရရှိ (Pending)",
+      "items": [
+        {
+          "id": "TEST007",
+          "name": "Synthetic QA product 7",
+          "price": 7000,
+          "qty": 2
+        }
+      ],
+      "total": 14000,
+      "subtotal": 14000,
+      "subTotal": 14000,
+      "discount": 0,
+      "discountAmount": 0,
+      "deliveryFee": 0,
+      "deliFee": 0
+    },
+    "TEST_ORDER_008": {
+      "id": "TEST_ORDER_008",
+      "customerName": "Synthetic QA customer 8",
+      "status": "အော်ဒါလက်ခံရရှိ (Pending)",
+      "items": [
+        {
+          "id": "TEST008",
+          "name": "Synthetic QA product 8",
+          "price": 8000,
+          "qty": 3
+        }
+      ],
+      "total": 24000,
+      "subtotal": 24000,
+      "subTotal": 24000,
+      "discount": 0,
+      "discountAmount": 0,
+      "deliveryFee": 0,
+      "deliFee": 0
+    },
+    "TEST_ORDER_009": {
+      "id": "TEST_ORDER_009",
+      "customerName": "Synthetic QA customer 9",
+      "status": "အော်ဒါလက်ခံရရှိ (Pending)",
+      "items": [
+        {
+          "id": "TEST009",
+          "name": "Synthetic QA product 9",
+          "price": 9000,
+          "qty": 1
+        }
+      ],
+      "total": 9000,
+      "subtotal": 9000,
+      "subTotal": 9000,
+      "discount": 0,
+      "discountAmount": 0,
+      "deliveryFee": 0,
+      "deliFee": 0
+    },
+    "TEST_ORDER_010": {
+      "id": "TEST_ORDER_010",
+      "customerName": "Synthetic QA customer 10",
+      "status": "အော်ဒါလက်ခံရရှိ (Pending)",
+      "items": [
+        {
+          "id": "TEST010",
+          "name": "Synthetic QA product 10",
+          "price": 10000,
+          "qty": 2
+        }
+      ],
+      "total": 20000,
+      "subtotal": 20000,
+      "subTotal": 20000,
+      "discount": 0,
+      "discountAmount": 0,
+      "deliveryFee": 0,
+      "deliFee": 0
+    },
+    "TEST_ORDER_011": {
+      "id": "TEST_ORDER_011",
+      "customerName": "Synthetic QA customer 1",
+      "status": "အော်ဒါလက်ခံရရှိ (Pending)",
+      "items": [
+        {
+          "id": "TEST011",
+          "name": "Synthetic QA product 11",
+          "price": 11000,
+          "qty": 3
+        }
+      ],
+      "total": 33000,
+      "subtotal": 33000,
+      "subTotal": 33000,
+      "discount": 0,
+      "discountAmount": 0,
+      "deliveryFee": 0,
+      "deliFee": 0
+    },
+    "TEST_ORDER_012": {
+      "id": "TEST_ORDER_012",
+      "customerName": "Synthetic QA customer 2",
+      "status": "အော်ဒါလက်ခံရရှိ (Pending)",
+      "items": [
+        {
+          "id": "TEST012",
+          "name": "Synthetic QA product 12",
+          "price": 12000,
+          "qty": 1
+        }
+      ],
+      "total": 12000,
+      "subtotal": 12000,
+      "subTotal": 12000,
+      "discount": 0,
+      "discountAmount": 0,
+      "deliveryFee": 0,
+      "deliFee": 0
+    },
+    "TEST_ORDER_013": {
+      "id": "TEST_ORDER_013",
+      "customerName": "Synthetic QA customer 3",
+      "status": "အော်ဒါလက်ခံရရှိ (Pending)",
+      "items": [
+        {
+          "id": "TEST013",
+          "name": "Synthetic QA product 13",
+          "price": 13000,
+          "qty": 2
+        }
+      ],
+      "total": 26000,
+      "subtotal": 26000,
+      "subTotal": 26000,
+      "discount": 0,
+      "discountAmount": 0,
+      "deliveryFee": 0,
+      "deliFee": 0
+    },
+    "TEST_ORDER_014": {
+      "id": "TEST_ORDER_014",
+      "customerName": "Synthetic QA customer 4",
+      "status": "အော်ဒါလက်ခံရရှိ (Pending)",
+      "items": [
+        {
+          "id": "TEST014",
+          "name": "Synthetic QA product 14",
+          "price": 14000,
+          "qty": 3
+        }
+      ],
+      "total": 42000,
+      "subtotal": 42000,
+      "subTotal": 42000,
+      "discount": 0,
+      "discountAmount": 0,
+      "deliveryFee": 0,
+      "deliFee": 0
+    },
+    "TEST_ORDER_015": {
+      "id": "TEST_ORDER_015",
+      "customerName": "Synthetic QA customer 5",
+      "status": "အော်ဒါလက်ခံရရှိ (Pending)",
+      "items": [
+        {
+          "id": "TEST015",
+          "name": "Synthetic QA product 15",
+          "price": 15000,
+          "qty": 1
+        }
+      ],
+      "total": 15000,
+      "subtotal": 15000,
+      "subTotal": 15000,
+      "discount": 0,
+      "discountAmount": 0,
+      "deliveryFee": 0,
+      "deliFee": 0
+    },
+    "TEST_ORDER_016": {
+      "id": "TEST_ORDER_016",
+      "customerName": "Synthetic QA customer 6",
+      "status": "အော်ဒါလက်ခံရရှိ (Pending)",
+      "items": [
+        {
+          "id": "TEST016",
+          "name": "Synthetic QA product 16",
+          "price": 16000,
+          "qty": 2
+        }
+      ],
+      "total": 32000,
+      "subtotal": 32000,
+      "subTotal": 32000,
+      "discount": 0,
+      "discountAmount": 0,
+      "deliveryFee": 0,
+      "deliFee": 0
+    },
+    "TEST_ORDER_017": {
+      "id": "TEST_ORDER_017",
+      "customerName": "Synthetic QA customer 7",
+      "status": "အော်ဒါလက်ခံရရှိ (Pending)",
+      "items": [
+        {
+          "id": "TEST017",
+          "name": "Synthetic QA product 17",
+          "price": 17000,
+          "qty": 3
+        }
+      ],
+      "total": 51000,
+      "subtotal": 51000,
+      "subTotal": 51000,
+      "discount": 0,
+      "discountAmount": 0,
+      "deliveryFee": 0,
+      "deliFee": 0
+    },
+    "TEST_ORDER_018": {
+      "id": "TEST_ORDER_018",
+      "customerName": "Synthetic QA customer 8",
+      "status": "အော်ဒါလက်ခံရရှိ (Pending)",
+      "items": [
+        {
+          "id": "TEST018",
+          "name": "Synthetic QA product 18",
+          "price": 18000,
+          "qty": 1
+        }
+      ],
+      "total": 18000,
+      "subtotal": 18000,
+      "subTotal": 18000,
+      "discount": 0,
+      "discountAmount": 0,
+      "deliveryFee": 0,
+      "deliFee": 0
+    },
+    "TEST_ORDER_019": {
+      "id": "TEST_ORDER_019",
+      "customerName": "Synthetic QA customer 9",
+      "status": "အော်ဒါလက်ခံရရှိ (Pending)",
+      "items": [
+        {
+          "id": "TEST001",
+          "name": "Synthetic QA product 1",
+          "price": 1000,
+          "qty": 2
+        }
+      ],
+      "total": 2000,
+      "subtotal": 2000,
+      "subTotal": 2000,
+      "discount": 0,
+      "discountAmount": 0,
+      "deliveryFee": 0,
+      "deliFee": 0
+    },
+    "TEST_ORDER_020": {
+      "id": "TEST_ORDER_020",
+      "customerName": "Synthetic QA customer 10",
+      "status": "အော်ဒါလက်ခံရရှိ (Pending)",
+      "items": [
+        {
+          "id": "TEST002",
+          "name": "Synthetic QA product 2",
+          "price": 2000,
+          "qty": 3
+        }
+      ],
+      "total": 6000,
+      "subtotal": 6000,
+      "subTotal": 6000,
+      "discount": 0,
+      "discountAmount": 0,
+      "deliveryFee": 0,
+      "deliFee": 0
+    },
+    "TEST_ORDER_021": {
+      "id": "TEST_ORDER_021",
+      "customerName": "Synthetic QA customer 1",
+      "status": "အော်ဒါလက်ခံရရှိ (Pending)",
+      "items": [
+        {
+          "id": "TEST003",
+          "name": "Synthetic QA product 3",
+          "price": 3000,
+          "qty": 1
+        }
+      ],
+      "total": 3000,
+      "subtotal": 3000,
+      "subTotal": 3000,
+      "discount": 0,
+      "discountAmount": 0,
+      "deliveryFee": 0,
+      "deliFee": 0
+    },
+    "TEST_ORDER_022": {
+      "id": "TEST_ORDER_022",
+      "customerName": "Synthetic QA customer 2",
+      "status": "အော်ဒါလက်ခံရရှိ (Pending)",
+      "items": [
+        {
+          "id": "TEST004",
+          "name": "Synthetic QA product 4",
+          "price": 4000,
+          "qty": 2
+        }
+      ],
+      "total": 8000,
+      "subtotal": 8000,
+      "subTotal": 8000,
+      "discount": 0,
+      "discountAmount": 0,
+      "deliveryFee": 0,
+      "deliFee": 0
+    },
+    "TEST_ORDER_023": {
+      "id": "TEST_ORDER_023",
+      "customerName": "Synthetic QA customer 3",
+      "status": "အော်ဒါလက်ခံရရှိ (Pending)",
+      "items": [
+        {
+          "id": "TEST005",
+          "name": "Synthetic QA product 5",
+          "price": 5000,
+          "qty": 3
+        }
+      ],
+      "total": 15000,
+      "subtotal": 15000,
+      "subTotal": 15000,
+      "discount": 0,
+      "discountAmount": 0,
+      "deliveryFee": 0,
+      "deliFee": 0
+    },
+    "TEST_ORDER_024": {
+      "id": "TEST_ORDER_024",
+      "customerName": "Synthetic QA customer 4",
+      "status": "အော်ဒါလက်ခံရရှိ (Pending)",
+      "items": [
+        {
+          "id": "TEST006",
+          "name": "Synthetic QA product 6",
+          "price": 6000,
+          "qty": 1
+        }
+      ],
+      "total": 6000,
+      "subtotal": 6000,
+      "subTotal": 6000,
+      "discount": 0,
+      "discountAmount": 0,
+      "deliveryFee": 0,
+      "deliFee": 0
+    },
+    "TEST_ORDER_025": {
+      "id": "TEST_ORDER_025",
+      "customerName": "Synthetic QA customer 5",
+      "status": "အော်ဒါလက်ခံရရှိ (Pending)",
+      "items": [
+        {
+          "id": "TEST007",
+          "name": "Synthetic QA product 7",
+          "price": 7000,
+          "qty": 2
+        }
+      ],
+      "total": 14000,
+      "subtotal": 14000,
+      "subTotal": 14000,
+      "discount": 0,
+      "discountAmount": 0,
+      "deliveryFee": 0,
+      "deliFee": 0
+    },
+    "TEST_ORDER_026": {
+      "id": "TEST_ORDER_026",
+      "customerName": "Synthetic QA customer 6",
+      "status": "အော်ဒါလက်ခံရရှိ (Pending)",
+      "items": [
+        {
+          "id": "TEST008",
+          "name": "Synthetic QA product 8",
+          "price": 8000,
+          "qty": 3
+        }
+      ],
+      "total": 24000,
+      "subtotal": 24000,
+      "subTotal": 24000,
+      "discount": 0,
+      "discountAmount": 0,
+      "deliveryFee": 0,
+      "deliFee": 0
+    },
+    "TEST_ORDER_027": {
+      "id": "TEST_ORDER_027",
+      "customerName": "Synthetic QA customer 7",
+      "status": "အော်ဒါလက်ခံရရှိ (Pending)",
+      "items": [
+        {
+          "id": "TEST009",
+          "name": "Synthetic QA product 9",
+          "price": 9000,
+          "qty": 1
+        }
+      ],
+      "total": 9000,
+      "subtotal": 9000,
+      "subTotal": 9000,
+      "discount": 0,
+      "discountAmount": 0,
+      "deliveryFee": 0,
+      "deliFee": 0
+    },
+    "TEST_ORDER_028": {
+      "id": "TEST_ORDER_028",
+      "customerName": "Synthetic QA customer 8",
+      "status": "အော်ဒါလက်ခံရရှိ (Pending)",
+      "items": [
+        {
+          "id": "TEST010",
+          "name": "Synthetic QA product 10",
+          "price": 10000,
+          "qty": 2
+        }
+      ],
+      "total": 20000,
+      "subtotal": 20000,
+      "subTotal": 20000,
+      "discount": 0,
+      "discountAmount": 0,
+      "deliveryFee": 0,
+      "deliFee": 0
+    },
+    "TEST_ORDER_029": {
+      "id": "TEST_ORDER_029",
+      "customerName": "Synthetic QA customer 9",
+      "status": "အော်ဒါလက်ခံရရှိ (Pending)",
+      "items": [
+        {
+          "id": "TEST011",
+          "name": "Synthetic QA product 11",
+          "price": 11000,
+          "qty": 3
+        }
+      ],
+      "total": 33000,
+      "subtotal": 33000,
+      "subTotal": 33000,
+      "discount": 0,
+      "discountAmount": 0,
+      "deliveryFee": 0,
+      "deliFee": 0
+    },
+    "TEST_ORDER_030": {
+      "id": "TEST_ORDER_030",
+      "customerName": "Synthetic QA customer 10",
+      "status": "အော်ဒါလက်ခံရရှိ (Pending)",
+      "items": [
+        {
+          "id": "TEST012",
+          "name": "Synthetic QA product 12",
+          "price": 12000,
+          "qty": 1
+        }
+      ],
+      "total": 12000,
+      "subtotal": 12000,
+      "subTotal": 12000,
+      "discount": 0,
+      "discountAmount": 0,
+      "deliveryFee": 0,
+      "deliFee": 0
+    }
+  },
+  "shop_members": {
+    "QA0001": {
+      "code": "QA0001",
+      "name": "Synthetic QA member 1",
+      "phone": "",
+      "points": 100
+    },
+    "QA0002": {
+      "code": "QA0002",
+      "name": "Synthetic QA member 2",
+      "phone": "",
+      "points": 200
+    },
+    "QA0003": {
+      "code": "QA0003",
+      "name": "Synthetic QA member 3",
+      "phone": "",
+      "points": 300
+    },
+    "QA0004": {
+      "code": "QA0004",
+      "name": "Synthetic QA member 4",
+      "phone": "",
+      "points": 400
+    },
+    "QA0005": {
+      "code": "QA0005",
+      "name": "Synthetic QA member 5",
+      "phone": "",
+      "points": 500
     }
   }
 }
