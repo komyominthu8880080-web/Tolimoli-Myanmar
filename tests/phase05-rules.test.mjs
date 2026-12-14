@@ -30,5 +30,17 @@ test('QA ownership and client write denial',async()=>{
    await assertFails(set(ref(db,'paymentAudit/QA1/amount'),0));
    await assertFails(set(ref(db,'paymentAudit/QA2'),{actor:'fake'}));
  }
+ for(const root of ['support_chats','chat_messages','shop_members','customer_points_adjustments']){
+   await env.withSecurityRulesDisabled(async ctx=>set(ref(ctx.database(),root+'/QA1'),{ownerUid:'qa-a',text:'synthetic'}));
+   await assertSucceeds(get(ref(a,root+'/QA1')));
+   await assertSucceeds(get(ref(admin,root+'/QA1')));
+   for(const db of [b,guest,ordinary])await assertFails(get(ref(db,root+'/QA1')));
+   await assertFails(get(ref(a,root)));
+   for(const db of [a,b,admin,guest,ordinary]){
+     await assertFails(set(ref(db,root+'/QA1/ownerUid'),'qa-b'));
+     await assertFails(set(ref(db,root+'/QA1'),null));
+     await assertFails(set(ref(db,root+'/QA2'),{ownerUid:'qa-a'}));
+   }
+ }
  }finally{await env.cleanup();}
 });
