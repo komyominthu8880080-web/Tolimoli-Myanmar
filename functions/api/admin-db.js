@@ -29,6 +29,20 @@ function safeDbPath(value) {
   return parts.map(encodeURIComponent).join('/');
 }
 
+// Reject malformed multipath updates before forwarding to privileged RTDB.
+function validPatch(value, base) {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return false;
+  const keys = Object.keys(value);
+  if (!keys.length) return false;
+  const seen = new Set(keys);
+  return keys.every(key => {
+    const parts = key.split('/');
+    if (parts.some(part => !part || ['__proto__','constructor','prototype'].includes(part))) return false;
+    if (!safeDbPath(base + '/' + key)) return false;
+    return !parts.slice(0,-1).some((_,i)=>seen.has(parts.slice(0,i+1).join('/')));
+  });
+}
+
 function getCorsHeaders(request) {
   const origin = request.headers.get('origin') || '';
   const allowOrigin = ALLOWED_ORIGINS.includes(origin) ? origin : 'https://www.tolimolimyanmar.com';
@@ -105,6 +119,12 @@ export async function onRequest(context) {
       const httpMethod = Object.hasOwn(methodMap, op) ? methodMap[op] : null;
       if (!httpMethod) return jsonResponse({ error: 'Invalid operation' }, 400, cors);
 
+      if (httpMethod === 'PATCH' && !validPatch(value, path.replace(/^\/+|\/+$/g, ''))) {
+        return jsonResponse({ error: 'Invalid update paths' }, 400, cors);
+      }
+      if (httpMethod !== 'DELETE' && value === undefined) {
+        return jsonResponse({ error: 'Missing value' }, 400, cors);
+      }
       const fetchOpts = { method: httpMethod, headers: { 'Content-Type': 'application/json' } };
       if (httpMethod !== 'DELETE') {
         fetchOpts.body = JSON.stringify(value === undefined ? null : value);
