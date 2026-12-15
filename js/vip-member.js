@@ -1135,6 +1135,7 @@
     }
     const totalVipCount = enriched.length;
     container.innerHTML = enriched.map(({ m, meta }, idx) => {
+      const esc = (typeof window.escapeHtml === 'function') ? window.escapeHtml : (s => String(s ?? '').replace(/&/g,'&').replace(/</g,'<').replace(/>/g,'>').replace(/"/g,'"').replace(/'/g,'&#39;'));
       const vipRowNum = totalVipCount - idx;
       const tierLabel = m.tier ? m.tier : (m.manualTier ? m.manualTier : 'Silver');
       const nameLabel = m.name ? m.name : 'VIP Member';
@@ -1147,11 +1148,11 @@
       <div style="background:rgba(255,255,255,0.04); border:1px solid rgba(255,255,255,0.08); border-radius:8px; padding:9px 10px; margin-bottom:6px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px;">
         <div>
           <div style="font-size:0.84rem; font-weight:800; color:#fde047; display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
-            <span style="background:rgba(212,175,55,0.16); border:1px solid rgba(212,175,55,0.45); color:#fde047; font-size:0.68rem; font-weight:800; padding:1px 6px; border-radius:5px;">#${vipRowNum}</span> <span>${m.code}</span>
-            <span style="background:#312e81; color:#fff; padding:1px 6px; border-radius:4px; font-size:0.68rem;">${tierLabel}</span>
+            <span style="background:rgba(212,175,55,0.16); border:1px solid rgba(212,175,55,0.45); color:#fde047; font-size:0.68rem; font-weight:800; padding:1px 6px; border-radius:5px;">#${vipRowNum}</span> <span>${esc(m.code)}</span>
+            <span style="background:#312e81; color:#fff; padding:1px 6px; border-radius:4px; font-size:0.68rem;">${esc(tierLabel)}</span>
             ${dateBadge}
           </div>
-          <div style="font-size:0.72rem; color:#cbd5e1;">👤 ${nameLabel} | 📞 ${phoneLabel}</div>
+          <div style="font-size:0.72rem; color:#cbd5e1;">👤 ${esc(nameLabel)} | 📞 ${esc(phoneLabel)}</div>
           <div style="font-size:0.7rem; color:#34d399;">Spent: ${spentVal} Ks | Wallet: ${walletVal} Ks | Pts: ${ptsVal}</div>
         </div>
         <div style="display:flex; gap:5px; flex-wrap:wrap;">
