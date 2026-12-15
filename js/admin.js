@@ -772,9 +772,10 @@ function confirmStockAdjustment() {
 
       const prevBox = document.getElementById('dtlVoucherPreviewArea');
       if (prevBox) {
+        const esc = (typeof window.escapeHtml === 'function') ? window.escapeHtml : (s => String(s ?? '').replace(/&/g,'&').replace(/</g,'<').replace(/>/g,'>').replace(/"/g,'"').replace(/'/g,'&#39;'));
         prevBox.innerHTML = o.voucherImgUrl ? `
           <div style="font-size:10.5px; color:#38bdf8; margin-bottom:3px;">လက်ရှိ ဘောင်ချာပုံ:</div>
-          <a href="${o.voucherImgUrl}" target="_blank"><img src="${o.voucherImgUrl}" style="max-height:100px; border-radius:4px; border:1px solid #475569;"></a>
+          <a href="${esc(o.voucherImgUrl)}" target="_blank"><img src="${esc(o.voucherImgUrl)}" style="max-height:100px; border-radius:4px; border:1px solid #475569;"></a>
         ` : '<span style="font-size:10.5px; color:#94a3b8;">ဘောင်ချာပုံ မတင်ရသေးပါ</span>';
       }
 
