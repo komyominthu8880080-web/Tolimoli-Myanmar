@@ -2453,7 +2453,7 @@ function formatExpiryInput(input) {
             <span style="font-size:0.85rem; color:#94a3b8; text-decoration:line-through; text-decoration-color:#ef4444;">${Number(p.originalPrice).toLocaleString()} MMK</span>
             <span class="save-discount-badge" style="font-size:0.68rem; padding:2px 6px;">-${pct}% OFF (သက်သာ ${diff.toLocaleString()} Ks)</span>
           </div>
-          ${p.discountReason ? `<div style="font-size:0.75rem; color:#fca5a5; margin-top:2px;"><i class="fas fa-tag"></i> <b>အကြောင်းပြချက်:</b> ${p.discountReason}</div>` : ''}
+          ${p.discountReason ? `<div style="font-size:0.75rem; color:#fca5a5; margin-top:2px;"><i class="fas fa-tag"></i> <b>အကြောင်းပြချက်:</b> ${(typeof window.escapeHtml==='function'?window.escapeHtml(p.discountReason):String(p.discountReason).replace(/&/g,'&').replace(/</g,'<').replace(/>/g,'>'))}</div>` : ''}
         `;
       } else {
         detPriceBox.textContent = Number(p.price).toLocaleString() + ' MMK';
@@ -3382,12 +3382,17 @@ function renderCartUI() {
     subTotal += itemTot;
     const origProd = (typeof products !== 'undefined' && Array.isArray(products)) ? products.find(p => p && p.id === it.id) : null;
     const itemImg = it.image || it.img || it.imageUrl || (Array.isArray(it.images) && it.images[0]) || (origProd && (origProd.image || origProd.img || origProd.imageUrl || (Array.isArray(origProd.images) && origProd.images[0]))) || 'logo.png';
+    const esc = (typeof window.escapeHtml === 'function') ? window.escapeHtml : (s => String(s ?? '').replace(/&/g,'&').replace(/</g,'<').replace(/>/g,'>').replace(/"/g,'"').replace(/'/g,'&#39;'));
+    const safeName = esc(it.name);
+    const safeSku = it.sku ? esc(it.sku) : '-';
+    const safeColor = it.color ? esc(it.color) : '';
+    const safeImg = esc(itemImg);
     return `
       <div class="cart-item">
-        <img src="${itemImg}" onerror="if(!this.dataset.fb){this.dataset.fb='1';this.src='/logo.png';}else{this.onerror=null;}">
+        <img src="${safeImg}" onerror="if(!this.dataset.fb){this.dataset.fb='1';this.src='/logo.png';}else{this.onerror=null;}">
             <div style="flex:1;">
-              <h4 style="font-size:0.8rem; color:#fff;">${it.name}</h4>
-              <div style="font-size:0.68rem; color:#38bdf8;">SKU: ${it.sku || '-'} ${it.color ? '| ' + it.color : ''}</div>
+              <h4 style="font-size:0.8rem; color:#fff;">${safeName}</h4>
+              <div style="font-size:0.68rem; color:#38bdf8;">SKU: ${safeSku} ${safeColor ? '| ' + safeColor : ''}</div>
               <div style="font-size:0.75rem; color:var(--gold);">${Number(it.price).toLocaleString()} Ks</div>
               ${(typeof window.isItemNoCod === 'function' && window.isItemNoCod(it)) ? '<div style="display:inline-block; margin-top:3px; padding:2px 7px; border-radius:5px; background:rgba(239,68,68,0.22); border:1px solid rgba(239,68,68,0.55); color:#fca5a5; font-size:0.65rem; font-weight:700;">🚫 COD မရ (ငွေကြိုလွှဲသီးသန့်)</div>' : ''}
               <div class="qty-controls">
