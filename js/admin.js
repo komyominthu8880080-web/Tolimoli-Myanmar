@@ -2918,9 +2918,10 @@ function onSearchCompanyTown(cIdx, query) {
           const fallbackText = liveSess && liveSess.lastMessage ? String(liveSess.lastMessage) : '';
           if (fallbackText) {
             const isAdm = fallbackText.startsWith('Admin:');
+            const esc = (typeof window.escapeHtml === 'function') ? window.escapeHtml : (s => String(s ?? '').replace(/&/g,'&').replace(/</g,'<').replace(/>/g,'>').replace(/"/g,'"').replace(/'/g,'&#39;'));
             msgsBox.innerHTML = `<div style="align-self:${isAdm ? 'flex-end' : 'flex-start'}; background:${isAdm ? 'linear-gradient(135deg,#1e3a8a,#1d4ed8)' : 'rgba(255,255,255,0.08)'}; color:#fff; padding:7px 10px; border-radius:10px; max-width:82%; font-size:12px; line-height:1.45;">
               <b style="font-size:9.5px; color:${isAdm ? '#fde047' : '#38bdf8'}; display:block; margin-bottom:2px;">${isAdm ? 'Admin' : 'Customer'}</b>
-              <span>${fallbackText.replace(/^Admin:\s*/, '')}</span>
+              <span>${esc(fallbackText.replace(/^Admin:\s*/, ''))}</span>
             </div>`;
           } else {
             msgsBox.innerHTML = '<p style="color:var(--text-muted); font-size:0.75rem; text-align:center; margin-top:20px;">စကားပြောထားခြင်း မရှိသေးပါ</p>';
@@ -2929,23 +2930,25 @@ function onSearchCompanyTown(cIdx, query) {
         }
 
         const list = msgItems.length > 60 ? msgItems.slice(-60) : msgItems;
+        const esc = (typeof window.escapeHtml === 'function') ? window.escapeHtml : (s => String(s ?? '').replace(/&/g,'&').replace(/</g,'<').replace(/>/g,'>').replace(/"/g,'"').replace(/'/g,'&#39;'));
         msgsBox.innerHTML = list.map(m => {
           const isAdmin = m.sender === 'admin';
           let media = '';
+          const safeUrl = esc(m.mediaUrl || '');
           if (m.mediaUrl) {
             if (m.mediaType === 'audio' || String(m.mediaUrl).includes('file_id=') || String(m.mediaUrl).startsWith('data:audio')) {
-              media = `<div style="margin-top:6px;"><audio controls preload="none" src="${m.mediaUrl}" style="height:36px; max-width:210px;"></audio></div>`;
+              media = `<div style="margin-top:6px;"><audio controls preload="none" src="${safeUrl}" style="height:36px; max-width:210px;"></audio></div>`;
             } else if (m.mediaType === 'video') {
-              media = `<video controls preload="metadata" src="${m.mediaUrl}" style="max-width:180px; max-height:180px; border-radius:6px; margin-top:4px;"></video>`;
+              media = `<video controls preload="metadata" src="${safeUrl}" style="max-width:180px; max-height:180px; border-radius:6px; margin-top:4px;"></video>`;
             } else {
-              media = `<img loading="lazy" src="${m.mediaUrl}" onclick="openAdminChatPhotoZoom(this.src)" style="max-width:180px; max-height:180px; border-radius:6px; margin-top:4px; cursor:zoom-in;">`;
+              media = `<img loading="lazy" src="${safeUrl}" onclick="openAdminChatPhotoZoom(this.src)" style="max-width:180px; max-height:180px; border-radius:6px; margin-top:4px; cursor:zoom-in;">`;
             }
           }
           return `<div style="align-self:${isAdmin ? 'flex-end' : 'flex-start'}; background:${isAdmin ? 'linear-gradient(135deg,#1e3a8a,#1d4ed8)' : 'rgba(255,255,255,0.08)'}; color:#fff; padding:7px 10px; border-radius:10px; max-width:82%; font-size:12px; line-height:1.45;">
             <b style="font-size:9.5px; color:${isAdmin ? '#fde047' : '#38bdf8'}; display:block; margin-bottom:2px;">${isAdmin ? 'Admin' : 'Customer'}</b>
-            ${m.text ? `<span>${m.text}</span>` : ''}
+            ${m.text ? `<span>${esc(m.text)}</span>` : ''}
             ${media}
-            <span style="font-size:9px; opacity:0.6; display:block; text-align:right; margin-top:3px;">${m.timeStr || ''}</span>
+            <span style="font-size:9px; opacity:0.6; display:block; text-align:right; margin-top:3px;">${esc(m.timeStr || '')}</span>
           </div>`;
         }).join('');
         msgsBox.scrollTop = msgsBox.scrollHeight;
