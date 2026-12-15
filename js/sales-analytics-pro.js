@@ -584,7 +584,7 @@ window.__tlmFreeGiftAnalyticsFilter = true;
         <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
           <div>
             <div style="font-size:0.92rem; font-weight:900; color:#fde047;">📊 Category နှင့် ပစ္စည်းအားလုံး အပတ်စဉ် / လစဉ် ရောင်းအား ခွဲခြမ်းစိတ်ဖြာမှု</div>
-            <div style="font-size:0.72rem; color:#94a3b8; margin-top:2px;">ကာလ: <b style="color:#38bdf8;">${data.bounds.label}</b> • အော်ဒါ: <b style="color:#fff;">${data.activeOrdersCount} ခု</b> • စုစုပေါင်း: <b style="color:#fde047;">${data.periodRevenue.toLocaleString()} Ks</b> ${formatGrowthBadge(data.revGrowthPct)}</div>
+            <div style="font-size:0.72rem; color:#94a3b8; margin-top:2px;">ကာလ: <b style="color:#38bdf8;">${(typeof window.escapeHtml==='function'?window.escapeHtml(data.bounds.label):String(data.bounds.label||'').replace(/&/g,'&').replace(/</g,'<').replace(/>/g,'>'))}</b> • အော်ဒါ: <b style="color:#fff;">${data.activeOrdersCount} ခု</b> • စုစုပေါင်း: <b style="color:#fde047;">${data.periodRevenue.toLocaleString()} Ks</b> ${formatGrowthBadge(data.revGrowthPct)}</div>
           </div>
           <button type="button" onclick="window.tlmExportAnalyticsProCsv()" style="background:#10b981; color:#000; border:none; border-radius:8px; padding:6px 12px; font-size:0.74rem; font-weight:800; cursor:pointer;">📥 Excel / CSV ထုတ်ယူမည်</button>
         </div>
@@ -597,7 +597,7 @@ window.__tlmFreeGiftAnalyticsFilter = true;
           ${presetBtn('LAST_MONTH', 'ပြီးခဲ့သည့်လ')}
           <select onchange="window.tlmSetAnalyticsMonth(this.value)" style="background:#1e293b; color:#fff; border:1px solid rgba(255,255,255,0.2); border-radius:8px; padding:6px 9px; font-size:0.74rem; font-weight:700;">
             <option value="">📅 လအလိုက် ရွေးကြည့်ရန်...</option>
-            ${data.availableMonths.map(m => `<option value="${m}" ${state.preset === 'MONTH' && state.selectedMonth === m ? 'selected' : ''}>${m}</option>`).join('')}
+            ${data.availableMonths.map(m => { const esc=(typeof window.escapeHtml==='function'?window.escapeHtml:(s=>String(s||'').replace(/&/g,'&').replace(/</g,'<').replace(/>/g,'>').replace(/"/g,'"'))); return `<option value="${esc(m)}" ${state.preset === 'MONTH' && state.selectedMonth === m ? 'selected' : ''}>${esc(m)}</option>`; }).join('')}
           </select>
           <div style="display:flex; align-items:center; gap:5px; flex-wrap:wrap; margin-left:auto;">
             <span style="font-size:0.7rem; color:#94a3b8;">စတင်ရက်:</span>
