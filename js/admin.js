@@ -595,7 +595,7 @@ function confirmStockAdjustment() {
 
       if (ordFilterBar) {
         const mOpts = `<option value="all" ${selMonth === 'all' ? 'selected' : ''}>📅 လအားလုံး (All)</option>` +
-          sortedMonths.map(ym => `<option value="${ym}" ${selMonth === ym ? 'selected' : ''}>🗓️ ${formatAdminMonthText(ym)}</option>`).join('');
+          sortedMonths.map(ym => `<option value="${ym}" ${selMonth === ym ? 'selected' : ''}>🗓️ ${formatAdminMonthText(ym)}</option>`;}).join('');
 
         ordFilterBar.innerHTML = `
           <select onchange="window._ordFilterMonth = this.value; renderAdminOrders();" style="padding:7px 8px; background:#0f172a; border:1.5px solid #38bdf8; color:#e0f2fe; border-radius:8px; font-size:0.74rem; font-weight:700; outline:none; cursor:pointer;">
@@ -792,12 +792,14 @@ function confirmStockAdjustment() {
       document.getElementById('invGrandTotal').innerText = Number(o.total).toLocaleString();
 
       const noteRow = document.getElementById('invSpecialNoteRow');
-      if (noteRow) noteRow.innerHTML = o.specialNote ? `အထူးမှာကြားချက်: ${o.specialNote}` : '';
+      if (noteRow) noteRow.innerHTML = o.specialNote ? `အထူးမှာကြားချက်: ${(typeof window.escapeHtml==='function'?window.escapeHtml(o.specialNote):String(o.specialNote).replace(/&/g,'&').replace(/</g,'<').replace(/>/g,'>'))}` : '';
 
       const tbody = document.getElementById('invItemsBody');
-      tbody.innerHTML = (o.items || []).map(i => `
+      tbody.innerHTML = (o.items || []).map(i => {
+          const esc = (typeof window.escapeHtml === 'function') ? window.escapeHtml : (s => String(s ?? '').replace(/&/g,'&').replace(/</g,'<').replace(/>/g,'>').replace(/"/g,'"').replace(/'/g,'&#39;'));
+          return `
         <tr style="border-bottom:1px solid #ddd;">
-          <td style="padding:2px 0;">${i.name} ${i.sku ? '('+i.sku+')' : ''}</td>
+          <td style="padding:2px 0;">${esc(i.name)} ${i.sku ? '('+esc(i.sku)+')' : ''}</td>
           <td style="text-align:center;">${i.qty}</td>
           <td style="text-align:right;">${(i.price * i.qty).toLocaleString()} Ks</td>
         </tr>
