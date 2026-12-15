@@ -679,15 +679,16 @@
     }
 
     box.innerHTML = matches.map(p => {
+      const esc = (typeof window.escapeHtml === 'function') ? window.escapeHtml : (s => String(s ?? '').replace(/&/g,'&').replace(/</g,'<').replace(/>/g,'>').replace(/"/g,'"').replace(/'/g,'&#39;'));
       const stk = getProductAvailableStock(p);
       const img = p.image || (Array.isArray(p.images) && p.images[0]) || 'logo.png';
       const pid = String(p.id).replace(/'/g, "\\'");
       return `
         <div class="tlm-foc-search-item" onmousedown="window.tlmFocPickSearchedProduct('${pid}')">
-          <img src="${img}" style="width:38px;height:38px;border-radius:8px;object-fit:cover;flex-shrink:0;border:1px solid rgba(255,255,255,0.12);" />
+          <img src="${esc(img)}" style="width:38px;height:38px;border-radius:8px;object-fit:cover;flex-shrink:0;border:1px solid rgba(255,255,255,0.12);" />
           <div style="flex:1;min-width:0;">
             <div style="font-size:0.8rem;font-weight:700;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">
-              ${p.sku ? `<span style="color:#fbbf24;">[${p.sku}]</span> ` : ''}${p.name}
+              ${p.sku ? `<span style="color:#fbbf24;">[${esc(p.sku)}]</span> ` : ''}${esc(p.name)}
             </div>
             <div style="font-size:0.71rem;color:#94a3b8;">
               ရောင်းဈေး: ${Number(p.price || 0).toLocaleString()} Ks • လက်ကျန် Stock: <strong style="color:${stk > 0 ? '#34d399' : '#fb7185'};">${stk}</strong>
