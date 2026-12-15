@@ -287,12 +287,14 @@ function handleTownshipSelect() {
     if (matchingSuggestions.length > 0) {
       if (suggBox) {
         suggBox.style.display = 'block';
-        suggBox.innerHTML = matchingSuggestions.map(tName => `
-          <div onclick="selectQuickTownship('${tName.replace(/'/g, "\\'")}')" style="padding:8px 12px; font-size:12px; color:#f8fafc; border-bottom:1px solid rgba(255,255,255,0.06); cursor:pointer; display:flex; align-items:center; justify-content:space-between;">
-            <span><i class="fas fa-map-marker-alt" style="color:#f59e0b; margin-right:6px;"></i>${tName}</span>
+        suggBox.innerHTML = matchingSuggestions.map(tName => {
+          const esc = (typeof window.escapeHtml === 'function') ? window.escapeHtml : (s => String(s ?? '').replace(/&/g,'&').replace(/</g,'<').replace(/>/g,'>').replace(/"/g,'"').replace(/'/g,'&#39;'));
+          return `
+          <div onclick="selectQuickTownship('${String(tName).replace(/'/g, "\\'")}')" style="padding:8px 12px; font-size:12px; color:#f8fafc; border-bottom:1px solid rgba(255,255,255,0.06); cursor:pointer; display:flex; align-items:center; justify-content:space-between;">
+            <span><i class="fas fa-map-marker-alt" style="color:#f59e0b; margin-right:6px;"></i>${esc(tName)}</span>
             <span style="font-size:10px; color:#38bdf8;">ရွေးမည် →</span>
           </div>
-        `).join('');
+        `;}).join('');
       }
       currentDeliveryFee = 0;
       currentDeliveryService = '';
@@ -1050,6 +1052,7 @@ function renderComboDealsList() {
   }
 
   container.innerHTML = comboDeals.map(deal => {
+    const esc = (typeof window.escapeHtml === 'function') ? window.escapeHtml : (s => String(s ?? '').replace(/&/g,'&').replace(/</g,'<').replace(/>/g,'>').replace(/"/g,'"').replace(/'/g,'&#39;'));
     const mainP = products.find(p => String(p.id) === String(deal.mainProductId)) || { name: 'ဖျက်လိုက်သော ပစ္စည်း', price: 0 };
     const bundleP = products.find(p => String(p.id) === String(deal.bundleProductId)) || { name: 'ဖျက်လိုက်သော ပစ္စည်း', price: 0 };
     
@@ -1067,7 +1070,7 @@ function renderComboDealsList() {
               ${deal.discountPercent}% OFF
             </span>
             <strong style="color: #fff; font-size: 0.9rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">
-              ${mainP.name.substring(0, 25)} + ${bundleP.name.substring(0, 25)}
+              ${esc(mainP.name.substring(0, 25))} + ${esc(bundleP.name.substring(0, 25))}
             </strong>
           </div>
           <div style="font-size: 0.8rem; color: #94a3b8;">
