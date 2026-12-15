@@ -253,10 +253,10 @@ var currentAdjProductId = null;
             <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 6px;">
               <div>
                 <span style="background: rgba(56, 189, 248, 0.15); color: #38bdf8; border: 1px solid #0284c7; padding: 1px 5px; border-radius: 4px; font-size: 10.5px; font-family: monospace;"><span style="background:rgba(212,175,55,0.18); border:1px solid rgba(212,175,55,0.5); color:#fde047; font-weight:800; padding:1px 6px; border-radius:4px; margin-right:5px;">#${__sIdx + 1}</span>SKU: ${p.sku || '-'}</span>
-                <h4 style="margin: 4px 0 2px 0; color: #fff; font-size: 13px; font-weight: 600;">${p.name}</h4>
+                <h4 style="margin: 4px 0 2px 0; color: #fff; font-size: 13px; font-weight: 600;">${esc(p.name)}</h4>
                 <div style="display:flex; flex-wrap:wrap; gap:4px; margin-top:3px;">
                   <span style="background: rgba(255,255,255,0.06); color: var(--text-muted); padding: 2px 6px; border-radius: 8px; font-size: 10.5px;">🏷 ${Array.isArray(p.categories) && p.categories.length > 0 ? p.categories.join(', ') : (p.category || '-')}</span>
-                  ${(typeof window.getProductSuppliers === 'function' ? window.getProductSuppliers(p) : []).map(s => `<span onclick="event.stopPropagation(); window.setSupplierFilter('${s.replace(/'/g, "\'")}')" style="background:rgba(56,189,248,0.18); border:1px solid rgba(56,189,248,0.5); color:#7dd3fc; padding:2px 6px; border-radius:8px; font-size:10.5px; font-weight:800; cursor:pointer;">🏪 ${s}</span>`).join('')}
+                  ${(typeof window.getProductSuppliers === 'function' ? window.getProductSuppliers(p) : []).map(s => `<span onclick="event.stopPropagation(); window.setSupplierFilter('${s.replace(/'/g, "\'")}')" style="background:rgba(56,189,248,0.18); border:1px solid rgba(56,189,248,0.5); color:#7dd3fc; padding:2px 6px; border-radius:8px; font-size:10.5px; font-weight:800; cursor:pointer;">🏪 ${esc(s)}</span>`).join('')}
                   <button type="button" onclick="event.stopPropagation(); window.openQuickSupplierAssign('${String(p.id).replace(/'/g, "\'")}')" style="background:rgba(245,158,11,0.18); border:1px dashed rgba(245,158,11,0.55); color:#fde047; padding:2px 6px; border-radius:8px; font-size:10px; font-weight:800; cursor:pointer;">+ ဆိုင်တပ်မည်</button>
                   <!-- EXPIRED DATE ADMIN ONLY BADGE -->
                   <span style="background: rgba(0,0,0,0.5); border: 1px solid ${expInfo.color}; color: ${expInfo.color}; padding: 2px 7px; border-radius: 8px; font-size: 10.5px; font-weight: 600;">
@@ -683,6 +683,7 @@ function confirmStockAdjustment() {
       const ordersCardsHtml = filteredOrders.length === 0
         ? '<div style="text-align:center; padding:20px; color:#94a3b8; font-size:0.8rem;">ရွေးချယ်ထားသော စစ်ထုတ်မှုနှင့် ကိုက်ညီသည့် အော်ဒါ မရှိပါ</div>'
         : filteredOrders.map((o, idx) => {
+            const esc = (typeof window.escapeHtml === 'function') ? window.escapeHtml : (s => String(s ?? '').replace(/&/g,'&').replace(/</g,'<').replace(/>/g,'>').replace(/"/g,'"').replace(/'/g,'&#39;'));
             const rowNum = filteredOrders.length - idx;
             const oId = o.id || 'ORD-' + idx;
             const tot = Number(o.total || 0);
@@ -706,22 +707,22 @@ function confirmStockAdjustment() {
                   <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
                     <input type="checkbox" class="admin-order-chk" value="${oId}" onchange="updateAdminSelectedOrdersCount()" style="transform:scale(1.15); cursor:pointer;">
                     <span style="background:rgba(212,175,55,0.16); border:1px solid rgba(212,175,55,0.45); color:#fde047; font-size:0.68rem; font-weight:800; padding:1px 6px; border-radius:5px;">#${rowNum}</span>
-                    <b style="color:var(--gold); font-size:0.84rem;">${oId} - ${o.customer || ''}</b>
+                    <b style="color:var(--gold); font-size:0.84rem;">${esc(oId)} - ${esc(o.customer || '')}</b>
                     ${custNoteObj.isRisk ? '<span style="background:rgba(239,68,68,0.22); border:1px solid #ef4444; color:#fca5a5; font-size:0.62rem; font-weight:700; padding:1px 6px; border-radius:999px;">⚠️ COD သတိ</span>' : ''}
                   </div>
                   <span style="font-size:0.72rem; color:#94a3b8;">${formatExactDateTime(o.date)}</span>
                 </div>
                 <div style="font-size:0.75rem; margin:4px 0 2px 24px; color:#cbd5e1;">
-                  📞 ဖုန်း: ${o.phone || ''} | 🏠 လိပ်စာ: ${o.address || ''} ${o.township ? `(${o.township})` : ''}
+                  📞 ဖုန်း: ${esc(o.phone || '')} | 🏠 လိပ်စာ: ${esc(o.address || '')} ${o.township ? `(${esc(o.township)})` : ''}
                   ${deliBadgeTxt ? `<span style="background:rgba(56,189,248,0.14); color:#7dd3fc; font-size:0.66rem; padding:1px 6px; border-radius:4px; margin-left:4px;">🚚 ${deliBadgeTxt}</span>` : ''}
                 </div>
-                ${custNoteObj.note ? `<div style="font-size:0.72rem; color:#fde68a; margin:2px 0 2px 24px;">📝 Admin မှတ်ချက်: ${custNoteObj.note}</div>` : ''}
-                ${o.specialNote ? `<div style="font-size:0.75rem; color:#f59e0b; margin:2px 0 2px 24px;">🚩 မှတ်ချက်: ${o.specialNote}</div>` : ''}
-                ${o.cancelRemark ? `<div style="font-size:0.75rem; color:#ef4444; margin:2px 0 2px 24px;">⚠️ Cancel အကြောင်းရင်း: ${o.cancelRemark}</div>` : ''}
-                <div style="font-size:0.75rem; color:#ddd; margin:2px 0 4px 24px;">📦 ${itemsTxt}</div>
+                ${custNoteObj.note ? `<div style="font-size:0.72rem; color:#fde68a; margin:2px 0 2px 24px;">📝 Admin မှတ်ချက်: ${esc(custNoteObj.note)}</div>` : ''}
+                ${o.specialNote ? `<div style="font-size:0.75rem; color:#f59e0b; margin:2px 0 2px 24px;">🚩 မှတ်ချက်: ${esc(o.specialNote)}</div>` : ''}
+                ${o.cancelRemark ? `<div style="font-size:0.75rem; color:#ef4444; margin:2px 0 2px 24px;">⚠️ Cancel အကြောင်းရင်း: ${esc(o.cancelRemark)}</div>` : ''}
+                <div style="font-size:0.75rem; color:#ddd; margin:2px 0 4px 24px;">📦 ${esc(itemsTxt)}</div>
                 <div style="display:flex; justify-content:space-between; align-items:center; margin-top:5px; flex-wrap:wrap; gap:6px;">
-                  <span style="color:#38bdf8; font-weight:bold; font-size:0.8rem; margin-left:24px;">${tot.toLocaleString()} Ks (${o.payment || ''})</span>
-                  <span style="font-size:0.72rem; padding:2px 6px; border-radius:4px; background:rgba(255,255,255,0.08);">${o.status || 'အော်ဒါလက်ခံရရှိ'}</span>
+                  <span style="color:#38bdf8; font-weight:bold; font-size:0.8rem; margin-left:24px;">${tot.toLocaleString()} Ks (${esc(o.payment || '')})</span>
+                  <span style="font-size:0.72rem; padding:2px 6px; border-radius:4px; background:rgba(255,255,255,0.08);">${esc(o.status || 'အော်ဒါလက်ခံရရှိ')}</span>
                   <div style="display:flex; gap:4px;">
                     <button class="action-badge" style="background:#0284c7; color:#fff;" onclick="openOrderEditModal('${oId}')">
                       <i class="fas fa-edit"></i> ပြင်
@@ -1545,6 +1546,7 @@ function renderAdminColorInputs() {
     window.tlmInlineEditingProdId = null;
 
     function buildSingleProductRowHtml(p, __pIdx) {
+      const esc = (typeof window.escapeHtml === 'function') ? window.escapeHtml : (s => String(s ?? '').replace(/&/g,'&').replace(/</g,'<').replace(/>/g,'>').replace(/"/g,'"').replace(/'/g,'&#39;'));
       const thumb = (Array.isArray(p.images) && p.images[0]) || p.image || 'logo.png';
       const isPromo = isProductPromo(p);
       const stockNum = Number(p.stock !== undefined ? p.stock : 10);
@@ -1623,7 +1625,7 @@ function renderAdminColorInputs() {
         <tr id="tlmProdRow_${safeId}" class="tlm-prod-row" style="${isOutOfStock ? 'background:rgba(239,68,68,0.06);' : p.isHidden ? 'background:rgba(100,116,139,0.08);' : isPromo ? 'background:rgba(239,68,68,0.03);' : ''}">
           <td style="text-align:center; font-weight:800; color:#fde047; font-size:0.74rem; padding:6px 4px;">#${__pIdx + 1}</td>
           <td style="padding:5px 4px;"><img src="${thumb}" style="width:36px; height:36px; object-fit:cover; border-radius:6px; border:1px solid rgba(255,255,255,0.12);" onerror="if(!this.dataset.fb){this.dataset.fb='1';this.src='/logo.png';}else{this.onerror=null;}"></td>
-          <td style="padding:5px 6px; color:#38bdf8; font-family:monospace; white-space:nowrap;">${p.sku||'-'}</td>
+          <td style="padding:5px 6px; color:#38bdf8; font-family:monospace; white-space:nowrap;">${esc(p.sku||'-')}</td>
           <td style="padding:5px 6px; font-weight:600; min-width:155px;">
             <div style="color:#f8fafc; line-height:1.35;">
               ${p.name}
@@ -1631,7 +1633,7 @@ function renderAdminColorInputs() {
               ${p.isHidden ? `<span style="background:#64748b; color:#fff; font-size:9px; padding:1px 4px; border-radius:3px; margin-left:4px; font-weight:bold;">ဖျောက်ထား</span>` : ''}
               ${isPromo ? `<span style="background:#f59e0b; color:#000; font-size:9px; padding:1px 4px; border-radius:3px; margin-left:4px; font-weight:bold;">PROMO</span>` : ''}
             </div>
-            ${p.discountReason ? `<div style="font-size:10px; color:#fca5a5;">🏷️ ${p.discountReason}</div>` : ''}
+            ${p.discountReason ? `<div style="font-size:10px; color:#fca5a5;">🏷️ ${esc(p.discountReason)}</div>` : ''}
             <div style="display:flex; flex-wrap:wrap; gap:4px; margin-top:4px; align-items:center;">
               ${(typeof window.getProductSuppliers === 'function' ? window.getProductSuppliers(p) : []).map(s => `<span onclick="event.stopPropagation(); window.setSupplierFilter('${s.replace(/'/g, "\\'")}')" style="background:rgba(56,189,248,0.18); border:1px solid rgba(56,189,248,0.55); color:#7dd3fc; font-size:0.65rem; font-weight:800; padding:1px 6px; border-radius:4px; cursor:pointer;">🏪 ${s}</span>`).join('')}
               <button type="button" onclick="event.stopPropagation(); window.openQuickSupplierAssign('${escId}')" style="background:rgba(245,158,11,0.18); border:1px dashed rgba(245,158,11,0.6); color:#fde047; font-size:0.64rem; font-weight:800; padding:1px 6px; border-radius:4px; cursor:pointer;">+ ဆိုင်တပ်မည်</button>
