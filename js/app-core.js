@@ -2305,7 +2305,8 @@ function showToast(message, type = 'success') {
   if (type === 'error') icon = 'fa-times-circle';
   if (type === 'warning') icon = 'fa-exclamation-triangle';
 
-  toast.innerHTML = `<i class="fas ${icon}" style="font-size: 15px;"></i> <span>${message}</span>`;
+  const esc = (typeof window.escapeHtml === 'function') ? window.escapeHtml : (s => String(s ?? '').replace(/&/g,'&').replace(/</g,'<').replace(/>/g,'>').replace(/"/g,'"').replace(/'/g,'&#39;'));
+  toast.innerHTML = `<i class="fas ${icon}" style="font-size: 15px;"></i> <span>${esc(message)}</span>`;
   container.appendChild(toast);
 
   // Animation ပြသခြင်း
