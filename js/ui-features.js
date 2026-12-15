@@ -595,18 +595,20 @@ function renderAdminArticleList(filteredList = null) {
     return;
   }
 
-  container.innerHTML = list.map(art => `
+  container.innerHTML = list.map(art => {
+    const esc = (typeof window.escapeHtml === 'function') ? window.escapeHtml : (s => String(s ?? '').replace(/&/g,'&').replace(/</g,'<').replace(/>/g,'>').replace(/"/g,'"').replace(/'/g,'&#39;'));
+    return `
     <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; background:#10131a; padding:10px 14px; border-radius:8px; border:1px solid rgba(255,255,255,0.06); margin-bottom:8px;">
   <div style="flex:1 1 220px; min-width:0;">
         <div style="font-size:13px; font-weight:600; color:#fff; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">
-          ${art.title} 
+          ${esc(art.title)} 
           <span style="font-size:10px; padding:2px 6px; border-radius:4px; margin-left:6px; ${art.status === 'draft' ? 'background:rgba(239,68,68,0.2); color:#ef4444;' : 'background:rgba(34,197,94,0.2); color:#22c55e;'}">${art.status === 'draft' ? 'Draft' : 'Published'}</span>
         </div>
         <div style="font-size:11px; color:#888; margin-top:3px; display:flex; gap:8px; flex-wrap:wrap;">
-          <span style="color:var(--gold,#d4af37);">${art.category}</span>
+          <span style="color:var(--gold,#d4af37);">${esc(art.category)}</span>
           <span>•</span>
-          <span>${art.type}</span>
-          ${art.relatedProduct ? `<span>• SKU: <b style="color:#fff;">${art.relatedProduct}</b></span>` : ''}
+          <span>${esc(art.type)}</span>
+          ${art.relatedProduct ? `<span>• SKU: <b style="color:#fff;">${esc(art.relatedProduct)}</b></span>` : ''}
           ${Array.isArray(art.socialLinks) && art.socialLinks.length > 0 ? `<span>• Links: ${art.socialLinks.length} ခု</span>` : ''}
         </div>
       </div>
@@ -623,7 +625,7 @@ function renderAdminArticleList(filteredList = null) {
                   </button>
                 </div>
     </div>
-  `).join('');
+  `;}).join('');
 }
 
 // ဆောင်းပါးကို ဝှက်ခြင်း/ပြန်ပြခြင်း (Hide/Show Toggle)
