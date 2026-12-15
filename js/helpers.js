@@ -3,9 +3,10 @@ async function downloadFullDatabaseBackup() {
   let latestMembers = Array.isArray(window.adminMembersCache) ? window.adminMembersCache : [];
   let latestMemberConfig = window.tlmMemberConfig || {};
   try {
-    const pin = (typeof getAdminPinHeader === 'function') ? getAdminPinHeader() : (localStorage.getItem('tolimoli_admin_pin') || sessionStorage.getItem('tolimoli_admin_pin') || '');
+    const auth = (typeof window.getAdminAuthHeader === 'function') ? window.getAdminAuthHeader() : {};
+    const headers = { ...auth };
     const [mRes, cRes] = await Promise.all([
-      fetch('/api/members?all=1', { headers: { 'x-admin-pin': pin } }),
+      fetch('/api/members?all=1', { headers }),
       fetch('/api/members?config=1')
     ]);
     if (mRes.ok) {
@@ -36,7 +37,7 @@ async function downloadFullDatabaseBackup() {
       document.body.appendChild(a);
       a.click();
       document.body.removeChild(a);
-      alert('ဒေတာအားလုံးကို JSON Backup ဖိုင်အဖြစ် ဒေါင်းလုဒ်သိမ်းဆည်းပြီးပါပြီခင်ဗျာ!');
+      alert('ဒေတာအားလုံးကို JSON Backup ဖိုင်အဖြစ် ဒောင်းလုံဒ်သိမ်းဆည်းကြင်းပါပြီခင်ဗျာ!');
     }
 
 // === Extracted from script [6] ===
@@ -96,7 +97,7 @@ window.syncVideoOrientationTag = function(inpEl, selEl) {
                   <input type="text" class="extra-vid-url" placeholder="Bunny Stream Video URL" style="margin-bottom:5px;">
                   <select class="extra-vid-orient" style="width:100%; padding:5px 8px; font-size:12px; border-radius:6px; background:#171a23; color:#fff; border:1px solid #334155;">
                     <option value="16:9">အလျားလိုက်ဗီဒီယို (16:9 - Landscape)</option>
-                    <option value="9:16">ဒေါင်လိုက်ဗီဒီယို (9:16 - ဖုန်းအပြည့်ပုံစံ)</option>
+                    <option value="9:16">ဒောင်လိုက်ဗီဒီယို (9:16 - ဖုန်းအပြည့်ပုံစံ)</option>
                   </select>
                 `;
                 const inp = row.querySelector(".extra-vid-url");
@@ -135,10 +136,6 @@ window.syncVideoOrientationTag = function(inpEl, selEl) {
               };
 
 // === Security Helpers (XSS Protection) ===
-/**
- * Escape HTML special characters to prevent XSS when inserting user/product data into DOM.
- * Use this instead of raw string interpolation inside innerHTML.
- */
 window.escapeHtml = function(str) {
   if (str === null || str === undefined) return '';
   return String(str)
@@ -149,25 +146,16 @@ window.escapeHtml = function(str) {
     .replace(/'/g, '&#39;');
 };
 
-/**
- * Safer alternative for simple text content. Prefer this over innerHTML when only text is needed.
- */
 window.setText = function(el, text) {
   if (!el) return;
   el.textContent = text == null ? '' : String(text);
 };
 
-/**
- * Sanitize a limited set of safe HTML tags (b, i, br, span, strong, em).
- * Strips scripts, event handlers, and dangerous attributes.
- */
 window.sanitizeHtml = function(html) {
   if (!html) return '';
   const tmp = document.createElement('div');
   tmp.innerHTML = String(html);
-  // Remove script/style/iframe/object
   tmp.querySelectorAll('script, style, iframe, object, embed, link, meta').forEach(n => n.remove());
-  // Strip event handlers and javascript: urls
   tmp.querySelectorAll('*').forEach(el => {
     [...el.attributes].forEach(attr => {
       const name = attr.name.toLowerCase();
@@ -180,10 +168,42 @@ window.sanitizeHtml = function(html) {
   return tmp.innerHTML;
 };
 
-/**
- * Get admin PIN preferring sessionStorage (clears on tab close) over long-lived localStorage.
- * Reduces risk of PIN persistence after XSS or shared device.
- */
+// === Admin Auth Helpers (Token preferred, PIN fallback) ===
+window.getAdminToken = function() {
+  return sessionStorage.getItem('tlm_admin_token') || localStorage.getItem('tlm_admin_token') || '';
+};
+
+window.setAdminToken = function(token, remember) {
+  const t = String(token || '').trim();
+  if (!t) return;
+  try { sessionStorage.setItem('tlm_admin_token', t); } catch (_) {}
+  if (remember) {
+    try { localStorage.setItem('tlm_admin_token', t); } catch (_) {}
+  } else {
+    try { localStorage.removeItem('tlm_admin_token'); } catch (_) {}
+  }
+};
+
+window.clearAdminAuth = function() {
+  window._tlmCapturedAdminPin = '';
+  try {
+    sessionStorage.removeItem('tlm_verified_pin');
+    sessionStorage.removeItem('tolimoli_admin_pin');
+    sessionStorage.removeItem('tlm_admin_token');
+    localStorage.removeItem('tm_admin_pin');
+    localStorage.removeItem('tolimoli_admin_pin');
+    localStorage.removeItem('tlm_admin_token');
+  } catch (_) {}
+};
+
+window.getAdminAuthHeader = function() {
+  const token = window.getAdminToken();
+  if (token) return { 'x-admin-token': token };
+  const pin = window.getAdminPinHeader ? window.getAdminPinHeader() : '';
+  if (pin) return { 'x-admin-pin': pin };
+  return {};
+};
+
 window.getAdminPinHeader = function() {
   return (
     window._tlmCapturedAdminPin ||
@@ -195,9 +215,6 @@ window.getAdminPinHeader = function() {
   );
 };
 
-/**
- * Store admin PIN: prefer sessionStorage; keep localStorage only if user explicitly wants "remember".
- */
 window.setAdminPin = function(pin, remember) {
   const p = String(pin || '').trim();
   if (!p) return;
@@ -207,17 +224,8 @@ window.setAdminPin = function(pin, remember) {
   if (remember) {
     try { localStorage.setItem('tm_admin_pin', p); } catch (_) {}
   } else {
-    // Prefer not keeping PIN forever unless user asked
     try { localStorage.removeItem('tm_admin_pin'); } catch (_) {}
   }
 };
 
-window.clearAdminPin = function() {
-  window._tlmCapturedAdminPin = '';
-  try {
-    sessionStorage.removeItem('tlm_verified_pin');
-    sessionStorage.removeItem('tolimoli_admin_pin');
-    localStorage.removeItem('tm_admin_pin');
-    localStorage.removeItem('tolimoli_admin_pin');
-  } catch (_) {}
-};
+window.clearAdminPin = window.clearAdminAuth;
