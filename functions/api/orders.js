@@ -14,7 +14,7 @@ function getCorsHeaders(request) {
     'Access-Control-Allow-Origin': allowOrigin,
     'Vary': 'Origin',
     'Access-Control-Allow-Methods': 'GET, POST, PUT, OPTIONS',
-    'Access-Control-Allow-Headers': 'Content-Type, x-admin-pin'
+    'Access-Control-Allow-Headers': 'Content-Type, x-admin-pin, x-admin-token'
   };
 }
 
@@ -32,6 +32,27 @@ function withFbAuth(url, env) {
   return `${url}${sep}auth=${encodeURIComponent(secret)}`;
 }
 
+async function verifyAdminAuth(headerValue, serverPin) {
+  if (!headerValue || !serverPin) return false;
+  const val = String(headerValue).trim();
+  if (val === String(serverPin).trim()) return true;
+  if (val.startsWith('auth_')) {
+    const parts = val.split('_');
+    if (parts.length !== 3) return false;
+    const ts = parts[1];
+    const sig = parts[2];
+    const tsNum = Number(ts);
+    if (!tsNum || Math.abs(Date.now() - tsNum) > 24 * 60 * 60 * 1000) return false;
+    try {
+      const enc = new TextEncoder();
+      const key = await crypto.subtle.importKey('raw', enc.encode(serverPin), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+      const sigBuf = await crypto.subtle.sign('HMAC', key, enc.encode(ts));
+      const expected = Array.from(new Uint8Array(sigBuf)).map(b => b.toString(16).padStart(2, '0')).join('');
+      return expected === sig;
+    } catch (_) { return false; }
+  }
+  return false;
+}
 
 const _orderRateMap = new Map();
 function checkOrderRateLimit(ip, maxPerWindow = 8, windowMs = 10 * 60 * 1000) {
@@ -64,6 +85,7 @@ export async function onRequest(context) {
   if (request.method === 'OPTIONS') return new Response(null, { status: 200, headers: cors });
 
   const FIREBASE_BASE_URL = env.FIREBASE_DB_URL || 'https://tolimoli-myanmar-default-rtdb.asia-southeast1.firebasedatabase.app';
+  const SERVER_ADMIN_PIN = env.ADMIN_SECRET_PIN || env.ADMIN_PIN;
 
   if (request.method === 'POST') {
     try {
@@ -148,7 +170,7 @@ export async function onRequest(context) {
         deliveryFee: safeDeliveryFee,
         deliFee: safeDeliveryFee,
         total: verifiedTotal,
-        status: 'အော်ဒါလက်ခံရရှိ (Pending)',
+        status: 'အော်ဒာ့လက်ခံရရှိ (Pending)',
         serverVerifiedAt: Date.now()
       };
 
@@ -185,14 +207,14 @@ export async function onRequest(context) {
 
   if (request.method === 'PUT') {
     try {
-      const SERVER_ADMIN_PIN = env.ADMIN_SECRET_PIN || env.ADMIN_PIN;
       if (!SERVER_ADMIN_PIN) {
         return jsonResponse({ error: 'Server Admin PIN is not configured' }, 500, cors);
       }
 
-      const clientPin = request.headers.get('x-admin-pin');
-      if (!clientPin || String(clientPin).trim() !== String(SERVER_ADMIN_PIN).trim()) {
-        return jsonResponse({ error: 'Unauthorized: Admin PIN မှားယွင်းနေပါသည်' }, 401, cors);
+      const authHeader = request.headers.get('x-admin-token') || request.headers.get('x-admin-pin');
+      const isAdmin = await verifyAdminAuth(authHeader, SERVER_ADMIN_PIN);
+      if (!isAdmin) {
+        return jsonResponse({ error: 'Unauthorized: Admin authentication failed' }, 401, cors);
       }
 
       const orderData = await request.json();
@@ -218,9 +240,8 @@ export async function onRequest(context) {
     try {
       const url = new URL(request.url);
       const id = url.searchParams.get('id');
-      const SERVER_ADMIN_PIN = env.ADMIN_SECRET_PIN || env.ADMIN_PIN;
-      const clientPin = request.headers.get('x-admin-pin');
-      const isAdmin = Boolean(SERVER_ADMIN_PIN && clientPin && String(clientPin).trim() === String(SERVER_ADMIN_PIN).trim());
+      const authHeader = request.headers.get('x-admin-token') || request.headers.get('x-admin-pin');
+      const isAdmin = await verifyAdminAuth(authHeader, SERVER_ADMIN_PIN);
 
       if (id) {
         const directRes = await fetch(withFbAuth(`${FIREBASE_BASE_URL}/shop_orders/${encodeURIComponent(id)}.json`, env));
@@ -260,7 +281,7 @@ export async function onRequest(context) {
         return jsonResponse({ error: 'Server Admin PIN is not configured' }, 500, cors);
       }
       if (!isAdmin) {
-        return jsonResponse({ error: 'Unauthorized: လျှို့ဝှက် Admin PIN မှားယွင်းနေပါသည်' }, 401, cors);
+        return jsonResponse({ error: 'Unauthorized: Admin authentication failed' }, 401, cors);
       }
 
       const response = await fetch(withFbAuth(`${FIREBASE_BASE_URL}/shop_orders.json`, env));
