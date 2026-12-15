@@ -7792,15 +7792,16 @@ applySoundToggleUI(isAudioMuted);
       if (mediaUrl) {
         if (mediaType === 'video') {
           mediaHtml = `<div style="position:relative; margin-top:4px;">
-            <video controls src="${mediaUrl}" style="width:100%; max-height:200px; border-radius:6px;"></video>
+            <video controls src="${esc(mediaUrl || '')}" style="width:100%; max-height:200px; border-radius:6px;"></video>
             <button type="button" onclick="openInAppMediaViewer('video', '${mediaUrl}')" style="position:absolute; top:6px; right:6px; background:rgba(0,0,0,0.7); border:1px solid #fff; color:#fff; font-size:10px; border-radius:4px; padding:2px 6px; cursor:pointer;"><i class="fas fa-expand"></i> ချဲ့ကြည့်မည်</button>
           </div>`;
         } else {
-      mediaHtml = `<img src="${mediaUrl}" onclick="openAdminChatPhotoZoom(this.src)" style="max-width:100%; max-height:180px; border-radius:6px; margin-top:4px; cursor:pointer; display:block;" title="ပုံအကြီးချဲ့ကြည့်ရန်" loading="lazy" decoding="async">`;
+      mediaHtml = `<img src="${esc(mediaUrl || '')}" onclick="openAdminChatPhotoZoom(this.src)" style="max-width:100%; max-height:180px; border-radius:6px; margin-top:4px; cursor:pointer; display:block;" title="ပုံအကြီးချဲ့ကြည့်ရန်" loading="lazy" decoding="async">`;
     }
       }
 
-      let formattedText = text || '';
+      const esc = (typeof window.escapeHtml === 'function') ? window.escapeHtml : (s => String(s ?? '').replace(/&/g,'&').replace(/</g,'<').replace(/>/g,'>').replace(/"/g,'"').replace(/'/g,'&#39;'));
+      let formattedText = esc(text || '');
       if (formattedText) {
         // ၁။ YouTube Link ပါလာပါက Chat ထဲတွင် Player ပြသပြီး Click နှိပ်လျှင် App ထဲတွင် တန်းကြည့်စေခြင်း
         const ytRegex = /(?:https?:\/\/)?(?:www\.)?(?:youtube\.com\/(?:watch\?v=|embed\/|shorts\/)|youtu\.be\/)([a-zA-Z0-9_-]{11})/gi;
@@ -7850,7 +7851,7 @@ applySoundToggleUI(isAudioMuted);
         ${isAdmin ? '<span class="chat-admin-tag"><i class="fas fa-crown"></i> Admin Official</span><br>' : isUser ? guestTagHtml : ''}
         ${formattedText ? `<span>${formattedText}</span>` : ''}
         ${mediaHtml}
-        <span style="font-size:9.5px; opacity:0.6; display:block; margin-top:3px; text-align:right;">${timeStr || ''}</span>
+        <span style="font-size:9.5px; opacity:0.6; display:block; margin-top:3px; text-align:right;">${esc(timeStr || '')}</span>
       `;
 
       area.appendChild(bubble);
