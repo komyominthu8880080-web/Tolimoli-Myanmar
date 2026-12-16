@@ -4900,6 +4900,10 @@ function openModal(id) {
   if (m) {
     document.body.appendChild(m);
     m.classList.add('active');
+    // Push history state so browser back closes the modal
+    if (!window.__tlmModalHistory) window.__tlmModalHistory = [];
+    window.__tlmModalHistory.push(id);
+    history.pushState({ modal: id }, '', window.location.href);
     const isCart = (id === 'cartModal');
     const isDetail = (id === 'productDetailModal');
     const zVal = isCart ? '2147483640' : (isDetail ? '10000' : '2147483647');
@@ -4932,6 +4936,15 @@ async function closeModal(id) {
   if (m) {
     m.classList.remove('active');
     m.style.setProperty('display', 'none', 'important');
+  }
+  // Remove from history stack without triggering popstate
+  if (window.__tlmModalHistory && window.__tlmModalHistory.length > 0) {
+    const last = window.__tlmModalHistory[window.__tlmModalHistory.length - 1];
+    if (last === id) {
+      window.__tlmModalHistory.pop();
+      window.__tlmClosingModal = true;
+      history.back();
+    }
   }
   if (id === 'adminOrderDetailModal' || id === 'orderEditModal') {
     const adminM = document.getElementById('adminModal');
@@ -9777,3 +9790,19 @@ window.tlmHardResetDeliveryState = function(recalc) {
     boostVisibleImages();
   }
 })();
+
+// Browser back button closes modals one by one
+window.addEventListener('popstate', function(e) {
+  if (window.__tlmClosingModal) {
+    window.__tlmClosingModal = false;
+    return;
+  }
+  if (window.__tlmModalHistory && window.__tlmModalHistory.length > 0) {
+    const modalId = window.__tlmModalHistory.pop();
+    const m = document.getElementById(modalId);
+    if (m) {
+      m.classList.remove('active');
+      m.style.setProperty('display', 'none', 'important');
+    }
+  }
+});
