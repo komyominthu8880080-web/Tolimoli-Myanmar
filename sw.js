@@ -1,7 +1,7 @@
 // Cache version: update this string on each deploy that changes static assets.
 // Format: YYYYMMDD + short suffix. Cloudflare Pages does not auto-inject a build hash,
 // so bump this manually (or via a simple script) when JS/CSS changes.
-const CACHE_VERSION = '20261215a';
+const CACHE_VERSION = '20261216b';
 const STATIC_CACHE = `tolimoli-static-v${CACHE_VERSION}`;
 const DYNAMIC_CACHE = `tolimoli-dynamic-v${CACHE_VERSION}`;
 
@@ -12,13 +12,13 @@ const STATIC_ASSETS = [
   '/logo.png',
   '/icon-192.png',
   '/icon-512-maskable.png',
-  '/css/style.css?v=20261215a',
-  '/js/helpers.js?v=20261215a',
-  '/js/app-core.js?v=20261215a',
-  '/js/ui-features.js?v=20261215a',
-  '/js/perf-cache.js?v=20261215a',
-  '/js/vip-member.js?v=20261215a',
-  '/js/admin.js?v=20261215a'
+  '/css/style.css?v=20261216b',
+  '/js/helpers.js?v=20261216b',
+  '/js/app-core.js?v=20261216b',
+  '/js/ui-features.js?v=20261216b',
+  '/js/perf-cache.js?v=20261216b',
+  '/js/vip-member.js?v=20261216b',
+  '/js/admin.js?v=20261216b'
 ];
 
 self.addEventListener('install', (e) => {
