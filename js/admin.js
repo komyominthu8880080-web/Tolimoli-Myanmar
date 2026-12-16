@@ -806,7 +806,7 @@ function confirmStockAdjustment() {
           <td style="text-align:center;">${i.qty}</td>
           <td style="text-align:right;">${(i.price * i.qty).toLocaleString()} Ks</td>
         </tr>
-      `).join('');
+      `}).join('');
 
       // Admin Modal ကို အလွှာပိတ်ပေးပြီး ဘောင်ချာ Modal ကို ရှေ့ဆုံး တန်းတင်ခြင်း
     const adminM = document.getElementById('adminModal');
