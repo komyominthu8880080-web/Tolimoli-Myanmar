@@ -561,7 +561,7 @@ function updateCheckoutGrandTotal(deliFee) {
     var categories = DEFAULT_CATEGORIES;
     try {
       var sc = JSON.parse(localStorage.getItem('tm_categories'));
-      if (Array.isArray(sc) && sc.length > 0) categories = sc;
+      if (Array.isArray(sc) && sc.length > 0) categories = Array.from(new Set(sc.map(x => String(x || '').trim()).filter(Boolean)));
     } catch(e) {}
 
     var products = [];
@@ -692,7 +692,7 @@ window.addEventListener('load', function() {
     const pin = localStorage.getItem('tm_admin_pin') || '';
     const res = await fetch('/api/admin-db', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'x-admin-pin': pin },
+      headers: { 'Content-Type': 'application/json', ...(typeof window.getAdminAuthHeader === 'function' ? window.getAdminAuthHeader() : { 'x-admin-pin': pin }) },
       body: JSON.stringify({ path, op, value })
     });
     const json = await res.json();
@@ -739,7 +739,7 @@ window.addEventListener('load', function() {
     _adminChatsInFlight = (async () => {
       try {
         const res = await fetch('/api/admin-db?path=support_chats', {
-          headers: { 'x-admin-pin': pin }
+          headers: (typeof window.getAdminAuthHeader === 'function' ? window.getAdminAuthHeader() : { 'x-admin-pin': pin })
         });
         const data = res.ok ? await res.json() : _adminChatsCache;
         if (data) {
@@ -797,7 +797,7 @@ window.addEventListener('load', function() {
                       return { val: () => data, exists: () => Boolean(data) };
                     }
                     const res = await fetch('/api/orders', {
-                      headers: { 'x-admin-pin': localStorage.getItem('tm_admin_pin') || '' }
+                      headers: (typeof window.getAdminAuthHeader === 'function' ? window.getAdminAuthHeader() : { 'x-admin-pin': localStorage.getItem('tm_admin_pin') || '' })
                     });
                     const data = res.ok ? await res.json() : null;
                     return { val: () => data, exists: () => Boolean(data) };
@@ -821,7 +821,7 @@ window.addEventListener('load', function() {
                     const runSync = async () => {
                       try {
                         const res = await fetch('/api/orders', {
-                          headers: { 'x-admin-pin': localStorage.getItem('tm_admin_pin') || '' }
+                          headers: (typeof window.getAdminAuthHeader === 'function' ? window.getAdminAuthHeader() : { 'x-admin-pin': localStorage.getItem('tm_admin_pin') || '' })
                         });
                         const data = res.ok ? await res.json() : null;
                         cb({ val: () => data, exists: () => Boolean(data) });
@@ -871,7 +871,7 @@ fetchArticles();
         fbDb.ref('shop_categories').on('value', snap => {
       const val = snap.val();
       if (Array.isArray(val) && val.length > 0) {
-        categories = val;
+        categories = Array.from(new Set(val.map(x => String(x || '').trim()).filter(Boolean)));
         localStorage.setItem('tm_categories', JSON.stringify(categories));
         renderCategoryUI();
         renderAdminCategoryChips();
@@ -2846,7 +2846,7 @@ function addToCart(productId, chosenColor) {
     if (exist.qty >= p.stock) return showToast('လက်ကျန်ထက်ကျော်လွန်၍ မရနိုင်ပါ', 'warning');
     exist.qty++;
   } else {
-    cart.push({ cartKey, id: p.id, sku: p.sku || '', name: p.name, color: chosenColor || '', price: p.price, cost: p.cost || 0, thumb, qty: 1 });
+    cart.push({ cartKey, id: p.id, sku: p.sku || '', name: p.name, color: chosenColor || '', price: p.price, cost: p.cost || 0, image: thumb, thumb, qty: 1 });
   }
   saveCart();
   localStorage.setItem('tm_cart_last_activity', Date.now().toString());
@@ -3242,7 +3242,7 @@ setTimeout(() => {
 
     function checkVipBenefitsOnPhoneInput() {
       const pInput = document.getElementById('custPhone');
-      const phone = pInput ? pInput.value.replace(/[^0-9]/g, '') : '';
+      const phone = pInput ? (typeof window.normalizeMyanmarPhone === 'function' ? window.normalizeMyanmarPhone(pInput.value) : pInput.value.replace(/[^0-9]/g, '')) : '';
       const noticeBox = document.getElementById('custVipNotice');
 
       if ((window.tlmIsVipSystemEnabled && !window.tlmIsVipSystemEnabled()) || !phone || phone.length < 8) {
@@ -3680,7 +3680,8 @@ function handleTownshipSelectionIntegration(townshipInputVal) {
     async function submitOrder() {
       if (cart.length === 0) return alert('ခြင်းတောင်းထဲတွင် ပစ္စည်းမရှိပါ');
       const name = document.getElementById('custName').value.trim();
-      const phone = document.getElementById('custPhone').value.trim();
+      const rawPhone = document.getElementById('custPhone').value.trim();
+      const phone = (typeof window.normalizeMyanmarPhone === 'function') ? window.normalizeMyanmarPhone(rawPhone) : rawPhone;
       const address = document.getElementById('custAddress').value.trim();
       const township = document.getElementById('custTownshipInput')?.value.trim() || '';
     
@@ -3949,11 +3950,17 @@ function handleTownshipSelectionIntegration(townshipInputVal) {
         }
         try { saveOrders(); } catch (soErr) { console.warn('saveOrders note:', soErr); }
 
-        fetch('/api/orders', {
+        const apiOrderRes = await fetch('/api/orders', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(newOrder)
-        }).catch(e => console.error('Order API error:', e));
+        });
+        if (!apiOrderRes.ok) {
+          const errJson = await apiOrderRes.json().catch(() => ({}));
+          if (errJson.error) {
+            alert('⚠️ ' + errJson.error);
+          }
+        }
 
         lastSubmittedOrder = newOrder;
         cart = [];
@@ -5183,7 +5190,7 @@ window.closeModal = closeModal;
       window._tlmCustMembersFetching = true;
       const pin = localStorage.getItem('tm_admin_pin') || sessionStorage.getItem('tlm_verified_pin') || '';
       if (pin) {
-        fetch('/api/members?all=1', { headers: { 'x-admin-pin': pin } })
+        fetch('/api/members?all=1', { headers: (typeof window.getAdminAuthHeader === 'function' ? window.getAdminAuthHeader() : { 'x-admin-pin': pin }) })
           .then(r => r.ok ? r.json() : null)
           .then(d => {
             if (d && Array.isArray(d.members)) {
@@ -6280,28 +6287,32 @@ window.editAdminCustomerNote = function(phoneKey, custName) {
     }
 
     function uploadToImgBB(file) {
-  return new Promise((resolve) => {
+  return new Promise(async (resolve) => {
     if (!file) return resolve('');
-
-    const reader = new FileReader();
-    reader.onload = async () => {
-      try {
-        const base64Data = reader.result;
-        // Backend API သို့သာ လှမ်းပို့မည် (API Key လုံးဝ မပေါက်ကြားပါ)
-        const res = await fetch('/api/upload', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ image: base64Data })
+    try {
+      let base64Data = '';
+      if (typeof window.compressImageFile === 'function') {
+        base64Data = await window.compressImageFile(file, 1280, 0.8);
+      } else {
+        base64Data = await new Promise((res) => {
+          const reader = new FileReader();
+          reader.onload = () => res(reader.result || '');
+          reader.onerror = () => res('');
+          reader.readAsDataURL(file);
         });
-        const result = await res.json();
-        resolve(result.url || '');
-      } catch (err) {
-        console.error('Upload error:', err);
-        resolve('');
       }
-    };
-    reader.onerror = () => resolve('');
-    reader.readAsDataURL(file);
+      if (!base64Data) return resolve('');
+      const res = await fetch('/api/upload', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ image: base64Data })
+      });
+      const result = await res.json();
+      resolve(result.url || '');
+    } catch (err) {
+      console.error('Upload error:', err);
+      resolve('');
+    }
   });
 }
 
@@ -6585,7 +6596,7 @@ function copyProductLink(productId) {
           } else {
             cart.push({
               cartKey, id: p.id, sku: p.sku || '', name: p.name, color: colorLabel,
-              price: p.price, cost: p.cost || 0, image: thumb, qty: qty
+              price: p.price, cost: p.cost || 0, image: thumb, thumb, qty: qty
             });
           }
           totalAdded += qty;
@@ -8303,21 +8314,38 @@ async function checkCartStockReservation() {
 
     // ၆။ Account-Free Auto OTP & Tracking
     var currentTrackPhone = '';
-    function trackOrderAccountFree() {
+    async function trackOrderAccountFree() {
   const val = document.getElementById('trackOrderIdInput')?.value.trim();
   const otpBox = document.getElementById('trackOtpVerificationBox');
+  const resBox = document.getElementById('trackResultArea');
   if (otpBox) otpBox.style.display = 'none';
   if (!val) return alert('ဖုန်းနံပါတ် သို့မဟုတ် အော်ဒါနံပါတ် ရိုက်ထည့်ပါ');
 
-  const cleanDigits = val.replace(/[^0-9]/g, '');
+  const cleanDigits = (typeof window.normalizeMyanmarPhone === 'function')
+    ? window.normalizeMyanmarPhone(val)
+    : val.replace(/[^0-9]/g, '');
   const isPhone = /^[0-9]{8,12}$/.test(cleanDigits);
+
+  let matched = [];
   if (isPhone) {
-    const matched = orders.filter(o => o && o.phone && String(o.phone).replace(/[^0-9]/g, '') === cleanDigits);
-    renderTrackedOrdersList(matched);
+    matched = (orders || []).filter(o => o && o.phone && ((typeof window.normalizeMyanmarPhone === 'function' ? window.normalizeMyanmarPhone(o.phone) : String(o.phone).replace(/[^0-9]/g, '')) === cleanDigits));
   } else {
-    const matched = orders.filter(o => o && o.id && String(o.id).toLowerCase().includes(val.toLowerCase()));
-    renderTrackedOrdersList(matched);
+    matched = (orders || []).filter(o => o && o.id && String(o.id).toLowerCase().includes(val.toLowerCase()));
   }
+
+  if (matched.length === 0) {
+    if (resBox) resBox.innerHTML = '<div style="text-align:center; padding:12px; color:#38bdf8; font-size:0.8rem;"><i class="fas fa-spinner fa-spin"></i> အော်ဒါမှတ်တမ်း ရှာဖွေနေပါသည်...</div>';
+    try {
+      const qParam = isPhone ? `phone=${encodeURIComponent(cleanDigits)}` : `id=${encodeURIComponent(val)}`;
+      const res = await fetch(`/api/orders?${qParam}`);
+      if (res.ok) {
+        const remoteData = await res.json();
+        if (Array.isArray(remoteData)) matched = remoteData;
+        else if (remoteData && remoteData.id) matched = [remoteData];
+      }
+    } catch (_) {}
+  }
+  renderTrackedOrdersList(matched);
 }
     function confirmTrackOtp() {
       const otp = document.getElementById('trackOtpInput')?.value.trim();
@@ -9820,15 +9848,3 @@ history.back = function() {
   }
   return __origBack();
 };
-
-// Handle real browser back button (popstate event)
-window.addEventListener('popstate', function(e) {
-  const lightbox = document.getElementById('imageLightboxModal');
-  if (lightbox && lightbox.classList.contains('active')) {
-    e.preventDefault && e.preventDefault();
-    lightbox.classList.remove('active');
-    lightbox.style.display = 'none';
-    // Re-push state so we stay on the page
-    history.pushState({ lightboxClosed: true }, '', window.location.href);
-  }
-}, true);

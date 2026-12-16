@@ -35,11 +35,13 @@ async function syncSingleOrderToCloudApi(orderObj) {
     || '';
 
   const sendPut = async (p) => {
+    const authHeaders = (typeof window.getAdminAuthHeader === 'function') ? window.getAdminAuthHeader() : {};
+    if (p && !authHeaders['x-admin-pin']) authHeaders['x-admin-pin'] = String(p).trim();
     const res = await fetch('/api/orders', {
       method: 'PUT',
       headers: {
         'Content-Type': 'application/json',
-        ...(p ? { 'x-admin-pin': String(p).trim() } : {})
+        ...authHeaders
       },
       body: JSON.stringify(orderObj)
     });
@@ -224,6 +226,7 @@ var currentAdjProductId = null;
         });
       }
 
+      const esc = (typeof window.escapeHtml === 'function') ? window.escapeHtml : (s => String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;'));
       const rowsHtml = filteredProducts.map((p, __sIdx) => {
         let soldCount = 0;
         orders.forEach(o => {
@@ -545,7 +548,7 @@ function confirmStockAdjustment() {
               rows.map((r, i) => `
                 <div style="display:flex; justify-content:space-between; align-items:center; background:rgba(255,255,255,0.04); border:1px solid #1e293b; border-radius:8px; padding:8px 10px;">
                   <div>
-                    <span style="color:#fde047; font-weight:700; font-size:0.74rem; margin-right:6px;">#${filteredOrders.length - i}</span>
+                    <span style="color:#fde047; font-weight:700; font-size:0.74rem; margin-right:6px;">#${i + 1}</span>
                     <b style="font-size:0.8rem; color:#f8fafc;">${r.name}</b>
                     ${r.sku ? `<span style="font-size:0.68rem; color:#38bdf8; margin-left:6px;">[${r.sku}]</span>` : ''}
                   </div>
@@ -595,7 +598,7 @@ function confirmStockAdjustment() {
 
       if (ordFilterBar) {
         const mOpts = `<option value="all" ${selMonth === 'all' ? 'selected' : ''}>📅 လအားလုံး (All)</option>` +
-          sortedMonths.map(ym => `<option value="${ym}" ${selMonth === ym ? 'selected' : ''}>🗓️ ${formatAdminMonthText(ym)}</option>`;}).join('');
+          sortedMonths.map(ym => `<option value="${ym}" ${selMonth === ym ? 'selected' : ''}>🗓️ ${formatAdminMonthText(ym)}</option>`).join('');
 
         ordFilterBar.innerHTML = `
           <select onchange="window._ordFilterMonth = this.value; renderAdminOrders();" style="padding:7px 8px; background:#0f172a; border:1.5px solid #38bdf8; color:#e0f2fe; border-radius:8px; font-size:0.74rem; font-weight:700; outline:none; cursor:pointer;">
@@ -2536,8 +2539,7 @@ function onSearchCompanyTown(cIdx, query) {
                   id: 'p_' + Date.now() + Math.random(), sku: sku, name: r.Name || 'Product',
                   category: r.Category || 'တုန်စက်', price: Number(r.SellingPrice) || 0,
                   cost: Number(r.CostPrice) || 0,
-          suppliers: String(row['Suppliers'] || row['suppliers'] || row['Shop'] || '').split(/[,|/]+/).map(s => s.trim()).filter(Boolean),
-      suppliers: Array.isArray(window.tlmSelectedFormSuppliers) ? [...window.tlmSelectedFormSuppliers] : [], stock: Number(r.Stock) || 0, damaged: 0,
+          suppliers: String(r['Suppliers'] || r['suppliers'] || r['Shop'] || '').split(/[,|/]+/).map(s => s.trim()).filter(Boolean), stock: Number(r.Stock) || 0, damaged: 0,
                   image: 'logo.png', images: ['logo.png'], rating: 5.0
                 });
               }
@@ -4323,7 +4325,7 @@ if (typeof window.renderAdminOrders === 'function' && !window.renderAdminOrders.
     return `
       <div style="background:linear-gradient(135deg, rgba(30,27,75,0.75), rgba(15,23,42,0.9)); border:1px solid rgba(212,175,55,0.35); border-radius:12px; padding:12px; margin:10px 0;">
         <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:8px;">
-          <div style="font-weight:800; font-size:0.84rem; color:#fde047;">💰 ဆိုင်တစ်ခုလုံး လုံးပေါင်း နှင့် ဆိုင်အလိုက် လက်ကျန် အရင်း / အမြတ် ရှင်းတမ်း</div>
+          <div style="font-weight:800; font-size:0.84rem; color:#fde047;">💰 ဆိုင်တစ်ခုလုံး လုံးပေါင်း နှင့်🏪 ဆိုင်အလိုက် လက်ကျန် အရင်း / အမြတ် ရှင်းတမ်း</div>
           <button type="button" onclick="window.copySupplierRestockList()" style="background:#10b981; color:#000; border:none; border-radius:7px; padding:5px 10px; font-size:0.72rem; font-weight:800; cursor:pointer;">📋 Restock စာရင်း Copy ကူးမည်</button>
         </div>
 
@@ -4461,7 +4463,7 @@ if (typeof window.renderAdminOrders === 'function' && !window.renderAdminOrders.
 
     box.innerHTML = `
       <div style="background:rgba(30,27,75,0.65); border:1px solid rgba(56,189,248,0.35); border-radius:12px; padding:12px; margin-top:12px;">
-        <div style="font-weight:800; font-size:0.84rem; color:#7dd3fc; margin-bottom:8px;">🏪 ဆိုင်အလိုက် ရောင်းထွက်ငွေ နှင့် အမြတ်အစစ် (Sales by Supplier)</div>
+        <div style="font-weight:800; font-size:0.84rem; color:#7dd3fc; margin-bottom:8px;">🏪🏪 ဆိုင်အလိုက် ရောင်းထွက်ငွေ နှင့် အမြတ်အစစ် (Sales by Supplier)</div>
         <div style="overflow-x:auto;">
           <table style="width:100%; border-collapse:collapse; font-size:0.74rem; text-align:left;">
             <thead>
@@ -4660,7 +4662,7 @@ if (typeof window.renderAdminOrders === 'function' && !window.renderAdminOrders.
     host.innerHTML = `
       <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
         <div style="color:#fde047; font-weight:900; font-size:0.86rem;">
-          �� ဆိုင်အလိုက် ပစ္စည်းစစ်ထုတ်ရန် နှင့် လက်ကျန်ရှင်းတမ်း:
+          ��🏪 ဆိုင်အလိုက် ပစ္စည်းစစ်ထုတ်ရန် နှင့် လက်ကျန်ရှင်းတမ်း:
         </div>
         <div style="font-size:0.74rem; color:#cbd5e1; font-weight:700;">
           စုစုပေါင်းအရင်း: <b style="color:#fbbf24;">${totalCost.toLocaleString()} Ks</b> |

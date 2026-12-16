@@ -1,7 +1,4 @@
-// Cache version: update this string on each deploy that changes static assets.
-// Format: YYYYMMDD + short suffix. Cloudflare Pages does not auto-inject a build hash,
-// so bump this manually (or via a simple script) when JS/CSS changes.
-const CACHE_VERSION = '20261216b';
+const CACHE_VERSION = '20261216z';
 const STATIC_CACHE = `tolimoli-static-v${CACHE_VERSION}`;
 const DYNAMIC_CACHE = `tolimoli-dynamic-v${CACHE_VERSION}`;
 
@@ -12,13 +9,17 @@ const STATIC_ASSETS = [
   '/logo.png',
   '/icon-192.png',
   '/icon-512-maskable.png',
-  '/css/style.css?v=20261216b',
-  '/js/helpers.js?v=20261216b',
-  '/js/app-core.js?v=20261216b',
-  '/js/ui-features.js?v=20261216b',
-  '/js/perf-cache.js?v=20261216b',
-  '/js/vip-member.js?v=20261216b',
-  '/js/admin.js?v=20261216b'
+  '/css/style.css?v=20261216z',
+  '/js/helpers.js?v=20261216z',
+  '/js/app-core.js?v=20261216z',
+  '/js/ui-features.js?v=20261216z',
+  '/js/perf-cache.js?v=20261216z',
+  '/js/sales-analytics-pro.js?v=20261216z',
+  '/js/vip-member.js?v=20261216z',
+  '/js/free-gift-system.js?v=20261216z',
+  '/js/tlm-pro-suite.js?v=20261216z',
+  '/js/perf-booster.js?v=20261216z',
+  '/js/admin.js?v=20261216z'
 ];
 
 self.addEventListener('install', (e) => {
@@ -61,7 +62,7 @@ self.addEventListener('fetch', (e) => {
     return;
   }
 
-  // HTML navigation: Network-First (2.5s timeout) → cache fallback
+  // HTML navigation: Network-First (2.5s timeout) -> cache fallback
   if (e.request.mode === 'navigate' || requestUrl.pathname === '/' || requestUrl.pathname.endsWith('.html')) {
     e.respondWith(
       Promise.race([
@@ -100,7 +101,7 @@ self.addEventListener('fetch', (e) => {
     return;
   }
 
-  // Same-origin JS/CSS/Images: Cache-First with background refresh
+  // Same-origin JS/CSS/Images: Stale-While-Revalidate
   if (requestUrl.origin === self.location.origin) {
     e.respondWith(
       caches.match(e.request).then((cached) => {

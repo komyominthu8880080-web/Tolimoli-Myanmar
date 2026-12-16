@@ -1407,8 +1407,10 @@ async function verifyAdminPinNow() {
     const result = await res.json();
 
     if (result.success) {
-      sessionStorage.setItem('admin_auth_token', result.token);
-      localStorage.setItem('tm_admin_pin', entered);
+      if (typeof window.setAdminToken === 'function') window.setAdminToken(result.token, false);
+      else sessionStorage.setItem('admin_auth_token', result.token);
+      if (typeof window.setAdminPin === 'function') window.setAdminPin(entered, false);
+      else sessionStorage.setItem('tlm_verified_pin', entered);
       closeAdminPinModalDirect();
       clearPinDigits();
       forceOpenAdminDashboard();
@@ -1428,7 +1430,7 @@ window.ensureAdminScriptLoaded = function(silent) {
   if (!silent && typeof showToast === 'function') showToast('⏳ Admin Dashboard ဖွင့်နေပါသည်...', 'info');
   window.__adminScriptPromise = new Promise(function(resolve, reject) {
     var s = document.createElement('script');
-    s.src = '/js/admin.js?v=20261213t';
+    s.src = '/js/admin.js?v=20261216z';
     s.onload = function() {
       window.__adminScriptLoaded = true;
       resolve();
@@ -1452,7 +1454,7 @@ window.addEventListener('load', function() {
 });
 
 async function forceOpenAdminDashboard() {
-  if (!sessionStorage.getItem('admin_auth_token')) {
+  if (!sessionStorage.getItem('admin_auth_token') && !sessionStorage.getItem('tlm_admin_token')) {
     alert("Admin အဖြစ် ဝင်ရောက်ခွင့် မရှိပါ!");
     return;
   }
@@ -1464,7 +1466,7 @@ async function forceOpenAdminDashboard() {
     });
     return;
   }
-  if (!sessionStorage.getItem('admin_auth_token')) {
+  if (!sessionStorage.getItem('admin_auth_token') && !sessionStorage.getItem('tlm_admin_token')) {
     alert("Admin အဖြစ် ဝင်ရောက်ခွင့် မရှိပါ");
     return;
   }
@@ -3661,7 +3663,7 @@ window.addEventListener('DOMContentLoaded', () => {
     card.style.borderColor = iconBorder;
 
     const viewCartBtnHtml = isCartAdd
-      ? `<button type="button" onclick="this.closest('.tlm-toast-card')?.remove(); if(typeof openCart==='function') openCart();" style="margin-top:8px; background:linear-gradient(135deg, #f59e0b, #d97706); color:#090d16; border:none; border-radius:8px; padding:5px 11px; font-size:0.72rem; font-weight:800; cursor:pointer; display:inline-flex; align-items:center; gap:5px; box-shadow:0 4px 12px rgba(245,158,11,0.3);">🛒 ခြင်းတောင်းကြည့်ရန်</button>`
+      ? `<button type="button" onclick="this.closest('.tlm-toast-card')?.remove(); if(typeof openCartModal==='function') openCartModal();" style="margin-top:8px; background:linear-gradient(135deg, #f59e0b, #d97706); color:#090d16; border:none; border-radius:8px; padding:5px 11px; font-size:0.72rem; font-weight:800; cursor:pointer; display:inline-flex; align-items:center; gap:5px; box-shadow:0 4px 12px rgba(245,158,11,0.3);">🛒 ခြင်းတောင်းကြည့်ရန်</button>`
       : '';
 
     card.innerHTML = `
@@ -4153,7 +4155,7 @@ window.addEventListener('DOMContentLoaded', () => {
     card.className = 'tlm-toast-card';
 
     const viewCartBtnHtml = isCartAdd
-      ? `<button type="button" class="tlm-toast-cta" onclick="this.closest('.tlm-toast-card')?.remove(); if(typeof openCart==='function') openCart();"><span>🛒</span><span>ခြင်းတောင်းကြည့်ရန်</span></button>`
+      ? `<button type="button" class="tlm-toast-cta" onclick="this.closest('.tlm-toast-card')?.remove(); if(typeof openCartModal==='function') openCartModal();"><span>🛒</span><span>ခြင်းတောင်းကြည့်ရန်</span></button>`
       : '';
 
     card.innerHTML = `
