@@ -9808,3 +9808,15 @@ window.addEventListener('popstate', function(e) {
     detail.style.setProperty('display', 'none', 'important');
   }
 });
+
+// Override history.back to handle lightbox specially
+const __origBack = history.back.bind(history);
+history.back = function() {
+  const lightbox = document.getElementById('imageLightboxModal');
+  if (lightbox && lightbox.classList.contains('active')) {
+    lightbox.classList.remove('active');
+    lightbox.style.display = 'none';
+    return; // Don't actually go back
+  }
+  return __origBack();
+};
