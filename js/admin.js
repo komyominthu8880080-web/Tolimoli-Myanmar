@@ -1552,7 +1552,7 @@ function renderAdminColorInputs() {
       const esc = (typeof window.escapeHtml === 'function') ? window.escapeHtml : (s => String(s ?? '').replace(/&/g,'&').replace(/</g,'<').replace(/>/g,'>').replace(/"/g,'"').replace(/'/g,'&#39;'));
       const thumb = (Array.isArray(p.images) && p.images[0]) || p.image || 'logo.png';
       const isPromo = isProductPromo(p);
-      const stockNum = Number(p.stock !== undefined ? p.stock : 10);
+      const stockNum = Number(p.stock !== undefined ? p.stock : 0);
       const isOutOfStock = stockNum <= 0;
       const sellPrice = Number(p.price || 0);
       const costPrice = Number(p.cost || 0);
@@ -1793,7 +1793,7 @@ function renderAdminColorInputs() {
           if (activeSup !== 'UNASSIGNED' && !pSups.includes(activeSup)) return false;
         }
 
-        const stockNum = Number(p.stock !== undefined ? p.stock : 10);
+        const stockNum = Number(p.stock !== undefined ? p.stock : 0);
         const isOutOfStock = stockNum <= 0;
 
         if (currentAdminProductFilterMode === 'instock') {
@@ -1839,7 +1839,7 @@ function renderAdminColorInputs() {
             ${filtered.length === 0 ? '<tr><td colspan="9" style="text-align:center; padding:18px; color:var(--text-muted);">ပစ္စည်း မတွေ့ရှိပါ</td></tr>' : filtered.map((p, __pIdx) => {
               const thumb = (Array.isArray(p.images) && p.images[0]) || p.image || 'logo.png';
               const isPromo = isProductPromo(p);
-              const stockNum = Number(p.stock !== undefined ? p.stock : 10);
+              const stockNum = Number(p.stock !== undefined ? p.stock : 0);
               const isOutOfStock = stockNum <= 0;
               const sellPrice = Number(p.price || 0);
               const costPrice = Number(p.cost || 0);
