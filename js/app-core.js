@@ -4880,7 +4880,8 @@ function openModal(id) {
     document.body.appendChild(m);
     m.classList.add('active');
     const isCart = (id === 'cartModal');
-    const zVal = isCart ? '2147483640' : '2147483647';
+    const isDetail = (id === 'productDetailModal');
+    const zVal = isCart ? '2147483640' : (isDetail ? '10000' : '2147483647');
     m.style.setProperty('display', 'flex', 'important');
     m.style.setProperty('position', 'fixed', 'important');
     m.style.setProperty('inset', '0', 'important');
