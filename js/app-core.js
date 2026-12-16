@@ -9810,26 +9810,29 @@ window.addEventListener('popstate', function(e) {
     window.__tlmClosingModal = false;
     return;
   }
-  if (window.__tlmModalHistory && window.__tlmModalHistory.length > 0) {
-    const modalId = window.__tlmModalHistory.pop();
-    if (modalId === 'imageLightboxModal') {
-      const modal = document.getElementById('imageLightboxModal');
-      const detailModal = document.getElementById('productDetailModal');
-      if (modal) {
-        modal.classList.remove('active');
-        modal.style.removeProperty('display');
-      }
-      if (detailModal && detailModal.dataset.wasActive === '1') {
-        detailModal.style.removeProperty('display');
-        detailModal.classList.add('active');
-        delete detailModal.dataset.wasActive;
-      }
-    } else {
-      const m = document.getElementById(modalId);
-      if (m) {
-        m.classList.remove('active');
-        m.style.setProperty('display', 'none', 'important');
-      }
+  if (!window.__tlmModalHistory || window.__tlmModalHistory.length === 0) return;
+  
+  const modalId = window.__tlmModalHistory.pop();
+  
+  if (modalId === 'imageLightboxModal') {
+    const modal = document.getElementById('imageLightboxModal');
+    const detailModal = document.getElementById('productDetailModal');
+    if (modal) {
+      modal.classList.remove('active');
+      modal.style.setProperty('display', 'none', 'important');
+    }
+    // Always restore detail modal if it was open
+    if (detailModal) {
+      detailModal.style.removeProperty('display');
+      detailModal.classList.add('active');
+      detailModal.style.setProperty('display', 'flex', 'important');
+      delete detailModal.dataset.wasActive;
+    }
+  } else {
+    const m = document.getElementById(modalId);
+    if (m) {
+      m.classList.remove('active');
+      m.style.setProperty('display', 'none', 'important');
     }
   }
 });
