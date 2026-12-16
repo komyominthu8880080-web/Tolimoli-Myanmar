@@ -9820,3 +9820,15 @@ history.back = function() {
   }
   return __origBack();
 };
+
+// Handle real browser back button (popstate event)
+window.addEventListener('popstate', function(e) {
+  const lightbox = document.getElementById('imageLightboxModal');
+  if (lightbox && lightbox.classList.contains('active')) {
+    e.preventDefault && e.preventDefault();
+    lightbox.classList.remove('active');
+    lightbox.style.display = 'none';
+    // Re-push state so we stay on the page
+    history.pushState({ lightboxClosed: true }, '', window.location.href);
+  }
+}, true);
