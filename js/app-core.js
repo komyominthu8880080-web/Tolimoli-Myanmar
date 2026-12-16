@@ -8732,54 +8732,24 @@ function openImageLightbox(index) {
   currentLightboxIndex = (index >= 0 && index < currentLightboxImages.length) ? index : 0;
   updateLightboxView();
   const modal = document.getElementById('imageLightboxModal');
-  const detailModal = document.getElementById('productDetailModal');
   if (modal) {
     if (modal.parentElement !== document.body) {
       document.body.appendChild(modal);
     }
-    // Hide product detail modal completely while lightbox is open
-    if (detailModal) {
-      detailModal.dataset.wasActive = detailModal.classList.contains('active') ? '1' : '0';
-      detailModal.style.setProperty('display', 'none', 'important');
-    }
     modal.style.cssText = 'display:flex !important; position:fixed !important; inset:0 !important; z-index:2147483647 !important; background:rgba(0,0,0,0.95) !important; flex-direction:column !important; justify-content:center !important; align-items:center !important;';
     modal.classList.add('active');
-    // Push history for back button
-    if (!window.__tlmModalHistory) window.__tlmModalHistory = [];
-    window.__tlmModalHistory.push('imageLightboxModal');
-    history.pushState({ modal: 'imageLightboxModal' }, '', window.location.href);
-    // Re-apply after a tick in case other scripts override
-    setTimeout(() => {
-      if (detailModal) detailModal.style.setProperty('display', 'none', 'important');
-      modal.style.setProperty('z-index', '2147483647', 'important');
-      modal.style.setProperty('display', 'flex', 'important');
-    }, 50);
+    history.pushState({ lightbox: true }, '', window.location.href);
   }
 }
 
 function closeImageLightbox() {
   const modal = document.getElementById('imageLightboxModal');
-  const detailModal = document.getElementById('productDetailModal');
   if (modal) {
     modal.classList.remove('active');
-    modal.style.removeProperty('display');
-    modal.style.removeProperty('z-index');
+    modal.style.setProperty('display', 'none', 'important');
   }
-  // Restore product detail modal
-  if (detailModal && detailModal.dataset.wasActive === '1') {
-    detailModal.style.removeProperty('display');
-    detailModal.classList.add('active');
-    delete detailModal.dataset.wasActive;
-  }
-  // Remove from history
-  if (window.__tlmModalHistory && window.__tlmModalHistory.length > 0) {
-    const last = window.__tlmModalHistory[window.__tlmModalHistory.length - 1];
-    if (last === 'imageLightboxModal') {
-      window.__tlmModalHistory.pop();
-      window.__tlmSkipPop = true;
-      history.back();
-    }
-  }
+  window.__tlmSkipPop = true;
+  history.back();
 }
 
 
@@ -9804,43 +9774,28 @@ window.tlmHardResetDeliveryState = function(recalc) {
   }
 })();
 
-// Browser back button closes topmost modal only
+// Browser back button closes topmost overlay
 window.addEventListener('popstate', function(e) {
   if (window.__tlmSkipPop) {
     window.__tlmSkipPop = false;
     return;
   }
-  // Find the topmost open modal and close it
   const lightbox = document.getElementById('imageLightboxModal');
-  const detail = document.getElementById('productDetailModal');
-  const cart = document.getElementById('cartModal');
-  const admin = document.getElementById('adminModal');
-  
-  if (lightbox && lightbox.classList.contains('active')) {
+  if (lightbox && (lightbox.classList.contains('active') || getComputedStyle(lightbox).display === 'flex')) {
     lightbox.classList.remove('active');
     lightbox.style.setProperty('display', 'none', 'important');
-    // Restore detail if it was open
-    if (detail && detail.dataset.wasActive === '1') {
-      detail.style.removeProperty('display');
-      detail.classList.add('active');
-      detail.style.setProperty('display', 'flex', 'important');
-      delete detail.dataset.wasActive;
-    }
     return;
   }
+  const detail = document.getElementById('productDetailModal');
   if (detail && detail.classList.contains('active')) {
     detail.classList.remove('active');
     detail.style.setProperty('display', 'none', 'important');
     return;
   }
+  const cart = document.getElementById('cartModal');
   if (cart && cart.classList.contains('active')) {
     cart.classList.remove('active');
     cart.style.setProperty('display', 'none', 'important');
-    return;
-  }
-  if (admin && admin.classList.contains('active')) {
-    admin.classList.remove('active');
-    admin.style.setProperty('display', 'none', 'important');
     return;
   }
 });
