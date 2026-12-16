@@ -8744,6 +8744,10 @@ function openImageLightbox(index) {
     }
     modal.style.cssText = 'display:flex !important; position:fixed !important; inset:0 !important; z-index:2147483647 !important; background:rgba(0,0,0,0.95) !important; flex-direction:column !important; justify-content:center !important; align-items:center !important;';
     modal.classList.add('active');
+    // Push history for back button
+    if (!window.__tlmModalHistory) window.__tlmModalHistory = [];
+    window.__tlmModalHistory.push('imageLightboxModal');
+    history.pushState({ modal: 'imageLightboxModal' }, '', window.location.href);
     // Re-apply after a tick in case other scripts override
     setTimeout(() => {
       if (detailModal) detailModal.style.setProperty('display', 'none', 'important');
@@ -8766,6 +8770,15 @@ function closeImageLightbox() {
     detailModal.style.removeProperty('display');
     detailModal.classList.add('active');
     delete detailModal.dataset.wasActive;
+  }
+  // Remove from history
+  if (window.__tlmModalHistory && window.__tlmModalHistory.length > 0) {
+    const last = window.__tlmModalHistory[window.__tlmModalHistory.length - 1];
+    if (last === 'imageLightboxModal') {
+      window.__tlmModalHistory.pop();
+      window.__tlmClosingModal = true;
+      history.back();
+    }
   }
 }
 
@@ -9799,10 +9812,24 @@ window.addEventListener('popstate', function(e) {
   }
   if (window.__tlmModalHistory && window.__tlmModalHistory.length > 0) {
     const modalId = window.__tlmModalHistory.pop();
-    const m = document.getElementById(modalId);
-    if (m) {
-      m.classList.remove('active');
-      m.style.setProperty('display', 'none', 'important');
+    if (modalId === 'imageLightboxModal') {
+      const modal = document.getElementById('imageLightboxModal');
+      const detailModal = document.getElementById('productDetailModal');
+      if (modal) {
+        modal.classList.remove('active');
+        modal.style.removeProperty('display');
+      }
+      if (detailModal && detailModal.dataset.wasActive === '1') {
+        detailModal.style.removeProperty('display');
+        detailModal.classList.add('active');
+        delete detailModal.dataset.wasActive;
+      }
+    } else {
+      const m = document.getElementById(modalId);
+      if (m) {
+        m.classList.remove('active');
+        m.style.setProperty('display', 'none', 'important');
+      }
     }
   }
 });
