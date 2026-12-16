@@ -8702,30 +8702,35 @@ function openImageLightbox(index) {
     if (modal.parentElement !== document.body) {
       document.body.appendChild(modal);
     }
-    // Temporarily lower product detail modal so lightbox is clearly on top
+    // Hide product detail modal completely while lightbox is open
     if (detailModal) {
-      detailModal.dataset.prevZ = detailModal.style.zIndex || '';
-      detailModal.style.setProperty('z-index', '1', 'important');
+      detailModal.dataset.wasActive = detailModal.classList.contains('active') ? '1' : '0';
+      detailModal.style.setProperty('display', 'none', 'important');
     }
-    modal.style.setProperty('z-index', '2147483647', 'important');
-    modal.style.setProperty('position', 'fixed', 'important');
-    modal.style.setProperty('inset', '0', 'important');
+    modal.style.cssText = 'display:flex !important; position:fixed !important; inset:0 !important; z-index:2147483647 !important; background:rgba(0,0,0,0.95) !important; flex-direction:column !important; justify-content:center !important; align-items:center !important;';
     modal.classList.add('active');
+    // Re-apply after a tick in case other scripts override
+    setTimeout(() => {
+      if (detailModal) detailModal.style.setProperty('display', 'none', 'important');
+      modal.style.setProperty('z-index', '2147483647', 'important');
+      modal.style.setProperty('display', 'flex', 'important');
+    }, 50);
   }
 }
 
 function closeImageLightbox() {
   const modal = document.getElementById('imageLightboxModal');
   const detailModal = document.getElementById('productDetailModal');
-  if (modal) modal.classList.remove('active');
-  // Restore product detail modal z-index
-  if (detailModal && detailModal.dataset.prevZ !== undefined) {
-    if (detailModal.dataset.prevZ) {
-      detailModal.style.zIndex = detailModal.dataset.prevZ;
-    } else {
-      detailModal.style.removeProperty('z-index');
-    }
-    delete detailModal.dataset.prevZ;
+  if (modal) {
+    modal.classList.remove('active');
+    modal.style.removeProperty('display');
+    modal.style.removeProperty('z-index');
+  }
+  // Restore product detail modal
+  if (detailModal && detailModal.dataset.wasActive === '1') {
+    detailModal.style.removeProperty('display');
+    detailModal.classList.add('active');
+    delete detailModal.dataset.wasActive;
   }
 }
 
