@@ -4942,7 +4942,7 @@ async function closeModal(id) {
     const last = window.__tlmModalHistory[window.__tlmModalHistory.length - 1];
     if (last === id) {
       window.__tlmModalHistory.pop();
-      window.__tlmClosingModal = true;
+      window.__tlmSkipPop = true;
       history.back();
     }
   }
@@ -8776,7 +8776,7 @@ function closeImageLightbox() {
     const last = window.__tlmModalHistory[window.__tlmModalHistory.length - 1];
     if (last === 'imageLightboxModal') {
       window.__tlmModalHistory.pop();
-      window.__tlmClosingModal = true;
+      window.__tlmSkipPop = true;
       history.back();
     }
   }
@@ -9804,35 +9804,43 @@ window.tlmHardResetDeliveryState = function(recalc) {
   }
 })();
 
-// Browser back button closes modals one by one
+// Browser back button closes topmost modal only
 window.addEventListener('popstate', function(e) {
-  if (window.__tlmClosingModal) {
-    window.__tlmClosingModal = false;
+  if (window.__tlmSkipPop) {
+    window.__tlmSkipPop = false;
     return;
   }
-  if (!window.__tlmModalHistory || window.__tlmModalHistory.length === 0) return;
+  // Find the topmost open modal and close it
+  const lightbox = document.getElementById('imageLightboxModal');
+  const detail = document.getElementById('productDetailModal');
+  const cart = document.getElementById('cartModal');
+  const admin = document.getElementById('adminModal');
   
-  const modalId = window.__tlmModalHistory.pop();
-  
-  if (modalId === 'imageLightboxModal') {
-    const modal = document.getElementById('imageLightboxModal');
-    const detailModal = document.getElementById('productDetailModal');
-    if (modal) {
-      modal.classList.remove('active');
-      modal.style.setProperty('display', 'none', 'important');
+  if (lightbox && lightbox.classList.contains('active')) {
+    lightbox.classList.remove('active');
+    lightbox.style.setProperty('display', 'none', 'important');
+    // Restore detail if it was open
+    if (detail && detail.dataset.wasActive === '1') {
+      detail.style.removeProperty('display');
+      detail.classList.add('active');
+      detail.style.setProperty('display', 'flex', 'important');
+      delete detail.dataset.wasActive;
     }
-    // Always restore detail modal if it was open
-    if (detailModal) {
-      detailModal.style.removeProperty('display');
-      detailModal.classList.add('active');
-      detailModal.style.setProperty('display', 'flex', 'important');
-      delete detailModal.dataset.wasActive;
-    }
-  } else {
-    const m = document.getElementById(modalId);
-    if (m) {
-      m.classList.remove('active');
-      m.style.setProperty('display', 'none', 'important');
-    }
+    return;
+  }
+  if (detail && detail.classList.contains('active')) {
+    detail.classList.remove('active');
+    detail.style.setProperty('display', 'none', 'important');
+    return;
+  }
+  if (cart && cart.classList.contains('active')) {
+    cart.classList.remove('active');
+    cart.style.setProperty('display', 'none', 'important');
+    return;
+  }
+  if (admin && admin.classList.contains('active')) {
+    admin.classList.remove('active');
+    admin.style.setProperty('display', 'none', 'important');
+    return;
   }
 });
