@@ -4302,8 +4302,8 @@ window.addEventListener('DOMContentLoaded', () => {
   st.id = 'tlmLightweightImgFrontCss';
   st.textContent = `
     #productModal, #productDetailModal, #itemModal, #detailModal { z-index: 9999 !important; }
-    #imageModal, #zoomModal, #fullImageModal, #lightboxModal, #tlmImageLightbox, #inAppMediaModal {
-      z-index: 2147483646 !important;
+    #imageModal, #zoomModal, #fullImageModal, #lightboxModal, #tlmImageLightbox, #inAppMediaModal, #imageLightboxModal {
+      z-index: 2147483647 !important;
     }
   `;
   document.head.appendChild(st);
