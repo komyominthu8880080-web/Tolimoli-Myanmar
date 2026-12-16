@@ -8696,7 +8696,15 @@ function openImageLightbox(index) {
   
   currentLightboxIndex = (index >= 0 && index < currentLightboxImages.length) ? index : 0;
   updateLightboxView();
-  document.getElementById('imageLightboxModal').classList.add('active');
+  const modal = document.getElementById('imageLightboxModal');
+  if (modal) {
+    // Move to body so it isn't trapped in a lower stacking context
+    if (modal.parentElement !== document.body) {
+      document.body.appendChild(modal);
+    }
+    modal.style.setProperty('z-index', '2147483647', 'important');
+    modal.classList.add('active');
+  }
 }
 
 function closeImageLightbox() {
