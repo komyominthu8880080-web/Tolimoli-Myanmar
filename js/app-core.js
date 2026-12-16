@@ -9774,33 +9774,13 @@ window.tlmHardResetDeliveryState = function(recalc) {
   }
 })();
 
-// Browser back button closes topmost overlay
+// Browser back button - close only lightbox, keep detail open
 window.addEventListener('popstate', function(e) {
-  console.log('[BACK] popstate fired, state:', e.state);
-  if (window.__tlmSkipPop) {
-    console.log('[BACK] skipped');
-    window.__tlmSkipPop = false;
-    return;
-  }
   const lightbox = document.getElementById('imageLightboxModal');
-  const lbActive = lightbox && (lightbox.classList.contains('active') || getComputedStyle(lightbox).display === 'flex');
-  console.log('[BACK] lightbox active:', lbActive);
-  if (lbActive) {
+  if (lightbox && lightbox.classList.contains('active')) {
     lightbox.classList.remove('active');
-    lightbox.style.setProperty('display', 'none', 'important');
-    console.log('[BACK] closed lightbox only');
-    return;
-  }
-  const detail = document.getElementById('productDetailModal');
-  if (detail && detail.classList.contains('active')) {
-    detail.classList.remove('active');
-    detail.style.setProperty('display', 'none', 'important');
-    return;
-  }
-  const cart = document.getElementById('cartModal');
-  if (cart && cart.classList.contains('active')) {
-    cart.classList.remove('active');
-    cart.style.setProperty('display', 'none', 'important');
+    lightbox.style.display = 'none';
+    // Do NOT touch productDetailModal
     return;
   }
 });
