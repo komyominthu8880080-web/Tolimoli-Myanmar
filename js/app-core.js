@@ -1432,7 +1432,17 @@ orders = deduplicateOrders(raw);
         const rawVariantList = (Array.isArray(p.colors) && p.colors.length > 0)
           ? p.colors
           : (Array.isArray(p.colorVariants) ? p.colorVariants.map(v => v && v.color) : []);
-        const colors = rawVariantList.map(c => String(c || '').trim()).filter(Boolean);
+        // Filter out variants with stock <= 0
+        const variantStockMap = {};
+        if (Array.isArray(p.colorVariants)) {
+          p.colorVariants.forEach(v => {
+            if (v && v.color) variantStockMap[v.color] = Number(v.qty) || 0;
+          });
+        }
+        let colors = rawVariantList.map(c => String(c || '').trim()).filter(Boolean);
+        if (Object.keys(variantStockMap).length > 0) {
+          colors = colors.filter(c => (variantStockMap[c] || 0) > 0);
+        }
         if (!cardSelectedColors[p.id] && colors.length > 0) cardSelectedColors[p.id] = colors[0];
         const hasMultiVariants = colors.length > 1;
         const cardVariantsHtml = hasMultiVariants ? `
@@ -2530,13 +2540,24 @@ const hasLen = setSpecDisplay('specLengthBox', 'specLengthVal', p.length);
 
       // --- Multi-Color Quantities Setup ---
       window.detailColorQuantities = {};
-      const colors = Array.isArray(p.colors) ? p.colors.filter(c => c && c.trim() !== '') : [];
+      // Build stock map from colorVariants
+      const variantStockMap = {};
+      if (Array.isArray(p.colorVariants)) {
+        p.colorVariants.forEach(v => {
+          if (v && v.color) variantStockMap[v.color] = Number(v.qty) || 0;
+        });
+      }
+      let colors = Array.isArray(p.colors) ? p.colors.filter(c => c && c.trim() !== '') : [];
+      // Filter out colors with stock <= 0 (if stock info exists)
+      if (Object.keys(variantStockMap).length > 0) {
+        colors = colors.filter(c => (variantStockMap[c] || 0) > 0);
+      }
       if (colors.length > 0) {
         colors.forEach((c, idx) => {
           window.detailColorQuantities[c] = (idx === 0) ? 1 : 0;
         });
         renderColorVariantRows(colors);
-      } else {
+      } else if (Object.keys(variantStockMap).length === 0) {
         window.detailColorQuantities['ပုံမှန်'] = 1;
         renderColorVariantRows(['ပုံမှန်']);
       }
