@@ -9773,28 +9773,34 @@ window.tlmHardResetDeliveryState = function(recalc) {
   }
 })();
 
-// Browser back button - step by step
+// Browser back button - simple approach
+let __lightboxWasOpen = false;
+const origOpenLightbox = window.openImageLightbox;
+window.openImageLightbox = function(idx) {
+  __lightboxWasOpen = true;
+  return origOpenLightbox.apply(this, arguments);
+};
+const origCloseLightbox = window.closeImageLightbox;
+window.closeImageLightbox = function() {
+  __lightboxWasOpen = false;
+  return origCloseLightbox.apply(this, arguments);
+};
+
 window.addEventListener('popstate', function(e) {
   const lightbox = document.getElementById('imageLightboxModal');
   const detail = document.getElementById('productDetailModal');
-  window.__lastPop = { lb: lightbox?.classList.contains('active'), det: detail?.classList.contains('active'), time: Date.now() };
   
-  // If lightbox is open, close only lightbox
-  if (lightbox && lightbox.classList.contains('active')) {
+  if (__lightboxWasOpen && lightbox) {
+    __lightboxWasOpen = false;
     lightbox.classList.remove('active');
     lightbox.style.display = 'none';
-    window.__lastPop.action = 'closed lightbox';
+    // Re-push to stay on detail
+    history.pushState({ stay: true }, '', window.location.href);
     return;
   }
   
-  // If detail is open and no lightbox, close detail
   if (detail && detail.classList.contains('active')) {
     detail.classList.remove('active');
     detail.style.setProperty('display', 'none', 'important');
-    if (window.__tlmModalHistory) {
-      const idx = window.__tlmModalHistory.indexOf('productDetailModal');
-      if (idx >= 0) window.__tlmModalHistory.splice(idx, 1);
-    }
-    return;
   }
 });
