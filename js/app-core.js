@@ -1403,7 +1403,7 @@ orders = deduplicateOrders(raw);
       }
 
       grid.innerHTML = filtered.map(p => {
-        const stockNum = Number(p.stock !== undefined ? p.stock : 10);
+        const stockNum = Number(p.stock !== undefined ? p.stock : 0);
         const isOutOfStock = stockNum <= 0;
         const isLowStock = stockNum > 0 && stockNum <= 3;
         const isWishlisted = (wishlist || []).includes(p.id);
@@ -1592,7 +1592,7 @@ function renderSearchSuggestions(query) {
   box.innerHTML = matches.map(p => {
     const imgUrl = (Array.isArray(p.images) && p.images.length > 0) ? p.images[0] : (p.image || 'logo.png');
     const priceFormatted = Number(p.price || 0).toLocaleString();
-    const isOut = Number(p.stock !== undefined ? p.stock : 10) <= 0;
+    const isOut = Number(p.stock !== undefined ? p.stock : 0) <= 0;
 
     return `
       <div onclick="selectSearchSuggestion('${p.id}')" style="display: flex; align-items: center; gap: 8px; padding: 6px 8px; border-radius: 6px; cursor: pointer; transition: background 0.2s;" onmouseover="this.style.background='rgba(99,102,241,0.2)'" onmouseout="this.style.background='transparent'">
@@ -2401,7 +2401,7 @@ function formatExpiryInput(input) {
       const modalContentBox = document.querySelector('#productDetailModal .modal-content');
       if (modalContentBox) modalContentBox.scrollTop = 0;
 
-      const stockNum = Number(p.stock !== undefined ? p.stock : 10);
+      const stockNum = Number(p.stock !== undefined ? p.stock : 0);
       const isOutOfStock = stockNum <= 0;
       const isLowStock = stockNum > 0 && stockNum <= 3;
 
@@ -6370,7 +6370,7 @@ function copyProductLink(productId) {
         const pCats = Array.isArray(p.categories) && p.categories.length > 0 ? p.categories : (p.category ? [p.category] : []);
         return pCats.includes(catName) || (p.category && p.category.includes(catName));
       });
-      const inStockFirst = matched.find(p => Number(p.stock !== undefined ? p.stock : 10) > 0) || matched[0];
+      const inStockFirst = matched.find(p => Number(p.stock !== undefined ? p.stock : 0) > 0) || matched[0];
       const autoImg = inStockFirst
         ? ((Array.isArray(inStockFirst.images) && inStockFirst.images[0]) || inStockFirst.image || '/logo.png')
         : '/logo.png';
@@ -6463,7 +6463,7 @@ function copyProductLink(productId) {
       let inCount = 0, outCount = 0, promoCount = 0;
 
       allList.forEach(p => {
-        const stockNum = Number(p.stock !== undefined ? p.stock : 10);
+        const stockNum = Number(p.stock !== undefined ? p.stock : 0);
         if (stockNum <= 0 || p.isHidden) outCount++;
         else inCount++;
         if (isProductPromo(p)) promoCount++;
