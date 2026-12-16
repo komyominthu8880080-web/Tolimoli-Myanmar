@@ -9789,11 +9789,13 @@ window.closeImageLightbox = function() {
 window.addEventListener('popstate', function(e) {
   const lightbox = document.getElementById('imageLightboxModal');
   const detail = document.getElementById('productDetailModal');
+  window.__dbg = { flag: __lightboxWasOpen, lbActive: lightbox?.classList.contains('active'), detActive: detail?.classList.contains('active') };
   
   if (__lightboxWasOpen && lightbox) {
     __lightboxWasOpen = false;
     lightbox.classList.remove('active');
     lightbox.style.display = 'none';
+    window.__dbg.action = 'closed lightbox';
     // Re-push to stay on detail
     history.pushState({ stay: true }, '', window.location.href);
     return;
