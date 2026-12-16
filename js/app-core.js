@@ -8738,7 +8738,7 @@ function openImageLightbox(index) {
     }
     modal.style.cssText = 'display:flex !important; position:fixed !important; inset:0 !important; z-index:2147483647 !important; background:rgba(0,0,0,0.95) !important; flex-direction:column !important; justify-content:center !important; align-items:center !important;';
     modal.classList.add('active');
-    history.pushState({ lightbox: true }, '', window.location.href);
+    // No separate history for lightbox
   }
 }
 
@@ -8748,8 +8748,7 @@ function closeImageLightbox() {
     modal.classList.remove('active');
     modal.style.setProperty('display', 'none', 'important');
   }
-  window.__tlmSkipPop = true;
-  history.back();
+  // No history.back for lightbox
 }
 
 
@@ -9774,20 +9773,24 @@ window.tlmHardResetDeliveryState = function(recalc) {
   }
 })();
 
-// Browser back button - close only lightbox, keep detail open
+// Browser back button
 window.addEventListener('popstate', function(e) {
   const lightbox = document.getElementById('imageLightboxModal');
-  const detail = document.getElementById('productDetailModal');
-  console.log('[POP]', {
-    lbActive: lightbox?.classList.contains('active'),
-    detActive: detail?.classList.contains('active'),
-    state: e.state
-  });
+  // If lightbox is open, close it and re-push state to stay on detail
   if (lightbox && lightbox.classList.contains('active')) {
     lightbox.classList.remove('active');
     lightbox.style.display = 'none';
-    console.log('[POP] closed lightbox, detail still:', detail?.classList.contains('active'));
+    // Re-push state so next back closes detail
+    history.pushState({ modal: 'productDetailModal' }, '', window.location.href);
     return;
   }
-  console.log('[POP] lightbox not active, doing nothing');
+  // Otherwise close the top modal from history stack
+  if (window.__tlmModalHistory && window.__tlmModalHistory.length > 0) {
+    const modalId = window.__tlmModalHistory.pop();
+    const m = document.getElementById(modalId);
+    if (m) {
+      m.classList.remove('active');
+      m.style.setProperty('display', 'none', 'important');
+    }
+  }
 });
