@@ -8738,7 +8738,7 @@ function openImageLightbox(index) {
     }
     modal.style.cssText = 'display:flex !important; position:fixed !important; inset:0 !important; z-index:2147483647 !important; background:rgba(0,0,0,0.95) !important; flex-direction:column !important; justify-content:center !important; align-items:center !important;';
     modal.classList.add('active');
-    // No separate history for lightbox
+    history.pushState({ lightbox: true }, '', window.location.href);
   }
 }
 
@@ -9773,24 +9773,26 @@ window.tlmHardResetDeliveryState = function(recalc) {
   }
 })();
 
-// Browser back button
+// Browser back button - step by step
 window.addEventListener('popstate', function(e) {
   const lightbox = document.getElementById('imageLightboxModal');
-  // If lightbox is open, close it and re-push state to stay on detail
+  const detail = document.getElementById('productDetailModal');
+  
+  // If lightbox is open, close only lightbox
   if (lightbox && lightbox.classList.contains('active')) {
     lightbox.classList.remove('active');
     lightbox.style.display = 'none';
-    // Re-push state so next back closes detail
-    history.pushState({ modal: 'productDetailModal' }, '', window.location.href);
     return;
   }
-  // Otherwise close the top modal from history stack
-  if (window.__tlmModalHistory && window.__tlmModalHistory.length > 0) {
-    const modalId = window.__tlmModalHistory.pop();
-    const m = document.getElementById(modalId);
-    if (m) {
-      m.classList.remove('active');
-      m.style.setProperty('display', 'none', 'important');
+  
+  // If detail is open and no lightbox, close detail
+  if (detail && detail.classList.contains('active')) {
+    detail.classList.remove('active');
+    detail.style.setProperty('display', 'none', 'important');
+    if (window.__tlmModalHistory) {
+      const idx = window.__tlmModalHistory.indexOf('productDetailModal');
+      if (idx >= 0) window.__tlmModalHistory.splice(idx, 1);
     }
+    return;
   }
 });
