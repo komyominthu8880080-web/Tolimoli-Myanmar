@@ -8697,19 +8697,39 @@ function openImageLightbox(index) {
   currentLightboxIndex = (index >= 0 && index < currentLightboxImages.length) ? index : 0;
   updateLightboxView();
   const modal = document.getElementById('imageLightboxModal');
+  const detailModal = document.getElementById('productDetailModal');
   if (modal) {
-    // Move to body so it isn't trapped in a lower stacking context
     if (modal.parentElement !== document.body) {
       document.body.appendChild(modal);
     }
+    // Temporarily lower product detail modal so lightbox is clearly on top
+    if (detailModal) {
+      detailModal.dataset.prevZ = detailModal.style.zIndex || '';
+      detailModal.style.setProperty('z-index', '1', 'important');
+    }
     modal.style.setProperty('z-index', '2147483647', 'important');
+    modal.style.setProperty('position', 'fixed', 'important');
+    modal.style.setProperty('inset', '0', 'important');
     modal.classList.add('active');
   }
 }
 
 function closeImageLightbox() {
-  document.getElementById('imageLightboxModal').classList.remove('active');
+  const modal = document.getElementById('imageLightboxModal');
+  const detailModal = document.getElementById('productDetailModal');
+  if (modal) modal.classList.remove('active');
+  // Restore product detail modal z-index
+  if (detailModal && detailModal.dataset.prevZ !== undefined) {
+    if (detailModal.dataset.prevZ) {
+      detailModal.style.zIndex = detailModal.dataset.prevZ;
+    } else {
+      detailModal.style.removeProperty('z-index');
+    }
+    delete detailModal.dataset.prevZ;
+  }
 }
+
+
 
 function updateLightboxView() {
   const imgEl = document.getElementById('lightboxActiveImg');
