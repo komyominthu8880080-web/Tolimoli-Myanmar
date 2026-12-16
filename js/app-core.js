@@ -9777,7 +9777,7 @@ window.tlmHardResetDeliveryState = function(recalc) {
 let __lightboxWasOpen = false;
 const origOpenLightbox = window.openImageLightbox;
 window.openImageLightbox = function(idx) {
-  __lightboxWasOpen = true;
+  __lightboxWasOpen = true; window.__flagLog = (window.__flagLog||[]).concat(["SET TRUE at " + Date.now()]);
   return origOpenLightbox.apply(this, arguments);
 };
 const origCloseLightbox = window.closeImageLightbox;
@@ -9789,7 +9789,7 @@ window.closeImageLightbox = function() {
 window.addEventListener('popstate', function(e) {
   const lightbox = document.getElementById('imageLightboxModal');
   const detail = document.getElementById('productDetailModal');
-  window.__dbg = { flag: __lightboxWasOpen, lbActive: lightbox?.classList.contains('active'), detActive: detail?.classList.contains('active') };
+  window.__flagLog = (window.__flagLog||[]).concat(["POP at " + Date.now() + " flag=" + __lightboxWasOpen]); window.__dbg = { flag: __lightboxWasOpen, lbActive: lightbox?.classList.contains('active'), detActive: detail?.classList.contains('active') };
   
   if (__lightboxWasOpen && lightbox) {
     __lightboxWasOpen = false;
