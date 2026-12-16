@@ -144,7 +144,7 @@ html {
     .modal-close { position: absolute !important; top: 12px !important; right: 12px !important; background: #ff4757 !important; color: #ffffff !important; width: 30px !important; height: 30px !important; border-radius: 50% !important; display: flex !important; align-items: center !important; justify-content: center !important; font-size: 16px !important; font-weight: bold !important; border: 2px solid #ffffff !important; cursor: pointer !important; z-index: 9999 !important; }
 
     .detail-media { width: 100%; border-radius: 10px; overflow: hidden; margin-bottom: 8px; background: #000; }
-    .detail-media img, .detail-media video { width: 100%; max-height: 240px; object-fit: contain; display: block; }
+    .detail-media img, .detail-media video { width: 100%; max-height: 180px; object-fit: contain; display: block; }
     
     .gallery-thumbs-row { display: flex; gap: 6px; overflow-x: auto; margin-bottom: 8px; padding-bottom: 4px; }
     .gallery-thumb-item { width: 46px; height: 46px; border-radius: 6px; border: 1.5px solid rgba(255,255,255,0.15); object-fit: cover; cursor: pointer; flex-shrink: 0; }
