@@ -2631,8 +2631,8 @@ if (socBox) {
           vidUrl = vidUrl.replace(/#vertical/gi, '').trim();
 
           const wrapStyle = isVertical
-            ? 'position:relative; width:100%; max-width:170px; aspect-ratio:9/16; margin:0 auto; background:#000; border-radius:10px; overflow:hidden; border:1px solid rgba(212,175,55,0.35); box-shadow:0 4px 12px rgba(0,0,0,0.4);'
-            : 'position:relative; width:100%; max-width:360px; aspect-ratio:16/9; max-height:210px; margin:0 auto; background:#000; border-radius:8px; overflow:hidden; border:1px solid rgba(212,175,55,0.25);';
+            ? 'position:relative; width:100%; max-width:280px; aspect-ratio:9/16; margin:0 auto; background:#000; border-radius:10px; overflow:hidden; border:1px solid rgba(212,175,55,0.35); box-shadow:0 4px 12px rgba(0,0,0,0.4);'
+            : 'position:relative; width:100%; max-width:100%; aspect-ratio:16/9; max-height:320px; margin:0 auto; background:#000; border-radius:8px; overflow:hidden; border:1px solid rgba(212,175,55,0.25);';
 
           let playerHtml = '';
           if (vidUrl.includes('mediadelivery.net')) {
@@ -2643,13 +2643,13 @@ if (socBox) {
             playerHtml = `<div style="${wrapStyle}"><iframe src="${vidUrl}" loading="lazy" style="border:0; position:absolute; top:0; left:0; width:100%; height:100%;" allow="accelerometer;gyroscope;autoplay;encrypted-media;picture-in-picture;" allowfullscreen="true"></iframe></div>`;
           } else if (vidUrl.includes('youtube.com') || vidUrl.includes('youtu.be')) {
             const ytMatch = vidUrl.match(/(?:v=|youtu\.be\/|shorts\/|embed\/)([a-zA-Z0-9_-]{11})/);
-            const ytEmbed = ytMatch ? `https://www.youtube.com/embed/${ytMatch[1]}` : vidUrl;
+            const ytEmbed = ytMatch ? `https://www.youtube.com/embed/${ytMatch[1]}?autoplay=1&mute=1&playsinline=1` : vidUrl;
             playerHtml = `<div style="${wrapStyle}"><iframe src="${ytEmbed}" loading="lazy" style="border:0; position:absolute; top:0; left:0; width:100%; height:100%;" allow="accelerometer;autoplay;clipboard-write;encrypted-media;gyroscope;picture-in-picture" allowfullscreen></iframe></div>`;
           } else {
             const vidStyle = isVertical
-              ? 'width:100%; max-width:170px; aspect-ratio:9/16; display:block; margin:0 auto; object-fit:cover; background:#000; border-radius:10px; border:1px solid rgba(212,175,55,0.35);'
-              : 'width:100%; max-width:360px; max-height:210px; display:block; margin:0 auto; object-fit:contain; background:#000; border-radius:8px; border:1px solid rgba(212,175,55,0.25);';
-            playerHtml = `<video controls playsinline preload="metadata" src="${vidUrl}" style="${vidStyle}"></video>`;
+              ? 'width:100%; max-width:280px; aspect-ratio:9/16; display:block; margin:0 auto; object-fit:cover; background:#000; border-radius:10px; border:1px solid rgba(212,175,55,0.35);'
+              : 'width:100%; max-width:100%; max-height:320px; display:block; margin:0 auto; object-fit:contain; background:#000; border-radius:8px; border:1px solid rgba(212,175,55,0.25);';
+            playerHtml = `<video controls playsinline autoplay muted preload="metadata" src="${vidUrl}" style="${vidStyle}"></video>`;
           }
 
           const partsBar = videoList.length > 1
