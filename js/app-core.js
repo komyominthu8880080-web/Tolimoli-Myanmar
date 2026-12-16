@@ -9786,18 +9786,20 @@ window.closeImageLightbox = function() {
   return origCloseLightbox.apply(this, arguments);
 };
 
+let __popLock = false;
 window.addEventListener('popstate', function(e) {
+  if (__popLock) return;
   const lightbox = document.getElementById('imageLightboxModal');
   const detail = document.getElementById('productDetailModal');
-  window.__flagLog = (window.__flagLog||[]).concat(["POP at " + Date.now() + " flag=" + __lightboxWasOpen]); window.__dbg = { flag: __lightboxWasOpen, lbActive: lightbox?.classList.contains('active'), detActive: detail?.classList.contains('active') };
   
   if (__lightboxWasOpen && lightbox) {
     __lightboxWasOpen = false;
+    __popLock = true;
     lightbox.classList.remove('active');
     lightbox.style.display = 'none';
-    window.__dbg.action = 'closed lightbox';
-    // Re-push to stay on detail
+    // Re-push to stay on detail and prevent second pop
     history.pushState({ stay: true }, '', window.location.href);
+    setTimeout(() => { __popLock = false; }, 100);
     return;
   }
   
