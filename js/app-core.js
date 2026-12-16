@@ -9777,10 +9777,17 @@ window.tlmHardResetDeliveryState = function(recalc) {
 // Browser back button - close only lightbox, keep detail open
 window.addEventListener('popstate', function(e) {
   const lightbox = document.getElementById('imageLightboxModal');
+  const detail = document.getElementById('productDetailModal');
+  console.log('[POP]', {
+    lbActive: lightbox?.classList.contains('active'),
+    detActive: detail?.classList.contains('active'),
+    state: e.state
+  });
   if (lightbox && lightbox.classList.contains('active')) {
     lightbox.classList.remove('active');
     lightbox.style.display = 'none';
-    // Do NOT touch productDetailModal
+    console.log('[POP] closed lightbox, detail still:', detail?.classList.contains('active'));
     return;
   }
+  console.log('[POP] lightbox not active, doing nothing');
 });
