@@ -16,7 +16,8 @@ const ALLOWED_ROOT_PATHS = [
   'order_updates', 'loyalty_settings', 'customer_points_adjustments',
   'combo_deals', 'shop_promo_status', 'shop_station_types',
   'shop_discount_reason_presets', 'shop_auto_approve_comm', 'shop_news',
-  'support_chats', 'shop_settings', 'delivery_rates', 'shop_members', 'shop_member_config'
+  'support_chats', 'shop_settings', 'delivery_rates', 'shop_members',
+  'shop_member_config', 'shop_admin_pin', 'shop_bot_config', 'admin_customer_notes'
 ];
 
 function getCorsHeaders(request) {
@@ -26,7 +27,7 @@ function getCorsHeaders(request) {
     'Access-Control-Allow-Origin': allowOrigin,
     'Vary': 'Origin',
     'Access-Control-Allow-Methods': 'GET, POST, PUT, PATCH, DELETE, OPTIONS',
-    'Access-Control-Allow-Headers': 'Content-Type, x-admin-pin'
+    'Access-Control-Allow-Headers': 'Content-Type, x-admin-pin, x-admin-token'
   };
 }
 
@@ -44,23 +45,62 @@ function withFbAuth(url, env) {
   return `${url}${sep}auth=${encodeURIComponent(secret)}`;
 }
 
+async function getActiveServerPin(env, fbBase) {
+  const envPin = String(env.ADMIN_SECRET_PIN || env.ADMIN_PIN || '').trim();
+  try {
+    const res = await fetch(withFbAuth(`${fbBase}/shop_admin_pin.json`, env));
+    if (res.ok) {
+      const dbPin = await res.json();
+      if (dbPin && String(dbPin).trim().length >= 4) {
+        return String(dbPin).trim();
+      }
+    }
+  } catch (_) {}
+  return envPin;
+}
+
+async function verifyAdminAuth(headerValue, serverPin) {
+  if (!headerValue || !serverPin) return false;
+  const val = String(headerValue).trim();
+  if (val === String(serverPin).trim()) return true;
+  if (val.startsWith('auth_')) {
+    const parts = val.split('_');
+    if (parts.length !== 3) return false;
+    const ts = parts[1];
+    const sig = parts[2];
+    const tsNum = Number(ts);
+    if (!tsNum || Math.abs(Date.now() - tsNum) > 24 * 60 * 60 * 1000) return false;
+    try {
+      const enc = new TextEncoder();
+      const key = await crypto.subtle.importKey('raw', enc.encode(serverPin), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+      const sigBuf = await crypto.subtle.sign('HMAC', key, enc.encode(ts));
+      const expected = Array.from(new Uint8Array(sigBuf)).map(b => b.toString(16).padStart(2, '0')).join('');
+      return expected === sig;
+    } catch (_) {
+      return false;
+    }
+  }
+  return false;
+}
+
 export async function onRequest(context) {
   const { request, env } = context;
   const cors = getCorsHeaders(request);
 
   if (request.method === 'OPTIONS') return new Response(null, { status: 200, headers: cors });
 
-  const SERVER_ADMIN_PIN = env.ADMIN_SECRET_PIN || env.ADMIN_PIN;
-  if (!SERVER_ADMIN_PIN) {
+  const FIREBASE_BASE = env.FIREBASE_DB_URL || 'https://tolimoli-myanmar-default-rtdb.asia-southeast1.firebasedatabase.app';
+  const activePin = await getActiveServerPin(env, FIREBASE_BASE);
+
+  if (!activePin) {
     return jsonResponse({ error: 'Server Admin PIN is not configured' }, 500, cors);
   }
 
-  const clientPin = request.headers.get('x-admin-pin');
-  if (!clientPin || String(clientPin).trim() !== String(SERVER_ADMIN_PIN).trim()) {
-    return jsonResponse({ error: 'Unauthorized: Admin PIN မှားယွင်းနေပါသည်' }, 401, cors);
+  const authHeader = request.headers.get('x-admin-token') || request.headers.get('x-admin-pin');
+  const isAuthorized = await verifyAdminAuth(authHeader, activePin);
+  if (!isAuthorized) {
+    return jsonResponse({ error: 'Unauthorized: Admin authentication failed' }, 401, cors);
   }
-
-  const FIREBASE_BASE = env.FIREBASE_DB_URL || 'https://tolimoli-myanmar-default-rtdb.asia-southeast1.firebasedatabase.app';
 
   if (request.method === 'GET') {
     const url = new URL(request.url);

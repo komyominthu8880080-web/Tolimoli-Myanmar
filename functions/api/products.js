@@ -14,7 +14,7 @@ function getCorsHeaders(request) {
     'Access-Control-Allow-Origin': allowOrigin,
     'Vary': 'Origin',
     'Access-Control-Allow-Methods': 'GET, PUT, OPTIONS',
-    'Access-Control-Allow-Headers': 'Content-Type, x-admin-pin'
+    'Access-Control-Allow-Headers': 'Content-Type, x-admin-pin, x-admin-token'
   };
 }
 
@@ -30,6 +30,44 @@ function withFbAuth(url, env) {
   if (!secret) return url;
   const sep = url.includes('?') ? '&' : '?';
   return `${url}${sep}auth=${encodeURIComponent(secret)}`;
+}
+
+async function getActiveServerPin(env, fbBase) {
+  const envPin = String(env.ADMIN_SECRET_PIN || env.ADMIN_PIN || '').trim();
+  try {
+    const res = await fetch(withFbAuth(`${fbBase}/shop_admin_pin.json`, env));
+    if (res.ok) {
+      const dbPin = await res.json();
+      if (dbPin && String(dbPin).trim().length >= 4) {
+        return String(dbPin).trim();
+      }
+    }
+  } catch (_) {}
+  return envPin;
+}
+
+async function verifyAdminAuth(headerValue, serverPin) {
+  if (!headerValue || !serverPin) return false;
+  const val = String(headerValue).trim();
+  if (val === String(serverPin).trim()) return true;
+  if (val.startsWith('auth_')) {
+    const parts = val.split('_');
+    if (parts.length !== 3) return false;
+    const ts = parts[1];
+    const sig = parts[2];
+    const tsNum = Number(ts);
+    if (!tsNum || Math.abs(Date.now() - tsNum) > 24 * 60 * 60 * 1000) return false;
+    try {
+      const enc = new TextEncoder();
+      const key = await crypto.subtle.importKey('raw', enc.encode(serverPin), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+      const sigBuf = await crypto.subtle.sign('HMAC', key, enc.encode(ts));
+      const expected = Array.from(new Uint8Array(sigBuf)).map(b => b.toString(16).padStart(2, '0')).join('');
+      return expected === sig;
+    } catch (_) {
+      return false;
+    }
+  }
+  return false;
 }
 
 export async function onRequest(context) {
@@ -48,7 +86,7 @@ export async function onRequest(context) {
       const hasVersion = Boolean(url.searchParams.get('v'));
       const cacheControl = hasVersion
         ? 'public, s-maxage=3600, stale-while-revalidate=86400'
-        : 'public, s-maxage=300, stale-while-revalidate=600';
+        : 'public, s-maxage=120, stale-while-revalidate=300';
 
       const response = await fetch(FIREBASE_URL);
       if (!response.ok) throw new Error('Firebase Fetch Failed');
@@ -61,14 +99,15 @@ export async function onRequest(context) {
 
   if (request.method === 'PUT') {
     try {
-      const SERVER_ADMIN_PIN = env.ADMIN_SECRET_PIN || env.ADMIN_PIN;
-      if (!SERVER_ADMIN_PIN) {
+      const activePin = await getActiveServerPin(env, FIREBASE_BASE);
+      if (!activePin) {
         return jsonResponse({ error: 'Server Admin PIN is not configured' }, 500, cors);
       }
 
-      const clientPin = request.headers.get('x-admin-pin');
-      if (!clientPin || String(clientPin).trim() !== String(SERVER_ADMIN_PIN).trim()) {
-        return jsonResponse({ error: 'Unauthorized: Admin PIN မှားယွင်းနေပါသည်' }, 401, cors);
+      const authHeader = request.headers.get('x-admin-token') || request.headers.get('x-admin-pin');
+      const isAuthorized = await verifyAdminAuth(authHeader, activePin);
+      if (!isAuthorized) {
+        return jsonResponse({ error: 'Unauthorized: Admin authentication failed' }, 401, cors);
       }
 
       const updatedProducts = await request.json();

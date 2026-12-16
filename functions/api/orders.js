@@ -32,6 +32,20 @@ function withFbAuth(url, env) {
   return `${url}${sep}auth=${encodeURIComponent(secret)}`;
 }
 
+async function getActiveServerPin(env, fbBase) {
+  const envPin = String(env.ADMIN_SECRET_PIN || env.ADMIN_PIN || '').trim();
+  try {
+    const res = await fetch(withFbAuth(`${fbBase}/shop_admin_pin.json`, env));
+    if (res.ok) {
+      const dbPin = await res.json();
+      if (dbPin && String(dbPin).trim().length >= 4) {
+        return String(dbPin).trim();
+      }
+    }
+  } catch (_) {}
+  return envPin;
+}
+
 async function verifyAdminAuth(headerValue, serverPin) {
   if (!headerValue || !serverPin) return false;
   const val = String(headerValue).trim();
@@ -72,10 +86,29 @@ function checkOrderRateLimit(ip, maxPerWindow = 8, windowMs = 10 * 60 * 1000) {
   return entry.count <= maxPerWindow;
 }
 
+function normalizeMyanmarPhone(raw) {
+  if (!raw) return '';
+  const mmMap = { '၀':'0','၁':'1','၂':'2','၃':'3','၄':'4','၅':'5','၆':'6','၇':'7','၈':'8','၉':'9' };
+  let digits = String(raw).replace(/[၀-၉]/g, ch => mmMap[ch] || ch).replace(/[^0-9]/g, '');
+  if (digits.startsWith('959')) digits = '0' + digits.slice(2);
+  else if (digits.startsWith('95') && digits.length >= 10) digits = '0' + digits.slice(2);
+  return digits;
+}
+
 function maskPhone(phone) {
-  const s = String(phone || '').trim();
+  const s = normalizeMyanmarPhone(phone) || String(phone || '').trim();
   if (s.length <= 6) return '***';
   return s.slice(0, 4) + '****' + s.slice(-3);
+}
+
+function isProductNonCodServer(p) {
+  if (!p || typeof p !== 'object') return false;
+  if (p.isNonCod === true || p.nonCod === true || p.codDisabled === true || p.prepaidOnly === true) return true;
+  const cats = Array.isArray(p.categories) ? p.categories : (p.category ? [p.category] : []);
+  return cats.some(c => {
+    const s = String(c || '').toLowerCase();
+    return s.includes('cod မရ') || s.includes('codမရ') || s.includes('ငွေချေမရ') || s.includes('non-cod') || s.includes('no-cod') || s.includes('prepaid');
+  });
 }
 
 export async function onRequest(context) {
@@ -85,7 +118,7 @@ export async function onRequest(context) {
   if (request.method === 'OPTIONS') return new Response(null, { status: 200, headers: cors });
 
   const FIREBASE_BASE_URL = env.FIREBASE_DB_URL || 'https://tolimoli-myanmar-default-rtdb.asia-southeast1.firebasedatabase.app';
-  const SERVER_ADMIN_PIN = env.ADMIN_SECRET_PIN || env.ADMIN_PIN;
+  const SERVER_ADMIN_PIN = await getActiveServerPin(env, FIREBASE_BASE_URL);
 
   if (request.method === 'POST') {
     try {
@@ -96,6 +129,11 @@ export async function onRequest(context) {
       const orderData = await request.json();
       if (!orderData || !orderData.id || !Array.isArray(orderData.items) || orderData.items.length === 0) {
         return jsonResponse({ error: 'Order data, ID, or items missing' }, 400, cors);
+      }
+
+      const normalizedPhone = normalizeMyanmarPhone(orderData.phone);
+      if (normalizedPhone.length < 8 || normalizedPhone.length > 12) {
+        return jsonResponse({ error: 'ဖုန်းနံပါတ် မှန်ကန်စွာ ထည့်သွင်းပေးပါ (ဥပမာ- 09xxxxxxxxx)' }, 400, cors);
       }
 
       const orderUrl = withFbAuth(`${FIREBASE_BASE_URL}/shop_orders/${encodeURIComponent(orderData.id)}.json`, env);
@@ -117,12 +155,17 @@ export async function onRequest(context) {
       const verifiedItems = [];
       const outOfStockItems = [];
       const stockUpdates = [];
+      let hasNonCodProduct = false;
 
       for (const item of orderData.items) {
         const qty = Math.max(1, Math.min(999, Math.floor(Number(item.qty) || 1)));
         const matchedEntry = productEntries.find(([, p]) => p && String(p.id) === String(item.id));
         const matchedKey = matchedEntry ? matchedEntry[0] : null;
         const matched = matchedEntry ? matchedEntry[1] : null;
+
+        if (matched && isProductNonCodServer(matched)) {
+          hasNonCodProduct = true;
+        }
 
         if (matched && matched.stock !== undefined && matched.stock !== null && matched.stock !== '') {
           const currentStock = Number(matched.stock);
@@ -135,7 +178,16 @@ export async function onRequest(context) {
                 requested: qty
               });
             } else if (matchedKey !== null) {
-              stockUpdates.push({ key: matchedKey, newStock: Math.max(0, currentStock - qty) });
+              const patchPayload = { stock: Math.max(0, currentStock - qty) };
+              if (item.color && Array.isArray(matched.colorVariants)) {
+                patchPayload.colorVariants = matched.colorVariants.map(v => {
+                  if (v && String(v.color).trim() === String(item.color).trim()) {
+                    return { ...v, qty: Math.max(0, (Number(v.qty) || 0) - qty) };
+                  }
+                  return v;
+                });
+              }
+              stockUpdates.push({ key: matchedKey, patchPayload });
             }
           }
         }
@@ -151,17 +203,27 @@ export async function onRequest(context) {
         }
       }
 
+      const payStr = String(orderData.payment || orderData.paymentMethod || '').toLowerCase();
+      if (hasNonCodProduct && (payStr === 'cod' || payStr.includes('ပစ္စည်းရောက်'))) {
+        return jsonResponse({
+          error: 'COD မရသော ပစ္စည်း ပါဝင်နေသဖြင့် KPay / WavePay / Banking ဖြင့်သာ ငွေကြိုလွှဲမှာယူနိုင်ပါသည်'
+        }, 400, cors);
+      }
+
       if (outOfStockItems.length > 0) {
         const msgList = outOfStockItems.map(x => `${x.name} (လက်ကျန် ${x.available} ခုသာ ရှိတော့သည်)`).join(', ');
         return jsonResponse({ error: `ပစ္စည်းလက်ကျန် မလုံလောက်ပါ: ${msgList}`, outOfStockItems }, 409, cors);
       }
 
-      const safeDiscount = Math.max(0, Math.min(verifiedSubTotal, Number(orderData.discount || orderData.discountAmount) || 0));
+      const rawDiscount = Math.max(0, Number(orderData.discount || orderData.discountAmount) || 0);
+      const maxAllowedDiscount = Math.round(verifiedSubTotal * 0.5);
+      const safeDiscount = Math.min(verifiedSubTotal, rawDiscount, maxAllowedDiscount);
       const safeDeliveryFee = Math.max(0, Number(orderData.deliveryFee ?? orderData.deliFee) || 0);
       const verifiedTotal = Math.max(0, verifiedSubTotal - safeDiscount) + safeDeliveryFee;
 
       const safeOrder = {
         ...orderData,
+        phone: normalizedPhone,
         items: verifiedItems,
         subTotal: verifiedSubTotal,
         subtotal: verifiedSubTotal,
@@ -170,7 +232,7 @@ export async function onRequest(context) {
         deliveryFee: safeDeliveryFee,
         deliFee: safeDeliveryFee,
         total: verifiedTotal,
-        status: 'အော်ဒာ့လက်ခံရရှိ (Pending)',
+        status: 'အော်ဒါလက်ခံရရှိ (Pending)',
         serverVerifiedAt: Date.now()
       };
 
@@ -185,14 +247,14 @@ export async function onRequest(context) {
       if (stockUpdates.length > 0) {
         await Promise.all(
           stockUpdates.map(u =>
-            fetch(withFbAuth(`${FIREBASE_BASE_URL}/shop_products/${encodeURIComponent(u.key)}.json`, env), {
+            fetch(withFbAuth(`${FIREBASE_BASE}/shop_products/${encodeURIComponent(u.key)}.json`, env), {
               method: 'PATCH',
               headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({ stock: u.newStock })
+              body: JSON.stringify(u.patchPayload)
             }).catch(() => {})
           )
         );
-        await fetch(withFbAuth(`${FIREBASE_BASE_URL}/shop_settings/catalogVersion.json`, env), {
+        await fetch(withFbAuth(`${FIREBASE_BASE}/shop_settings/catalogVersion.json`, env), {
           method: 'PUT',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(Date.now())
@@ -222,7 +284,7 @@ export async function onRequest(context) {
         return jsonResponse({ error: 'Order data or ID missing' }, 400, cors);
       }
 
-      const orderUrl = withFbAuth(`${FIREBASE_BASE_URL}/shop_orders/${encodeURIComponent(orderData.id)}.json`, env);
+      const orderUrl = withFbAuth(`${FIREBASE_BASE}/shop_orders/${encodeURIComponent(orderData.id)}.json`, env);
       const response = await fetch(orderUrl, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
@@ -240,41 +302,69 @@ export async function onRequest(context) {
     try {
       const url = new URL(request.url);
       const id = url.searchParams.get('id');
+      const phoneQuery = normalizeMyanmarPhone(url.searchParams.get('phone') || '');
       const authHeader = request.headers.get('x-admin-token') || request.headers.get('x-admin-pin');
       const isAdmin = await verifyAdminAuth(authHeader, SERVER_ADMIN_PIN);
 
-      if (id) {
-        const directRes = await fetch(withFbAuth(`${FIREBASE_BASE_URL}/shop_orders/${encodeURIComponent(id)}.json`, env));
-        let data = directRes.ok ? await directRes.json() : null;
+      if (id || phoneQuery) {
+        const allRes = await fetch(withFbAuth(`${FIREBASE_BASE}/shop_orders.json`, env));
+        const allData = allRes.ok ? await allRes.json() : null;
+        const list = allData
+          ? (Array.isArray(allData) ? allData.filter(Boolean) : Object.keys(allData).map(k => ({ id: k, ...allData[k] })))
+          : [];
 
-        if (!data) {
-          const allRes = await fetch(withFbAuth(`${FIREBASE_BASE_URL}/shop_orders.json`, env));
-          const allData = allRes.ok ? await allRes.json() : null;
-          if (allData) {
-            const list = Array.isArray(allData) ? allData : Object.values(allData);
-            data = list.find(o => o && String(o.id).toLowerCase() === String(id).toLowerCase()) || null;
-          }
+        if (id) {
+          const found = list.find(o => o && String(o.id).toLowerCase() === String(id).toLowerCase()) || null;
+          if (!found) return jsonResponse(null, 200, cors);
+          if (isAdmin) return jsonResponse(found, 200, cors);
+          return jsonResponse({
+            id: found.id,
+            customer: found.customer,
+            phone: maskPhone(found.phone),
+            township: found.township || '',
+            items: (found.items || []).map(it => ({ name: it.name, color: it.color || '', qty: it.qty, price: it.price })),
+            subTotal: found.subTotal,
+            discount: found.discount,
+            deliveryFee: found.deliveryFee,
+            total: found.total,
+            payment: found.payment || found.paymentMethod || '',
+            deliveryService: found.deliveryService || '',
+            busLineName: found.busLineName || '',
+            stationPhone: found.stationPhone || '',
+            stationAddress: found.stationAddress || '',
+            voucherNo: found.voucherNo || '',
+            voucherImgUrl: found.voucherImgUrl || '',
+            status: found.status,
+            cancelRemark: found.cancelRemark || '',
+            date: found.date
+          }, 200, cors);
         }
 
-        if (data && !isAdmin) {
-          data = {
-            id: data.id,
-            customer: data.customer,
-            phone: maskPhone(data.phone),
-            township: data.township || '',
-            items: data.items || [],
-            subTotal: data.subTotal,
-            discount: data.discount,
-            deliveryFee: data.deliveryFee,
-            total: data.total,
-            paymentMethod: data.paymentMethod,
-            deliveryService: data.deliveryService,
-            trackingCode: data.trackingCode || '',
-            status: data.status,
-            date: data.date
-          };
+        if (phoneQuery.length >= 8) {
+          const matchedList = list.filter(o => o && normalizeMyanmarPhone(o.phone) === phoneQuery);
+          if (isAdmin) return jsonResponse(matchedList, 200, cors);
+          return jsonResponse(matchedList.map(found => ({
+            id: found.id,
+            customer: found.customer,
+            phone: maskPhone(found.phone),
+            township: found.township || '',
+            items: (found.items || []).map(it => ({ name: it.name, color: it.color || '', qty: it.qty, price: it.price })),
+            subTotal: found.subTotal,
+            discount: found.discount,
+            deliveryFee: found.deliveryFee,
+            total: found.total,
+            payment: found.payment || found.paymentMethod || '',
+            deliveryService: found.deliveryService || '',
+            busLineName: found.busLineName || '',
+            stationPhone: found.stationPhone || '',
+            stationAddress: found.stationAddress || '',
+            voucherNo: found.voucherNo || '',
+            voucherImgUrl: found.voucherImgUrl || '',
+            status: found.status,
+            cancelRemark: found.cancelRemark || '',
+            date: found.date
+          })), 200, cors);
         }
-        return jsonResponse(data, 200, cors);
       }
 
       if (!SERVER_ADMIN_PIN) {
@@ -284,7 +374,7 @@ export async function onRequest(context) {
         return jsonResponse({ error: 'Unauthorized: Admin authentication failed' }, 401, cors);
       }
 
-      const response = await fetch(withFbAuth(`${FIREBASE_BASE_URL}/shop_orders.json`, env));
+      const response = await fetch(withFbAuth(`${FIREBASE_BASE}/shop_orders.json`, env));
       if (!response.ok) throw new Error('Failed to fetch all orders');
       const data = await response.json();
 

@@ -25,6 +25,13 @@ function jsonResponse(data, status, corsHeaders) {
   });
 }
 
+function withFbAuth(url, env) {
+  const secret = env.FIREBASE_DB_SECRET;
+  if (!secret) return url;
+  const sep = url.includes('?') ? '&' : '?';
+  return `${url}${sep}auth=${encodeURIComponent(secret)}`;
+}
+
 async function hmacSha256Hex(secret, message) {
   const enc = new TextEncoder();
   const key = await crypto.subtle.importKey(
@@ -38,6 +45,21 @@ async function hmacSha256Hex(secret, message) {
   return Array.from(new Uint8Array(sigBuf)).map(b => b.toString(16).padStart(2, '0')).join('');
 }
 
+async function getActiveServerPin(env) {
+  const envPin = String(env.ADMIN_SECRET_PIN || env.ADMIN_PIN || '').trim();
+  const fbBase = env.FIREBASE_DB_URL || 'https://tolimoli-myanmar-default-rtdb.asia-southeast1.firebasedatabase.app';
+  try {
+    const res = await fetch(withFbAuth(`${fbBase}/shop_admin_pin.json`, env));
+    if (res.ok) {
+      const dbPin = await res.json();
+      if (dbPin && String(dbPin).trim().length >= 4) {
+        return String(dbPin).trim();
+      }
+    }
+  } catch (_) {}
+  return envPin;
+}
+
 export async function onRequest(context) {
   const { request, env } = context;
   const cors = getCorsHeaders(request, 'POST, OPTIONS', 'Content-Type');
@@ -49,17 +71,17 @@ export async function onRequest(context) {
   try { body = await request.json(); } catch (_) {}
 
   const { pin } = body;
-  const serverPin = env.ADMIN_SECRET_PIN || env.ADMIN_PIN;
+  const activePin = await getActiveServerPin(env);
 
-  if (!serverPin) {
+  if (!activePin) {
     return jsonResponse({ success: false, error: 'Server Admin PIN is not configured' }, 500, cors);
   }
 
-  if (pin && String(pin).trim() === String(serverPin).trim()) {
+  if (pin && String(pin).trim() === activePin) {
     const ts = String(Date.now());
-    const sig = await hmacSha256Hex(String(serverPin), ts);
+    const sig = await hmacSha256Hex(activePin, ts);
     return jsonResponse({ success: true, token: `auth_${ts}_${sig}` }, 200, cors);
   }
 
-  return jsonResponse({ success: false, error: 'Invalid PIN' }, 401, cors);
+  return jsonResponse({ success: false, error: 'PIN နံပါတ် မှားယွင်းနေပါသည်' }, 401, cors);
 }

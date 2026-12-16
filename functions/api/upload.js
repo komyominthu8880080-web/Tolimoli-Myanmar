@@ -38,13 +38,17 @@ export async function onRequest(context) {
       return jsonResponse({ error: 'No image data provided' }, 400, cors);
     }
     if (image.length > 8 * 1024 * 1024) {
-      return jsonResponse({ error: 'Image size is too large (Max 6MB)' }, 413, cors);
+      return jsonResponse({ error: 'ဓာတ်ပုံဖိုင် အရွယ်အစား ကြီးလွန်းပါသည် (Max 6MB)' }, 413, cors);
     }
 
     const apiKey = env.IMGBB_API_KEY;
     if (!apiKey) return jsonResponse({ error: 'ImgBB API Key is not configured' }, 500, cors);
 
     const cleanBase64 = image.replace(/^data:image\/[a-zA-Z0-9.+-]+;base64,/, '');
+    if (!cleanBase64 || cleanBase64.length < 32) {
+      return jsonResponse({ error: 'Invalid image payload' }, 400, cors);
+    }
+
     const formData = new URLSearchParams();
     formData.append('image', cleanBase64);
 
@@ -54,10 +58,10 @@ export async function onRequest(context) {
     });
     const data = await response.json();
 
-    if (data.success) {
+    if (data && data.success && data.data?.url) {
       return jsonResponse({ url: data.data.url }, 200, cors);
     }
-    return jsonResponse({ error: data.error?.message || 'ImgBB upload failed' }, 500, cors);
+    return jsonResponse({ error: data?.error?.message || 'ImgBB upload failed' }, 500, cors);
   } catch (error) {
     return jsonResponse({ error: error.message }, 500, cors);
   }
