@@ -9777,11 +9777,13 @@ window.tlmHardResetDeliveryState = function(recalc) {
 window.addEventListener('popstate', function(e) {
   const lightbox = document.getElementById('imageLightboxModal');
   const detail = document.getElementById('productDetailModal');
+  window.__lastPop = { lb: lightbox?.classList.contains('active'), det: detail?.classList.contains('active'), time: Date.now() };
   
   // If lightbox is open, close only lightbox
   if (lightbox && lightbox.classList.contains('active')) {
     lightbox.classList.remove('active');
     lightbox.style.display = 'none';
+    window.__lastPop.action = 'closed lightbox';
     return;
   }
   
