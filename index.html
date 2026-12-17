@@ -69,7 +69,32 @@
       opacity: 0 !important;
       pointer-events: none !important;
     }
-  </style>
+  
+#productDetailModal .tlm-stage-arrow {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 16;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: rgba(15, 23, 42, 0.72);
+  color: #fbbf24;
+  border: 1px solid rgba(251, 191, 36, 0.45);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  font-size: 1rem;
+  backdrop-filter: blur(4px);
+  transition: background 0.15s ease;
+}
+#productDetailModal .tlm-stage-arrow:hover {
+  background: rgba(251, 191, 36, 0.25);
+}
+#productDetailModal .tlm-stage-arrow.prev { left: 8px; }
+#productDetailModal .tlm-stage-arrow.next { right: 8px; }
+</style>
   <script>
     try {
       if (localStorage.getItem('tlm_privacy_app_pin') && sessionStorage.getItem('tlm_pin_unlocked') !== '1') {
@@ -2493,7 +2518,7 @@
   <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
 
-  <script src="/js/app-core.js?v=20261217af"></script>
+  <script src="/js/app-core.js?v=20261217ag"></script>
 
   <!-- Category Selector Bottom Sheet Modal -->
   <div id="categorySheetModal" onclick="if(event.target===this) closeCategorySheet();">
@@ -2709,6 +2734,20 @@
       stage.appendChild(badge);
     }
     badge.textContent = (idx + 1) + "/" + thumbs.length;
+    if (thumbs.length > 1 && !stage.querySelector(".tlm-stage-arrow.prev")) {
+      var prevBtn = document.createElement("button");
+      prevBtn.type = "button";
+      prevBtn.className = "tlm-stage-arrow prev";
+      prevBtn.innerHTML = "&#10094;";
+      prevBtn.onclick = function(e) { e.stopPropagation(); showSlide(currentIdx - 1); };
+      var nextBtn = document.createElement("button");
+      nextBtn.type = "button";
+      nextBtn.className = "tlm-stage-arrow next";
+      nextBtn.innerHTML = "&#10095;";
+      nextBtn.onclick = function(e) { e.stopPropagation(); showSlide(currentIdx + 1); };
+      stage.appendChild(prevBtn);
+      stage.appendChild(nextBtn);
+    }
   }
 
   function setActiveThumb(idx) {
@@ -2803,7 +2842,7 @@
 
   // Main Stage tap -> Open Fullscreen (Image Lightbox or Video Fullscreen)
   document.addEventListener("click", function(e) {
-    if (e.target.closest(".tlm-stage-fs-btn")) return;
+    if (didDrag || e.target.closest(".tlm-stage-fs-btn, .tlm-stage-arrow")) { didDrag = false; return; }
     var stage = e.target.closest("#detailMediaContainer");
     if (!stage) return;
     var thumbs = getThumbs();
@@ -2815,6 +2854,24 @@
       if (fsUrl) window.tlmOpenVideoFullscreen(fsUrl);
     } else if (typeof window.openImageLightbox === "function") {
       window.openImageLightbox(currentIdx);
+    }
+  });
+
+
+  // Mouse Drag Left/Right on Desktop (prevents opening fullscreen on drag)
+  var dragStartX = 0, didDrag = false;
+  document.addEventListener("pointerdown", function(e) {
+    if (!e.target.closest("#detailMediaContainer") || e.target.closest(".tlm-stage-arrow, .tlm-stage-fs-btn")) return;
+    dragStartX = e.clientX;
+    didDrag = false;
+  });
+  document.addEventListener("pointerup", function(e) {
+    if (!e.target.closest("#detailMediaContainer") || e.target.closest(".tlm-stage-arrow, .tlm-stage-fs-btn")) return;
+    var dx = e.clientX - dragStartX;
+    if (Math.abs(dx) > 45) {
+      didDrag = true;
+      if (dx < 0) showSlide(currentIdx + 1);
+      else showSlide(currentIdx - 1);
     }
   });
 
