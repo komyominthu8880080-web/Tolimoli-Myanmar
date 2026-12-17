@@ -347,6 +347,73 @@
 }
 #productDetailModal #detailGalleryThumbs > *.tlm-thumb-active { border-color: #fbbf24 !important; }
 </style>
+<style id="tlm-fixed-bottom-bar-css">
+/* === CLEAN FIXED BOTTOM ACTION BAR (Chat + Add to Cart) === */
+#productDetailModal .modal-content {
+  padding-bottom: 88px !important;
+}
+#tlmFixedBottomBar {
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  z-index: 2147483000;
+  display: none;
+  justify-content: center;
+  padding: 10px 14px calc(10px + env(safe-area-inset-bottom, 0px));
+  background: rgba(11, 15, 25, 0.96);
+  border-top: 1px solid rgba(251, 191, 36, 0.28);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  box-shadow: 0 -6px 24px rgba(0, 0, 0, 0.45);
+}
+#tlmFixedBottomBar .tlm-fbb-inner {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  max-width: 640px;
+}
+#tlmFixedBottomBar .tlm-fbb-chat {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 44px;
+  padding: 0 18px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.08);
+  color: #f1f5f9;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  font-family: inherit !important;
+  font-size: 0.86rem;
+  font-weight: 600;
+  letter-spacing: 0 !important;
+  line-height: 1.2;
+  cursor: pointer;
+}
+#tlmFixedBottomBar .tlm-fbb-cart {
+  flex: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 44px;
+  padding: 0 16px;
+  border-radius: 12px;
+  background: linear-gradient(135deg, #fbbf24 0%, #d97706 100%);
+  color: #0b0f19;
+  border: 0;
+  font-family: inherit !important;
+  font-size: 0.92rem;
+  font-weight: 700;
+  letter-spacing: 0 !important;
+  line-height: 1.2;
+  cursor: pointer;
+  box-shadow: 0 4px 16px rgba(251, 191, 36, 0.25);
+}
+</style>
 </head>
 <body>
 
@@ -2486,7 +2553,7 @@
   <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
 
-  <script src="/js/app-core.js?v=20261217am"></script>
+  <script src="/js/app-core.js?v=20261217an"></script>
 
   <!-- Category Selector Bottom Sheet Modal -->
   <div id="categorySheetModal" onclick="if(event.target===this) closeCategorySheet();">
@@ -2663,5 +2730,54 @@
   <script src="/js/free-gift-system.js?v=20261216z"></script>
   <script src="/js/tlm-pro-suite.js?v=20261216z"></script>
   <script src="/js/perf-booster.js?v=20261216z" defer></script>
+<script id="tlm-fixed-bottom-bar-js">
+(function() {
+  if (window.__tlmFixedBarInit) return;
+  window.__tlmFixedBarInit = true;
+
+  function ensureBar() {
+    var bar = document.getElementById("tlmFixedBottomBar");
+    if (bar) return bar;
+    bar = document.createElement("div");
+    bar.id = "tlmFixedBottomBar";
+    bar.innerHTML =
+      '<div class="tlm-fbb-inner">' +
+        '<button type="button" class="tlm-fbb-chat" id="tlmFbbChatBtn"><i class="fas fa-comment-dots"></i> Chat</button>' +
+        '<button type="button" class="tlm-fbb-cart" id="tlmFbbCartBtn"><i class="fas fa-shopping-cart"></i> ခြင်းတောင်းထဲထည့်မည်</button>' +
+      '</div>';
+    document.body.appendChild(bar);
+
+    bar.querySelector("#tlmFbbChatBtn").addEventListener("click", function() {
+      var modal = document.getElementById("productDetailModal");
+      if (!modal) return;
+      var origChat = Array.from(modal.querySelectorAll("button, a")).find(function(el) {
+        return /chat|မေးမည်/i.test(el.textContent || "");
+      });
+      if (origChat) origChat.click();
+    });
+
+    bar.querySelector("#tlmFbbCartBtn").addEventListener("click", function() {
+      var modal = document.getElementById("productDetailModal");
+      if (!modal) return;
+      var origCart = Array.from(modal.querySelectorAll("button")).find(function(el) {
+        return /ခြင်းတောင်းထဲ|add to cart/i.test(el.textContent || "");
+      });
+      if (origCart) origCart.click();
+    });
+    return bar;
+  }
+
+  function syncVisibility() {
+    var modal = document.getElementById("productDetailModal");
+    var bar = ensureBar();
+    var isOpen = modal && (modal.classList.contains("active") || getComputedStyle(modal).display !== "none");
+    bar.style.display = isOpen ? "flex" : "none";
+  }
+
+  var obs = new MutationObserver(syncVisibility);
+  obs.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ["class", "style"] });
+  syncVisibility();
+})();
+</script>
 </body>
 </html>
