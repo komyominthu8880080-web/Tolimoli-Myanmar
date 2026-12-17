@@ -138,16 +138,6 @@
 }
 
 
-/* Fix Google Translate white background/font wrap on top-left ticker/newsletter badge */
-font {
-  background-color: transparent !important;
-  box-shadow: none !important;
-}
-.ticker-badge, .news-badge, [class*="ticker"] span, [class*="news"] font {
-  background: transparent !important;
-  color: inherit !important;
-}
-
 </style>
   <script>
     try {
@@ -1253,6 +1243,7 @@ font {
             <div class="form-group">
               <label>ပစ္စည်းအမည် *</label>
               <input type="text" id="pName" required placeholder="ပစ္စည်းအမည်">
+              <div id="pNameEnWrap" style="display:flex; gap:6px; margin-top:6px;"><input type="text" id="pNameEn" placeholder="English Name (name_en - Auto or Manual)" style="flex:1;"><button type="button" id="tlmAutoTranslateBtn" style="padding:0 12px; border-radius:8px; background:rgba(251,191,36,0.16); border:1px solid rgba(251,191,36,0.5); color:#fbbf24; font-size:0.74rem; font-weight:700; cursor:pointer; white-space:nowrap;">✨ Auto</button></div>
             </div>
             <div class="form-group">
               <label>SKU (ပစ္စည်းကုဒ်) *</label>
@@ -2452,7 +2443,7 @@ font {
   <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
 
-  <script src="/js/app-core.js?v=20261217bm"></script>
+  <script src="/js/app-core.js?v=20261217bo"></script>
 
   <!-- Category Selector Bottom Sheet Modal -->
   <div id="categorySheetModal" onclick="if(event.target===this) closeCategorySheet();">
@@ -3508,25 +3499,7 @@ html body #productDetailModal .detail-scrollable-body {
 })();
 </script>
 <style id="tlm-lang-toggle-css">
-/* Hide unused header lock icon */
 #tlmHeaderPinBtn { display: none !important; }
-
-/* Hide Google Translate default widget & top banner bar completely */
-#google_translate_element,
-.goog-te-banner-frame.skiptranslate,
-.goog-te-gadget-icon,
-iframe.goog-te-banner-frame,
-.VIpgJd-ZVi9od-ORHb-OEVmcd,
-#goog-gt-tt,
-.goog-te-balloon-frame {
-  display: none !important;
-  visibility: hidden !important;
-  height: 0 !important;
-}
-body { top: 0px !important; position: static !important; }
-font[style*="vertical-align: inherit"] { background: transparent !important; box-shadow: none !important; }
-
-/* Sleek Dark & Gold EN/MM Toggle Button */
 #tlmLangToggleBtn {
   display: inline-flex;
   align-items: center;
@@ -3550,76 +3523,144 @@ font[style*="vertical-align: inherit"] { background: transparent !important; box
   border-color: #fbbf24;
 }
 </style>
-<div id="google_translate_element" style="display:none;"></div>
 <script id="tlm-lang-toggle-js">
-function googleTranslateElementInit() {
-  new google.translate.TranslateElement({
-    pageLanguage: 'my',
-    includedLanguages: 'my,en',
-    autoDisplay: false
-  }, 'google_translate_element');
-}
-
 (function() {
-  if (window.__tlmGtToggleV1) return;
-  window.__tlmGtToggleV1 = true;
+  if (window.__tlmZeroFlickerLangV1) return;
+  window.__tlmZeroFlickerLangV1 = true;
 
-  function getLang() {
-    var m = document.cookie.match(/(?:^|;\s*)googtrans=\/[^/]+\/([^;]+)/);
-    return (m && m[1] === 'en') ? 'en' : 'mm';
-  }
+  var UI_DICT = [
+    ["ပစ္စည်းအမည် သို့မဟုတ် SKU ဖြင့် ရှာပါ...", "Search by product name or SKU..."],
+    ["အော်ဒါစစ်", "Track Order"],
+    ["အမျိုးအစားများ:", "Categories:"],
+    ["အမျိုးအစားများ", "Categories"],
+    ["အားလုံး", "All"],
+    ["ပရိုမိုးရှင်း", "Promotion"],
+    ["COD မရပစ္စည်းများ", "Prepaid Only"],
+    ["COD ရပစ္စည်းများ", "COD Available"],
+    ["ဈေးအားလုံး", "All Prices"],
+    ["ခြင်းတောင်းထဲထည့်မည်", "Add to Cart"],
+    ["ခြင်းထဲထည့်မည်", "Add to Cart"],
+    ["အသေးစိတ်", "Details"],
+    ["ဆက်စပ်ပစ္စည်း", "Related"],
+    ["သတင်းလွှာ", "News"],
+    ["အသည်း", "Wishlist"],
+    ["ဖုန်းခေါ်မည်", "Call Us"],
+    ["App သွင်းမည်", "Install App"],
+    ["ခြင်း", "Cart"],
+    ["Link ကူးမည်", "Copy Link"],
+    ["Stock ရှိ", "In Stock"],
+    ["အချက်အလက် မရှိသေးပါ", "No description available yet."],
+    ["100% လျှို့ဝှက်ထုပ်ပိုးမှု:", "100% Discreet Packing:"],
+    ["အမြန်ပို့ဆောင်ရေး (COD):", "Fast Delivery (COD):"],
+    ["အပြင်မှ ကြည့်ရင် ပစ္စည်းအမည်နှင့် ဆိုင်အမည် လုံးဝ မပါဝင်ပါ။", "No product or shop name appears on the outside package."],
+    ["ရန်ကုန်နှင့် မန္တလေး အိမ်အရောက် ငွေချေစနစ်ဖြင့် မှာယူနိုင်ပါသည်။", "Cash on Delivery available in Yangon & Mandalay."]
+  ];
 
-  function setGoogTransCookie(lang) {
-    var val = lang === 'en' ? '/my/en' : '/my/my';
-    var host = location.hostname;
-    document.cookie = 'googtrans=' + val + '; path=/';
-    if (host.indexOf('.') !== -1) {
-      document.cookie = 'googtrans=' + val + '; domain=.' + host.replace(/^www\./, '') + '; path=/';
-    }
-  }
+  window.tlmGetLang = function() {
+    return localStorage.getItem("tlm_lang") === "en" ? "en" : "mm";
+  };
 
-  function triggerGoogleTranslate(lang) {
-    var target = lang === 'en' ? 'en' : 'my';
-    setGoogTransCookie(lang);
-    var combo = document.querySelector('.goog-te-combo');
-    if (combo) {
-      combo.value = target;
-      combo.dispatchEvent(new Event('change'));
-    } else {
-      location.reload();
-    }
-  }
+  function applyUiDict(lang) {
+    document.documentElement.setAttribute("data-tlm-lang", lang);
 
-  function mountButton() {
-    if (document.getElementById('tlmLangToggleBtn')) return;
-    var pinBtn = document.getElementById('tlmHeaderPinBtn');
-    if (!pinBtn || !pinBtn.parentElement) return;
-
-    var btn = document.createElement('button');
-    btn.type = 'button';
-    btn.id = 'tlmLangToggleBtn';
-    btn.className = 'notranslate';
-    btn.setAttribute('translate', 'no');
-    btn.title = 'Switch Language (Myanmar / English)';
-
-    function syncLabel() {
-      btn.innerHTML = getLang() === 'en' ? '🇬🇧 EN' : '🇲🇲 MM';
-    }
-    syncLabel();
-
-    btn.addEventListener('click', function() {
-      var next = getLang() === 'en' ? 'mm' : 'en';
-      triggerGoogleTranslate(next);
-      setTimeout(syncLabel, 250);
+    // Placeholders
+    document.querySelectorAll("input[placeholder], textarea[placeholder]").forEach(function(el) {
+      if (el.id === "pNameEn") return;
+      if (!el.dataset.mmPh) el.dataset.mmPh = el.placeholder;
+      var mm = el.dataset.mmPh;
+      if (lang === "en") {
+        var found = UI_DICT.find(function(pair) { return mm.indexOf(pair[0]) !== -1; });
+        el.placeholder = found ? mm.split(found[0]).join(found[1]) : mm;
+      } else {
+        el.placeholder = mm;
+      }
     });
 
+    // Text nodes
+    var walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, null, false);
+    var node;
+    while ((node = walker.nextNode())) {
+      var parent = node.parentElement;
+      if (!parent || parent.tagName === "SCRIPT" || parent.tagName === "STYLE" || parent.id === "tlmLangToggleBtn") continue;
+      if (node._tlmMm === undefined) node._tlmMm = node.nodeValue;
+      var val = node._tlmMm;
+      if (lang === "en") {
+        for (var i = 0; i < UI_DICT.length; i++) {
+          if (val.indexOf(UI_DICT[i][0]) !== -1) {
+            val = val.split(UI_DICT[i][0]).join(UI_DICT[i][1]);
+          }
+        }
+      }
+      if (node.nodeValue !== val) node.nodeValue = val;
+    }
+
+    if (typeof window.applyProductLangNames === "function") {
+      try { window.applyProductLangNames(lang); } catch(e) {}
+    }
+  }
+  window.tlmApplyLang = applyUiDict;
+
+  // Admin Auto-Translate button handler (uses free MyMemory / Google endpoint fallback)
+  document.addEventListener("click", async function(e) {
+    var autoBtn = e.target.closest("#tlmAutoTranslateBtn");
+    if (!autoBtn) return;
+    var mmInput = document.getElementById("pName");
+    var enInput = document.getElementById("pNameEn");
+    if (!mmInput || !enInput) return;
+    var text = (mmInput.value || "").trim();
+    if (!text) {
+      alert("မြန်မာ ပစ္စည်းအမည် အရင်ရိုက်ထည့်ပေးပါခင်ဗျာ။");
+      mmInput.focus();
+      return;
+    }
+    var origLabel = autoBtn.textContent;
+    autoBtn.textContent = "⏳...";
+    autoBtn.disabled = true;
+    try {
+      var res = await fetch("https://api.mymemory.translated.net/get?q=" + encodeURIComponent(text) + "&langpair=my|en");
+      var data = await res.json();
+      if (data && data.responseData && data.responseData.translatedText) {
+        enInput.value = data.responseData.translatedText;
+      } else {
+        alert("Auto translate မရပါ — English နာမည်ကို ကိုယ်တိုင် ရိုက်ထည့်ပေးပါ။");
+      }
+    } catch (err) {
+      alert("ချိတ်ဆက်မှု အဆင်မပြေပါ — English နာမည်ကို ကိုယ်တိုင် ရိုက်ထည့်ပေးပါ။");
+    } finally {
+      autoBtn.textContent = origLabel;
+      autoBtn.disabled = false;
+    }
+  });
+
+  function mountButton() {
+    if (document.getElementById("tlmLangToggleBtn")) return;
+    var pinBtn = document.getElementById("tlmHeaderPinBtn");
+    if (!pinBtn || !pinBtn.parentElement) return;
+    var btn = document.createElement("button");
+    btn.type = "button";
+    btn.id = "tlmLangToggleBtn";
+    function sync() {
+      btn.innerHTML = window.tlmGetLang() === "en" ? "🇬🇧 EN" : "🇲🇲 MM";
+    }
+    sync();
+    btn.addEventListener("click", function() {
+      var next = window.tlmGetLang() === "en" ? "mm" : "en";
+      localStorage.setItem("tlm_lang", next);
+      sync();
+      applyUiDict(next);
+    });
     pinBtn.parentElement.insertBefore(btn, pinBtn);
   }
 
-  document.addEventListener('DOMContentLoaded', mountButton);
-  setTimeout(mountButton, 400);
+  document.addEventListener("DOMContentLoaded", function() {
+    mountButton();
+    if (window.tlmGetLang() === "en") applyUiDict("en");
+  });
+  setTimeout(function() {
+    mountButton();
+    if (window.tlmGetLang() === "en") applyUiDict("en");
+  }, 450);
 })();
 </script>
-<script src="https://translate.google.com/translate_a/element.js?cb=googleTranslateElementInit"></script>
 </body>
 </html>
