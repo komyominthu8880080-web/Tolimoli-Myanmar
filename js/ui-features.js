@@ -9,7 +9,7 @@ function openPublicDeliveryModal() {
 
 function closePublicDeliveryModal() {
   const modal = document.getElementById('publicDeliveryModal');
-  if (modal) modal.style.display = 'none';
+  if (modal) { modal.classList.remove('active'); modal.style.setProperty('display', 'none', 'important'); }
 }
 
 function renderPublicDeliveryList(list) {
@@ -876,15 +876,25 @@ function openArticleModal(id) {
   `;
 
   document.getElementById('articleModalBody').innerHTML = bodyHtml;
-  document.getElementById('articleDetailModal').style.display = 'block';
+  (function() {
+    const m = document.getElementById('articleDetailModal');
+    if (m) {
+      if (m.parentElement !== document.body) document.body.appendChild(m);
+      m.style.setProperty('z-index', '2147483640', 'important');
+      m.style.setProperty('display', 'block', 'important');
+      m.style.setProperty('filter', 'none', 'important');
+      m.style.setProperty('backdrop-filter', 'none', 'important');
+      m.classList.add('active');
+    }
+  })();
   document.body.style.overflow = 'hidden';
 }
 
 function closeArticleModal() {
   const modal = document.getElementById('articleDetailModal');
-  if (modal) modal.style.display = 'none';
+  if (modal) { modal.classList.remove('active'); modal.style.setProperty('display', 'none', 'important'); }
   document.body.style.overflow = 'auto';
-  window.history.pushState({}, '', window.location.pathname);
+  window.history.replaceState({}, '', window.location.pathname);
   document.title = 'Tolimoli Myanmar';
 }
 function goToRelatedProduct(sku) {
@@ -2521,7 +2531,7 @@ async function forceOpenAdminDashboard() {
     if (found && window.adminActiveSelectedSession) {
       sendSmartProductCard(window.adminActiveSelectedSession, found);
       const modal = document.getElementById('modernAdminProductPickerModal');
-      if (modal) modal.style.display = 'none';
+      if (modal) { modal.classList.remove('active'); modal.style.setProperty('display', 'none', 'important'); }
     }
   };
   // ၁။ Database မှ QR Accounts နှင့် Quick Replies များကို Real-time ဆွဲယူခြင်း

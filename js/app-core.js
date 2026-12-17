@@ -9852,7 +9852,7 @@ history.back = function() {
     const modalSelectors = [
       ".modal.active", ".modal-overlay.active", ".overlay.active",
       "#productDetailModal", "#cartModal", "#checkoutModal", "#adminModal",
-      "#liveChatModal", "#searchModal", "#articleModal"
+      "#liveChatModal", "#searchModal", "#articleModal", "#articleDetailModal", "#knowledgeListModal"
     ];
     const candidates = Array.from(document.querySelectorAll(modalSelectors.join(",")))
       .filter(el => el.id !== "imageLightboxModal" && (el.classList.contains("active") || isVisible(el)))
@@ -9861,6 +9861,14 @@ history.back = function() {
     if (candidates.length > 0) {
       const top = candidates[0];
       // Use native closeModal() if available so headers, bottom bars & scroll restore properly
+      if (top.id === "articleDetailModal" && typeof window.closeArticleModal === "function") {
+        try { window.closeArticleModal(); } catch(_) {}
+        return true;
+      }
+      if (top.id === "knowledgeListModal" && typeof window.closeKnowledgeListModal === "function") {
+        try { window.closeKnowledgeListModal(); } catch(_) {}
+        return true;
+      }
       if (top.id && typeof window.closeModal === "function") {
         try { window.closeModal(top.id); } catch(_) {}
       }
