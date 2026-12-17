@@ -2664,7 +2664,7 @@ if (socBox) {
             playerHtml = `<div style="${wrapStyle}"><iframe src="${vidUrl}" loading="lazy" style="border:0; position:absolute; top:0; left:0; width:100%; height:100%;" allow="accelerometer;gyroscope;autoplay;encrypted-media;picture-in-picture;" allowfullscreen="true"></iframe></div>`;
           } else if (vidUrl.includes('youtube.com') || vidUrl.includes('youtu.be')) {
             const ytMatch = vidUrl.match(/(?:v=|youtu\.be\/|shorts\/|embed\/)([a-zA-Z0-9_-]{11})/);
-            const ytEmbed = ytMatch ? `https://www.youtube.com/embed/${ytMatch[1]}?autoplay=1&mute=1&playsinline=1` : vidUrl;
+            const ytEmbed = ytMatch ? `https://www.youtube.com/embed/${ytMatch[1]}?autoplay=1&mute=1&playsinline=1&rel=0&modestbranding=1` : vidUrl;
             playerHtml = `<div style="${wrapStyle}"><iframe src="${ytEmbed}" loading="lazy" style="border:0; position:absolute; top:0; left:0; width:100%; height:100%;" allow="accelerometer;autoplay;clipboard-write;encrypted-media;gyroscope;picture-in-picture" allowfullscreen></iframe></div>`;
           } else {
             const vidStyle = isVertical
@@ -2678,7 +2678,10 @@ if (socBox) {
             : '';
 
           videoBox.style.display = 'block';
-          videoBox.innerHTML = `<div style="font-size:0.8rem; color:var(--gold); font-weight:700; margin-bottom:8px; display:flex; align-items:center; gap:6px;"><i class="fas fa-play-circle"></i> ကုန်ပစ္စည်းအသေးစိတ်ဗီဒီယို (Product Video)</div>${partsBar}${playerHtml}`;
+          videoBox.style.cssText = "padding-top:10px; margin-top:8px; clear:both;";
+          const _fsBtn = `<button type="button" onclick="window.tlmOpenVideoFullscreen && window.tlmOpenVideoFullscreen(this)" data-vid-src="${(ytMatch ? 'https://www.youtube.com/embed/' + ytMatch[1] + '?autoplay=1&rel=0&modestbranding=1&playsinline=1' : vidUrl).replace(/"/g, '&quot;')}" style="background:rgba(255,193,7,0.16); color:var(--gold); border:1px solid var(--gold); border-radius:6px; padding:4px 10px; font-size:0.74rem; font-weight:700; cursor:pointer; display:inline-flex; align-items:center; gap:5px; white-space:nowrap;"><i class="fas fa-expand"></i> အကြီးချဲ့ကြည့်မည်</button>`;
+          let _enhancedPlayer = playerHtml.replace(/<iframe /g, '<iframe loading="lazy" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; fullscreen" allowfullscreen ');
+          videoBox.innerHTML = `<div style="font-size:0.82rem; color:var(--gold); font-weight:700; margin:6px 0 10px; display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap;"><span style="display:inline-flex; align-items:center; gap:6px;"><i class="fas fa-play-circle"></i> ကုန်ပစ္စည်းအသေးစိတ်ဗီဒီယို (Product Video)</span>${_fsBtn}</div>${partsBar}<div style="max-width:340px; margin:0 auto; width:100%; border-radius:10px; overflow:hidden;">${_enhancedPlayer}</div>`;
 
           document.querySelectorAll('#detailGalleryThumbs .gallery-video-thumb').forEach((btn, i) => {
             btn.classList.toggle('active', i === safeIdx);
