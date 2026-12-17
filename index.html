@@ -2645,7 +2645,7 @@
   <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
 
-  <script src="/js/app-core.js?v=20261217aw"></script>
+  <script src="/js/app-core.js?v=20261217ax"></script>
 
   <!-- Category Selector Bottom Sheet Modal -->
   <div id="categorySheetModal" onclick="if(event.target===this) closeCategorySheet();">
@@ -3271,5 +3271,54 @@ html body #productDetailModal .detail-scrollable-body {
   }, true);
 })();
 </script>
+<style id="tlm-share-brand-colors-css">
+/* Restore crisp brand logo colors on icons inside Dark Glass Share pills */
+#productDetailModal a[href*="t.me"] i,
+#productDetailModal button[onclick*="telegram"] i,
+#productDetailModal button[onclick*="Telegram"] i,
+#productDetailModal .fa-telegram,
+#productDetailModal .fa-telegram-plane {
+  color: #229ED9 !important;
+}
+#productDetailModal a[href*="viber"] i,
+#productDetailModal button[onclick*="viber"] i,
+#productDetailModal button[onclick*="Viber"] i,
+#productDetailModal .fa-viber {
+  color: #8b5cf6 !important;
+}
+#productDetailModal a[href*="facebook"] i,
+#productDetailModal button[onclick*="facebook"] i,
+#productDetailModal button[onclick*="Facebook"] i,
+#productDetailModal .fa-facebook,
+#productDetailModal .fa-facebook-f {
+  color: #3b82f6 !important;
+}
+#productDetailModal button[onclick*="copy"] i,
+#productDetailModal button[onclick*="Copy"] i,
+#productDetailModal .fa-link,
+#productDetailModal .fa-copy {
+  color: #fbbf24 !important;
+}
+/* Subtle colored border glow on hover */
+#productDetailModal a[href*="t.me"]:hover,
+#productDetailModal button[onclick*="telegram"]:hover {
+  border-color: rgba(34, 158, 217, 0.55) !important;
+  background: rgba(34, 158, 217, 0.1) !important;
+}
+#productDetailModal a[href*="viber"]:hover,
+#productDetailModal button[onclick*="viber"]:hover {
+  border-color: rgba(139, 92, 246, 0.55) !important;
+  background: rgba(139, 92, 246, 0.1) !important;
+}
+#productDetailModal a[href*="facebook"]:hover,
+#productDetailModal button[onclick*="facebook"]:hover {
+  border-color: rgba(59, 130, 246, 0.55) !important;
+  background: rgba(59, 130, 246, 0.1) !important;
+}
+#productDetailModal button[onclick*="copy"]:hover {
+  border-color: rgba(251, 191, 36, 0.55) !important;
+  background: rgba(251, 191, 36, 0.1) !important;
+}
+</style>
 </body>
 </html>
