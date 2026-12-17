@@ -367,10 +367,10 @@
   border-color: #fbbf24 !important;
 }
 
-/* Modal breathing room for sticky bottom bar */
+/* Modal clean spacing */
 #productDetailModal .modal-content {
   position: relative !important;
-  padding-bottom: 76px !important;
+  padding-bottom: 16px !important;
 }
 
 /* Sleek 3-Tab Bar */
@@ -412,7 +412,7 @@
   border-radius: 10px !important;
 }
 
-/* Sticky Bottom Action Bar (1688 / Shopee Style) */
+/* Sticky Bottom Action Bar (Clean Mobile Sticky, Non-Overlapping Desktop) */
 #tlmStickyActionBar {
   position: sticky;
   bottom: 0;
@@ -422,12 +422,14 @@
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 10px 14px;
-  margin: 0 -16px -76px -16px;
+  padding: 10px 12px;
+  margin: 14px 0 0 0;
   background: rgba(11, 15, 25, 0.96);
-  border-top: 1px solid rgba(251, 191, 36, 0.2);
+  border-top: 1px solid rgba(251, 191, 36, 0.22);
+  border-radius: 12px;
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
+  font-family: inherit !important;
 }
 #tlmStickyActionBar .tlm-bar-chat {
   flex: 0 0 auto;
@@ -441,8 +443,10 @@
   background: rgba(255, 255, 255, 0.08);
   color: #e2e8f0;
   border: 1px solid rgba(255, 255, 255, 0.14);
+  font-family: inherit !important;
   font-size: 0.85rem;
   font-weight: 600;
+  letter-spacing: 0 !important;
   cursor: pointer;
 }
 #tlmStickyActionBar .tlm-bar-cart {
@@ -452,14 +456,17 @@
   justify-content: center;
   gap: 8px;
   height: 44px;
+  padding: 0 16px;
   border-radius: 12px;
   background: linear-gradient(135deg, #fbbf24 0%, #d97706 100%);
   color: #0b0f19;
   border: 0;
+  font-family: inherit !important;
   font-size: 0.92rem;
-  font-weight: 800;
+  font-weight: 700;
+  letter-spacing: 0 !important;
   cursor: pointer;
-  box-shadow: 0 4px 16px rgba(251, 191, 36, 0.28);
+  box-shadow: 0 4px 16px rgba(251, 191, 36, 0.25);
 }
 
 /* Desktop 2-Column Layout */
@@ -494,7 +501,8 @@
     grid-column: 2;
   }
   #tlmStickyActionBar {
-    margin: 12px 0 -76px 0;
+    position: relative;
+    margin: 16px 0 0 0;
     border-radius: 14px;
   }
 }
@@ -2638,7 +2646,7 @@
   <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
 
-  <script src="/js/app-core.js?v=20261217ak"></script>
+  <script src="/js/app-core.js?v=20261217al"></script>
 
   <!-- Category Selector Bottom Sheet Modal -->
   <div id="categorySheetModal" onclick="if(event.target===this) closeCategorySheet();">
