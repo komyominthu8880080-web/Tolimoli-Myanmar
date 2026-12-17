@@ -361,7 +361,7 @@ html.tlm-lang-loading body {
           <span id="headerVipBadgeText" style="font-size:0.52rem; font-weight:800; line-height:1; letter-spacing:0.2px; color:#fef08a;">VIP</span>
         </button>
         <button type="button" class="btn-header-action" id="tlmHeaderPinBtn" onclick="window.tlmOpenPinSetup && window.tlmOpenPinSetup()" title="App Privacy PIN Lock" style="width:34px;height:34px;border-radius:50%;background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.2);color:#fff;font-size:0.9rem;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;">🔓</button>
-        <script>try{var _pb=document.getElementById('tlmHeaderPinBtn');if(_pb&&localStorage.getItem('tlm_privacy_app_pin')){_pb.textContent='🔒';_pb.style.borderColor='rgba(52,211,153,0.65)';}}catch(_){}</script>
+        
         <button class="btn-header-action" id="btnDiscreetMask" onclick="toggleDiscreetMask()" title="လျှို့ဝှက်ပုံစံပြောင်းရန် (Privacy Mask)">
           <i class="fas fa-mask"></i>
         </button>
@@ -2462,7 +2462,7 @@ html.tlm-lang-loading body {
   <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
 
-  <script src="/js/app-core.js?v=20261217cb"></script>
+  <script src="/js/app-core.js?v=20261217cc"></script>
 
   <!-- Category Selector Bottom Sheet Modal -->
   <div id="categorySheetModal" onclick="if(event.target===this) closeCategorySheet();">
@@ -3520,6 +3520,7 @@ html body #productDetailModal .detail-scrollable-body {
 <style id="tlm-lang-toggle-css">
 #tlmHeaderPinBtn { display: none !important; }
 #tlmLangToggleBtn {
+  min-width:68px; flex-shrink:0; justify-content:center;
   display: inline-flex;
   align-items: center;
   justify-content: center;
