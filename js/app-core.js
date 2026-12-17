@@ -9876,12 +9876,6 @@ history.back = function() {
   window.addEventListener("popstate", function(e) {
     if (closeTopLayer()) {
       e.stopImmediatePropagation();
-      const lb = document.getElementById("imageLightboxModal");
-      const hasMore = (lb && (lb.classList.contains("active") || isVisible(lb))) ||
-        Array.from(document.querySelectorAll(".modal.active, .modal-overlay.active, #productDetailModal")).some(el => el.classList.contains("active") || isVisible(el));
-      if (hasMore) {
-        try { window.history.pushState({ tlmLayer: true }, "", window.location.href); } catch(_) {}
-      }
     }
   }, true);
 })();
