@@ -2462,7 +2462,7 @@ html.tlm-lang-loading body {
   <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
 
-  <script src="/js/app-core.js?v=20261217bx"></script>
+  <script src="/js/app-core.js?v=20261217by"></script>
 
   <!-- Category Selector Bottom Sheet Modal -->
   <div id="categorySheetModal" onclick="if(event.target===this) closeCategorySheet();">
@@ -3549,30 +3549,57 @@ html body #productDetailModal .detail-scrollable-body {
 
   var UI_DICT = [
     ["ပစ္စည်းအမည် သို့မဟုတ် SKU ဖြင့် ရှာပါ...", "Search by product name or SKU..."],
-    ["အော်ဒါစစ်", "Track Order"],
-    ["အမျိုးအစားများ:", "Categories:"],
-    ["အမျိုးအစားများ", "Categories"],
-    ["အားလုံး", "All"],
-    ["ပရိုမိုးရှင်း", "Promotion"],
-    ["COD မရပစ္စည်းများ", "Prepaid Only"],
-    ["COD ရပစ္စည်းများ", "COD Available"],
-    ["ဈေးအားလုံး", "All Prices"],
-    ["ခြင်းတောင်းထဲထည့်မည်", "Add to Cart"],
-    ["ခြင်းထဲထည့်မည်", "Add to Cart"],
-    ["အသေးစိတ်", "Details"],
-    ["ဆက်စပ်ပစ္စည်း", "Related"],
-    ["သတင်းလွှာ", "News"],
-    ["အသည်း", "Wishlist"],
-    ["ဖုန်းခေါ်မည်", "Call Us"],
-    ["App သွင်းမည်", "Install App"],
-    ["ခြင်း", "Cart"],
-    ["Link ကူးမည်", "Copy Link"],
-    ["Stock ရှိ", "In Stock"],
-    ["အချက်အလက် မရှိသေးပါ", "No description available yet."],
+    ["အပြင်မှ ကြည့်ရင် ပစ္စည်းအမည်နှင့် ဆိုင်အမည် လုံးဝ မပါဝင်ပါ။", "No product or shop name appears on the outside package."],
+    ["ရန်ကုန်နှင့် မန္တလေး အိမ်အရောက် ငွေချေစနစ်ဖြင့် မှာယူနိုင်ပါသည်။", "Cash on Delivery available in Yangon & Mandalay."],
+    ["စိတ်ချယုံကြည်ရသော Tolimoli • ၁၀၀% လျှို့ဝှက်လုံခြုံသော ပို့ဆောင်မှု", "Trusted Tolimoli • 100% Discreet & Safe Delivery"],
+    ["အထူးလျှော့ဈေးများ ရရှိနေပါပြီ!", "Special Discounts Available!"],
     ["100% လျှို့ဝှက်ထုပ်ပိုးမှု:", "100% Discreet Packing:"],
     ["အမြန်ပို့ဆောင်ရေး (COD):", "Fast Delivery (COD):"],
-    ["အပြင်မှ ကြည့်ရင် ပစ္စည်းအမည်နှင့် ဆိုင်အမည် လုံးဝ မပါဝင်ပါ။", "No product or shop name appears on the outside package."],
-    ["ရန်ကုန်နှင့် မန္တလေး အိမ်အရောက် ငွေချေစနစ်ဖြင့် မှာယူနိုင်ပါသည်။", "Cash on Delivery available in Yangon & Mandalay."]
+    ["အချက်အလက် မရှိသေးပါ", "No description available yet."],
+
+    // Price Filters (put before "အားလုံး")
+    ["ဈေးအားလုံး", "All Prices"],
+    ["၁၀,၀၀၀ - ၅၀,၀၀၀", "10,000 - 50,000"],
+    ["၅၀,၀၀၀-၁၀၀,၀၀၀", "50,000 - 100,000"],
+    ["၅၀,၀၀၀ - ၁၀၀,၀၀၀", "50,000 - 100,000"],
+    ["၁၀,၀၀၀ အောက်", "Under 10,000"],
+    ["၁၀၀,၀၀၀ အထက်", "Over 100,000"],
+
+    // Categories
+    ["နောက်ပေါက်သုံးပစ္စည်း", "Anal Toys"],
+    ["အမျိုးသမီးသုံးဆေး", "Women's Care"],
+    ["ကြီးရှည်ကျင့်ပြောင်း", "Penis Pump"],
+    ["စီလီကွန်အစွပ်", "Silicone Sleeve"],
+    ["COD မရပစ္စည်းများ", "Prepaid Only"],
+    ["COD ရပစ္စည်းများ", "COD Available"],
+    ["BDSM ပစ္စည်းများ", "BDSM Toys"],
+    ["သုတ်ထိန်းကွင်း", "Delay Ring"],
+    ["တုန်စက်", "Vibrator"],
+    ["ချောဆီ", "Lubricant"],
+    ["ကြာဆေး", "Delay Cream"],
+    ["ကြီးဆေး", "Enlargement"],
+    ["ကျားတု", "Dildo"],
+    ["မတု", "Masturbator"],
+
+    // Sort, Deli & General UI
+    ["Deli & ဂိတ်ခွဲများ", "Delivery & Gates"],
+    ["ပုံမှန် စီစဉ်မှု", "Default Sort"],
+    ["ခြင်းတောင်းထဲထည့်မည်", "Add to Cart"],
+    ["ခြင်းထဲထည့်မည်", "Add to Cart"],
+    ["အမျိုးအစားများ:", "Categories:"],
+    ["အမျိုးအစားများ", "Categories"],
+    ["ပရိုမိုးရှင်း", "Promotion"],
+    ["ဆက်စပ်ပစ္စည်း", "Related"],
+    ["အသေးစိတ်", "Details"],
+    ["အော်ဒါစစ်", "Track Order"],
+    ["ဖုန်းခေါ်မည်", "Call Us"],
+    ["App သွင်းမည်", "Install App"],
+    ["Link ကူးမည်", "Copy Link"],
+    ["Stock ရှိ", "In Stock"],
+    ["သတင်းလွှာ", "News"],
+    ["အသည်း", "Wishlist"],
+    ["အားလုံး", "All"],
+    ["ခြင်း", "Cart"]
   ];
 
   window.tlmGetLang = function() {
