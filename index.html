@@ -480,6 +480,30 @@
   display: none !important;
 }
 </style>
+<style id="tlm-full-scroll-css">
+/* === FORCE FULL MODAL SCROLL (Image/Video scrolls up with details) === */
+#productDetailModal .modal-content {
+  overflow-y: auto !important;
+  -webkit-overflow-scrolling: touch !important;
+  max-height: 92vh !important;
+}
+#productDetailModal .detail-sticky-top,
+#productDetailModal .detail-modal-media,
+#productDetailModal #detailMediaContainer {
+  position: relative !important;
+  top: auto !important;
+  flex-shrink: 0 !important;
+}
+#productDetailModal .detail-scroll-body,
+#productDetailModal .detail-body,
+#productDetailModal .detail-info-scroll,
+#productDetailModal #detailContentBody {
+  overflow: visible !important;
+  max-height: none !important;
+  height: auto !important;
+  flex: none !important;
+}
+</style>
 </head>
 <body>
 
@@ -2619,7 +2643,7 @@
   <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
 
-  <script src="/js/app-core.js?v=20261217ap"></script>
+  <script src="/js/app-core.js?v=20261217aq"></script>
 
   <!-- Category Selector Bottom Sheet Modal -->
   <div id="categorySheetModal" onclick="if(event.target===this) closeCategorySheet();">
