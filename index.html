@@ -480,6 +480,32 @@
   display: none !important;
 }
 </style>
+<style id="tlm-1688-gallery-css">
+#productDetailModal #detailMediaContainer {
+  position: relative !important;
+  user-select: none;
+  -webkit-user-select: none;
+}
+#productDetailModal .tlm-stage-arrow {
+  position: absolute; top: 50%; transform: translateY(-50%); z-index: 16;
+  width: 34px; height: 34px; border-radius: 50%;
+  background: rgba(15, 23, 42, 0.72); color: #fbbf24;
+  border: 1px solid rgba(251, 191, 36, 0.4);
+  display: inline-flex; align-items: center; justify-content: center;
+  cursor: pointer; font-size: 1rem; backdrop-filter: blur(4px);
+}
+#productDetailModal .tlm-stage-arrow.prev { left: 10px; }
+#productDetailModal .tlm-stage-arrow.next { right: 10px; }
+#productDetailModal .tlm-1688-counter {
+  position: absolute; bottom: 10px; right: 10px; z-index: 15;
+  background: rgba(0, 0, 0, 0.7); color: #fff;
+  font-size: 0.74rem; font-weight: 700; padding: 3px 10px;
+  border-radius: 999px; pointer-events: none; letter-spacing: 0.3px;
+}
+#productDetailModal #detailGalleryThumbs > *.tlm-thumb-active {
+  border-color: #fbbf24 !important;
+}
+</style>
 </head>
 <body>
 
@@ -2619,7 +2645,7 @@
   <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
 
-  <script src="/js/app-core.js?v=20261217as"></script>
+  <script src="/js/app-core.js?v=20261217at"></script>
 
   <!-- Category Selector Bottom Sheet Modal -->
   <div id="categorySheetModal" onclick="if(event.target===this) closeCategorySheet();">
@@ -2945,5 +2971,147 @@ html body #productDetailModal .detail-scrollable-body {
   flex: none !important;
 }
 </style>
+<script id="tlm-1688-gallery-js">
+(function() {
+  if (window.__tlm1688GalleryOnly) return;
+  window.__tlm1688GalleryOnly = true;
+
+  var slides = [], currentIdx = 0, wasOpen = false;
+  var dragStartX = 0, didDrag = false, touchStartX = 0, touchStartY = 0;
+
+  function getThumbs() { return Array.from(document.querySelectorAll("#detailGalleryThumbs > *")); }
+  function toYtId(raw) {
+    if (!raw) return "";
+    var m = raw.match(/(?:youtube\.com\/(?:watch\?v=|embed\/|shorts\/)|youtu\.be\/)([A-Za-z0-9_-]{11})/);
+    return m ? m[1] : "";
+  }
+  function getVidSrc() {
+    var sec = document.getElementById("detailVideoSection");
+    if (!sec) return "";
+    var btn = sec.querySelector("button[data-vid-src]");
+    if (btn && btn.getAttribute("data-vid-src")) return btn.getAttribute("data-vid-src");
+    var ifr = sec.querySelector("iframe[src]");
+    return ifr ? (ifr.getAttribute("src") || "") : "";
+  }
+  function extractThumbImg(el) {
+    if (!el) return "";
+    var img = el.querySelector("img");
+    if (img) return img.currentSrc || img.getAttribute("src") || img.getAttribute("data-src") || "";
+    var bg = (el.style && el.style.backgroundImage) || getComputedStyle(el).backgroundImage || "";
+    var bm = bg.match(/url\(["']?([^"')]+)["']?\)/);
+    return bm ? bm[1] : "";
+  }
+  function buildSlidesFromDom() {
+    var stage = document.getElementById("detailMediaContainer");
+    var thumbs = getThumbs();
+    var vidSrc = getVidSrc();
+    var initialImg = stage ? stage.querySelector("img") : null;
+    var fallbackImg = initialImg ? (initialImg.currentSrc || initialImg.getAttribute("src") || "") : "";
+    var list = [];
+    thumbs.forEach(function(el, i) {
+      var isVid = (el.textContent || "").toLowerCase().includes("video");
+      if (isVid && vidSrc) list.push({ type: "video", src: vidSrc });
+      else list.push({ type: "image", src: extractThumbImg(el) || (i === 0 ? fallbackImg : "") || fallbackImg });
+    });
+    if (!list.length && fallbackImg) list.push({ type: "image", src: fallbackImg });
+    slides = list;
+  }
+  function setActiveThumb(idx) {
+    var thumbs = getThumbs();
+    thumbs.forEach(function(el, i) { el.classList.toggle("tlm-thumb-active", i === idx); });
+    if (thumbs[idx]) {
+      try { thumbs[idx].scrollIntoView({ behavior: "smooth", inline: "center", block: "nearest" }); } catch(e) {}
+    }
+  }
+  function appendControls(stage, idx) {
+    if (!slides.length) return;
+    var badge = document.createElement("div");
+    badge.className = "tlm-1688-counter";
+    badge.textContent = (idx + 1) + "/" + slides.length;
+    stage.appendChild(badge);
+    if (slides.length > 1) {
+      var p = document.createElement("button");
+      p.type = "button"; p.className = "tlm-stage-arrow prev"; p.innerHTML = "&#10094;";
+      p.onclick = function(e) { e.stopPropagation(); renderSlide(currentIdx - 1); };
+      var n = document.createElement("button");
+      n.type = "button"; n.className = "tlm-stage-arrow next"; n.innerHTML = "&#10095;";
+      n.onclick = function(e) { e.stopPropagation(); renderSlide(currentIdx + 1); };
+      stage.appendChild(p); stage.appendChild(n);
+    }
+  }
+  function renderSlide(idx) {
+    var stage = document.getElementById("detailMediaContainer");
+    if (!stage || !slides.length) return;
+    if (idx < 0) idx = slides.length - 1;
+    if (idx >= slides.length) idx = 0;
+    currentIdx = idx;
+    var item = slides[idx];
+    setActiveThumb(idx);
+    if (item.type === "video") {
+      var yid = toYtId(item.src);
+      var autoUrl = yid ? ("https://www.youtube.com/embed/" + yid + "?autoplay=1&mute=1&playsinline=1&rel=0&modestbranding=1") : item.src;
+      stage.innerHTML =
+        '<div class="tlm-stage-vid-wrap">' +
+        '<iframe src="' + autoUrl + '" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; fullscreen" allowfullscreen></iframe></div>';
+    } else {
+      stage.innerHTML = '<img src="' + item.src + '" alt="" style="cursor:zoom-in;">';
+    }
+    appendControls(stage, idx);
+  }
+
+  document.addEventListener("click", function(e) {
+    var thumb = e.target.closest("#detailGalleryThumbs > *");
+    if (!thumb) return;
+    var thumbs = getThumbs(), idx = thumbs.indexOf(thumb);
+    if (idx === -1) return;
+    e.preventDefault(); e.stopPropagation();
+    if (!slides.length || slides.length !== thumbs.length) buildSlidesFromDom();
+    renderSlide(idx);
+  }, true);
+
+  document.addEventListener("pointerdown", function(e) {
+    if (!e.target.closest("#detailMediaContainer") || e.target.closest(".tlm-stage-arrow")) return;
+    dragStartX = e.clientX; didDrag = false;
+  });
+  document.addEventListener("pointerup", function(e) {
+    if (!e.target.closest("#detailMediaContainer") || e.target.closest(".tlm-stage-arrow")) return;
+    var dx = e.clientX - dragStartX;
+    if (Math.abs(dx) > 40 && slides.length > 1) {
+      didDrag = true;
+      renderSlide(dx < 0 ? currentIdx + 1 : currentIdx - 1);
+    }
+  });
+  document.addEventListener("touchstart", function(e) {
+    if (!e.target.closest("#detailMediaContainer") || !e.touches.length) return;
+    touchStartX = e.touches[0].clientX; touchStartY = e.touches[0].clientY;
+  }, { passive: true });
+  document.addEventListener("touchend", function(e) {
+    if (!e.target.closest("#detailMediaContainer") || !e.changedTouches.length || slides.length <= 1) return;
+    var dx = e.changedTouches[0].clientX - touchStartX;
+    var dy = e.changedTouches[0].clientY - touchStartY;
+    if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy)) renderSlide(dx < 0 ? currentIdx + 1 : currentIdx - 1);
+  }, { passive: true });
+
+  var obs = new MutationObserver(function() {
+    var modal = document.getElementById("productDetailModal");
+    var isOpen = modal && (modal.classList.contains("active") || getComputedStyle(modal).display !== "none");
+    if (!isOpen) {
+      if (wasOpen) { wasOpen = false; slides = []; currentIdx = 0; }
+      return;
+    }
+    wasOpen = true;
+    var stage = document.getElementById("detailMediaContainer");
+    if (stage && !stage.querySelector(".tlm-1688-counter") && !stage.querySelector(".tlm-stage-vid-wrap")) {
+      if (getThumbs().length) {
+        buildSlidesFromDom();
+        currentIdx = 0;
+        setActiveThumb(0);
+        appendControls(stage, 0);
+      }
+    }
+  });
+  obs.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ["class", "style"] });
+})();
+</script>
 </body>
 </html>
