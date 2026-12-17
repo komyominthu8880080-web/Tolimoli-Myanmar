@@ -280,11 +280,11 @@
   }
 }
 </style>
-<style id="tlm-clean-gallery-v2-css">
-/* === CLEAN PRODUCT DETAIL GALLERY V2 (Desktop 2-Col + Mobile Compact) === */
-#productDetailModal #detailVideoSection {
-  display: none !important;
-}
+<style id="tlm-modern-detail-v3-css">
+/* === MODERN 1688/SHOPEE PRODUCT DETAIL V3 === */
+#productDetailModal #detailVideoSection { display: none !important; }
+
+/* Non-sticky gallery on mobile so full screen scrolls freely */
 #productDetailModal .detail-sticky-top {
   position: relative !important;
   top: auto !important;
@@ -297,7 +297,7 @@
   justify-content: center !important;
   width: 100% !important;
   min-height: 220px !important;
-  max-height: 265px !important;
+  max-height: 280px !important;
   background: #0b0f19 !important;
   border-radius: 14px !important;
   overflow: hidden !important;
@@ -306,7 +306,7 @@
 }
 #productDetailModal #detailMediaContainer img {
   max-width: 100% !important;
-  max-height: 255px !important;
+  max-height: 270px !important;
   width: auto !important;
   height: auto !important;
   object-fit: contain !important;
@@ -316,9 +316,9 @@
 #productDetailModal #detailMediaContainer .tlm-stage-vid-wrap {
   position: relative;
   width: 100%;
-  max-width: 210px;
+  max-width: 215px;
   aspect-ratio: 9 / 16;
-  max-height: 255px;
+  max-height: 270px;
   margin: 0 auto;
   border-radius: 10px;
   overflow: hidden;
@@ -327,80 +327,139 @@
 #productDetailModal #detailMediaContainer .tlm-stage-vid-wrap iframe {
   width: 100% !important;
   height: 100% !important;
-  min-height: 0 !important;
   border: 0 !important;
   display: block !important;
 }
 #productDetailModal .tlm-stage-fs-btn {
-  position: absolute;
-  top: 8px;
-  right: 8px;
-  z-index: 20;
-  background: rgba(15, 23, 42, 0.85);
-  color: #fbbf24;
-  border: 1px solid rgba(251, 191, 36, 0.65);
-  border-radius: 8px;
-  padding: 5px 10px;
-  font-size: 0.72rem;
-  font-weight: 700;
-  cursor: pointer;
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
+  position: absolute; top: 8px; right: 8px; z-index: 20;
+  background: rgba(15, 23, 42, 0.85); color: #fbbf24;
+  border: 1px solid rgba(251, 191, 36, 0.55); border-radius: 8px;
+  padding: 5px 10px; font-size: 0.72rem; font-weight: 700;
+  cursor: pointer; display: inline-flex; align-items: center; gap: 5px;
   backdrop-filter: blur(6px);
 }
 #productDetailModal .tlm-stage-arrow {
-  position: absolute;
-  top: 50%;
-  transform: translateY(-50%);
-  z-index: 16;
-  width: 32px;
-  height: 32px;
-  border-radius: 50%;
-  background: rgba(15, 23, 42, 0.75);
-  color: #fbbf24;
-  border: 1px solid rgba(251, 191, 36, 0.45);
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  cursor: pointer;
-  font-size: 0.95rem;
-  backdrop-filter: blur(4px);
+  position: absolute; top: 50%; transform: translateY(-50%); z-index: 16;
+  width: 32px; height: 32px; border-radius: 50%;
+  background: rgba(15, 23, 42, 0.72); color: #fbbf24;
+  border: 1px solid rgba(251, 191, 36, 0.35);
+  display: inline-flex; align-items: center; justify-content: center;
+  cursor: pointer; font-size: 0.95rem; backdrop-filter: blur(4px);
 }
 #productDetailModal .tlm-stage-arrow.prev { left: 8px; }
 #productDetailModal .tlm-stage-arrow.next { right: 8px; }
 #productDetailModal .tlm-1688-counter {
-  position: absolute;
-  bottom: 8px;
-  right: 8px;
-  z-index: 15;
-  background: rgba(0, 0, 0, 0.68);
-  color: #fff;
-  font-size: 0.7rem;
-  font-weight: 600;
-  padding: 2px 8px;
-  border-radius: 999px;
-  pointer-events: none;
+  position: absolute; bottom: 8px; right: 8px; z-index: 15;
+  background: rgba(0, 0, 0, 0.68); color: #fff;
+  font-size: 0.7rem; font-weight: 600; padding: 2px 8px;
+  border-radius: 999px; pointer-events: none;
 }
 #productDetailModal #detailGalleryThumbs {
-  display: flex !important;
-  flex-direction: row !important;
-  flex-wrap: nowrap !important;
-  overflow-x: auto !important;
-  gap: 8px !important;
-  padding: 8px 2px 4px !important;
-  scroll-snap-type: x mandatory;
-  -webkit-overflow-scrolling: touch;
+  display: flex !important; flex-direction: row !important; flex-wrap: nowrap !important;
+  overflow-x: auto !important; gap: 8px !important; padding: 8px 2px 4px !important;
+  scroll-snap-type: x mandatory; -webkit-overflow-scrolling: touch;
 }
 #productDetailModal #detailGalleryThumbs > * {
-  flex: 0 0 auto !important;
-  scroll-snap-align: start;
-  border: 2px solid transparent;
-  border-radius: 10px !important;
-  cursor: pointer;
+  flex: 0 0 auto !important; scroll-snap-align: start;
+  border: 2px solid transparent; border-radius: 10px !important; cursor: pointer;
 }
 #productDetailModal #detailGalleryThumbs > *.tlm-thumb-active {
   border-color: #fbbf24 !important;
+}
+
+/* Modal breathing room for sticky bottom bar */
+#productDetailModal .modal-content {
+  position: relative !important;
+  padding-bottom: 76px !important;
+}
+
+/* Sleek 3-Tab Bar */
+.tlm-tabs-bar {
+  display: flex;
+  gap: 6px;
+  margin: 14px 0 12px;
+  padding: 4px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 12px;
+}
+.tlm-tab-btn {
+  flex: 1;
+  padding: 8px 6px;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: rgba(255, 255, 255, 0.65);
+  font-size: 0.8rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.18s ease;
+  white-space: nowrap;
+}
+.tlm-tab-btn.active {
+  background: rgba(251, 191, 36, 0.16);
+  color: #fbbf24;
+}
+.tlm-tab-hidden {
+  display: none !important;
+}
+
+/* Glassmorphism Share / Social buttons (less visual clutter) */
+#productDetailModal .share-btn,
+#productDetailModal a[href*="youtube"],
+#productDetailModal button[onclick*="Share"],
+#productDetailModal button[onclick*="share"] {
+  border-radius: 10px !important;
+}
+
+/* Sticky Bottom Action Bar (1688 / Shopee Style) */
+#tlmStickyActionBar {
+  position: sticky;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  z-index: 40;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 14px;
+  margin: 0 -16px -76px -16px;
+  background: rgba(11, 15, 25, 0.96);
+  border-top: 1px solid rgba(251, 191, 36, 0.2);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+}
+#tlmStickyActionBar .tlm-bar-chat {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 44px;
+  padding: 0 16px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.08);
+  color: #e2e8f0;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  font-size: 0.85rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+#tlmStickyActionBar .tlm-bar-cart {
+  flex: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 44px;
+  border-radius: 12px;
+  background: linear-gradient(135deg, #fbbf24 0%, #d97706 100%);
+  color: #0b0f19;
+  border: 0;
+  font-size: 0.92rem;
+  font-weight: 800;
+  cursor: pointer;
+  box-shadow: 0 4px 16px rgba(251, 191, 36, 0.28);
 }
 
 /* Desktop 2-Column Layout */
@@ -429,11 +488,14 @@
     max-height: 345px !important;
   }
   #productDetailModal #detailMediaContainer .tlm-stage-vid-wrap {
-    max-width: 260px;
-    max-height: 345px;
+    max-width: 260px; max-height: 345px;
   }
   #productDetailModal .detail-sticky-top ~ * {
     grid-column: 2;
+  }
+  #tlmStickyActionBar {
+    margin: 12px 0 -76px 0;
+    border-radius: 14px;
   }
 }
 </style>
@@ -2576,7 +2638,7 @@
   <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
 
-  <script src="/js/app-core.js?v=20261217aj"></script>
+  <script src="/js/app-core.js?v=20261217ak"></script>
 
   <!-- Category Selector Bottom Sheet Modal -->
   <div id="categorySheetModal" onclick="if(event.target===this) closeCategorySheet();">
@@ -2753,40 +2815,29 @@
   <script src="/js/free-gift-system.js?v=20261216z"></script>
   <script src="/js/tlm-pro-suite.js?v=20261216z"></script>
   <script src="/js/perf-booster.js?v=20261216z" defer></script>
-<script id="tlm-clean-gallery-v2-js">
-/* === CLEAN SLIDES[] ARRAY GALLERY ENGINE V2 === */
+<script id="tlm-modern-detail-v3-js">
+/* === MODERN DETAIL V3: SLIDES[] + 3 TABS + STICKY BOTTOM BAR === */
 (function() {
-  if (window.__tlmGalleryV2) return;
-  window.__tlmGalleryV2 = true;
+  if (window.__tlmDetailV3) return;
+  window.__tlmDetailV3 = true;
 
-  var slides = [];
-  var currentIdx = 0;
-  var wasOpen = false;
-  var dragStartX = 0;
-  var didDrag = false;
-  var touchStartX = 0;
-  var touchStartY = 0;
+  var slides = [], currentIdx = 0, wasOpen = false;
+  var dragStartX = 0, didDrag = false, touchStartX = 0, touchStartY = 0;
 
-  function getThumbs() {
-    return Array.from(document.querySelectorAll("#detailGalleryThumbs > *"));
-  }
-
+  function getThumbs() { return Array.from(document.querySelectorAll("#detailGalleryThumbs > *")); }
   function toYtId(raw) {
     if (!raw) return "";
     var m = raw.match(/(?:youtube\.com\/(?:watch\?v=|embed\/|shorts\/)|youtu\.be\/)([A-Za-z0-9_-]{11})/);
     return m ? m[1] : "";
   }
-
   function getVidSrc() {
     var sec = document.getElementById("detailVideoSection");
     if (!sec) return "";
     var btn = sec.querySelector("button[data-vid-src]");
     if (btn && btn.getAttribute("data-vid-src")) return btn.getAttribute("data-vid-src");
     var ifr = sec.querySelector("iframe[src]");
-    if (ifr && ifr.getAttribute("src")) return ifr.getAttribute("src");
-    return "";
+    return ifr ? (ifr.getAttribute("src") || "") : "";
   }
-
   function extractThumbImg(el) {
     if (!el) return "";
     var img = el.querySelector("img");
@@ -2798,82 +2849,52 @@
     var bm = bg.match(/url\(["']?([^"')]+)["']?\)/);
     return bm ? bm[1] : "";
   }
-
   function buildSlidesFromDom() {
     var stage = document.getElementById("detailMediaContainer");
     var thumbs = getThumbs();
     var vidSrc = getVidSrc();
-    var initialStageImg = stage ? stage.querySelector("img") : null;
-    var fallbackImg = initialStageImg ? (initialStageImg.currentSrc || initialStageImg.getAttribute("src") || "") : "";
+    var initialImg = stage ? stage.querySelector("img") : null;
+    var fallbackImg = initialImg ? (initialImg.currentSrc || initialImg.getAttribute("src") || "") : "";
     var list = [];
-
     thumbs.forEach(function(el, i) {
       var isVid = (el.textContent || "").toLowerCase().includes("video");
-      if (isVid && vidSrc) {
-        list.push({ type: "video", src: vidSrc });
-      } else {
-        var imgSrc = extractThumbImg(el) || (i === 0 ? fallbackImg : "");
-        list.push({ type: "image", src: imgSrc || fallbackImg });
-      }
+      if (isVid && vidSrc) list.push({ type: "video", src: vidSrc });
+      else list.push({ type: "image", src: extractThumbImg(el) || (i === 0 ? fallbackImg : "") || fallbackImg });
     });
-
-    if (!list.length && fallbackImg) {
-      list.push({ type: "image", src: fallbackImg });
-    }
+    if (!list.length && fallbackImg) list.push({ type: "image", src: fallbackImg });
     slides = list;
   }
-
   function setActiveThumb(idx) {
     var thumbs = getThumbs();
-    thumbs.forEach(function(el, i) {
-      el.classList.toggle("tlm-thumb-active", i === idx);
-    });
+    thumbs.forEach(function(el, i) { el.classList.toggle("tlm-thumb-active", i === idx); });
     if (thumbs[idx]) {
       try { thumbs[idx].scrollIntoView({ behavior: "smooth", inline: "center", block: "nearest" }); } catch(e) {}
     }
   }
-
   function appendControls(stage, idx) {
-    var total = slides.length;
-    if (!total) return;
-
+    if (!slides.length) return;
     var badge = document.createElement("div");
     badge.className = "tlm-1688-counter";
-    badge.textContent = (idx + 1) + "/" + total;
+    badge.textContent = (idx + 1) + "/" + slides.length;
     stage.appendChild(badge);
-
-    if (total > 1) {
-      var prevBtn = document.createElement("button");
-      prevBtn.type = "button";
-      prevBtn.className = "tlm-stage-arrow prev";
-      prevBtn.innerHTML = "&#10094;";
-      prevBtn.addEventListener("click", function(e) {
-        e.stopPropagation();
-        renderSlide(currentIdx - 1);
-      });
-      var nextBtn = document.createElement("button");
-      nextBtn.type = "button";
-      nextBtn.className = "tlm-stage-arrow next";
-      nextBtn.innerHTML = "&#10095;";
-      nextBtn.addEventListener("click", function(e) {
-        e.stopPropagation();
-        renderSlide(currentIdx + 1);
-      });
-      stage.appendChild(prevBtn);
-      stage.appendChild(nextBtn);
+    if (slides.length > 1) {
+      var p = document.createElement("button");
+      p.type = "button"; p.className = "tlm-stage-arrow prev"; p.innerHTML = "&#10094;";
+      p.onclick = function(e) { e.stopPropagation(); renderSlide(currentIdx - 1); };
+      var n = document.createElement("button");
+      n.type = "button"; n.className = "tlm-stage-arrow next"; n.innerHTML = "&#10095;";
+      n.onclick = function(e) { e.stopPropagation(); renderSlide(currentIdx + 1); };
+      stage.appendChild(p); stage.appendChild(n);
     }
   }
-
   function renderSlide(idx) {
     var stage = document.getElementById("detailMediaContainer");
     if (!stage || !slides.length) return;
     if (idx < 0) idx = slides.length - 1;
     if (idx >= slides.length) idx = 0;
     currentIdx = idx;
-
     var item = slides[idx];
     setActiveThumb(idx);
-
     if (item.type === "video") {
       var yid = toYtId(item.src);
       var autoUrl = yid ? ("https://www.youtube.com/embed/" + yid + "?autoplay=1&mute=1&playsinline=1&rel=0&modestbranding=1") : item.src;
@@ -2881,8 +2902,7 @@
       stage.innerHTML =
         '<div class="tlm-stage-vid-wrap">' +
         '<iframe src="' + autoUrl + '" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; fullscreen" allowfullscreen></iframe>' +
-        '<button type="button" class="tlm-stage-fs-btn" onclick="event.stopPropagation(); window.tlmOpenVideoFullscreen(this)" data-vid-src="' + fsUrl + '">' +
-        '<i class="fas fa-expand"></i> Fullscreen</button></div>';
+        '<button type="button" class="tlm-stage-fs-btn" onclick="event.stopPropagation(); window.tlmOpenVideoFullscreen(this)" data-vid-src="' + fsUrl + '"><i class="fas fa-expand"></i> Fullscreen</button></div>';
     } else {
       stage.innerHTML = '<img src="' + item.src + '" alt="" style="cursor:zoom-in;">';
     }
@@ -2910,7 +2930,6 @@
     m.classList.add("active");
     m.style.setProperty("display", "flex", "important");
   };
-
   window.tlmCloseVideoFullscreen = function() {
     var m = document.getElementById("tlmVideoFullscreenModal");
     if (m) {
@@ -2921,42 +2940,106 @@
     }
   };
 
-  // Thumbnail click -> switch inline using slides[]
+  /* Build Sticky Bottom Action Bar inside modal */
+  function ensureStickyBar() {
+    var modal = document.getElementById("productDetailModal");
+    if (!modal) return;
+    var content = modal.querySelector(".modal-content");
+    if (!content || document.getElementById("tlmStickyActionBar")) return;
+
+    var bar = document.createElement("div");
+    bar.id = "tlmStickyActionBar";
+    bar.innerHTML =
+      '<button type="button" class="tlm-bar-chat" id="tlmBarChatBtn"><i class="fas fa-comment-dots"></i> Chat</button>' +
+      '<button type="button" class="tlm-bar-cart" id="tlmBarCartBtn"><i class="fas fa-shopping-cart"></i> ခြင်းတောင်းထဲထည့်မည်</button>';
+    content.appendChild(bar);
+
+    bar.querySelector("#tlmBarChatBtn").addEventListener("click", function() {
+      var origChat = Array.from(modal.querySelectorAll("button, a")).find(function(el) {
+        return el.id !== "tlmBarChatBtn" && /chat|မေးမည်/i.test(el.textContent || "");
+      });
+      if (origChat) origChat.click();
+    });
+    bar.querySelector("#tlmBarCartBtn").addEventListener("click", function() {
+      var origCart = Array.from(modal.querySelectorAll("button")).find(function(el) {
+        return el.id !== "tlmBarCartBtn" && /ခြင်းတောင်းထဲ|add to cart/i.test(el.textContent || "");
+      });
+      if (origCart) origCart.click();
+    });
+  }
+
+  /* Organize sections into 3 clean Tabs */
+  function applyCleanTabs() {
+    var modal = document.getElementById("productDetailModal");
+    if (!modal) return;
+    var descEl = modal.querySelector("#detailDescription, .detail-description") ||
+                 Array.from(modal.querySelectorAll("div, section")).find(function(el) {
+                   return el.children.length > 0 && el.children.length < 6 && /အသေးစိတ်ဖော်ပြချက်|Description/.test((el.firstElementChild && el.firstElementChild.textContent) || "");
+                 });
+    if (!descEl || modal.querySelector(".tlm-tabs-bar")) return;
+
+    var revEl = modal.querySelector("#detailReviewsSection, #reviewsSection") ||
+                Array.from(modal.querySelectorAll("div, section")).find(function(el) {
+                  return el !== descEl && el.children.length > 0 && /သုံးသပ်ချက်|Reviews/.test((el.firstElementChild && el.firstElementChild.textContent) || "");
+                });
+    var relEl = modal.querySelector("#detailRelatedSection, #relatedProductsSection") ||
+                Array.from(modal.querySelectorAll("div, section")).find(function(el) {
+                  return el !== descEl && el !== revEl && el.children.length > 0 && /သင်နှစ်သက်နိုင်သည့်|ဆက်စပ်ပစ္စည်း|တွဲဖက်ဝယ်/.test((el.firstElementChild && el.firstElementChild.textContent) || "");
+                });
+
+    var bar = document.createElement("div");
+    bar.className = "tlm-tabs-bar";
+    bar.innerHTML =
+      '<button type="button" class="tlm-tab-btn active" data-tab="desc">အသေးစိတ်</button>' +
+      '<button type="button" class="tlm-tab-btn" data-tab="rev">Reviews</button>' +
+      '<button type="button" class="tlm-tab-btn" data-tab="rel">ဆက်စပ်ပစ္စည်း</button>';
+
+    descEl.parentNode.insertBefore(bar, descEl);
+
+    function setTab(name) {
+      bar.querySelectorAll(".tlm-tab-btn").forEach(function(b) {
+        b.classList.toggle("active", b.getAttribute("data-tab") === name);
+      });
+      if (descEl) descEl.classList.toggle("tlm-tab-hidden", name !== "desc");
+      if (revEl) revEl.classList.toggle("tlm-tab-hidden", name !== "rev");
+      if (relEl) relEl.classList.toggle("tlm-tab-hidden", name !== "rel");
+    }
+
+    bar.addEventListener("click", function(e) {
+      var btn = e.target.closest(".tlm-tab-btn");
+      if (btn) setTab(btn.getAttribute("data-tab"));
+    });
+
+    setTab("desc");
+  }
+
+  /* Interactions */
   document.addEventListener("click", function(e) {
     var thumb = e.target.closest("#detailGalleryThumbs > *");
     if (!thumb) return;
-    var thumbs = getThumbs();
-    var idx = thumbs.indexOf(thumb);
+    var thumbs = getThumbs(), idx = thumbs.indexOf(thumb);
     if (idx === -1) return;
-    e.preventDefault();
-    e.stopPropagation();
+    e.preventDefault(); e.stopPropagation();
     if (!slides.length || slides.length !== thumbs.length) buildSlidesFromDom();
     renderSlide(idx);
   }, true);
 
-  // Stage tap -> Fullscreen Lightbox or Video Fullscreen
   document.addEventListener("click", function(e) {
-    if (didDrag || e.target.closest(".tlm-stage-fs-btn, .tlm-stage-arrow")) {
-      didDrag = false;
-      return;
-    }
+    if (didDrag || e.target.closest(".tlm-stage-fs-btn, .tlm-stage-arrow")) { didDrag = false; return; }
     var stage = e.target.closest("#detailMediaContainer");
     if (!stage || !slides.length) return;
     var item = slides[currentIdx];
     if (item && item.type === "video") {
       var yid = toYtId(item.src);
-      var fsUrl = yid ? ("https://www.youtube.com/embed/" + yid + "?autoplay=1&playsinline=1&rel=0&modestbranding=1") : item.src;
-      window.tlmOpenVideoFullscreen(fsUrl);
+      window.tlmOpenVideoFullscreen(yid ? ("https://www.youtube.com/embed/" + yid + "?autoplay=1&playsinline=1&rel=0&modestbranding=1") : item.src);
     } else if (typeof window.openImageLightbox === "function") {
       window.openImageLightbox(currentIdx);
     }
   });
 
-  // Mouse drag (Desktop)
   document.addEventListener("pointerdown", function(e) {
     if (!e.target.closest("#detailMediaContainer") || e.target.closest(".tlm-stage-arrow, .tlm-stage-fs-btn")) return;
-    dragStartX = e.clientX;
-    didDrag = false;
+    dragStartX = e.clientX; didDrag = false;
   });
   document.addEventListener("pointerup", function(e) {
     if (!e.target.closest("#detailMediaContainer") || e.target.closest(".tlm-stage-arrow, .tlm-stage-fs-btn")) return;
@@ -2966,31 +3049,23 @@
       renderSlide(dx < 0 ? currentIdx + 1 : currentIdx - 1);
     }
   });
-
-  // Touch swipe (Mobile)
   document.addEventListener("touchstart", function(e) {
     if (!e.target.closest("#detailMediaContainer") || !e.touches.length) return;
-    touchStartX = e.touches[0].clientX;
-    touchStartY = e.touches[0].clientY;
+    touchStartX = e.touches[0].clientX; touchStartY = e.touches[0].clientY;
   }, { passive: true });
   document.addEventListener("touchend", function(e) {
     if (!e.target.closest("#detailMediaContainer") || !e.changedTouches.length || slides.length <= 1) return;
     var dx = e.changedTouches[0].clientX - touchStartX;
     var dy = e.changedTouches[0].clientY - touchStartY;
-    if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy)) {
-      renderSlide(dx < 0 ? currentIdx + 1 : currentIdx - 1);
-    }
+    if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy)) renderSlide(dx < 0 ? currentIdx + 1 : currentIdx - 1);
   }, { passive: true });
 
-  // Reset & initialize cleanly on modal open/close
   var obs = new MutationObserver(function() {
     var modal = document.getElementById("productDetailModal");
     var isOpen = modal && (modal.classList.contains("active") || getComputedStyle(modal).display !== "none");
     if (!isOpen) {
       if (wasOpen) {
-        wasOpen = false;
-        slides = [];
-        currentIdx = 0;
+        wasOpen = false; slides = []; currentIdx = 0;
         var st = document.getElementById("detailMediaContainer");
         var th = document.getElementById("detailGalleryThumbs");
         if (st) st.innerHTML = "";
@@ -2999,10 +3074,11 @@
       return;
     }
     wasOpen = true;
+    ensureStickyBar();
+    applyCleanTabs();
     var stage = document.getElementById("detailMediaContainer");
     if (stage && !stage.querySelector(".tlm-1688-counter") && !stage.querySelector(".tlm-stage-vid-wrap")) {
-      var thumbs = getThumbs();
-      if (thumbs.length) {
+      if (getThumbs().length) {
         buildSlidesFromDom();
         currentIdx = 0;
         setActiveThumb(0);
