@@ -9868,7 +9868,7 @@ history.back = function() {
     const lb = document.getElementById("imageLightboxModal");
     if (lb && (lb.classList.contains("active") || window.getComputedStyle(lb).display !== "none")) {
       lb.classList.remove("active");
-      lb.style.display = "none";
+      lb.style.setProperty("display", "none", "important");
       if (typeof window.closeImageLightbox === "function") {
         try { window.closeImageLightbox(true); } catch(_) {}
       }
@@ -9892,10 +9892,10 @@ history.back = function() {
       const closeBtn = top.querySelector(".close-btn, .modal-close, [data-close-modal], button[onclick*=close]");
       if (closeBtn && top.id !== "imageLightboxModal") {
         top.classList.remove("active", "show", "open");
-        top.style.display = "none";
+        top.style.setProperty("display", "none", "important");
       } else {
         top.classList.remove("active", "show", "open");
-        top.style.display = "none";
+        top.style.setProperty("display", "none", "important");
       }
       // Restore body scroll if no other modal is open
       const stillOpen = document.querySelector(".modal.active, .modal-overlay.active");
