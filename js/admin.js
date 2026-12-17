@@ -255,7 +255,7 @@ var currentAdjProductId = null;
           <div style="background: rgba(255,255,255,0.03); border: 1px solid ${expInfo.isExpired ? '#ef4444' : expInfo.isExpiring6m ? '#f59e0b' : 'rgba(255,255,255,0.08)'}; border-radius: 10px; padding: 10px; margin-bottom: 8px;">
             <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 6px;">
               <div>
-                <span style="background: rgba(56, 189, 248, 0.15); color: #38bdf8; border: 1px solid #0284c7; padding: 1px 5px; border-radius: 4px; font-size: 10.5px; font-family: monospace;"><span style="background:rgba(212,175,55,0.18); border:1px solid rgba(212,175,55,0.5); color:#fde047; font-weight:800; padding:1px 6px; border-radius:4px; margin-right:5px;">#${__sIdx + 1}</span>SKU: ${p.sku || '-'}</span>
+                <span style="background: rgba(56, 189, 248, 0.15); color: #38bdf8; border: 1px solid #0284c7; padding: 1px 5px; border-radius: 4px; font-size: 10.5px; font-family: monospace;"><span style="background:rgba(212,175,55,0.18); border:1px solid rgba(212,175,55,0.5); color:#fde047; font-weight:800; padding:1px 6px; border-radius:4px; margin-right:5px;">#${filteredProducts.length - __sIdx}</span>SKU: ${p.sku || '-'}</span>
                 <h4 style="margin: 4px 0 2px 0; color: #fff; font-size: 13px; font-weight: 600;">${esc(p.name)}</h4>
                 <div style="display:flex; flex-wrap:wrap; gap:4px; margin-top:3px;">
                   <span style="background: rgba(255,255,255,0.06); color: var(--text-muted); padding: 2px 6px; border-radius: 8px; font-size: 10.5px;">🏷 ${Array.isArray(p.categories) && p.categories.length > 0 ? p.categories.join(', ') : (p.category || '-')}</span>
@@ -1573,7 +1573,7 @@ function renderAdminColorInputs() {
               <div class="tlm-inline-card">
                 <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px; margin-bottom:10px; padding-bottom:6px; border-bottom:1px dashed rgba(255,255,255,0.15);">
                   <div style="display:flex; align-items:center; gap:8px;">
-                    <span style="background:#fde047; color:#000; font-weight:900; font-size:0.72rem; padding:2px 7px; border-radius:6px;">#${__pIdx + 1}</span>
+                    <span style="background:#fde047; color:#000; font-weight:900; font-size:0.72rem; padding:2px 7px; border-radius:6px;">#${(typeof filtered !== "undefined" ? filtered.length : (typeof products !== "undefined" ? products.length : 0)) - __pIdx}</span>
                     <img src="${thumb}" style="width:30px; height:30px; object-fit:cover; border-radius:6px;" onerror="this.src='/logo.png'">
                     <span style="color:#fde047; font-weight:800; font-size:0.82rem;">⚡ အတန်းလိုက် အမြန်ပြင်ဆင်နေသည်</span>
                   </div>
@@ -1630,7 +1630,7 @@ function renderAdminColorInputs() {
 
       return `
         <tr id="tlmProdRow_${safeId}" class="tlm-prod-row" style="${isOutOfStock ? 'background:rgba(239,68,68,0.06);' : p.isHidden ? 'background:rgba(100,116,139,0.08);' : isPromo ? 'background:rgba(239,68,68,0.03);' : ''}">
-          <td style="text-align:center; font-weight:800; color:#fde047; font-size:0.74rem; padding:6px 4px;">#${__pIdx + 1}</td>
+          <td style="text-align:center; font-weight:800; color:#fde047; font-size:0.74rem; padding:6px 4px;">#${(typeof filtered !== "undefined" ? filtered.length : (typeof products !== "undefined" ? products.length : 0)) - __pIdx}</td>
           <td style="padding:5px 4px;"><img src="${thumb}" style="width:36px; height:36px; object-fit:cover; border-radius:6px; border:1px solid rgba(255,255,255,0.12);" onerror="if(!this.dataset.fb){this.dataset.fb='1';this.src='/logo.png';}else{this.onerror=null;}"></td>
           <td style="padding:5px 6px; color:#38bdf8; font-family:monospace; white-space:nowrap;">${esc(p.sku||'-')}</td>
           <td style="padding:5px 6px; font-weight:600; min-width:155px;">
@@ -1860,7 +1860,7 @@ function renderAdminColorInputs() {
                       <div class="tlm-inline-card">
                         <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px; margin-bottom:10px; padding-bottom:6px; border-bottom:1px dashed rgba(255,255,255,0.15);">
                           <div style="display:flex; align-items:center; gap:8px;">
-                            <span style="background:#fde047; color:#000; font-weight:900; font-size:0.72rem; padding:2px 7px; border-radius:6px;">#${__pIdx + 1}</span>
+                            <span style="background:#fde047; color:#000; font-weight:900; font-size:0.72rem; padding:2px 7px; border-radius:6px;">#${(typeof filtered !== "undefined" ? filtered.length : (typeof products !== "undefined" ? products.length : 0)) - __pIdx}</span>
                             <img src="${thumb}" style="width:30px; height:30px; object-fit:cover; border-radius:6px;" onerror="this.src='/logo.png'">
                             <span style="color:#fde047; font-weight:800; font-size:0.82rem;">⚡ အတန်းလိုက် အမြန်ပြင်ဆင်နေသည်</span>
                           </div>
@@ -1917,7 +1917,7 @@ function renderAdminColorInputs() {
 
               return `
                 <tr id="tlmProdRow_${safeId}" class="tlm-prod-row" style="${isOutOfStock ? 'background:rgba(239,68,68,0.06);' : p.isHidden ? 'background:rgba(100,116,139,0.08);' : isPromo ? 'background:rgba(239,68,68,0.03);' : ''}">
-                  <td style="text-align:center; font-weight:800; color:#fde047; font-size:0.74rem; padding:6px 4px;">#${__pIdx + 1}</td>
+                  <td style="text-align:center; font-weight:800; color:#fde047; font-size:0.74rem; padding:6px 4px;">#${(typeof filtered !== "undefined" ? filtered.length : (typeof products !== "undefined" ? products.length : 0)) - __pIdx}</td>
                   <td style="padding:5px 4px;"><img src="${thumb}" style="width:36px; height:36px; object-fit:cover; border-radius:6px; border:1px solid rgba(255,255,255,0.12);" onerror="if(!this.dataset.fb){this.dataset.fb='1';this.src='/logo.png';}else{this.onerror=null;}"></td>
                   <td style="padding:5px 6px; color:#38bdf8; font-family:monospace; white-space:nowrap;">${p.sku||'-'}</td>
                   <td style="padding:5px 6px; font-weight:600; min-width:155px;">
