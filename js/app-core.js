@@ -8779,8 +8779,6 @@ function closeImageLightbox() {
   // No history.back for lightbox
 }
 
-
-
 function updateLightboxView() {
   const imgEl = document.getElementById('lightboxActiveImg');
   const countEl = document.getElementById('lightboxCounter');
@@ -9802,8 +9800,6 @@ window.tlmHardResetDeliveryState = function(recalc) {
 })();
 
 // Browser back button - simple approach
-// [Old lightbox popstate override removed — replaced by Unified Back Manager]
-
 const origOpenLightbox = window.openImageLightbox;
 window.openImageLightbox = function(idx) {
   __lightboxWasOpen = true; window.__flagLog = (window.__flagLog||[]).concat(["SET TRUE at " + Date.now()]);
@@ -9816,28 +9812,6 @@ window.closeImageLightbox = function() {
 };
 
 let __popLock = false;
-if (false) window.addEventListener('popstate', function(e) {
-  if (__popLock) return;
-  const lightbox = document.getElementById('imageLightboxModal');
-  const detail = document.getElementById('productDetailModal');
-  
-  if (__lightboxWasOpen && lightbox) {
-    __lightboxWasOpen = false;
-    __popLock = true;
-    lightbox.classList.remove('active');
-    lightbox.style.display = 'none';
-    // Re-push to stay on detail and prevent second pop
-    history.pushState({ stay: true }, '', window.location.href);
-    setTimeout(() => { __popLock = false; }, 100);
-    return;
-  }
-  
-  if (detail && detail.classList.contains('active')) {
-    detail.classList.remove('active');
-    detail.style.setProperty('display', 'none', 'important');
-  }
-});
-
 // Override history.back to handle lightbox specially
 const __origBack = history.back.bind(history);
 history.back = function() {
