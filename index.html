@@ -2619,7 +2619,7 @@
   <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
 
-  <script src="/js/app-core.js?v=20261217ba"></script>
+  <script src="/js/app-core.js?v=20261217bb"></script>
 
   <!-- Category Selector Bottom Sheet Modal -->
   <div id="categorySheetModal" onclick="if(event.target===this) closeCategorySheet();">
@@ -3407,11 +3407,12 @@ html body #productDetailModal .detail-scrollable-body {
 }
 #productDetailModal .tlm-zoom-hint {
   position: absolute; bottom: 10px; left: 10px; z-index: 15;
-  background: rgba(15, 23, 42, 0.76); color: #fbbf24;
-  border: 1px solid rgba(251, 191, 36, 0.35);
-  font-size: 0.72rem; font-weight: 600; padding: 4px 9px;
-  border-radius: 999px; cursor: pointer; display: inline-flex; align-items: center; gap: 5px;
-  backdrop-filter: blur(6px);
+  background: rgba(15, 23, 42, 0.82); color: #fbbf24;
+  border: 1px solid rgba(251, 191, 36, 0.45);
+  font-family: inherit !important; letter-spacing: 0 !important; line-height: 1.3 !important;
+  font-size: 0.74rem; font-weight: 600; padding: 5px 11px;
+  border-radius: 999px; cursor: pointer; display: inline-flex; align-items: center; gap: 6px;
+  backdrop-filter: blur(6px); white-space: nowrap;
 }
 #productDetailModal #detailGalleryThumbs > *.tlm-thumb-active {
   border-color: #fbbf24 !important;
@@ -3573,7 +3574,7 @@ html body #productDetailModal .detail-scrollable-body {
     var zoomBtn = document.createElement("button");
     zoomBtn.type = "button";
     zoomBtn.className = "tlm-zoom-hint";
-    zoomBtn.innerHTML = (slides[idx].type === "video" ? '<i class="fas fa-expand"></i> အကြီးချဲ့ကြည့်မည်' : '<i class="fas fa-search-plus"></i> ပုံချဲ့ကြည့်မည်');
+    zoomBtn.innerHTML = (slides[idx].type === "video" ? '<i class="fas fa-expand"></i> Fullscreen' : '<i class="fas fa-search-plus"></i> Zoom');
     zoomBtn.onclick = function(e) { e.stopPropagation(); openLightbox(slides[idx]); };
     stage.appendChild(zoomBtn);
 
@@ -3623,7 +3624,8 @@ html body #productDetailModal .detail-scrollable-body {
       return;
     }
     if (e.target.closest("[onclick*='openProductDetail'], .product-card")) {
-      [250, 650].forEach(function(delay) {
+      slides = []; currentIdx = 0;
+      [300, 750].forEach(function(delay) {
         setTimeout(function() {
           var stage = document.getElementById("detailMediaContainer");
           if (!stage) return;
