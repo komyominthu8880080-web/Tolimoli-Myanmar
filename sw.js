@@ -11,7 +11,7 @@ const STATIC_ASSETS = [
   '/icon-512-maskable.png',
   '/css/style.css?v=20261216z',
   '/js/helpers.js?v=20261216z',
-  '/js/app-core.js?v=20261216z',
+  '/js/app-core.js?v=20261217c
   '/js/ui-features.js?v=20261216z',
   '/js/perf-cache.js?v=20261216z',
   '/js/sales-analytics-pro.js?v=20261216z',

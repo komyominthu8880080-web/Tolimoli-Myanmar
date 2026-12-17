@@ -797,7 +797,7 @@ window.addEventListener('load', function() {
                       return { val: () => data, exists: () => Boolean(data) };
                     }
                     const res = await fetch('/api/orders', {
-                      headers: (typeof window.getAdminAuthHeader === 'function' ? window.getAdminAuthHeader() : { 'x-admin-pin': localStorage.getItem('tm_admin_pin') || '' })
+                      headers: { ...(typeof window.getAdminAuthHeader === 'function' ? window.getAdminAuthHeader() : {}), 'x-admin-pin': window._tlmCapturedAdminPin || sessionStorage.getItem('tlm_verified_pin') || localStorage.getItem('tm_admin_pin') || '' }
                     });
                     const data = res.ok ? await res.json() : null;
                     return { val: () => data, exists: () => Boolean(data) };
@@ -821,7 +821,7 @@ window.addEventListener('load', function() {
                     const runSync = async () => {
                       try {
                         const res = await fetch('/api/orders', {
-                          headers: (typeof window.getAdminAuthHeader === 'function' ? window.getAdminAuthHeader() : { 'x-admin-pin': localStorage.getItem('tm_admin_pin') || '' })
+                          headers: { ...(typeof window.getAdminAuthHeader === 'function' ? window.getAdminAuthHeader() : {}), 'x-admin-pin': window._tlmCapturedAdminPin || sessionStorage.getItem('tlm_verified_pin') || localStorage.getItem('tm_admin_pin') || '' }
                         });
                         const data = res.ok ? await res.json() : null;
                         cb({ val: () => data, exists: () => Boolean(data) });
