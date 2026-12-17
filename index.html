@@ -2619,7 +2619,7 @@
   <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
 
-  <script src="/js/app-core.js?v=20261217bb"></script>
+  <script src="/js/app-core.js?v=20261217bc"></script>
 
   <!-- Category Selector Bottom Sheet Modal -->
   <div id="categorySheetModal" onclick="if(event.target===this) closeCategorySheet();">
@@ -3541,10 +3541,19 @@ html body #productDetailModal .detail-scrollable-body {
       '<button type="button" class="tlm-lb-close" id="tlmLbClose" aria-label="Close">&times;</button>' +
       '<div class="tlm-lb-content" id="tlmLbContent"></div>';
     document.body.appendChild(lb);
-    function closeLb() {
+    function closeLb(fromPopState) {
+      if (!lb.classList.contains("open")) return;
       lb.classList.remove("open");
       lb.querySelector("#tlmLbContent").innerHTML = "";
+      if (!fromPopState && history.state && history.state.tlmLuxLightbox) {
+        try { history.back(); } catch(e) {}
+      }
     }
+    window.addEventListener("popstate", function() {
+      if (lb.classList.contains("open")) {
+        closeLb(true);
+      }
+    });
     lb.querySelector("#tlmLbClose").addEventListener("click", closeLb);
     lb.addEventListener("click", function(e) { if (e.target === lb) closeLb(); });
     document.addEventListener("keydown", function(e) { if (e.key === "Escape" && lb.classList.contains("open")) closeLb(); });
@@ -3562,6 +3571,7 @@ html body #productDetailModal .detail-scrollable-body {
       box.innerHTML = '<img src="' + item.src + '" alt="">';
     }
     lb.classList.add("open");
+    try { history.pushState({ tlmLuxLightbox: true }, "", location.href); } catch(e) {}
   }
   function appendControls(stage, idx) {
     stage.querySelectorAll(".tlm-1688-counter, .tlm-zoom-hint, .tlm-stage-arrow").forEach(function(n) { n.remove(); });
