@@ -2619,7 +2619,7 @@
   <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
 
-  <script src="/js/app-core.js?v=20261217bc"></script>
+  <script src="/js/app-core.js?v=20261217bd"></script>
 
   <!-- Category Selector Bottom Sheet Modal -->
   <div id="categorySheetModal" onclick="if(event.target===this) closeCategorySheet();">
@@ -3549,11 +3549,12 @@ html body #productDetailModal .detail-scrollable-body {
         try { history.back(); } catch(e) {}
       }
     }
-    window.addEventListener("popstate", function() {
+    window.addEventListener("popstate", function(e) {
       if (lb.classList.contains("open")) {
+        e.stopImmediatePropagation();
         closeLb(true);
       }
-    });
+    }, true);
     lb.querySelector("#tlmLbClose").addEventListener("click", closeLb);
     lb.addEventListener("click", function(e) { if (e.target === lb) closeLb(); });
     document.addEventListener("keydown", function(e) { if (e.key === "Escape" && lb.classList.contains("open")) closeLb(); });
