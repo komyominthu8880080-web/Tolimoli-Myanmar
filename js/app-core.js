@@ -325,7 +325,7 @@ function handleTownshipSelect() {
     if (firstComp) {
       availableDeliOptions.push({
         id: firstComp.id,
-        name: firstComp.name,
+        name: firstComp.name, name_en,
         fee: Number(firstComp.fee) || 5000,
         duration: firstComp.days || '24နာရီအတွင်း',
         cod: firstComp.isCod !== false,
@@ -4502,6 +4502,7 @@ async function openTrackModal() { openModal('orderTrackModal'); }
       e.preventDefault();
       const editId = document.getElementById('editProductId').value.trim();
       const name = document.getElementById('pName').value.trim();
+      const name_en = (document.getElementById('pNameEn')?.value || '').trim();
       const sku = document.getElementById('pSku').value.trim();
       if (!selectedAdminCategories || selectedAdminCategories.length === 0) {
         alert('ကျေးဇူးပြု၍ အနည်းဆုံး အမျိုးအစား (Category) ၁ ခု နှိပ်ရွေးချယ်ပေးပါခင်ဗျာ');
@@ -9976,3 +9977,49 @@ window.tlmCloseVideoFullscreen = function() {
 };
 
 
+
+
+// --- Zero-Flicker Product Name EN/MM Switcher ---
+window.applyProductLangNames = function(lang) {
+  var isEn = (lang === 'en');
+  var list = window.products || window.allProducts || [];
+  if (!Array.isArray(list)) return;
+
+  var byName = {};
+  var byId = {};
+  list.forEach(function(item) {
+    if (!item) return;
+    if (item.id) byId[String(item.id)] = item;
+    if (item.name) byName[item.name.trim()] = item;
+  });
+
+  // Update Product Card titles
+  document.querySelectorAll('.product-card .product-title, .product-card .p-title, .product-card h3, .product-card h4').forEach(function(el) {
+    if (!el.dataset.mmName) el.dataset.mmName = el.textContent.trim();
+    var orig = el.dataset.mmName;
+    var prod = byName[orig];
+    if (isEn && prod && prod.name_en) {
+      el.textContent = prod.name_en;
+    } else {
+      el.textContent = orig;
+    }
+  });
+
+  // Update Product Detail Modal title if open
+  var dTitle = document.getElementById('detailTitle') || document.getElementById('detailName');
+  if (dTitle) {
+    if (!dTitle.dataset.mmName || dTitle.dataset.lastRendered !== dTitle.textContent.trim()) {
+      var cur = dTitle.textContent.trim();
+      var match = byName[cur];
+      if (match) dTitle.dataset.mmName = cur;
+    }
+    var dOrig = dTitle.dataset.mmName || dTitle.textContent.trim();
+    var dProd = byName[dOrig];
+    if (isEn && dProd && dProd.name_en) {
+      dTitle.textContent = dProd.name_en;
+    } else if (!isEn && dTitle.dataset.mmName) {
+      dTitle.textContent = dTitle.dataset.mmName;
+    }
+    dTitle.dataset.lastRendered = dTitle.textContent.trim();
+  }
+};
