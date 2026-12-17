@@ -480,6 +480,24 @@
   display: none !important;
 }
 </style>
+<script id="tlm-lb-back-guard">
+(function() {
+  if (window.__tlmLbBackGuard) return;
+  window.__tlmLbBackGuard = true;
+
+  // Run in capture phase on window so it executes BEFORE app-core.js global popstate handler
+  window.addEventListener("popstate", function(e) {
+    var lb = document.getElementById("tlmLuxLightbox");
+    if (lb && lb.classList.contains("open")) {
+      e.stopImmediatePropagation();
+      e.stopPropagation();
+      lb.classList.remove("open");
+      var box = lb.querySelector("#tlmLbContent");
+      if (box) box.innerHTML = "";
+    }
+  }, true);
+})();
+</script>
 </head>
 <body>
 
@@ -2619,7 +2637,7 @@
   <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
 
-  <script src="/js/app-core.js?v=20261217bd"></script>
+  <script src="/js/app-core.js?v=20261217be"></script>
 
   <!-- Category Selector Bottom Sheet Modal -->
   <div id="categorySheetModal" onclick="if(event.target===this) closeCategorySheet();">
