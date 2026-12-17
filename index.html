@@ -137,6 +137,17 @@
   display: none !important;
 }
 
+
+/* Fix Google Translate white background/font wrap on top-left ticker/newsletter badge */
+font {
+  background-color: transparent !important;
+  box-shadow: none !important;
+}
+.ticker-badge, .news-badge, [class*="ticker"] span, [class*="news"] font {
+  background: transparent !important;
+  color: inherit !important;
+}
+
 </style>
   <script>
     try {
@@ -2441,7 +2452,7 @@
   <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
 
-  <script src="/js/app-core.js?v=20261217bl"></script>
+  <script src="/js/app-core.js?v=20261217bm"></script>
 
   <!-- Category Selector Bottom Sheet Modal -->
   <div id="categorySheetModal" onclick="if(event.target===this) closeCategorySheet();">
