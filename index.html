@@ -2645,7 +2645,7 @@
   <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
 
-  <script src="/js/app-core.js?v=20261217av"></script>
+  <script src="/js/app-core.js?v=20261217aw"></script>
 
   <!-- Category Selector Bottom Sheet Modal -->
   <div id="categorySheetModal" onclick="if(event.target===this) closeCategorySheet();">
@@ -3114,34 +3114,93 @@ html body #productDetailModal .detail-scrollable-body {
 })();
 </script>
 <style id="tlm-luxury-polish-css">
-/* 1. Unify all Share buttons (Telegram, Viber, Facebook, Copy Link) to calm Dark Glass */
+/* 1. Compact Dark Glass Share Buttons (no full-width stretch on desktop) */
+#productDetailModal .share-buttons-row,
+#productDetailModal .detail-share-row,
+#productDetailModal .tlm-share-group {
+  display: flex !important;
+  flex-wrap: wrap !important;
+  gap: 8px !important;
+  align-items: center !important;
+}
 #productDetailModal a[href*="viber"],
 #productDetailModal a[href*="facebook"],
+#productDetailModal a[href*="t.me"],
+#productDetailModal a[href*="youtube"],
 #productDetailModal button[onclick*="viber"],
 #productDetailModal button[onclick*="facebook"],
 #productDetailModal button[onclick*="copy"],
 #productDetailModal button[onclick*="Copy"],
 #productDetailModal .share-btn,
 #productDetailModal .social-share-btn {
+  flex: 0 0 auto !important;
+  width: auto !important;
+  min-width: 0 !important;
+  padding: 7px 14px !important;
   background: rgba(255, 255, 255, 0.05) !important;
   color: #e2e8f0 !important;
   border: 1px solid rgba(255, 255, 255, 0.12) !important;
   box-shadow: none !important;
-  border-radius: 10px !important;
+  border-radius: 999px !important;
+  font-size: 0.78rem !important;
+  font-weight: 500 !important;
   transition: all 0.2s ease !important;
 }
 #productDetailModal a[href*="viber"]:hover,
 #productDetailModal a[href*="facebook"]:hover,
+#productDetailModal a[href*="t.me"]:hover,
 #productDetailModal button[onclick*="copy"]:hover,
 #productDetailModal .share-btn:hover {
-  border-color: rgba(251, 191, 36, 0.4) !important;
+  border-color: rgba(251, 191, 36, 0.45) !important;
   color: #fbbf24 !important;
+  background: rgba(251, 191, 36, 0.08) !important;
 }
 
-/* 2. Soften borders inside Product Detail for a cleaner luxury look */
+/* 2. Refined Stock Urgency Pill Badge */
+#detailStockUrgency > * {
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 6px !important;
+  margin-top: 4px !important;
+  padding: 4px 12px !important;
+  border-radius: 999px !important;
+  background: rgba(239, 68, 68, 0.12) !important;
+  border: 1px solid rgba(239, 68, 68, 0.28) !important;
+  color: #fca5a5 !important;
+  font-size: 0.76rem !important;
+  font-weight: 600 !important;
+}
+
+/* 3. Soften white product image boxes inside related/recommended cards */
+#productDetailModal .related-card img,
+#productDetailModal .you-may-like img,
+#productDetailModal [class*="related"] img {
+  border-radius: 10px !important;
+  border: 1px solid rgba(255, 255, 255, 0.08) !important;
+  opacity: 0.93 !important;
+}
+
+/* 4. Subtle Luxury Surfaces & Dividers */
 #productDetailModal .tlm-1688-tabs {
   background: rgba(255, 255, 255, 0.03) !important;
   border: 1px solid rgba(255, 255, 255, 0.07) !important;
+  border-radius: 12px !important;
+}
+#productDetailModal .tlm-lux-trust-card {
+  margin-top: 8px;
+  padding: 14px 16px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid rgba(251, 191, 36, 0.16);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-size: 0.84rem;
+  color: #cbd5e1;
+  line-height: 1.5;
+}
+#productDetailModal .tlm-lux-trust-card b {
+  color: #fbbf24;
 }
 #productDetailModal .tlm-lux-hidden {
   display: none !important;
@@ -3149,19 +3208,20 @@ html body #productDetailModal .detail-scrollable-body {
 </style>
 <script id="tlm-luxury-polish-js">
 (function() {
-  if (window.__tlmLuxPolishSafe) return;
-  window.__tlmLuxPolishSafe = true;
+  if (window.__tlmLuxCombinedV1) return;
+  window.__tlmLuxCombinedV1 = true;
 
   var timer = null;
-  function hideClutter() {
+
+  function applyLuxuryPolish() {
     var modal = document.getElementById("productDetailModal");
     if (!modal) return;
     var isOpen = modal.classList.contains("active") || getComputedStyle(modal).display !== "none";
     if (!isOpen) return;
 
+    // A. Hide both upsell rows and duplicate Description header
     modal.querySelectorAll("div, section").forEach(function(el) {
       if (el.id === "tlmFixedBottomBar" || el.classList.contains("detail-scrollable-body") || el.classList.contains("modal-content")) return;
-      if (el.classList.contains("tlm-lux-hidden")) return;
       var firstTxt = (el.firstElementChild && el.firstElementChild.textContent || "").trim();
       if (/အများဆုံး\s*တွဲဖက်ဝယ်ယူလေ့ရှိသော|ဒီပစ္စည်းနှင့်\s*တွဲဖက်ဝယ်ယူလေ့ရှိသော/.test(firstTxt)) {
         el.classList.add("tlm-lux-hidden");
@@ -3169,18 +3229,45 @@ html body #productDetailModal .detail-scrollable-body {
     });
 
     var tabBar = modal.querySelector(".tlm-1688-tabs");
-    if (tabBar && tabBar.previousElementSibling && !tabBar.previousElementSibling.classList.contains("tlm-lux-hidden")) {
+    if (tabBar && tabBar.previousElementSibling) {
       var prevTxt = (tabBar.previousElementSibling.textContent || "").trim();
       if (/ပစ္စည်းအသေးစိတ်ဖော်ပြချက်/.test(prevTxt)) {
         tabBar.previousElementSibling.classList.add("tlm-lux-hidden");
       }
     }
+
+    // B. Replace "အချက်အလက် မရှိသေးပါ" with sleek Discreet Packing & COD Trust Card
+    var descNodes = modal.querySelectorAll("#detailDescription, .detail-description, p, div");
+    descNodes.forEach(function(el) {
+      if (el.children.length > 0) return;
+      if ((el.textContent || "").trim() === "အချက်အလက် မရှိသေးပါ") {
+        el.innerHTML =
+          '<div class="tlm-lux-trust-card">' +
+            '<div><i class="fas fa-shield-alt" style="color:#fbbf24; margin-right:6px;"></i> <b>100% လျှို့ဝှက်ထုပ်ပိုးမှု:</b> အပြင်မှ ကြည့်ရင် ပစ္စည်းအမည်နှင့် ဆိုင်အမည် လုံးဝ မပါဝင်ပါ။</div>' +
+            '<div><i class="fas fa-truck" style="color:#fbbf24; margin-right:6px;"></i> <b>အမြန်ပို့ဆောင်ရေး (COD):</b> ရန်ကုန်နှင့် မန္တလေး အိမ်အရောက် ငွေချေစနစ်ဖြင့် မှာယူနိုင်ပါသည်။</div>' +
+          '</div>';
+      }
+    });
+
+    // C. Ensure "သင် နှစ်သက်နိုင်သည့် ပစ္စည်းများ" follows the active tab cleanly (only visible in ဆက်စပ်ပစ္စည်း tab)
+    if (tabBar) {
+      var activeBtn = tabBar.querySelector(".tlm-1688-tab-btn.active");
+      var activeTab = activeBtn ? activeBtn.getAttribute("data-tab") : "desc";
+      modal.querySelectorAll("div, section").forEach(function(el) {
+        var headTxt = (el.firstElementChild && el.firstElementChild.textContent || "").trim();
+        if (/သင်\s*နှစ်သက်နိုင်သည့်\s*ပစ္စည်းများ/.test(headTxt)) {
+          el.classList.toggle("tlm-lux-hidden", activeTab !== "rel");
+        }
+      });
+    }
   }
 
-  // Only run on click (opening modal) with slight delay - ZERO MutationObserver loop risk
-  document.addEventListener("click", function() {
-    clearTimeout(timer);
-    timer = setTimeout(hideClutter, 150);
+  // Trigger safely on click only (ZERO MutationObserver loop risk)
+  document.addEventListener("click", function(e) {
+    if (e.target.closest(".tlm-1688-tab-btn") || e.target.closest("[onclick*='openProductDetail'], .product-card")) {
+      clearTimeout(timer);
+      timer = setTimeout(applyLuxuryPolish, 120);
+    }
   }, true);
 })();
 </script>
