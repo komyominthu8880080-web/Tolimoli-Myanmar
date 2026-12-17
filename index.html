@@ -126,6 +126,17 @@
 }
 #productDetailModal .tlm-stage-arrow.prev { left: 8px; }
 #productDetailModal .tlm-stage-arrow.next { right: 8px; }
+
+/* Hide duplicate original Cart & Chat buttons inside modal since Fixed Bottom Bar handles them */
+#productDetailModal button[onclick*="addToCart"],
+#productDetailModal button[onclick*="AddToCart"],
+#productDetailModal button[onclick*="askViaChat"],
+#productDetailModal button[onclick*="openChat"],
+#productDetailModal .detail-add-cart-btn,
+#productDetailModal .detail-chat-btn {
+  display: none !important;
+}
+
 </style>
   <script>
     try {
@@ -2608,7 +2619,7 @@
   <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
 
-  <script src="/js/app-core.js?v=20261217ao"></script>
+  <script src="/js/app-core.js?v=20261217ap"></script>
 
   <!-- Category Selector Bottom Sheet Modal -->
   <div id="categorySheetModal" onclick="if(event.target===this) closeCategorySheet();">
@@ -2822,11 +2833,25 @@
     return bar;
   }
 
+  
+  function hideDuplicateButtons() {
+    var modal = document.getElementById("productDetailModal");
+    if (!modal) return;
+    modal.querySelectorAll("button, a").forEach(function(el) {
+      if (el.closest("#tlmFixedBottomBar")) return;
+      var txt = (el.textContent || "").trim();
+      if (/ခြင်းတောင်းထဲထည့်မည်|Ask via Chat|ဆိုင်ရှင်ထံ\s*တိုက်ရိုက်မေးမည်/i.test(txt)) {
+        el.style.setProperty("display", "none", "important");
+      }
+    });
+  }
+
   function syncVisibility() {
     var modal = document.getElementById("productDetailModal");
     var bar = ensureBar();
     var isOpen = modal && (modal.classList.contains("active") || getComputedStyle(modal).display !== "none");
     bar.style.display = isOpen ? "flex" : "none";
+    if (isOpen) hideDuplicateButtons();
   }
 
   var obs = new MutationObserver(syncVisibility);
