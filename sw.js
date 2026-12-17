@@ -19,7 +19,7 @@ const STATIC_ASSETS = [
   '/js/free-gift-system.js?v=20261216z',
   '/js/tlm-pro-suite.js?v=20261216z',
   '/js/perf-booster.js?v=20261216z',
-  '/js/admin.js?v=20261216z'
+  '/js/admin.js?v=20261217a'
 ];
 
 self.addEventListener('install', (e) => {

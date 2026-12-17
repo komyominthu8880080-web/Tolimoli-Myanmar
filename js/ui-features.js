@@ -1430,7 +1430,7 @@ window.ensureAdminScriptLoaded = function(silent) {
   if (!silent && typeof showToast === 'function') showToast('⏳ Admin Dashboard ဖွင့်နေပါသည်...', 'info');
   window.__adminScriptPromise = new Promise(function(resolve, reject) {
     var s = document.createElement('script');
-    s.src = '/js/admin.js?v=20261216z';
+    s.src = '/js/admin.js?v=20261217a';
     s.onload = function() {
       window.__adminScriptLoaded = true;
       resolve();
