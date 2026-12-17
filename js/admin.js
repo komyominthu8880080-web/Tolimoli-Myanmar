@@ -1384,6 +1384,7 @@ function renderAdminColorInputs() {
       if (!p) return;
       document.getElementById('editProductId').value = p.id;
       document.getElementById('pName').value = p.name;
+      if (document.getElementById('pNameEn')) document.getElementById('pNameEn').value = p.name_en || '';
       document.getElementById('pSku').value = p.sku || '';
       
       const catsToSet = Array.isArray(p.categories) && p.categories.length > 0 ? p.categories : (p.category ? [p.category] : []);
@@ -1443,6 +1444,7 @@ function renderAdminColorInputs() {
       if (document.getElementById('pIsNonCodCheck')) document.getElementById('pIsNonCodCheck').checked = false;
       if (document.getElementById('pIsHiddenCheck')) document.getElementById('pIsHiddenCheck').checked = false;
       document.getElementById('editProductId').value = '';
+      if (document.getElementById('pNameEn')) document.getElementById('pNameEn').value = '';
       if (typeof setAdminVideos === 'function') {
           setAdminVideos([]);
         } else {
