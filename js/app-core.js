@@ -9802,7 +9802,8 @@ window.tlmHardResetDeliveryState = function(recalc) {
 })();
 
 // Browser back button - simple approach
-let __lightboxWasOpen = false;
+// [Old lightbox popstate override removed — replaced by Unified Back Manager]
+
 const origOpenLightbox = window.openImageLightbox;
 window.openImageLightbox = function(idx) {
   __lightboxWasOpen = true; window.__flagLog = (window.__flagLog||[]).concat(["SET TRUE at " + Date.now()]);
@@ -9848,3 +9849,74 @@ history.back = function() {
   }
   return __origBack();
 };
+
+
+/* === UNIFIED STEP-BY-STEP BACK NAVIGATION MANAGER === */
+(function() {
+  if (window.__tlmUnifiedBackInstalled) return;
+  window.__tlmUnifiedBackInstalled = true;
+
+  function isVisibleModal(el) {
+    if (!el) return false;
+    if (el.classList.contains("active") || el.classList.contains("show") || el.classList.contains("open")) return true;
+    const st = window.getComputedStyle(el);
+    return st && st.display !== "none" && st.visibility !== "hidden" && parseFloat(st.opacity || "1") > 0;
+  }
+
+  function closeTopLayer() {
+    // 1. Lightbox (Image Viewer) - ALWAYS highest priority
+    const lb = document.getElementById("imageLightboxModal");
+    if (lb && (lb.classList.contains("active") || window.getComputedStyle(lb).display !== "none")) {
+      lb.classList.remove("active");
+      lb.style.display = "none";
+      if (typeof window.closeImageLightbox === "function") {
+        try { window.closeImageLightbox(true); } catch(_) {}
+      }
+      return true;
+    }
+
+    // 2. Any open modal/overlay (sorted by z-index descending)
+    const modalSelectors = [
+      ".modal.active", ".modal-overlay.active", ".overlay.active",
+      '[id$="Modal"].active', '[id$="modal"].active',
+      "#productDetailModal", "#cartModal", "#checkoutModal", "#adminModal",
+      "#liveChatModal", "#searchModal", "#articleModal"
+    ];
+    const candidates = Array.from(document.querySelectorAll(modalSelectors.join(",")))
+      .filter(el => el.id !== "imageLightboxModal" && isVisibleModal(el))
+      .sort((a, b) => (parseInt(window.getComputedStyle(b).zIndex) || 0) - (parseInt(window.getComputedStyle(a).zIndex) || 0));
+
+    if (candidates.length > 0) {
+      const top = candidates[0];
+      // Prefer existing close button / handler if present
+      const closeBtn = top.querySelector(".close-btn, .modal-close, [data-close-modal], button[onclick*=close]");
+      if (closeBtn && top.id !== "imageLightboxModal") {
+        top.classList.remove("active", "show", "open");
+        top.style.display = "none";
+      } else {
+        top.classList.remove("active", "show", "open");
+        top.style.display = "none";
+      }
+      // Restore body scroll if no other modal is open
+      const stillOpen = document.querySelector(".modal.active, .modal-overlay.active");
+      if (!stillOpen) document.body.style.overflow = "";
+      return true;
+    }
+
+    return false;
+  }
+
+  window.addEventListener("popstate", function(e) {
+    if (closeTopLayer()) {
+      e.stopImmediatePropagation();
+      // Keep a guard entry only if another layer is still open so next Back closes it
+      const lb = document.getElementById("imageLightboxModal");
+      const hasMore = (lb && lb.classList.contains("active")) ||
+        Array.from(document.querySelectorAll(".modal.active, .modal-overlay.active, #productDetailModal")).some(isVisibleModal);
+      if (hasMore) {
+        try { window.history.pushState({ tlmLayer: true }, "", window.location.href); } catch(_) {}
+      }
+    }
+  }, true);
+})();
+/* === END UNIFIED BACK NAVIGATION MANAGER === */
