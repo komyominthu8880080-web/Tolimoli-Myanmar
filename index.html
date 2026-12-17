@@ -223,6 +223,33 @@
   }
 }
 </style>
+<style id="tlm-mmonline-video-style">
+/* === MM ONLINE STYLE: CLEAN MAIN MEDIA VIEWER (NO CLUTTERED BOTTOM VIDEO BOX) === */
+#productDetailModal #detailVideoBox,
+#productDetailModal .detail-video-box,
+#productDetailModal .product-video-section {
+  display: none !important;
+}
+#productDetailModal #detailMediaContainer {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 260px;
+  max-height: 440px;
+  background: rgba(0, 0, 0, 0.35);
+  border-radius: 12px;
+  overflow: hidden;
+  position: relative;
+}
+#productDetailModal #detailMediaContainer iframe {
+  width: 100% !important;
+  height: 360px !important;
+  max-height: 420px !important;
+  min-height: 280px !important;
+  border: 0 !important;
+  border-radius: 12px !important;
+}
+</style>
 </head>
 <body>
 
@@ -2362,7 +2389,7 @@
   <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
 
-  <script src="/js/app-core.js?v=20261217y"></script>
+  <script src="/js/app-core.js?v=20261217z2"></script>
 
   <!-- Category Selector Bottom Sheet Modal -->
   <div id="categorySheetModal" onclick="if(event.target===this) closeCategorySheet();">
