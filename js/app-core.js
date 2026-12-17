@@ -1359,7 +1359,7 @@ orders = deduplicateOrders(raw);
           const pCats = Array.isArray(p.categories) && p.categories.length > 0 ? p.categories : (p.category ? [p.category] : []);
           matchCat = pCats.includes(selectedCategory) || (p.category && p.category.includes(selectedCategory));
         }
-        const matchSearch = (p.name || '').toLowerCase().includes(searchVal) || (p.sku || '').toLowerCase().includes(searchVal);
+        const matchSearch = (p.name || '').toLowerCase().includes(searchVal) || (p.name_en || '').toLowerCase().includes(searchVal) || (p.sku || '').toLowerCase().includes(searchVal);
         
         // Admin က လက်ဖြင့် မျက်လုံးပိတ် (ဖျောက်ထား) သော ပစ္စည်းများကိုသာ Customers ထံမှ ဖျောက်ခြင်း
     if (p.isHidden) return false;
@@ -1464,7 +1464,8 @@ orders = deduplicateOrders(raw);
 
         const urgencyMsg = isLowStock ? `<div class="low-stock-urgency"><i class="fas fa-fire"></i> လက်ကျန် ${stockNum} ခုသာ ကျန်ပါတော့သည်! အမြန်ဝယ်ယူပါ</div>` : '';
         const mainImg = (Array.isArray(p.images) && p.images.length > 0) ? p.images[0] : (p.image || 'logo.png');
-        const rawName = isDiscreetMaskActive ? getDiscreetMaskName(p.name) : p.name;
+        const localizedName = (window.tlmGetLang && window.tlmGetLang() === 'en' && p.name_en) ? p.name_en : p.name;
+        const rawName = isDiscreetMaskActive ? getDiscreetMaskName(localizedName) : localizedName;
         const esc = (typeof window.escapeHtml === 'function') ? window.escapeHtml : (s => String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;'));
         const displayName = esc(rawName);
         const safeSku = p.sku ? esc(p.sku) : '';
@@ -1608,7 +1609,7 @@ function renderSearchSuggestions(query) {
       <div onclick="selectSearchSuggestion('${p.id}')" style="display: flex; align-items: center; gap: 8px; padding: 6px 8px; border-radius: 6px; cursor: pointer; transition: background 0.2s;" onmouseover="this.style.background='rgba(99,102,241,0.2)'" onmouseout="this.style.background='transparent'">
         <img src="${imgUrl}" style="width: 34px; height: 34px; object-fit: cover; border-radius: 6px; border: 1px solid rgba(255,255,255,0.1);" onerror="if(!this.dataset.fb){this.dataset.fb='1';this.src='/logo.png';}else{this.onerror=null;}">
         <div style="flex: 1; min-width: 0;">
-          <div style="font-size: 11px; font-weight: bold; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">${p.name || ''}</div>
+          <div style="font-size: 11px; font-weight: bold; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">${(window.tlmGetLang && window.tlmGetLang() === 'en' && p.name_en) ? p.name_en : (p.name || '')}</div>
           <div style="font-size: 10px; color: #fbbf24; font-weight: bold;">${priceFormatted} MMK ${isOut ? '<span style="color:#ef4444; margin-left:4px;">(ကုန်ပြီ)</span>' : ''}</div>
         </div>
         <i class="fas fa-chevron-right" style="color: #64748b; font-size: 10px;"></i>
@@ -1771,7 +1772,7 @@ function openComparisonModal() {
   let tableHeaderCols = compList.map(p => `
     <th style="padding:10px 6px; text-align:center; min-width:110px; border-bottom:1px solid #334155;">
       <img src="${(Array.isArray(p.images) && p.images[0]) || p.image || 'logo.png'}" style="width:55px; height:55px; object-fit:cover; border-radius:8px; margin-bottom:4px;" onerror="if(!this.dataset.fb){this.dataset.fb='1';this.src='/logo.png';}else{this.onerror=null;}">
-      <div style="font-size:11px; color:#fff; line-height:1.2; font-weight:bold; height:28px; overflow:hidden;">${p.name}</div>
+      <div style="font-size:11px; color:#fff; line-height:1.2; font-weight:bold; height:28px; overflow:hidden;">${(window.tlmGetLang && window.tlmGetLang() === 'en' && p.name_en) ? p.name_en : p.name}</div>
       <div style="color:#f59e0b; font-size:12px; font-weight:bold; margin-top:4px;">${Number(p.price).toLocaleString()} Ks</div>
     </th>
   `).join('');
@@ -1915,7 +1916,7 @@ function openComparisonModal() {
           <div style="display:flex; align-items:center; gap:10px; background:rgba(255,255,255,0.04); border:1px solid #334155; border-radius:8px; padding:8px; margin-bottom:6px;">
             <img src="${thumb}" style="width:48px; height:48px; border-radius:6px; object-fit:cover;" onerror="if(!this.dataset.fb){this.dataset.fb='1';this.src='/logo.png';}else{this.onerror=null;}">
             <div style="flex:1;">
-              <h4 style="font-size:0.8rem; color:#fff; margin:0 0 2px;">${p.name}</h4>
+              <h4 style="font-size:0.8rem; color:#fff; margin:0 0 2px;">${(window.tlmGetLang && window.tlmGetLang() === 'en' && p.name_en) ? p.name_en : p.name}</h4>
               <span style="font-size:0.75rem; color:var(--gold); font-weight:bold;">${Number(p.price).toLocaleString()} Ks</span>
             </div>
             <div style="display:flex; gap:6px;">
