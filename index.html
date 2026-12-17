@@ -252,7 +252,7 @@
 }
 </style>
 <style id="tlm-unified-media-stage">
-/* === UNIFIED MAIN MEDIA STAGE (Inline Autoplay Video + Fullscreen) === */
+/* === 1688-STYLE PRODUCT DETAIL GALLERY (Click Video Tab to Autoplay) === */
 #productDetailModal #detailVideoSection {
   display: none !important;
 }
@@ -261,18 +261,27 @@
   display: flex !important;
   align-items: center !important;
   justify-content: center !important;
-  min-height: 220px !important;
-  max-height: 310px !important;
-  background: rgba(0, 0, 0, 0.45) !important;
+  width: 100% !important;
+  min-height: 280px !important;
+  max-height: 420px !important;
+  background: #0b0f19 !important;
   border-radius: 14px !important;
   overflow: hidden !important;
+}
+#productDetailModal #detailMediaContainer img {
+  max-width: 100% !important;
+  max-height: 400px !important;
+  width: auto !important;
+  height: auto !important;
+  object-fit: contain !important;
+  display: block !important;
 }
 #productDetailModal #detailMediaContainer .tlm-stage-vid-wrap {
   position: relative;
   width: 100%;
-  max-width: 220px;
+  max-width: 300px;
   aspect-ratio: 9 / 16;
-  max-height: 295px;
+  max-height: 400px;
   margin: 0 auto;
   border-radius: 12px;
   overflow: hidden;
@@ -303,8 +312,46 @@
   gap: 5px;
   backdrop-filter: blur(6px);
 }
-#productDetailModal .tlm-stage-fs-btn:hover {
-  background: rgba(251, 191, 36, 0.22);
+#productDetailModal .tlm-1688-counter {
+  position: absolute;
+  bottom: 10px;
+  right: 10px;
+  z-index: 15;
+  background: rgba(0, 0, 0, 0.65);
+  color: #fff;
+  font-size: 0.72rem;
+  font-weight: 600;
+  padding: 3px 9px;
+  border-radius: 999px;
+  backdrop-filter: blur(4px);
+  pointer-events: none;
+}
+#productDetailModal #detailGalleryThumbs {
+  display: flex !important;
+  flex-direction: row !important;
+  flex-wrap: nowrap !important;
+  overflow-x: auto !important;
+  gap: 8px !important;
+  padding: 8px 2px 4px !important;
+  scroll-snap-type: x mandatory;
+  -webkit-overflow-scrolling: touch;
+}
+#productDetailModal #detailGalleryThumbs::-webkit-scrollbar {
+  height: 3px;
+}
+#productDetailModal #detailGalleryThumbs::-webkit-scrollbar-thumb {
+  background: rgba(251, 191, 36, 0.4);
+  border-radius: 999px;
+}
+#productDetailModal #detailGalleryThumbs > * {
+  flex: 0 0 auto !important;
+  scroll-snap-align: start;
+  border: 2px solid transparent;
+  border-radius: 10px !important;
+  transition: border-color 0.15s ease, transform 0.15s ease;
+}
+#productDetailModal #detailGalleryThumbs > *.tlm-thumb-active {
+  border-color: #fbbf24 !important;
 }
 </style>
 </head>
@@ -2446,7 +2493,7 @@
   <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
 
-  <script src="/js/app-core.js?v=20261217ac"></script>
+  <script src="/js/app-core.js?v=20261217ad"></script>
 
   <!-- Category Selector Bottom Sheet Modal -->
   <div id="categorySheetModal" onclick="if(event.target===this) closeCategorySheet();">
@@ -2624,16 +2671,18 @@
   <script src="/js/tlm-pro-suite.js?v=20261216z"></script>
   <script src="/js/perf-booster.js?v=20261216z" defer></script>
 <script id="tlm-unified-stage-inline">
-/* === UNIFIED INLINE VIDEO STAGE ENGINE (Autoplay + Fullscreen) === */
+/* === 1688-STYLE GALLERY ENGINE (Image First, Click Video Thumb to Autoplay) === */
 (function() {
   if (window.__tlmStageEngineInstalled) return;
   window.__tlmStageEngineInstalled = true;
 
   function getVidSrc() {
-    var btn = document.querySelector("#detailVideoSection button[data-vid-src], button[data-vid-src]");
-    if (btn) return btn.getAttribute("data-vid-src") || "";
-    var ifr = document.querySelector("#detailVideoSection iframe[src]");
-    if (ifr) return ifr.getAttribute("src") || "";
+    var sec = document.getElementById("detailVideoSection");
+    if (!sec) return "";
+    var btn = sec.querySelector("button[data-vid-src]");
+    if (btn && btn.getAttribute("data-vid-src")) return btn.getAttribute("data-vid-src");
+    var ifr = sec.querySelector("iframe[src]");
+    if (ifr && ifr.getAttribute("src")) return ifr.getAttribute("src");
     return "";
   }
 
@@ -2641,6 +2690,19 @@
     if (!raw) return "";
     var m = raw.match(/(?:youtube\.com\/(?:watch\?v=|embed\/|shorts\/)|youtu\.be\/)([A-Za-z0-9_-]{11})/);
     return m ? m[1] : "";
+  }
+
+  function updateCounter(idx) {
+    var stage = document.getElementById("detailMediaContainer");
+    var thumbs = document.querySelectorAll("#detailGalleryThumbs > *");
+    if (!stage || !thumbs.length) return;
+    var badge = stage.querySelector(".tlm-1688-counter");
+    if (!badge) {
+      badge = document.createElement("div");
+      badge.className = "tlm-1688-counter";
+      stage.appendChild(badge);
+    }
+    badge.textContent = (idx + 1) + "/" + thumbs.length;
   }
 
   window.tlmShowVideoInStage = function() {
@@ -2695,34 +2757,45 @@
     }
   };
 
-  var lastAutoSrc = "";
-  var obs = new MutationObserver(function() {
-    var modal = document.getElementById("productDetailModal");
-    if (!modal || (!modal.classList.contains("active") && getComputedStyle(modal).display === "none")) {
-      lastAutoSrc = "";
-      return;
-    }
-    var raw = getVidSrc();
-    if (raw && raw !== lastAutoSrc) {
-      lastAutoSrc = raw;
-      setTimeout(function() { window.tlmShowVideoInStage(); }, 120);
-    }
-  });
-  obs.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ["class", "style"] });
-
+  // Highlight active thumbnail & update 1688 counter
   document.addEventListener("click", function(e) {
     var thumb = e.target.closest("#detailGalleryThumbs > *");
     if (!thumb) return;
+    var all = Array.from(document.querySelectorAll("#detailGalleryThumbs > *"));
+    all.forEach(function(el) { el.classList.remove("tlm-thumb-active"); });
+    thumb.classList.add("tlm-thumb-active");
+    var idx = all.indexOf(thumb);
+
     if ((thumb.textContent || "").toLowerCase().includes("video")) {
-      if (window.tlmShowVideoInStage()) { e.preventDefault(); e.stopPropagation(); }
+      if (window.tlmShowVideoInStage()) {
+        e.preventDefault();
+        e.stopPropagation();
+        updateCounter(idx);
+      }
     } else {
       var sticky = document.querySelector("#productDetailModal .detail-sticky-top");
       if (sticky && sticky.dataset.origOnclick) {
         sticky.setAttribute("onclick", sticky.dataset.origOnclick);
         delete sticky.dataset.origOnclick;
       }
+      setTimeout(function() { updateCounter(idx); }, 40);
     }
   }, true);
+
+  // Restore sticky onclick and show 1/N counter when a product opens (Image first!)
+  var obs = new MutationObserver(function() {
+    var modal = document.getElementById("productDetailModal");
+    if (!modal || (!modal.classList.contains("active") && getComputedStyle(modal).display === "none")) return;
+    var stage = document.getElementById("detailMediaContainer");
+    if (stage && !stage.querySelector(".tlm-stage-vid-wrap") && !stage.querySelector(".tlm-1688-counter")) {
+      var thumbs = document.querySelectorAll("#detailGalleryThumbs > *");
+      if (thumbs.length) {
+        thumbs[0].classList.add("tlm-thumb-active");
+        updateCounter(0);
+      }
+    }
+  });
+  obs.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ["class", "style"] });
 })();
 </script>
 </body>
