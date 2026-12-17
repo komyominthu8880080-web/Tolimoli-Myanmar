@@ -480,31 +480,6 @@
   display: none !important;
 }
 </style>
-<style id="tlm-full-scroll-css">
-/* === EXACT FULL MODAL SCROLL (Image/Video scrolls up with details) === */
-#productDetailModal .modal-content {
-  overflow-y: auto !important;
-  overflow-x: hidden !important;
-  -webkit-overflow-scrolling: touch !important;
-  max-height: 92vh !important;
-  display: block !important;
-  padding-bottom: 92px !important;
-}
-#productDetailModal .detail-sticky-top,
-#productDetailModal .detail-media,
-#productDetailModal #detailMediaContainer {
-  position: relative !important;
-  top: auto !important;
-  flex-shrink: 0 !important;
-  z-index: 1 !important;
-}
-#productDetailModal .detail-scrollable-body {
-  overflow: visible !important;
-  max-height: none !important;
-  height: auto !important;
-  flex: none !important;
-}
-</style>
 </head>
 <body>
 
@@ -2644,7 +2619,7 @@
   <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
 
-  <script src="/js/app-core.js?v=20261217ar"></script>
+  <script src="/js/app-core.js?v=20261217as"></script>
 
   <!-- Category Selector Bottom Sheet Modal -->
   <div id="categorySheetModal" onclick="if(event.target===this) closeCategorySheet();">
@@ -2945,5 +2920,30 @@
   obs.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ["class", "style"] });
 })();
 </script>
+<style id="tlm-full-scroll-css">
+html body #productDetailModal .modal-content {
+  display: block !important;
+  overflow-y: auto !important;
+  overflow-x: hidden !important;
+  -webkit-overflow-scrolling: touch !important;
+  max-height: 92vh !important;
+  padding-bottom: 92px !important;
+}
+html body #productDetailModal .detail-sticky-top,
+html body #productDetailModal .detail-media,
+html body #productDetailModal #detailMediaContainer {
+  position: relative !important;
+  top: auto !important;
+  flex-shrink: 0 !important;
+  z-index: 1 !important;
+}
+html body #productDetailModal .detail-scrollable-body {
+  display: block !important;
+  overflow: visible !important;
+  max-height: none !important;
+  height: auto !important;
+  flex: none !important;
+}
+</style>
 </body>
 </html>
