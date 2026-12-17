@@ -303,6 +303,25 @@
   }, true);
 })();
 </script>
+<script id="tlm-early-lang-js">
+(function() {
+  try {
+    if (localStorage.getItem("tlm_lang") === "en") {
+      document.documentElement.setAttribute("data-tlm-lang", "en");
+      document.documentElement.classList.add("tlm-lang-loading");
+      // Safety fallback: never stay hidden more than 400ms
+      setTimeout(function() {
+        document.documentElement.classList.remove("tlm-lang-loading");
+      }, 400);
+    }
+  } catch (e) {}
+})();
+</script>
+<style id="tlm-early-lang-css">
+html.tlm-lang-loading body {
+  opacity: 0 !important;
+}
+</style>
 </head>
 <body>
 
@@ -2443,7 +2462,7 @@
   <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
 
-  <script src="/js/app-core.js?v=20261217bu"></script>
+  <script src="/js/app-core.js?v=20261217bv"></script>
 
   <!-- Category Selector Bottom Sheet Modal -->
   <div id="categorySheetModal" onclick="if(event.target===this) closeCategorySheet();">
@@ -3668,6 +3687,7 @@ html body #productDetailModal .detail-scrollable-body {
   document.addEventListener("DOMContentLoaded", function() {
     mountButton();
     if (window.tlmGetLang() === "en") applyUiDict("en");
+    document.documentElement.classList.remove("tlm-lang-loading");
   });
   setTimeout(function() {
     mountButton();
