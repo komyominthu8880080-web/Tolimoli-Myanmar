@@ -9825,66 +9825,113 @@ history.back = function() {
 };
 
 
-/* === UNIFIED STEP-BY-STEP BACK NAVIGATION MANAGER === */
+/* === ZERO-CONFIG AUTO BACK & AUTO Z-INDEX ENGINE (MutationObserver) === */
 (function() {
-  if (window.__tlmUnifiedBackInstalled) return;
-  window.__tlmUnifiedBackInstalled = true;
+  if (window.__tlmAutoBackInstalled) return;
+  window.__tlmAutoBackInstalled = true;
 
-  function isVisible(el) {
-    if (!el) return false;
+  const MODAL_SELECTOR = '.modal, .modal-overlay, .overlay, [id$="Modal"], [id$="modal"]';
+  const openStack = [];
+  let isPopping = false;
+
+  function isShown(el) {
+    if (!el || el.nodeType !== 1) return false;
+    if (el.classList.contains("active") || el.classList.contains("show") || el.classList.contains("open")) return true;
     const st = window.getComputedStyle(el);
     return st && st.display !== "none" && st.visibility !== "hidden" && parseFloat(st.opacity || "1") > 0;
   }
 
-  function closeTopLayer() {
-    // 1. Lightbox (Image Viewer) - ALWAYS highest priority
-    const lb = document.getElementById("imageLightboxModal");
-    if (lb && (lb.classList.contains("active") || isVisible(lb))) {
-      lb.classList.remove("active");
-      lb.style.setProperty("display", "none", "important");
-      if (typeof window.closeImageLightbox === "function") {
-        try { window.closeImageLightbox(); } catch(_) {}
-      }
-      return true;
+  function closeElement(el) {
+    if (!el) return;
+    const id = el.id || "";
+    if (id === "imageLightboxModal" && typeof window.closeImageLightbox === "function") {
+      try { window.closeImageLightbox(); } catch(_) {}
+    } else if (id === "articleDetailModal" && typeof window.closeArticleModal === "function") {
+      try { window.closeArticleModal(); } catch(_) {}
+    } else if (id === "knowledgeListModal" && typeof window.closeKnowledgeListModal === "function") {
+      try { window.closeKnowledgeListModal(); } catch(_) {}
+    } else if (id && typeof window.closeModal === "function") {
+      try { window.closeModal(id); } catch(_) {}
     }
-
-    // 2. Any open modal (productDetailModal, cart, checkout, admin, chat, etc.)
-    const modalSelectors = [
-      ".modal.active", ".modal-overlay.active", ".overlay.active",
-      "#productDetailModal", "#cartModal", "#checkoutModal", "#adminModal",
-      "#liveChatModal", "#searchModal", "#articleModal", "#articleDetailModal", "#knowledgeListModal"
-    ];
-    const candidates = Array.from(document.querySelectorAll(modalSelectors.join(",")))
-      .filter(el => el.id !== "imageLightboxModal" && (el.classList.contains("active") || isVisible(el)))
-      .sort((a, b) => (parseInt(window.getComputedStyle(b).zIndex) || 0) - (parseInt(window.getComputedStyle(a).zIndex) || 0));
-
-    if (candidates.length > 0) {
-      const top = candidates[0];
-      // Use native closeModal() if available so headers, bottom bars & scroll restore properly
-      if (top.id === "articleDetailModal" && typeof window.closeArticleModal === "function") {
-        try { window.closeArticleModal(); } catch(_) {}
-        return true;
-      }
-      if (top.id === "knowledgeListModal" && typeof window.closeKnowledgeListModal === "function") {
-        try { window.closeKnowledgeListModal(); } catch(_) {}
-        return true;
-      }
-      if (top.id && typeof window.closeModal === "function") {
-        try { window.closeModal(top.id); } catch(_) {}
-      }
-      top.classList.remove("active", "show", "open");
-      top.style.setProperty("display", "none", "important");
-      document.body.style.overflow = "";
-      return true;
-    }
-
-    return false;
+    el.classList.remove("active", "show", "open");
+    el.style.setProperty("display", "none", "important");
   }
 
+  window.TLM_BACK = {
+    stack: openStack,
+    push: function() {},
+    popWithoutHistory: function() {},
+    clear: function() { openStack.length = 0; }
+  };
+
+  function syncModals() {
+    if (isPopping) return;
+    const visibleNow = Array.from(document.querySelectorAll(MODAL_SELECTOR)).filter(isShown);
+
+    visibleNow.forEach(el => {
+      if (!openStack.includes(el)) {
+        openStack.push(el);
+        const z = el.id === "imageLightboxModal" ? 2147483647 : (100000 + openStack.length * 10);
+        if (el.parentElement !== document.body && el.id !== "imageLightboxModal") {
+          try { document.body.appendChild(el); } catch(_) {}
+        }
+        el.style.setProperty("z-index", String(z), "important");
+        if (el.id !== "imageLightboxModal") {
+          el.style.setProperty("filter", "none", "important");
+          el.style.setProperty("backdrop-filter", "none", "important");
+        }
+        try {
+          window.history.pushState({ tlmAutoModal: el.id || "modal", depth: openStack.length }, "", window.location.href);
+        } catch(_) {}
+      }
+    });
+
+    for (let i = openStack.length - 1; i >= 0; i--) {
+      if (!visibleNow.includes(openStack[i])) {
+        openStack.splice(i, 1);
+      }
+    }
+  }
+
+  const observer = new MutationObserver(syncModals);
+  function startObserve() {
+    observer.observe(document.body, {
+      childList: true,
+      subtree: true,
+      attributes: true,
+      attributeFilter: ["class", "style"]
+    });
+  }
+
+  if (document.body) startObserve();
+  else document.addEventListener("DOMContentLoaded", startObserve);
+
   window.addEventListener("popstate", function(e) {
-    if (closeTopLayer()) {
-      e.stopImmediatePropagation();
+    const visibleNow = Array.from(document.querySelectorAll(MODAL_SELECTOR)).filter(isShown);
+    let top = null;
+    for (let i = openStack.length - 1; i >= 0; i--) {
+      if (visibleNow.includes(openStack[i])) {
+        top = openStack[i];
+        break;
+      }
+    }
+    if (!top && visibleNow.length > 0) {
+      top = visibleNow.sort((a, b) => (parseInt(window.getComputedStyle(b).zIndex) || 0) - (parseInt(window.getComputedStyle(a).zIndex) || 0))[0];
+    }
+
+    if (top) {
+      isPopping = true;
+      try {
+        closeElement(top);
+        const idx = openStack.indexOf(top);
+        if (idx !== -1) openStack.splice(idx, 1);
+      } finally {
+        isPopping = false;
+      }
+      if (typeof e.stopImmediatePropagation === "function") {
+        e.stopImmediatePropagation();
+      }
     }
   }, true);
 })();
-/* === END UNIFIED BACK NAVIGATION MANAGER === */
+/* === END ZERO-CONFIG AUTO BACK & AUTO Z-INDEX ENGINE === */
