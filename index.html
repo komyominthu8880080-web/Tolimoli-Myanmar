@@ -414,6 +414,61 @@
   box-shadow: 0 4px 16px rgba(251, 191, 36, 0.25);
 }
 </style>
+<style id="tlm-modern-1688-css">
+/* 1. Non-sticky top gallery on mobile so details scroll full-screen */
+#productDetailModal .detail-sticky-top,
+#productDetailModal .detail-modal-media,
+#productDetailModal #detailMediaContainer {
+  position: relative !important;
+  top: auto !important;
+  z-index: 1 !important;
+}
+
+/* 2. Calm Dark Glass look for YouTube / Telegram / Share buttons (Gold reserved for Cart) */
+#productDetailModal a[href*="youtube"],
+#productDetailModal a[href*="t.me"],
+#productDetailModal button[onclick*="Share"],
+#productDetailModal button[onclick*="share"],
+#productDetailModal .share-btn {
+  background: rgba(255, 255, 255, 0.06) !important;
+  color: #e2e8f0 !important;
+  border: 1px solid rgba(255, 255, 255, 0.14) !important;
+  box-shadow: none !important;
+  border-radius: 10px !important;
+}
+
+/* 3. Clean 3-Tab Bar */
+.tlm-1688-tabs {
+  display: flex;
+  gap: 6px;
+  margin: 14px 0 12px;
+  padding: 4px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  border-radius: 12px;
+}
+.tlm-1688-tab-btn {
+  flex: 1;
+  padding: 8px 6px;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: rgba(255, 255, 255, 0.65);
+  font-family: inherit !important;
+  font-size: 0.8rem;
+  font-weight: 600;
+  letter-spacing: 0 !important;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.tlm-1688-tab-btn.active {
+  background: rgba(251, 191, 36, 0.16);
+  color: #fbbf24;
+}
+.tlm-1688-hidden {
+  display: none !important;
+}
+</style>
 </head>
 <body>
 
@@ -2553,7 +2608,7 @@
   <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
 
-  <script src="/js/app-core.js?v=20261217an"></script>
+  <script src="/js/app-core.js?v=20261217ao"></script>
 
   <!-- Category Selector Bottom Sheet Modal -->
   <div id="categorySheetModal" onclick="if(event.target===this) closeCategorySheet();">
@@ -2777,6 +2832,67 @@
   var obs = new MutationObserver(syncVisibility);
   obs.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ["class", "style"] });
   syncVisibility();
+})();
+</script>
+<script id="tlm-modern-1688-js">
+(function() {
+  if (window.__tlm1688TabsInit) return;
+  window.__tlm1688TabsInit = true;
+
+  function findSection(modal, pattern, exclude) {
+    return Array.from(modal.querySelectorAll("section, div")).find(function(el) {
+      if (exclude.includes(el)) return false;
+      if (el.id === "tlmFixedBottomBar" || el.classList.contains("tlm-1688-tabs")) return false;
+      if (el.children.length === 0) return false;
+      var txt = (el.firstElementChild && el.firstElementChild.textContent) || "";
+      return pattern.test(txt);
+    });
+  }
+
+  function applyTabs() {
+    var modal = document.getElementById("productDetailModal");
+    if (!modal || modal.querySelector(".tlm-1688-tabs")) return;
+
+    var descEl = modal.querySelector("#detailDescription, .detail-description") || findSection(modal, /အသေးစိတ်|Description/i, []);
+    var revEl = modal.querySelector("#detailReviewsSection, #reviewsSection") || findSection(modal, /သုံးသပ်ချက်|Reviews/i, [descEl].filter(Boolean));
+    var relEl = modal.querySelector("#detailRelatedSection, #relatedProductsSection") || findSection(modal, /တွဲဖက်ဝယ်|ဆက်စပ်ပစ္စည်း|သင်နှစ်သက်/i, [descEl, revEl].filter(Boolean));
+
+    var anchor = descEl || revEl || relEl;
+    if (!anchor || !anchor.parentNode) return;
+
+    var bar = document.createElement("div");
+    bar.className = "tlm-1688-tabs";
+    bar.innerHTML =
+      '<button type="button" class="tlm-1688-tab-btn active" data-tab="desc">အသေးစိတ်</button>' +
+      '<button type="button" class="tlm-1688-tab-btn" data-tab="rev">Reviews</button>' +
+      '<button type="button" class="tlm-1688-tab-btn" data-tab="rel">ဆက်စပ်ပစ္စည်း</button>';
+
+    anchor.parentNode.insertBefore(bar, anchor);
+
+    function setTab(name) {
+      bar.querySelectorAll(".tlm-1688-tab-btn").forEach(function(b) {
+        b.classList.toggle("active", b.getAttribute("data-tab") === name);
+      });
+      if (descEl) descEl.classList.toggle("tlm-1688-hidden", name !== "desc");
+      if (revEl) revEl.classList.toggle("tlm-1688-hidden", name !== "rev");
+      if (relEl) relEl.classList.toggle("tlm-1688-hidden", name !== "rel");
+    }
+
+    bar.addEventListener("click", function(e) {
+      var btn = e.target.closest(".tlm-1688-tab-btn");
+      if (btn) setTab(btn.getAttribute("data-tab"));
+    });
+
+    setTab("desc");
+  }
+
+  var obs = new MutationObserver(function() {
+    var modal = document.getElementById("productDetailModal");
+    if (modal && (modal.classList.contains("active") || getComputedStyle(modal).display !== "none")) {
+      applyTabs();
+    }
+  });
+  obs.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ["class", "style"] });
 })();
 </script>
 </body>
