@@ -247,14 +247,14 @@ export async function onRequest(context) {
       if (stockUpdates.length > 0) {
         await Promise.all(
           stockUpdates.map(u =>
-            fetch(withFbAuth(`${FIREBASE_BASE}/shop_products/${encodeURIComponent(u.key)}.json`, env), {
+            fetch(withFbAuth(`${FIREBASE_BASE_URL}/shop_products/${encodeURIComponent(u.key)}.json`, env), {
               method: 'PATCH',
               headers: { 'Content-Type': 'application/json' },
               body: JSON.stringify(u.patchPayload)
             }).catch(() => {})
           )
         );
-        await fetch(withFbAuth(`${FIREBASE_BASE}/shop_settings/catalogVersion.json`, env), {
+        await fetch(withFbAuth(`${FIREBASE_BASE_URL}/shop_settings/catalogVersion.json`, env), {
           method: 'PUT',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(Date.now())
@@ -284,7 +284,7 @@ export async function onRequest(context) {
         return jsonResponse({ error: 'Order data or ID missing' }, 400, cors);
       }
 
-      const orderUrl = withFbAuth(`${FIREBASE_BASE}/shop_orders/${encodeURIComponent(orderData.id)}.json`, env);
+      const orderUrl = withFbAuth(`${FIREBASE_BASE_URL}/shop_orders/${encodeURIComponent(orderData.id)}.json`, env);
       const response = await fetch(orderUrl, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
@@ -307,7 +307,7 @@ export async function onRequest(context) {
       const isAdmin = await verifyAdminAuth(authHeader, SERVER_ADMIN_PIN);
 
       if (id || phoneQuery) {
-        const allRes = await fetch(withFbAuth(`${FIREBASE_BASE}/shop_orders.json`, env));
+        const allRes = await fetch(withFbAuth(`${FIREBASE_BASE_URL}/shop_orders.json`, env));
         const allData = allRes.ok ? await allRes.json() : null;
         const list = allData
           ? (Array.isArray(allData) ? allData.filter(Boolean) : Object.keys(allData).map(k => ({ id: k, ...allData[k] })))
@@ -374,7 +374,7 @@ export async function onRequest(context) {
         return jsonResponse({ error: 'Unauthorized: Admin authentication failed' }, 401, cors);
       }
 
-      const response = await fetch(withFbAuth(`${FIREBASE_BASE}/shop_orders.json`, env));
+      const response = await fetch(withFbAuth(`${FIREBASE_BASE_URL}/shop_orders.json`, env));
       if (!response.ok) throw new Error('Failed to fetch all orders');
       const data = await response.json();
 
