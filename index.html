@@ -2645,7 +2645,7 @@
   <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
 
-  <script src="/js/app-core.js?v=20261217at"></script>
+  <script src="/js/app-core.js?v=20261217au"></script>
 
   <!-- Category Selector Bottom Sheet Modal -->
   <div id="categorySheetModal" onclick="if(event.target===this) closeCategorySheet();">
@@ -3111,6 +3111,78 @@ html body #productDetailModal .detail-scrollable-body {
     }
   });
   obs.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ["class", "style"] });
+})();
+</script>
+<style id="tlm-luxury-polish-css">
+/* 1. Unify all Share buttons (Telegram, Viber, Facebook, Copy Link) to calm Dark Glass */
+#productDetailModal a[href*="viber"],
+#productDetailModal a[href*="facebook"],
+#productDetailModal button[onclick*="viber"],
+#productDetailModal button[onclick*="facebook"],
+#productDetailModal button[onclick*="copy"],
+#productDetailModal button[onclick*="Copy"],
+#productDetailModal .share-btn,
+#productDetailModal .social-share-btn {
+  background: rgba(255, 255, 255, 0.05) !important;
+  color: #e2e8f0 !important;
+  border: 1px solid rgba(255, 255, 255, 0.12) !important;
+  box-shadow: none !important;
+  border-radius: 10px !important;
+  transition: all 0.2s ease !important;
+}
+#productDetailModal a[href*="viber"]:hover,
+#productDetailModal a[href*="facebook"]:hover,
+#productDetailModal button[onclick*="copy"]:hover,
+#productDetailModal .share-btn:hover {
+  border-color: rgba(251, 191, 36, 0.4) !important;
+  color: #fbbf24 !important;
+}
+
+/* 2. Soften borders inside Product Detail for a cleaner luxury look */
+#productDetailModal .tlm-1688-tabs {
+  background: rgba(255, 255, 255, 0.03) !important;
+  border: 1px solid rgba(255, 255, 255, 0.07) !important;
+}
+#productDetailModal .tlm-lux-hidden {
+  display: none !important;
+}
+</style>
+<script id="tlm-luxury-polish-js">
+(function() {
+  if (window.__tlmLuxPolish) return;
+  window.__tlmLuxPolish = true;
+
+  function hideClutter() {
+    var modal = document.getElementById("productDetailModal");
+    if (!modal) return;
+
+    // Hide both "အများဆုံး တွဲဖက်ဝယ်ယူလေ့ရှိသော ပစ္စည်း" and "ဒီပစ္စည်းနှင့် တွဲဖက်ဝယ်ယူလေ့ရှိသော ပစ္စည်းများ"
+    modal.querySelectorAll("div, section").forEach(function(el) {
+      if (el.id === "tlmFixedBottomBar" || el.classList.contains("detail-scrollable-body") || el.classList.contains("modal-content")) return;
+      var firstTxt = (el.firstElementChild && el.firstElementChild.textContent || "").trim();
+      if (/အများဆုံး\s*တွဲဖက်ဝယ်ယူလေ့ရှိသော|ဒီပစ္စည်းနှင့်\s*တွဲဖက်ဝယ်ယူလေ့ရှိသော/.test(firstTxt)) {
+        el.classList.add("tlm-lux-hidden");
+      }
+    });
+
+    // Also hide standalone duplicate "ပစ္စည်းအသေးစိတ်ဖော်ပြချက် (Description)" heading directly above the tab bar
+    var tabBar = modal.querySelector(".tlm-1688-tabs");
+    if (tabBar && tabBar.previousElementSibling) {
+      var prevTxt = (tabBar.previousElementSibling.textContent || "").trim();
+      if (/ပစ္စည်းအသေးစိတ်ဖော်ပြချက်/.test(prevTxt)) {
+        tabBar.previousElementSibling.classList.add("tlm-lux-hidden");
+      }
+    }
+  }
+
+  var obs = new MutationObserver(function() {
+    var modal = document.getElementById("productDetailModal");
+    if (modal && (modal.classList.contains("active") || getComputedStyle(modal).display !== "none")) {
+      hideClutter();
+    }
+  });
+  obs.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ["class", "style"] });
+  hideClutter();
 })();
 </script>
 </body>
