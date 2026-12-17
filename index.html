@@ -2518,7 +2518,7 @@
   <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
 
-  <script src="/js/app-core.js?v=20261217ag"></script>
+  <script src="/js/app-core.js?v=20261217ah"></script>
 
   <!-- Category Selector Bottom Sheet Modal -->
   <div id="categorySheetModal" onclick="if(event.target===this) closeCategorySheet();">
@@ -2896,12 +2896,22 @@
   }, { passive: true });
 
   // Init counter & active border on modal open
+  var wasOpen = false;
   var obs = new MutationObserver(function() {
     var modal = document.getElementById("productDetailModal");
-    if (!modal || (!modal.classList.contains("active") && getComputedStyle(modal).display === "none")) {
-      currentIdx = 0;
+    var isOpen = modal && (modal.classList.contains("active") || getComputedStyle(modal).display !== "none");
+    if (!isOpen) {
+      if (wasOpen) {
+        wasOpen = false;
+        currentIdx = 0;
+        var st = document.getElementById("detailMediaContainer");
+        var th = document.getElementById("detailGalleryThumbs");
+        if (st) st.innerHTML = "";
+        if (th) th.innerHTML = "";
+      }
       return;
     }
+    wasOpen = true;
     var stage = document.getElementById("detailMediaContainer");
     if (stage && !stage.querySelector(".tlm-1688-counter")) {
       var thumbs = getThumbs();
