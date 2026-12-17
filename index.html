@@ -312,7 +312,7 @@
       // Safety fallback: never stay hidden more than 400ms
       setTimeout(function() {
         document.documentElement.classList.remove("tlm-lang-loading");
-      }, 400);
+      }, 1200);
     }
   } catch (e) {}
 })();
@@ -2462,7 +2462,7 @@ html.tlm-lang-loading body {
   <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
 
-  <script src="/js/app-core.js?v=20261217bv"></script>
+  <script src="/js/app-core.js?v=20261217bw"></script>
 
   <!-- Category Selector Bottom Sheet Modal -->
   <div id="categorySheetModal" onclick="if(event.target===this) closeCategorySheet();">
@@ -3684,10 +3684,31 @@ html body #productDetailModal .detail-scrollable-body {
     pinBtn.parentElement.insertBefore(btn, pinBtn);
   }
 
+  var _tlmObsTimer = null;
+  function startLangObserver() {
+    if (window.__tlmLangObsStarted) return;
+    window.__tlmLangObsStarted = true;
+    var obs = new MutationObserver(function() {
+      if (window.tlmGetLang() !== "en") return;
+      clearTimeout(_tlmObsTimer);
+      _tlmObsTimer = setTimeout(function() {
+        applyUiDict("en");
+        document.documentElement.classList.remove("tlm-lang-loading");
+      }, 15);
+    });
+    obs.observe(document.body, { childList: true, subtree: true });
+  }
+
   document.addEventListener("DOMContentLoaded", function() {
     mountButton();
-    if (window.tlmGetLang() === "en") applyUiDict("en");
-    document.documentElement.classList.remove("tlm-lang-loading");
+    startLangObserver();
+    if (window.tlmGetLang() === "en") {
+      applyUiDict("en");
+    }
+    setTimeout(function() {
+      if (window.tlmGetLang() === "en") applyUiDict("en");
+      document.documentElement.classList.remove("tlm-lang-loading");
+    }, 180);
   });
   setTimeout(function() {
     mountButton();
