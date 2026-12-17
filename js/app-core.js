@@ -1322,7 +1322,7 @@ orders = deduplicateOrders(raw);
       // နည်းလမ်း ၂ - Vercel Serverless API မှ Backup Sync ဆွဲယူခြင်း
       try {
         const res = await fetch('/api/orders', {
-          headers: { 'x-admin-pin': currentPin }
+          headers: { 'x-admin-pin': currentPin || window._tlmCapturedAdminPin || sessionStorage.getItem('tlm_verified_pin') || localStorage.getItem('tm_admin_pin') || '' }
         });
         if (res.ok) {
           const data = await res.json();
