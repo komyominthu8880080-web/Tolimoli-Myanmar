@@ -2446,7 +2446,7 @@
   <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
 
-  <script src="/js/app-core.js?v=20261217aa"></script>
+  <script src="/js/app-core.js?v=20261217ab"></script>
 
   <!-- Category Selector Bottom Sheet Modal -->
   <div id="categorySheetModal" onclick="if(event.target===this) closeCategorySheet();">
@@ -2623,5 +2623,107 @@
   <script src="/js/free-gift-system.js?v=20261216z"></script>
   <script src="/js/tlm-pro-suite.js?v=20261216z"></script>
   <script src="/js/perf-booster.js?v=20261216z" defer></script>
+<script id="tlm-unified-stage-inline">
+/* === UNIFIED INLINE VIDEO STAGE ENGINE (Autoplay + Fullscreen) === */
+(function() {
+  if (window.__tlmStageEngineInstalled) return;
+  window.__tlmStageEngineInstalled = true;
+
+  function getVidSrc() {
+    var btn = document.querySelector("#detailVideoSection button[data-vid-src], button[data-vid-src]");
+    if (btn) return btn.getAttribute("data-vid-src") || "";
+    var ifr = document.querySelector("#detailVideoSection iframe[src]");
+    if (ifr) return ifr.getAttribute("src") || "";
+    return "";
+  }
+
+  function toYtId(raw) {
+    if (!raw) return "";
+    var m = raw.match(/(?:youtube\.com\/(?:watch\?v=|embed\/|shorts\/)|youtu\.be\/)([A-Za-z0-9_-]{11})/);
+    return m ? m[1] : "";
+  }
+
+  window.tlmShowVideoInStage = function() {
+    var stage = document.getElementById("detailMediaContainer");
+    var raw = getVidSrc();
+    if (!stage || !raw) return false;
+    var yid = toYtId(raw);
+    var autoUrl = yid ? ("https://www.youtube.com/embed/" + yid + "?autoplay=1&mute=1&playsinline=1&rel=0&modestbranding=1") : raw;
+    var fsUrl = (yid ? ("https://www.youtube.com/embed/" + yid + "?autoplay=1&playsinline=1&rel=0&modestbranding=1") : raw).replace(/"/g, "&quot;");
+    stage.innerHTML =
+      '<div class="tlm-stage-vid-wrap" onclick="event.stopPropagation()">' +
+      '<iframe src="' + autoUrl + '" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; fullscreen" allowfullscreen></iframe>' +
+      '<button type="button" class="tlm-stage-fs-btn" onclick="event.stopPropagation(); window.tlmOpenVideoFullscreen && window.tlmOpenVideoFullscreen(this)" data-vid-src="' + fsUrl + '">' +
+      '<i class="fas fa-expand"></i> Fullscreen</button></div>';
+    var sticky = stage.closest(".detail-sticky-top");
+    if (sticky && !sticky.dataset.origOnclick) {
+      sticky.dataset.origOnclick = sticky.getAttribute("onclick") || "";
+      sticky.removeAttribute("onclick");
+    }
+    return true;
+  };
+
+  window.tlmOpenVideoFullscreen = window.tlmOpenVideoFullscreen || function(btnOrUrl) {
+    var src = typeof btnOrUrl === "string" ? btnOrUrl : (btnOrUrl && btnOrUrl.getAttribute("data-vid-src")) || "";
+    if (!src) return;
+    var m = document.getElementById("tlmVideoFullscreenModal");
+    if (!m) {
+      m = document.createElement("div");
+      m.id = "tlmVideoFullscreenModal";
+      m.className = "modal-overlay";
+      m.style.cssText = "position:fixed; inset:0; background:rgba(0,0,0,0.94); display:none; align-items:center; justify-content:center; padding:16px; z-index:2147483646;";
+      m.innerHTML =
+        '<div style="position:relative; width:100%; max-width:440px; height:85vh; max-height:780px; display:flex; flex-direction:column; align-items:center; justify-content:center;">' +
+        '<button type="button" onclick="window.tlmCloseVideoFullscreen()" style="position:absolute; top:-42px; right:0; width:36px; height:36px; border-radius:50%; background:#e53935; color:#fff; border:2px solid #fff; font-size:1.1rem; font-weight:bold; cursor:pointer;">&times;</button>' +
+        '<div id="tlmVideoFullscreenBody" style="width:100%; height:100%; border-radius:12px; overflow:hidden; background:#000;"></div></div>';
+      m.addEventListener("click", function(e) { if (e.target === m) window.tlmCloseVideoFullscreen(); });
+      document.body.appendChild(m);
+    }
+    var body = document.getElementById("tlmVideoFullscreenBody");
+    if (body) body.innerHTML = '<iframe src="' + src + '" style="width:100%; height:100%; border:0;" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; fullscreen" allowfullscreen></iframe>';
+    m.classList.add("active");
+    m.style.setProperty("display", "flex", "important");
+  };
+
+  window.tlmCloseVideoFullscreen = window.tlmCloseVideoFullscreen || function() {
+    var m = document.getElementById("tlmVideoFullscreenModal");
+    if (m) {
+      m.classList.remove("active");
+      m.style.setProperty("display", "none", "important");
+      var body = document.getElementById("tlmVideoFullscreenBody");
+      if (body) body.innerHTML = "";
+    }
+  };
+
+  var lastAutoSrc = "";
+  var obs = new MutationObserver(function() {
+    var modal = document.getElementById("productDetailModal");
+    if (!modal || (!modal.classList.contains("active") && getComputedStyle(modal).display === "none")) {
+      lastAutoSrc = "";
+      return;
+    }
+    var raw = getVidSrc();
+    if (raw && raw !== lastAutoSrc) {
+      lastAutoSrc = raw;
+      setTimeout(function() { window.tlmShowVideoInStage(); }, 120);
+    }
+  });
+  obs.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ["class", "style"] });
+
+  document.addEventListener("click", function(e) {
+    var thumb = e.target.closest("#detailGalleryThumbs > *");
+    if (!thumb) return;
+    if ((thumb.textContent || "").toLowerCase().includes("video")) {
+      if (window.tlmShowVideoInStage()) { e.preventDefault(); e.stopPropagation(); }
+    } else {
+      var sticky = document.querySelector("#productDetailModal .detail-sticky-top");
+      if (sticky && sticky.dataset.origOnclick) {
+        sticky.setAttribute("onclick", sticky.dataset.origOnclick);
+        delete sticky.dataset.origOnclick;
+      }
+    }
+  }, true);
+})();
+</script>
 </body>
 </html>
