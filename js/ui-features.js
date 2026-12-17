@@ -876,17 +876,7 @@ function openArticleModal(id) {
   `;
 
   document.getElementById('articleModalBody').innerHTML = bodyHtml;
-  (function() {
-    const m = document.getElementById('articleDetailModal');
-    if (m) {
-      if (m.parentElement !== document.body) document.body.appendChild(m);
-      m.style.setProperty('z-index', '2147483640', 'important');
-      m.style.setProperty('display', 'block', 'important');
-      m.style.setProperty('filter', 'none', 'important');
-      m.style.setProperty('backdrop-filter', 'none', 'important');
-      m.classList.add('active');
-    }
-  })();
+  const _am = document.getElementById('articleDetailModal'); if (_am) { _am.classList.add('active'); _am.style.display = 'block'; }
   document.body.style.overflow = 'hidden';
 }
 
