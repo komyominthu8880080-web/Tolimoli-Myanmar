@@ -9938,3 +9938,39 @@ history.back = function() {
   }, true);
 })();
 /* === END ZERO-CONFIG AUTO BACK & AUTO Z-INDEX ENGINE === */
+
+
+/* === FULLSCREEN VIDEO LIGHTBOX HELPER === */
+window.tlmOpenVideoFullscreen = function(btnOrUrl) {
+  const src = typeof btnOrUrl === "string" ? btnOrUrl : (btnOrUrl && btnOrUrl.getAttribute("data-vid-src")) || "";
+  if (!src) return;
+  let m = document.getElementById("tlmVideoFullscreenModal");
+  if (!m) {
+    m = document.createElement("div");
+    m.id = "tlmVideoFullscreenModal";
+    m.className = "modal-overlay";
+    m.style.cssText = "position:fixed; inset:0; background:rgba(0,0,0,0.94); display:none; align-items:center; justify-content:center; padding:16px; z-index:2147483646;";
+    m.innerHTML = `
+      <div style="position:relative; width:100%; max-width:440px; height:85vh; max-height:780px; display:flex; flex-direction:column; align-items:center; justify-content:center;">
+        <button type="button" onclick="window.tlmCloseVideoFullscreen()" style="position:absolute; top:-42px; right:0; width:36px; height:36px; border-radius:50%; background:#e53935; color:#fff; border:2px solid #fff; font-size:1.1rem; font-weight:bold; cursor:pointer; display:flex; align-items:center; justify-content:center;">&times;</button>
+        <div id="tlmVideoFullscreenBody" style="width:100%; height:100%; border-radius:12px; overflow:hidden; background:#000; display:flex; align-items:center; justify-content:center;"></div>
+      </div>`;
+    m.addEventListener("click", function(e) { if (e.target === m) window.tlmCloseVideoFullscreen(); });
+    document.body.appendChild(m);
+  }
+  const body = document.getElementById("tlmVideoFullscreenBody");
+  if (body) {
+    body.innerHTML = `<iframe src="${src}" style="width:100%; height:100%; border:0;" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; fullscreen" allowfullscreen></iframe>`;
+  }
+  m.classList.add("active");
+  m.style.setProperty("display", "flex", "important");
+};
+window.tlmCloseVideoFullscreen = function() {
+  const m = document.getElementById("tlmVideoFullscreenModal");
+  if (m) {
+    m.classList.remove("active");
+    m.style.setProperty("display", "none", "important");
+    const body = document.getElementById("tlmVideoFullscreenBody");
+    if (body) body.innerHTML = "";
+  }
+};
