@@ -9816,7 +9816,7 @@ window.closeImageLightbox = function() {
 };
 
 let __popLock = false;
-window.addEventListener('popstate', function(e) {
+if (false) window.addEventListener('popstate', function(e) {
   if (__popLock) return;
   const lightbox = document.getElementById('imageLightboxModal');
   const detail = document.getElementById('productDetailModal');
