@@ -2688,7 +2688,7 @@ if (socBox) {
           });
 
           if (shouldScroll) {
-            videoBox.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            /* scrollIntoView disabled for clean MM Online-style layout */
           }
         };
 
