@@ -94,6 +94,41 @@
       }
     } catch (_) {}
   </script>
+<style id="tlm-product-detail-2col">
+/* === PRODUCT DETAIL 2-COLUMN CLEAN LAYOUT (Dark & Gold Theme) === */
+#productDetailModal .modal-content,
+#productDetailModal .modal-box,
+#productDetailModal > div {
+  max-width: 960px !important;
+  width: 95% !important;
+  border: 1px solid rgba(255, 193, 7, 0.35);
+  border-radius: 14px;
+}
+
+@media (min-width: 768px) {
+  #productDetailModal .detail-grid,
+  #productDetailModal .product-detail-grid,
+  #productDetailModal .modal-body-grid {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr) !important;
+    gap: 24px !important;
+    align-items: start !important;
+  }
+  #productDetailModal .detail-left,
+  #productDetailModal .detail-media {
+    position: sticky;
+    top: 0;
+  }
+}
+
+#productDetailModal img {
+  border-radius: 10px;
+}
+
+#productDetailModal iframe {
+  border-radius: 10px;
+}
+</style>
 </head>
 <body>
 
@@ -2233,7 +2268,7 @@
   <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
 
-  <script src="/js/app-core.js?v=20261217w"></script>
+  <script src="/js/app-core.js?v=20261217x"></script>
 
   <!-- Category Selector Bottom Sheet Modal -->
   <div id="categorySheetModal" onclick="if(event.target===this) closeCategorySheet();">
