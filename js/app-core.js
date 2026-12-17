@@ -9974,3 +9974,102 @@ window.tlmCloseVideoFullscreen = function() {
     if (body) body.innerHTML = "";
   }
 };
+
+
+/* === UNIFIED INLINE VIDEO STAGE ENGINE (Autoplay + Fullscreen) === */
+(function() {
+  if (window.__tlmStageEngineInstalled) return;
+  window.__tlmStageEngineInstalled = true;
+
+  function getVidSrc() {
+    const btn = document.querySelector("#detailVideoSection button[data-vid-src], button[data-vid-src]");
+    if (btn) return btn.getAttribute("data-vid-src") || "";
+    const ifr = document.querySelector("#detailVideoSection iframe[src]");
+    if (ifr) return ifr.getAttribute("src") || "";
+    return "";
+  }
+
+  function buildAutoplayUrl(raw) {
+    if (!raw) return "";
+    const m = raw.match(/(?:youtube\.com\/(?:watch\?v=|embed\/|shorts\/)|youtu\.be\/)([A-Za-z0-9_-]{11})/);
+    if (m) {
+      return `https://www.youtube.com/embed/${m[1]}?autoplay=1&mute=1&playsinline=1&rel=0&modestbranding=1`;
+    }
+    return raw;
+  }
+
+  function buildFullscreenUrl(raw) {
+    if (!raw) return "";
+    const m = raw.match(/(?:youtube\.com\/(?:watch\?v=|embed\/|shorts\/)|youtu\.be\/)([A-Za-z0-9_-]{11})/);
+    if (m) {
+      return `https://www.youtube.com/embed/${m[1]}?autoplay=1&playsinline=1&rel=0&modestbranding=1`;
+    }
+    return raw;
+  }
+
+  window.tlmShowVideoInStage = function() {
+    const stage = document.getElementById("detailMediaContainer");
+    const raw = getVidSrc();
+    if (!stage || !raw) return false;
+    const autoUrl = buildAutoplayUrl(raw);
+    const fsUrl = buildFullscreenUrl(raw).replace(/"/g, "&quot;");
+    stage.innerHTML = `
+      <div class="tlm-stage-vid-wrap" onclick="event.stopPropagation()">
+        <iframe src="${autoUrl}" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; fullscreen" allowfullscreen></iframe>
+        <button type="button" class="tlm-stage-fs-btn" onclick="event.stopPropagation(); window.tlmOpenVideoFullscreen && window.tlmOpenVideoFullscreen(this)" data-vid-src="${fsUrl}">
+          <i class="fas fa-expand"></i> Fullscreen
+        </button>
+      </div>`;
+    const sticky = stage.closest(".detail-sticky-top");
+    if (sticky && !sticky.dataset.origOnclick) {
+      sticky.dataset.origOnclick = sticky.getAttribute("onclick") || "";
+      sticky.removeAttribute("onclick");
+    }
+    return true;
+  };
+
+  let lastAutoSrc = "";
+  const modalObserver = new MutationObserver(function() {
+    const modal = document.getElementById("productDetailModal");
+    if (!modal || (!modal.classList.contains("active") && getComputedStyle(modal).display === "none")) {
+      lastAutoSrc = "";
+      return;
+    }
+    const raw = getVidSrc();
+    if (raw && raw !== lastAutoSrc) {
+      lastAutoSrc = raw;
+      setTimeout(function() {
+        window.tlmShowVideoInStage();
+      }, 120);
+    }
+  });
+
+  function startStageObserve() {
+    modalObserver.observe(document.body, {
+      childList: true,
+      subtree: true,
+      attributes: true,
+      attributeFilter: ["class", "style"]
+    });
+  }
+  if (document.body) startStageObserve();
+  else document.addEventListener("DOMContentLoaded", startStageObserve);
+
+  document.addEventListener("click", function(e) {
+    const thumb = e.target.closest("#detailGalleryThumbs > *");
+    if (!thumb) return;
+    const text = (thumb.textContent || "").toLowerCase();
+    if (text.includes("video")) {
+      if (window.tlmShowVideoInStage()) {
+        e.preventDefault();
+        e.stopPropagation();
+      }
+    } else {
+      const sticky = document.querySelector("#productDetailModal .detail-sticky-top");
+      if (sticky && sticky.dataset.origOnclick) {
+        sticky.setAttribute("onclick", sticky.dataset.origOnclick);
+        delete sticky.dataset.origOnclick;
+      }
+    }
+  }, true);
+})();
