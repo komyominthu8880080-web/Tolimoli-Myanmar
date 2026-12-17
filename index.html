@@ -578,7 +578,7 @@
         </div>
       </div>
 
-      <div class="detail-sticky-top" onclick="openImageLightbox(0)" style="cursor: pointer;" title="ပုံကြီးကြည့်ရန် နှိပ်ပါ">
+      <div class="detail-sticky-top">
         <div id="detailMediaContainer" class="detail-media"></div>
         <div id="detailGalleryThumbs" class="gallery-thumbs-row"></div>
       </div>
@@ -2493,7 +2493,7 @@
   <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
 
-  <script src="/js/app-core.js?v=20261217ae"></script>
+  <script src="/js/app-core.js?v=20261217af"></script>
 
   <!-- Category Selector Bottom Sheet Modal -->
   <div id="categorySheetModal" onclick="if(event.target===this) closeCategorySheet();">
@@ -2671,10 +2671,16 @@
   <script src="/js/tlm-pro-suite.js?v=20261216z"></script>
   <script src="/js/perf-booster.js?v=20261216z" defer></script>
 <script id="tlm-unified-stage-inline">
-/* === 1688-STYLE GALLERY ENGINE (Image First, Click Video Thumb to Autoplay) === */
+/* === 1688-STYLE SWIPE & INLINE GALLERY ENGINE === */
 (function() {
-  if (window.__tlmStageEngineInstalled) return;
-  window.__tlmStageEngineInstalled = true;
+  if (window.__tlm1688Installed) return;
+  window.__tlm1688Installed = true;
+
+  var currentIdx = 0;
+
+  function getThumbs() {
+    return Array.from(document.querySelectorAll("#detailGalleryThumbs > *"));
+  }
 
   function getVidSrc() {
     var sec = document.getElementById("detailVideoSection");
@@ -2694,7 +2700,7 @@
 
   function updateCounter(idx) {
     var stage = document.getElementById("detailMediaContainer");
-    var thumbs = document.querySelectorAll("#detailGalleryThumbs > *");
+    var thumbs = getThumbs();
     if (!stage || !thumbs.length) return;
     var badge = stage.querySelector(".tlm-1688-counter");
     if (!badge) {
@@ -2705,25 +2711,51 @@
     badge.textContent = (idx + 1) + "/" + thumbs.length;
   }
 
-  window.tlmShowVideoInStage = function() {
-    var stage = document.getElementById("detailMediaContainer");
-    var raw = getVidSrc();
-    if (!stage || !raw) return false;
-    var yid = toYtId(raw);
-    var autoUrl = yid ? ("https://www.youtube.com/embed/" + yid + "?autoplay=1&mute=1&playsinline=1&rel=0&modestbranding=1") : raw;
-    var fsUrl = (yid ? ("https://www.youtube.com/embed/" + yid + "?autoplay=1&playsinline=1&rel=0&modestbranding=1") : raw).replace(/"/g, "&quot;");
-    stage.innerHTML =
-      '<div class="tlm-stage-vid-wrap" onclick="event.stopPropagation()">' +
-      '<iframe src="' + autoUrl + '" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; fullscreen" allowfullscreen></iframe>' +
-      '<button type="button" class="tlm-stage-fs-btn" onclick="event.stopPropagation(); window.tlmOpenVideoFullscreen && window.tlmOpenVideoFullscreen(this)" data-vid-src="' + fsUrl + '">' +
-      '<i class="fas fa-expand"></i> Fullscreen</button></div>';
-    var sticky = stage.closest(".detail-sticky-top");
-    if (sticky && !sticky.dataset.origOnclick) {
-      sticky.dataset.origOnclick = sticky.getAttribute("onclick") || "";
-      sticky.removeAttribute("onclick");
+  function setActiveThumb(idx) {
+    var thumbs = getThumbs();
+    thumbs.forEach(function(el, i) {
+      el.classList.toggle("tlm-thumb-active", i === idx);
+    });
+    if (thumbs[idx]) {
+      try { thumbs[idx].scrollIntoView({ behavior: "smooth", inline: "center", block: "nearest" }); } catch(e) {}
     }
-    return true;
-  };
+  }
+
+  function isVideoThumb(el) {
+    return el && (el.textContent || "").toLowerCase().includes("video");
+  }
+
+  function showSlide(idx) {
+    var thumbs = getThumbs();
+    var stage = document.getElementById("detailMediaContainer");
+    if (!stage || !thumbs.length) return;
+    if (idx < 0) idx = thumbs.length - 1;
+    if (idx >= thumbs.length) idx = 0;
+    currentIdx = idx;
+
+    var thumb = thumbs[idx];
+    setActiveThumb(idx);
+
+    if (isVideoThumb(thumb)) {
+      var raw = getVidSrc();
+      if (!raw) return;
+      var yid = toYtId(raw);
+      var autoUrl = yid ? ("https://www.youtube.com/embed/" + yid + "?autoplay=1&mute=1&playsinline=1&rel=0&modestbranding=1") : raw;
+      var fsUrl = (yid ? ("https://www.youtube.com/embed/" + yid + "?autoplay=1&playsinline=1&rel=0&modestbranding=1") : raw).replace(/"/g, "&quot;");
+      stage.innerHTML =
+        '<div class="tlm-stage-vid-wrap">' +
+        '<iframe src="' + autoUrl + '" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; fullscreen" allowfullscreen></iframe>' +
+        '<button type="button" class="tlm-stage-fs-btn" onclick="event.stopPropagation(); window.tlmOpenVideoFullscreen && window.tlmOpenVideoFullscreen(this)" data-vid-src="' + fsUrl + '">' +
+        '<i class="fas fa-expand"></i> Fullscreen</button></div>';
+    } else {
+      var img = thumb.querySelector("img");
+      var src = img ? (img.currentSrc || img.getAttribute("src") || "") : "";
+      if (src) {
+        stage.innerHTML = '<img src="' + src + '" style="max-width:100%; max-height:400px; object-fit:contain; display:block; cursor:zoom-in;" alt="">';
+      }
+    }
+    updateCounter(idx);
+  }
 
   window.tlmOpenVideoFullscreen = window.tlmOpenVideoFullscreen || function(btnOrUrl) {
     var src = typeof btnOrUrl === "string" ? btnOrUrl : (btnOrUrl && btnOrUrl.getAttribute("data-vid-src")) || "";
@@ -2757,40 +2789,68 @@
     }
   };
 
-  // Highlight active thumbnail & update 1688 counter
+  // Thumbnail click -> ONLY switch inline in Main Stage (do NOT open fullscreen)
   document.addEventListener("click", function(e) {
     var thumb = e.target.closest("#detailGalleryThumbs > *");
     if (!thumb) return;
-    var all = Array.from(document.querySelectorAll("#detailGalleryThumbs > *"));
-    all.forEach(function(el) { el.classList.remove("tlm-thumb-active"); });
-    thumb.classList.add("tlm-thumb-active");
-    var idx = all.indexOf(thumb);
-
-    if ((thumb.textContent || "").toLowerCase().includes("video")) {
-      if (window.tlmShowVideoInStage()) {
-        e.preventDefault();
-        e.stopPropagation();
-        updateCounter(idx);
-      }
-    } else {
-      var sticky = document.querySelector("#productDetailModal .detail-sticky-top");
-      if (sticky && sticky.dataset.origOnclick) {
-        sticky.setAttribute("onclick", sticky.dataset.origOnclick);
-        delete sticky.dataset.origOnclick;
-      }
-      setTimeout(function() { updateCounter(idx); }, 40);
-    }
+    var thumbs = getThumbs();
+    var idx = thumbs.indexOf(thumb);
+    if (idx === -1) return;
+    e.preventDefault();
+    e.stopPropagation();
+    showSlide(idx);
   }, true);
 
-  // Restore sticky onclick and show 1/N counter when a product opens (Image first!)
+  // Main Stage tap -> Open Fullscreen (Image Lightbox or Video Fullscreen)
+  document.addEventListener("click", function(e) {
+    if (e.target.closest(".tlm-stage-fs-btn")) return;
+    var stage = e.target.closest("#detailMediaContainer");
+    if (!stage) return;
+    var thumbs = getThumbs();
+    var active = thumbs[currentIdx];
+    if (active && isVideoThumb(active)) {
+      var raw = getVidSrc();
+      var yid = toYtId(raw);
+      var fsUrl = yid ? ("https://www.youtube.com/embed/" + yid + "?autoplay=1&playsinline=1&rel=0&modestbranding=1") : raw;
+      if (fsUrl) window.tlmOpenVideoFullscreen(fsUrl);
+    } else if (typeof window.openImageLightbox === "function") {
+      window.openImageLightbox(currentIdx);
+    }
+  });
+
+  // Touch Swipe Left/Right on Main Stage (1688 style)
+  var startX = 0, startY = 0;
+  document.addEventListener("touchstart", function(e) {
+    if (!e.target.closest("#detailMediaContainer")) return;
+    if (!e.touches || !e.touches.length) return;
+    startX = e.touches[0].clientX;
+    startY = e.touches[0].clientY;
+  }, { passive: true });
+
+  document.addEventListener("touchend", function(e) {
+    if (!e.target.closest("#detailMediaContainer")) return;
+    if (!e.changedTouches || !e.changedTouches.length) return;
+    var dx = e.changedTouches[0].clientX - startX;
+    var dy = e.changedTouches[0].clientY - startY;
+    if (Math.abs(dx) > 45 && Math.abs(dx) > Math.abs(dy)) {
+      if (dx < 0) showSlide(currentIdx + 1); // Swipe left -> next
+      else showSlide(currentIdx - 1);        // Swipe right -> prev
+    }
+  }, { passive: true });
+
+  // Init counter & active border on modal open
   var obs = new MutationObserver(function() {
     var modal = document.getElementById("productDetailModal");
-    if (!modal || (!modal.classList.contains("active") && getComputedStyle(modal).display === "none")) return;
+    if (!modal || (!modal.classList.contains("active") && getComputedStyle(modal).display === "none")) {
+      currentIdx = 0;
+      return;
+    }
     var stage = document.getElementById("detailMediaContainer");
-    if (stage && !stage.querySelector(".tlm-stage-vid-wrap") && !stage.querySelector(".tlm-1688-counter")) {
-      var thumbs = document.querySelectorAll("#detailGalleryThumbs > *");
+    if (stage && !stage.querySelector(".tlm-1688-counter")) {
+      var thumbs = getThumbs();
       if (thumbs.length) {
-        thumbs[0].classList.add("tlm-thumb-active");
+        currentIdx = 0;
+        setActiveThumb(0);
         updateCounter(0);
       }
     }
