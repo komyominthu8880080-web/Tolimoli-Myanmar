@@ -4570,6 +4570,7 @@ async function openTrackModal() { openModal('orderTrackModal'); }
         const productData = {
           sku: sku || '',
           name: name || '',
+          name_en: name_en || '',
           category: primaryCat || 'တုန်စက်',
           categories: allCats,
           price: price,
