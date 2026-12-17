@@ -2645,7 +2645,7 @@
   <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
 
-  <script src="/js/app-core.js?v=20261217au"></script>
+  <script src="/js/app-core.js?v=20261217av"></script>
 
   <!-- Category Selector Bottom Sheet Modal -->
   <div id="categorySheetModal" onclick="if(event.target===this) closeCategorySheet();">
@@ -3149,25 +3149,27 @@ html body #productDetailModal .detail-scrollable-body {
 </style>
 <script id="tlm-luxury-polish-js">
 (function() {
-  if (window.__tlmLuxPolish) return;
-  window.__tlmLuxPolish = true;
+  if (window.__tlmLuxPolishSafe) return;
+  window.__tlmLuxPolishSafe = true;
 
+  var timer = null;
   function hideClutter() {
     var modal = document.getElementById("productDetailModal");
     if (!modal) return;
+    var isOpen = modal.classList.contains("active") || getComputedStyle(modal).display !== "none";
+    if (!isOpen) return;
 
-    // Hide both "အများဆုံး တွဲဖက်ဝယ်ယူလေ့ရှိသော ပစ္စည်း" and "ဒီပစ္စည်းနှင့် တွဲဖက်ဝယ်ယူလေ့ရှိသော ပစ္စည်းများ"
     modal.querySelectorAll("div, section").forEach(function(el) {
       if (el.id === "tlmFixedBottomBar" || el.classList.contains("detail-scrollable-body") || el.classList.contains("modal-content")) return;
+      if (el.classList.contains("tlm-lux-hidden")) return;
       var firstTxt = (el.firstElementChild && el.firstElementChild.textContent || "").trim();
       if (/အများဆုံး\s*တွဲဖက်ဝယ်ယူလေ့ရှိသော|ဒီပစ္စည်းနှင့်\s*တွဲဖက်ဝယ်ယူလေ့ရှိသော/.test(firstTxt)) {
         el.classList.add("tlm-lux-hidden");
       }
     });
 
-    // Also hide standalone duplicate "ပစ္စည်းအသေးစိတ်ဖော်ပြချက် (Description)" heading directly above the tab bar
     var tabBar = modal.querySelector(".tlm-1688-tabs");
-    if (tabBar && tabBar.previousElementSibling) {
+    if (tabBar && tabBar.previousElementSibling && !tabBar.previousElementSibling.classList.contains("tlm-lux-hidden")) {
       var prevTxt = (tabBar.previousElementSibling.textContent || "").trim();
       if (/ပစ္စည်းအသေးစိတ်ဖော်ပြချက်/.test(prevTxt)) {
         tabBar.previousElementSibling.classList.add("tlm-lux-hidden");
@@ -3175,14 +3177,11 @@ html body #productDetailModal .detail-scrollable-body {
     }
   }
 
-  var obs = new MutationObserver(function() {
-    var modal = document.getElementById("productDetailModal");
-    if (modal && (modal.classList.contains("active") || getComputedStyle(modal).display !== "none")) {
-      hideClutter();
-    }
-  });
-  obs.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ["class", "style"] });
-  hideClutter();
+  // Only run on click (opening modal) with slight delay - ZERO MutationObserver loop risk
+  document.addEventListener("click", function() {
+    clearTimeout(timer);
+    timer = setTimeout(hideClutter, 150);
+  }, true);
 })();
 </script>
 </body>
