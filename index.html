@@ -2619,7 +2619,7 @@
   <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
 
-  <script src="/js/app-core.js?v=20261217az"></script>
+  <script src="/js/app-core.js?v=20261217ba"></script>
 
   <!-- Category Selector Bottom Sheet Modal -->
   <div id="categorySheetModal" onclick="if(event.target===this) closeCategorySheet();">
@@ -3345,14 +3345,14 @@ html body #productDetailModal .detail-scrollable-body {
 })();
 </script>
 <style id="tlm-1688-gallery-css">
-/* 1. Stage sizing - prevents clipped/cut-off images */
+/* 1. Stage sizing */
 #productDetailModal #detailMediaContainer {
   position: relative !important;
   display: flex !important;
   align-items: center !important;
   justify-content: center !important;
   width: 100% !important;
-  min-height: 260px !important;
+  min-height: 280px !important;
   max-height: 360px !important;
   overflow: hidden !important;
   border-radius: 14px !important;
@@ -3366,22 +3366,25 @@ html body #productDetailModal .detail-scrollable-body {
   max-width: 100% !important;
   max-height: 340px !important;
   object-fit: contain !important;
+  object-position: center !important;
   border-radius: 10px !important;
   cursor: zoom-in !important;
   display: block !important;
   margin: 0 auto !important;
 }
+/* 2. Full-width Video frame (prevents tiny vertical Shorts box) */
 #productDetailModal .tlm-stage-vid-wrap {
   position: relative !important;
   width: 100% !important;
-  aspect-ratio: 16 / 9 !important;
-  max-height: 340px !important;
+  height: 340px !important;
+  min-height: 280px !important;
   border-radius: 12px !important;
   overflow: hidden !important;
   background: #000 !important;
-  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.5) !important;
 }
 #productDetailModal .tlm-stage-vid-wrap iframe {
+  position: absolute !important;
+  inset: 0 !important;
   width: 100% !important;
   height: 100% !important;
   border: 0 !important;
@@ -3404,7 +3407,7 @@ html body #productDetailModal .detail-scrollable-body {
 }
 #productDetailModal .tlm-zoom-hint {
   position: absolute; bottom: 10px; left: 10px; z-index: 15;
-  background: rgba(15, 23, 42, 0.72); color: #fbbf24;
+  background: rgba(15, 23, 42, 0.76); color: #fbbf24;
   border: 1px solid rgba(251, 191, 36, 0.35);
   font-size: 0.72rem; font-weight: 600; padding: 4px 9px;
   border-radius: 999px; cursor: pointer; display: inline-flex; align-items: center; gap: 5px;
@@ -3414,7 +3417,14 @@ html body #productDetailModal .detail-scrollable-body {
   border-color: #fbbf24 !important;
 }
 
-/* 2. Luxury Fullscreen Lightbox (Images & Videos) */
+/* 3. Center main grid product card images so none clip at the top */
+.product-card img {
+  object-fit: contain !important;
+  object-position: center !important;
+  background: #fff;
+}
+
+/* 4. Luxury Fullscreen Lightbox */
 #tlmLuxLightbox {
   position: fixed;
   inset: 0;
@@ -3447,7 +3457,7 @@ html body #productDetailModal .detail-scrollable-body {
   border: 1px solid rgba(255, 255, 255, 0.08);
 }
 #tlmLuxLightbox .tlm-lb-vid-wrap {
-  width: 100%; max-width: 920px; aspect-ratio: 16 / 9;
+  width: 100%; max-width: 920px; height: 70vh; max-height: 540px;
   border-radius: 16px; overflow: hidden;
   border: 1px solid rgba(251, 191, 36, 0.3);
   box-shadow: 0 20px 60px rgba(0, 0, 0, 0.85);
@@ -3459,8 +3469,8 @@ html body #productDetailModal .detail-scrollable-body {
 </style>
 <script id="tlm-1688-gallery-js">
 (function() {
-  if (window.__tlm1688GalleryV2) return;
-  window.__tlm1688GalleryV2 = true;
+  if (window.__tlm1688GalleryV3) return;
+  window.__tlm1688GalleryV3 = true;
 
   var slides = [], currentIdx = 0;
   var dragStartX = 0, didDrag = false, touchStartX = 0, touchStartY = 0;
@@ -3484,15 +3494,11 @@ html body #productDetailModal .detail-scrollable-body {
       var ifr = sec.querySelector("iframe[src]");
       if (ifr && ifr.getAttribute("src")) return ifr.getAttribute("src");
     }
-    var thumbVid = getThumbs().find(function(el) { return /video/i.test(el.textContent || ""); });
-    if (thumbVid) {
-      var ds = thumbVid.getAttribute("data-vid-src") || thumbVid.getAttribute("data-src") || "";
-      if (ds) return ds;
-    }
     return "";
   }
   function extractThumbImg(el) {
     if (!el) return "";
+    if (el.tagName === "IMG") return el.currentSrc || el.getAttribute("src") || el.getAttribute("data-src") || "";
     var img = el.querySelector("img");
     if (img) return img.currentSrc || img.getAttribute("src") || img.getAttribute("data-src") || "";
     var bg = (el.style && el.style.backgroundImage) || getComputedStyle(el).backgroundImage || "";
@@ -3557,6 +3563,7 @@ html body #productDetailModal .detail-scrollable-body {
     lb.classList.add("open");
   }
   function appendControls(stage, idx) {
+    stage.querySelectorAll(".tlm-1688-counter, .tlm-zoom-hint, .tlm-stage-arrow").forEach(function(n) { n.remove(); });
     if (!slides.length) return;
     var badge = document.createElement("div");
     badge.className = "tlm-1688-counter";
@@ -3610,25 +3617,23 @@ html body #productDetailModal .detail-scrollable-body {
       renderSlide(Math.min(idx, slides.length - 1));
       return;
     }
-    // Click on stage image -> open Luxury Lightbox
     if (e.target.closest("#detailMediaContainer img") && !didDrag) {
       buildSlidesFromDom();
-      var item = slides[currentIdx] || { type: "image", src: e.target.src };
-      openLightbox(item);
+      openLightbox(slides[currentIdx] || { type: "image", src: e.target.src });
       return;
     }
-    // Re-init safely when opening a product card
     if (e.target.closest("[onclick*='openProductDetail'], .product-card")) {
-      setTimeout(function() {
-        var stage = document.getElementById("detailMediaContainer");
-        if (!stage) return;
-        buildSlidesFromDom();
-        currentIdx = 0;
-        if (slides.length) {
-          setActiveThumb(0);
-          if (!stage.querySelector(".tlm-1688-counter")) appendControls(stage, 0);
-        }
-      }, 220);
+      [250, 650].forEach(function(delay) {
+        setTimeout(function() {
+          var stage = document.getElementById("detailMediaContainer");
+          if (!stage) return;
+          buildSlidesFromDom();
+          if (slides.length) {
+            setActiveThumb(currentIdx < slides.length ? currentIdx : 0);
+            appendControls(stage, currentIdx < slides.length ? currentIdx : 0);
+          }
+        }, delay);
+      });
     }
   }, true);
 
