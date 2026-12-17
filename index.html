@@ -1242,6 +1242,7 @@
             <div class="form-group">
               <label>ပစ္စည်းအမည် *</label>
               <input type="text" id="pName" required placeholder="ပစ္စည်းအမည်">
+              <input type="text" id="pNameEn" placeholder="English Name (Optional - name_en)" style="margin-top:6px;">
             </div>
             <div class="form-group">
               <label>SKU (ပစ္စည်းကုဒ်) *</label>
@@ -2441,7 +2442,7 @@
   <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
 
-  <script src="/js/app-core.js?v=20261217bf"></script>
+  <script src="/js/app-core.js?v=20261217bg"></script>
 
   <!-- Category Selector Bottom Sheet Modal -->
   <div id="categorySheetModal" onclick="if(event.target===this) closeCategorySheet();">
@@ -3494,6 +3495,134 @@ html body #productDetailModal .detail-scrollable-body {
     var dy = e.changedTouches[0].clientY - touchStartY;
     if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy)) renderSlide(dx < 0 ? currentIdx + 1 : currentIdx - 1);
   }, { passive: true });
+})();
+</script>
+<style id="tlm-lang-toggle-css">
+/* Hide unused header lock button cleanly and show sleek EN/MM pill */
+#tlmHeaderPinBtn { display: none !important; }
+#tlmLangToggleBtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  height: 32px;
+  padding: 0 11px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(251, 191, 36, 0.45);
+  color: #fbbf24;
+  font-size: 0.74rem;
+  font-weight: 800;
+  letter-spacing: 0.4px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  white-space: nowrap;
+}
+#tlmLangToggleBtn:hover {
+  background: rgba(251, 191, 36, 0.14);
+  border-color: #fbbf24;
+}
+</style>
+<script id="tlm-lang-toggle-js">
+(function() {
+  if (window.__tlmLangToggleV1) return;
+  window.__tlmLangToggleV1 = true;
+
+  var DICT = [
+    ["ပစ္စည်းအမည် သို့မဟုတ် SKU ဖြင့် ရှာပါ...", "Search by product name or SKU..."],
+    ["အော်ဒါစစ်", "Track Order"],
+    ["အမျိုးအစားများ:", "Categories:"],
+    ["အားလုံး", "All"],
+    ["ဈေးအားလုံး", "All Prices"],
+    ["ခြင်းထဲထည့်မည်", "Add to Cart"],
+    ["ခြင်းတောင်းထဲထည့်မည်", "Add to Cart"],
+    ["အသေးစိတ်", "Details"],
+    ["ဆက်စပ်ပစ္စည်း", "Related"],
+    ["သတင်းလွှာ", "News"],
+    ["အသည်း", "Wishlist"],
+    ["ဖုန်းခေါ်မည်", "Call Us"],
+    ["အချက်အလက် မရှိသေးပါ", "No description available yet."],
+    ["100% လျှို့ဝှက်ထုပ်ပိုးမှု:", "100% Discreet Packing:"],
+    ["အမြန်ပို့ဆောင်ရေး (COD):", "Fast Delivery (COD):"],
+    ["အပြင်မှ ကြည့်ရင် ပစ္စည်းအမည်နှင့် ဆိုင်အမည် လုံးဝ မပါဝင်ပါ။", "No product or shop name appears on the outside package."],
+    ["ရန်ကုန်နှင့် မန္တလေး အိမ်အရောက် ငွေချေစနစ်ဖြင့် မှာယူနိုင်ပါသည်။", "Cash on Delivery available in Yangon & Mandalay."]
+  ];
+
+  function getLang() {
+    return localStorage.getItem("tlm_lang") === "en" ? "en" : "mm";
+  }
+
+  function translateNodeText(lang) {
+    // 1. Placeholders
+    document.querySelectorAll("input[placeholder], textarea[placeholder]").forEach(function(el) {
+      if (!el.dataset.mmPh) el.dataset.mmPh = el.placeholder;
+      var mm = el.dataset.mmPh;
+      if (lang === "en") {
+        var pair = DICT.find(function(p) { return mm.indexOf(p[0]) !== -1; });
+        if (pair) el.placeholder = pair[1];
+      } else {
+        el.placeholder = mm;
+      }
+    });
+
+    // 2. Leaf text nodes (buttons, spans, tabs, labels)
+    var walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, null, false);
+    var node;
+    while ((node = walker.nextNode())) {
+      var parent = node.parentElement;
+      if (!parent || parent.tagName === "SCRIPT" || parent.tagName === "STYLE") continue;
+      if (node._tlmMm === undefined) node._tlmMm = node.nodeValue;
+      var orig = node._tlmMm;
+      var nextVal = orig;
+      if (lang === "en") {
+        for (var i = 0; i < DICT.length; i++) {
+          if (nextVal.indexOf(DICT[i][0]) !== -1) {
+            nextVal = nextVal.split(DICT[i][0]).join(DICT[i][1]);
+          }
+        }
+      }
+      if (node.nodeValue !== nextVal) node.nodeValue = nextVal;
+    }
+
+    // 3. Apply product name_en when available on window.products / DOM
+    if (typeof window.applyProductLangNames === "function") {
+      try { window.applyProductLangNames(lang); } catch(e) {}
+    }
+  }
+
+  function mountButton() {
+    if (document.getElementById("tlmLangToggleBtn")) return;
+    var pinBtn = document.getElementById("tlmHeaderPinBtn");
+    if (!pinBtn || !pinBtn.parentElement) return;
+
+    var btn = document.createElement("button");
+    btn.type = "button";
+    btn.id = "tlmLangToggleBtn";
+    btn.title = "Switch Language (Myanmar / English)";
+    function syncLabel() {
+      var l = getLang();
+      btn.innerHTML = l === "en" ? "🇬🇧 EN" : "🇲🇲 MM";
+    }
+    syncLabel();
+
+    btn.addEventListener("click", function() {
+      var next = getLang() === "en" ? "mm" : "en";
+      localStorage.setItem("tlm_lang", next);
+      syncLabel();
+      translateNodeText(next);
+    });
+
+    pinBtn.parentElement.insertBefore(btn, pinBtn);
+  }
+
+  document.addEventListener("DOMContentLoaded", function() {
+    mountButton();
+    if (getLang() === "en") translateNodeText("en");
+  });
+  setTimeout(function() {
+    mountButton();
+    if (getLang() === "en") translateNodeText("en");
+  }, 400);
 })();
 </script>
 </body>
