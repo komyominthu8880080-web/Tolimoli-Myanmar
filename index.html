@@ -2645,7 +2645,7 @@
   <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
 
-  <script src="/js/app-core.js?v=20261217ax"></script>
+  <script src="/js/app-core.js?v=20261217ay"></script>
 
   <!-- Category Selector Bottom Sheet Modal -->
   <div id="categorySheetModal" onclick="if(event.target===this) closeCategorySheet();">
@@ -3320,5 +3320,197 @@ html body #productDetailModal .detail-scrollable-body {
   background: rgba(251, 191, 36, 0.1) !important;
 }
 </style>
+<style id="tlm-chat-sheet-css">
+#tlmChatSheetOverlay {
+  position: fixed;
+  inset: 0;
+  z-index: 2147483500;
+  display: none;
+  align-items: flex-end;
+  justify-content: center;
+  background: rgba(0, 0, 0, 0.55);
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+  padding: 12px;
+}
+#tlmChatSheetOverlay.open { display: flex; }
+#tlmChatSheet {
+  width: 100%;
+  max-width: 420px;
+  background: #0f172a;
+  border: 1px solid rgba(251, 191, 36, 0.35);
+  border-radius: 18px;
+  padding: 16px;
+  box-shadow: 0 -10px 36px rgba(0, 0, 0, 0.65);
+  color: #f8fafc;
+}
+#tlmChatSheet .tlm-cs-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 10px;
+}
+#tlmChatSheet .tlm-cs-title {
+  font-size: 0.92rem;
+  font-weight: 700;
+  color: #fbbf24;
+}
+#tlmChatSheet .tlm-cs-close {
+  background: rgba(255,255,255,0.08);
+  border: 0;
+  color: #cbd5e1;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  cursor: pointer;
+}
+#tlmChatSheet .tlm-cs-prod {
+  background: rgba(255,255,255,0.04);
+  border: 1px solid rgba(255,255,255,0.08);
+  border-radius: 10px;
+  padding: 8px 10px;
+  font-size: 0.78rem;
+  color: #cbd5e1;
+  margin-bottom: 12px;
+  line-height: 1.45;
+}
+#tlmChatSheet .tlm-cs-prod b { color: #fff; }
+#tlmChatSheet .tlm-cs-opts {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+#tlmChatSheet .tlm-cs-btn {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 11px 14px;
+  border-radius: 12px;
+  border: 1px solid rgba(255,255,255,0.1);
+  background: rgba(255,255,255,0.05);
+  color: #f1f5f9;
+  font-family: inherit !important;
+  font-size: 0.86rem;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+#tlmChatSheet .tlm-cs-btn:hover {
+  background: rgba(251,191,36,0.1);
+  border-color: rgba(251,191,36,0.45);
+}
+#tlmChatSheet .tlm-cs-btn i { font-size: 1.15rem; width: 22px; text-align: center; }
+#tlmChatSheet .tlm-cs-sub { font-size: 0.7rem; color: #94a3b8; font-weight: 400; display: block; margin-top: 1px; }
+</style>
+<script id="tlm-chat-sheet-js">
+(function() {
+  if (window.__tlmChatSheetV1) return;
+  window.__tlmChatSheetV1 = true;
+
+  function getProductInfo() {
+    var titleEl = document.getElementById("detailTitle");
+    var skuEl = document.getElementById("detailSku");
+    var priceEl = document.getElementById("detailPrice");
+    var title = titleEl ? titleEl.textContent.trim() : "";
+    var sku = skuEl ? skuEl.textContent.replace(/^SKU:\s*/i, "").trim() : "";
+    var price = priceEl ? priceEl.textContent.trim() : "";
+    var msg = "မင်္ဂလာပါ၊ ဒီပစ္စည်းလေး မေးချင်ပါတယ်\n" +
+              (title ? "ပစ္စည်း: " + title + "\n" : "") +
+              (sku ? "SKU: " + sku + "\n" : "") +
+              (price ? "ဈေးနှုန်း: " + price : "");
+    return { title: title, sku: sku, price: price, msg: msg };
+  }
+
+  function ensureSheet() {
+    var ov = document.getElementById("tlmChatSheetOverlay");
+    if (ov) return ov;
+    ov = document.createElement("div");
+    ov.id = "tlmChatSheetOverlay";
+    ov.innerHTML =
+      '<div id="tlmChatSheet" role="dialog" aria-modal="true">' +
+        '<div class="tlm-cs-head">' +
+          '<span class="tlm-cs-title"><i class="fas fa-comments"></i> ဆိုင်ရှင်ထံ မေးမြန်းရန်</span>' +
+          '<button type="button" class="tlm-cs-close" id="tlmCsClose"><i class="fas fa-times"></i></button>' +
+        '</div>' +
+        '<div class="tlm-cs-prod" id="tlmCsProdInfo"></div>' +
+        '<div class="tlm-cs-opts">' +
+          '<button type="button" class="tlm-cs-btn" id="tlmCsLiveChat">' +
+            '<i class="fas fa-headset" style="color:#00ff88;"></i>' +
+            '<span>Live Chat<span class="tlm-cs-sub">ဝဘ်ဆိုဒ်ထဲမှာပဲ တိုက်ရိုက်မေးမည်</span></span>' +
+          '</button>' +
+          '<a class="tlm-cs-btn" id="tlmCsTelegram" target="_blank" rel="noopener">' +
+            '<i class="fab fa-telegram-plane" style="color:#229ED9;"></i>' +
+            '<span>Telegram<span class="tlm-cs-sub">ပစ္စည်းအချက်အလက် Auto Copy ကူးပြီး ဖွင့်မည်</span></span>' +
+          '</a>' +
+          '<a class="tlm-cs-btn" id="tlmCsViber">' +
+            '<i class="fab fa-viber" style="color:#8b5cf6;"></i>' +
+            '<span>Viber<span class="tlm-cs-sub">ဆိုင်ရှင် Viber ဆီ တိုက်ရိုက်ပို့မည်</span></span>' +
+          '</a>' +
+        '</div>' +
+      '</div>';
+    document.body.appendChild(ov);
+
+    ov.addEventListener("click", function(e) {
+      if (e.target === ov) ov.classList.remove("open");
+    });
+    ov.querySelector("#tlmCsClose").addEventListener("click", function() {
+      ov.classList.remove("open");
+    });
+
+    ov.querySelector("#tlmCsLiveChat").addEventListener("click", function() {
+      var info = getProductInfo();
+      ov.classList.remove("open");
+      if (typeof openModal === "function") openModal("liveChatModal");
+      else {
+        var lm = document.getElementById("liveChatModal");
+        if (lm) { lm.classList.add("active"); lm.style.display = "flex"; }
+      }
+      setTimeout(function() {
+        var inp = document.getElementById("liveChatUserInput");
+        if (inp) {
+          inp.value = info.msg.replace(/\n/g, " | ");
+          inp.focus();
+        }
+      }, 200);
+    });
+
+    ov.querySelector("#tlmCsTelegram").addEventListener("click", function() {
+      var info = getProductInfo();
+      try { navigator.clipboard.writeText(info.msg); } catch(e) {}
+      ov.classList.remove("open");
+    });
+
+    ov.querySelector("#tlmCsViber").addEventListener("click", function() {
+      var info = getProductInfo();
+      try { navigator.clipboard.writeText(info.msg); } catch(e) {}
+      ov.classList.remove("open");
+    });
+
+    return ov;
+  }
+
+  // Intercept Fixed Bottom Bar Chat button cleanly (prevent Main Menu redirect)
+  document.addEventListener("click", function(e) {
+    var btn = e.target.closest("#tlmFbbChatBtn");
+    if (!btn) return;
+    e.preventDefault();
+    e.stopImmediatePropagation();
+
+    var info = getProductInfo();
+    var ov = ensureSheet();
+    ov.querySelector("#tlmCsProdInfo").innerHTML =
+      "<b>" + (info.title || "Tolimoli Product") + "</b>" +
+      (info.sku ? " &bull; SKU: <b>" + info.sku + "</b>" : "") +
+      (info.price ? "<br><span style='color:#fbbf24;'>" + info.price + "</span>" : "");
+
+    var encoded = encodeURIComponent(info.msg);
+    ov.querySelector("#tlmCsTelegram").href = "https://t.me/tolimolimyanmarchannel";
+    ov.querySelector("#tlmCsViber").href = "viber://chat?number=%2B959768124433&draft=" + encoded;
+    ov.classList.add("open");
+  }, true);
+})();
+</script>
 </body>
 </html>
