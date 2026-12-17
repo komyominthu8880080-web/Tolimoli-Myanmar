@@ -325,7 +325,7 @@ function handleTownshipSelect() {
     if (firstComp) {
       availableDeliOptions.push({
         id: firstComp.id,
-        name: firstComp.name, name_en,
+        name: firstComp.name,
         fee: Number(firstComp.fee) || 5000,
         duration: firstComp.days || '24နာရီအတွင်း',
         cod: firstComp.isCod !== false,
