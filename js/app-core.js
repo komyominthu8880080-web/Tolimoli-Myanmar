@@ -1464,7 +1464,7 @@ orders = deduplicateOrders(raw);
         ` : '';
 
         const urgencyMsg = isLowStock ? `<div class="low-stock-urgency"><i class="fas fa-fire"></i> လက်ကျန် ${stockNum} ခုသာ ကျန်ပါတော့သည်! အမြန်ဝယ်ယူပါ</div>` : '';
-        const mainImg = (Array.isArray(p.images) && p.images.length > 0) ? p.images[0] : (p.image || 'logo.png');
+        const mainImg = (Array.isArray(p.images) && p.images.length > 0) ? p.images[0] : (p.image || 'logo.webp');
         const localizedName = (window.tlmGetLang && window.tlmGetLang() === 'en' && p.name_en) ? p.name_en : p.name;
         const rawName = isDiscreetMaskActive ? getDiscreetMaskName(localizedName) : localizedName;
         const esc = (typeof window.escapeHtml === 'function') ? window.escapeHtml : (s => String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;'));
@@ -2270,7 +2270,7 @@ function renderRecentlyViewedSection() {
           const priceStr = Number(p.price || 0).toLocaleString();
           return `
             <div onclick="if(typeof openProductDetail==='function') openProductDetail('${p.id}')" style="flex:0 0 110px; background:#1e1b4b; border:1px solid rgba(99,102,241,0.25); border-radius:10px; padding:8px; cursor:pointer; text-align:center; transition:transform 0.2s;">
-              <img src="${img}" style="width:100%; height:75px; object-fit:cover; border-radius:6px; margin-bottom:6px;" onerror="if(!this.dataset.fb){this.dataset.fb='1';this.src='/logo.png';}else{this.onerror=null;}">
+              <img src="${img}" loading="lazy" decoding="async" style="width:100%; height:75px; object-fit:cover; border-radius:6px; margin-bottom:6px;" onerror="if(!this.dataset.fb){this.dataset.fb='1';this.src='/logo.webp';}else{this.onerror=null;}">
               <div style="font-size:11px; font-weight:bold; color:#fff; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${p.name || ''}</div>
               <div style="font-size:10px; color:#fbbf24; font-weight:bold; margin-top:2px;">${priceStr} MMK</div>
             </div>
@@ -6516,7 +6516,7 @@ function copyProductLink(productId) {
             <div class="story-cat-item ${isActive ? 'active' : ''}" onclick="selectCategoryByName('${safeCat}')">
               <div class="story-ring-outer">
                 <div class="story-ring-inner">
-                  <img class="story-ring-img" src="${meta.img}" alt="${c}" loading="lazy" onerror="if(!this.dataset.fb){this.dataset.fb='1';this.src='/logo.png';}else{this.onerror=null;}">
+                  <img class="story-ring-img" src="${meta.img}" alt="${c}" loading="lazy" decoding="async" onerror="if(!this.dataset.fb){this.dataset.fb='1';this.src='/logo.webp';}else{this.onerror=null;}">
                 </div>
                 ${meta.count > 0 ? `<span class="story-count-badge">${meta.count}</span>` : ''}
               </div>
