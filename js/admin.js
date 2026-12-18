@@ -465,6 +465,7 @@ function confirmStockAdjustment() {
   });
   if (p.adjustmentLogs.length > 50) p.adjustmentLogs = p.adjustmentLogs.slice(-50);
 
+  if (typeof window.recordAdminAuditLog === 'function') window.recordAdminAuditLog('STOCK', `${p.name}${chosenColorName ? ' ('+chosenColorName+')' : ''} ${act.toUpperCase()} ${qty} — ${reason}`);
   saveProducts();
   renderStockTable();
   renderAdminProducts();
@@ -4786,3 +4787,119 @@ if (typeof window.renderAdminOrders === 'function' && !window.renderAdminOrders.
   }
   window.addEventListener('load', () => setTimeout(window.renderProductsTabSupplierCard, 250));
 })();
+
+
+// =========================================================================
+// STEP 3: PRO OPS DASHBOARD (COD RECONCILIATION, STOCK LEDGER, AUDIT TRAIL)
+// =========================================================================
+window.recordAdminAuditLog = function(type, summary) {
+  try {
+    const key = 'tlm_admin_audit_logs';
+    const logs = JSON.parse(localStorage.getItem(key) || '[]');
+    logs.push({
+      time: new Date().toLocaleString('en-GB'),
+      type: String(type || 'ACTION'),
+      summary: String(summary || '')
+    });
+    if (logs.length > 100) logs.splice(0, logs.length - 100);
+    localStorage.setItem(key, JSON.stringify(logs));
+  } catch (_) {}
+};
+
+window.renderProOpsDashboard = function() {
+  // 1. COD Reconciliation by busLineName / delivery
+  const codBox = document.getElementById('codReconciliationBox');
+  if (codBox && Array.isArray(window.orders || (typeof orders !== 'undefined' ? orders : []))) {
+    const list = typeof orders !== 'undefined' ? orders : (window.orders || []);
+    const map = {};
+    list.forEach(o => {
+      if (!o) return;
+      const carrier = String(o.busLineName || o.deliveryService || o.delivery || 'Unassigned').trim() || 'Unassigned';
+      if (!map[carrier]) map[carrier] = { count: 0, settled: 0, pending: 0, cancelled: 0 };
+      const tot = Number(o.total || 0);
+      const st = String(o.status || '');
+      map[carrier].count += 1;
+      if (st.includes('Returned') || st.includes('Cancelled') || st.includes('ပယ်ဖျက်')) {
+        map[carrier].cancelled += tot;
+      } else if (st.includes('Settled') || st.includes('ရှင်းပြီး') || st.includes('လက်ခံရရှိပြီး')) {
+        map[carrier].settled += tot;
+      } else {
+        map[carrier].pending += tot;
+      }
+    });
+    const rows = Object.entries(map).map(([k, v]) => `
+      <tr style="border-bottom:1px solid #1e293b;">
+        <td style="padding:6px; font-weight:600; color:#fff;">${k}</td>
+        <td style="padding:6px; text-align:center;">${v.count}</td>
+        <td style="padding:6px; text-align:right; color:#10b981;">${v.settled.toLocaleString()} Ks</td>
+        <td style="padding:6px; text-align:right; color:#f59e0b;">${v.pending.toLocaleString()} Ks</td>
+        <td style="padding:6px; text-align:right; color:#ef4444;">${v.cancelled.toLocaleString()} Ks</td>
+      </tr>`).join('');
+    codBox.innerHTML = rows
+      ? `<table style="width:100%; border-collapse:collapse;">
+          <thead><tr style="border-bottom:1px solid #334155; color:#94a3b8; font-size:0.72rem;">
+            <th style="padding:6px; text-align:left;">ကားဂိတ် / Delivery</th>
+            <th style="padding:6px; text-align:center;">အော်ဒါ</th>
+            <th style="padding:6px; text-align:right;">ရပြီးငွေ (Settled)</th>
+            <th style="padding:6px; text-align:right;">ကျန်ငွေ (Pending)</th>
+            <th style="padding:6px; text-align:right;">Cancel/Return</th>
+          </tr></thead><tbody>${rows}</tbody></table>`
+      : '<div style="color:#94a3b8; padding:8px;">အော်ဒါမှတ်တမ်း မရှိသေးပါ</div>';
+  }
+
+  // 2. Stock Movement Ledger
+  const ledBox = document.getElementById('stockLedgerBox');
+  if (ledBox) {
+    const prods = typeof products !== 'undefined' ? products : (window.products || []);
+    const allLogs = [];
+    prods.forEach(p => {
+      if (p && Array.isArray(p.adjustmentLogs)) {
+        p.adjustmentLogs.forEach(l => {
+          allLogs.push({
+            sku: p.sku || '-',
+            name: p.name || '',
+            color: l.color || '',
+            action: l.action || '',
+            qty: l.qty || 0,
+            reason: l.reason || '',
+            date: l.date || ''
+          });
+        });
+      }
+    });
+    const rows = allLogs.reverse().slice(0, 100).map(l => {
+      const badge = l.action === 'in' ? '<span style="color:#10b981;">➕ IN</span>'
+                  : l.action === 'return' ? '<span style="color:#38bdf8;">🔄 RETURN</span>'
+                  : l.action === 'out' ? '<span style="color:#f59e0b;">➖ OUT</span>'
+                  : '<span style="color:#ef4444;">⚠️ DAMAGE</span>';
+      return `<tr style="border-bottom:1px solid #1e293b;">
+        <td style="padding:5px; color:#94a3b8; white-space:nowrap;">${l.date}</td>
+        <td style="padding:5px;">${badge}</td>
+        <td style="padding:5px; color:#fff;">${l.name}${l.color ? ' ['+l.color+']' : ''}</td>
+        <td style="padding:5px; text-align:center; font-weight:700;">${l.qty}</td>
+        <td style="padding:5px; color:#cbd5e1;">${l.reason}</td>
+      </tr>`;
+    }).join('');
+    ledBox.innerHTML = rows
+      ? `<table style="width:100%; border-collapse:collapse;">
+          <thead><tr style="border-bottom:1px solid #334155; color:#94a3b8; font-size:0.72rem;">
+            <th style="padding:5px; text-align:left;">ရက်စွဲ</th>
+            <th style="padding:5px; text-align:left;">အမျိုးအစား</th>
+            <th style="padding:5px; text-align:left;">ပစ္စည်း</th>
+            <th style="padding:5px; text-align:center;">Qty</th>
+            <th style="padding:5px; text-align:left;">အကြောင်းရင်း</th>
+          </tr></thead><tbody>${rows}</tbody></table>`
+      : '<div style="color:#94a3b8; padding:8px;">Stock အဝင်/အထွက် မှတ်တမ်း မရှိသေးပါ</div>';
+  }
+
+  // 3. Audit Trail
+  const audBox = document.getElementById('adminAuditTrailBox');
+  if (audBox) {
+    try {
+      const logs = JSON.parse(localStorage.getItem('tlm_admin_audit_logs') || '[]').reverse();
+      audBox.innerHTML = logs.length
+        ? logs.map(l => `<div style="padding:5px 0; border-bottom:1px solid #1e293b;"><span style="color:#64748b;">[${l.time}]</span> <b style="color:#38bdf8;">${l.type}</b> — ${l.summary}</div>`).join('')
+        : '<div style="color:#94a3b8; padding:8px;">Admin လုပ်ဆောင်မှု မှတ်တမ်း မရှိသေးပါ (Stock ပြင်ဆင်မှု / Order Status ပြောင်းလဲမှုများ အလိုအလျောက် မှတ်တမ်းတင်ပါမည်)</div>';
+    } catch (_) {}
+  }
+};

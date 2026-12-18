@@ -1162,6 +1162,13 @@ html.tlm-lang-loading body {
 
       <div class="form-group">
         <label>အကြောင်းပြချက် / မှတ်ချက် (Reason Log)</label>
+        <select onchange="if(this.value){document.getElementById('adjActionReason').value=this.value;}" style="width:100%; padding:6px; background:#0f172a; border:1px solid #334155; color:#cbd5e1; border-radius:6px; font-size:0.75rem; margin-bottom:5px;">
+          <option value="">-- အကြောင်းရင်း အမြန်ရွေးရန် (Optional) --</option>
+          <option value="📦 အသစ်ထပ်ရောက်">📦 အသစ်ထပ်ရောက်</option>
+          <option value="🔄 Customer Return ပြန်လက်ခံ">🔄 Customer Return ပြန်လက်ခံ</option>
+          <option value="⚠️ ဖိမိ/ပျက်စီး">⚠️ ဖိမိ/ပျက်စီး</option>
+          <option value="📋 စာရင်းတိုက်ညှိ">📋 စာရင်းတိုက်ညှိ</option>
+        </select>
         <input type="text" id="adjActionReason" placeholder="ဥပမာ - အနက်ရောင် ၅ ခု ထပ်ရောက် / ဖိမိ၍ ပျက်စီး">
       </div>
 
@@ -1278,6 +1285,14 @@ html.tlm-lang-loading body {
         </div>
         <div id="cancelRemarkBox" style="display:none; margin-bottom:6px;">
           <label style="color:#ef4444; font-size:11px; font-weight:bold;">Cancel / ငြင်းပယ်ရသည့် အကြောင်းအရင်း (Remark):</label>
+          <select onchange="if(this.value){document.getElementById('dtlCancelRemark').value=this.value;}" style="width:100%; padding:5px; background:#0f172a; border:1px solid #ef4444; color:#fca5a5; border-radius:6px; font-size:11px; margin-top:3px; margin-bottom:4px;">
+            <option value="">-- Cancel/Return အကြောင်းရင်း ရွေးရန် --</option>
+            <option value="ဖုန်းမကိုင်ပါ">ဖုန်းမကိုင်ပါ</option>
+            <option value="လိပ်စာမှား/မပြည့်စုံပါ">လိပ်စာမှား/မပြည့်စုံပါ</option>
+            <option value="ပစ္စည်းမလိုတော့ပါ">ပစ္စည်းမလိုတော့ပါ</option>
+            <option value="ပစ္စည်းချို့ယွင်းပါ">ပစ္စည်းချို့ယွင်းပါ</option>
+            <option value="Delivery အကြာလို့ ပယ်ဖျက်">Delivery အကြာလို့ ပယ်ဖျက်</option>
+          </select>
           <input type="text" id="dtlCancelRemark" placeholder="ဥပမာ- ဖုန်းမကိုင်ပါသဖြင့်၊ ပစ္စည်းမလိုတော့ပါသဖြင့်" style="width:100%; padding:6px; background:#1e293b; border:1px solid #ef4444; color:#fff; border-radius:6px; font-size:11px; margin-top:3px;">
         </div>
         <div id="statusChangeNotice" style="font-size:11px; margin-bottom:6px; line-height:1.3;"></div>
@@ -1353,6 +1368,7 @@ html.tlm-lang-loading body {
         <button class="admin-nav-btn" onclick="switchAdminTab('communityTab', this)">Community Mod</button>
         <button type="button" class="admin-nav-btn" onclick="switchAdminTab('logisticsTab', this)"><i class="fas fa-truck"></i> Settings & Logistics</button>
         <button type="button" class="admin-nav-btn" onclick="switchAdminTab('articleTab', this)"><i class="fas fa-newspaper"></i> သတင်းနှင့် ဗဟုသုတ</button>
+        <button type="button" class="admin-nav-btn" onclick="switchAdminTab('proOpsTab', this); if(typeof renderProOpsDashboard==='function') renderProOpsDashboard();" style="color:#38bdf8;"><i class="fas fa-clipboard-list"></i> Ledger & COD</button>
       </div>
 
       <!-- Tab 1: Products -->
@@ -2454,6 +2470,28 @@ html.tlm-lang-loading body {
         </div>
 
         <button class="btn-gold" onclick="saveCentralSettings()"><i class="fas fa-save"></i> Settings အားလုံး သိမ်းဆည်းမည်</button>
+      <div id="proOpsTab" class="admin-tab-content" style="display:none; padding:10px 4px;">
+        <div style="display:grid; grid-template-columns:1fr; gap:14px;">
+          <div style="background:#0f172a; border:1px solid #334155; border-radius:10px; padding:12px;">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+              <h4 style="color:#38bdf8; margin:0; font-size:0.9rem;">💰 COD Reconciliation (ကားဂိတ်/Delivery အလိုက် စာရင်းရှင်းတမ်း)</h4>
+              <button type="button" onclick="renderProOpsDashboard()" style="background:#1e293b; border:1px solid #38bdf8; color:#38bdf8; padding:4px 10px; border-radius:6px; font-size:0.75rem; cursor:pointer;">↻ Refresh</button>
+            </div>
+            <div id="codReconciliationBox" style="overflow-x:auto; font-size:0.78rem; color:#e2e8f0;"></div>
+          </div>
+
+          <div style="background:#0f172a; border:1px solid #334155; border-radius:10px; padding:12px;">
+            <h4 style="color:var(--gold); margin:0 0 8px 0; font-size:0.9rem;">📦 Stock Movement Ledger (အဝင်/အထွက်/Return မှတ်တမ်းချုပ်)</h4>
+            <div id="stockLedgerBox" style="overflow-x:auto; max-height:280px; overflow-y:auto; font-size:0.76rem; color:#e2e8f0;"></div>
+          </div>
+
+          <div style="background:#0f172a; border:1px solid #334155; border-radius:10px; padding:12px;">
+            <h4 style="color:#10b981; margin:0 0 8px 0; font-size:0.9rem;">🕵️ Admin Audit Trail (လတ်တလော လုပ်ဆောင်မှု မှတ်တမ်း)</h4>
+            <div id="adminAuditTrailBox" style="overflow-x:auto; max-height:220px; overflow-y:auto; font-size:0.76rem; color:#cbd5e1;"></div>
+          </div>
+        </div>
+      </div>
+
       </div>
     </div>
   </div>
