@@ -307,17 +307,92 @@
   if (window.__tlmLbBackGuard) return;
   window.__tlmLbBackGuard = true;
 
-  // Run in capture phase on window so it executes BEFORE app-core.js global popstate handler
+  // === UNIVERSAL BACK-STACK MANAGER (LIFO) ===
+  // Any modal/overlay/sheet opened anywhere on the site is auto-tracked so Back closes ONLY the top layer.
+  window._tlmBackStack = window._tlmBackStack || [];
+  var _tlmOverlaySelector = '#tlmLuxLightbox, #tlmChatSheetOverlay, [id$="Modal"], [id$="Overlay"], .modal, [role="dialog"]';
+
+  function _tlmIsVisible(el) {
+    if (!el || el.nodeType !== 1) return false;
+    var cs = getComputedStyle(el);
+    if (cs.display === "none" || cs.visibility === "hidden" || parseFloat(cs.opacity || "1") === 0) return false;
+    var r = el.getBoundingClientRect();
+    return r.width > 40 && r.height > 40;
+  }
+
+  function _tlmCloseEl(el) {
+    if (!el) return;
+    if (el.id === "tlmLuxLightbox") {
+      el.classList.remove("open");
+      var box = el.querySelector("#tlmLbContent");
+      if (box) box.innerHTML = "";
+      return;
+    }
+    if (el.id === "tlmChatSheetOverlay") {
+      el.classList.remove("open");
+      return;
+    }
+    // Try clicking the element's own close button first (preserves any cleanup logic)
+    var closeBtn = el.querySelector('button[aria-label*="Close" i], .close-btn, .modal-close, [onclick*="closeModal"], [onclick*="closeLiveChat"], [onclick*="closeProductDetail"]');
+    if (closeBtn) {
+      try { closeBtn.click(); return; } catch (err) {}
+    }
+    el.classList.remove("open", "active", "show");
+    el.style.display = "none";
+  }
+
+  function _tlmSyncStack() {
+    var nodes = document.querySelectorAll(_tlmOverlaySelector);
+    var visibleSet = new Set();
+    nodes.forEach(function(el) {
+      // Skip nested dialog inside an already-tracked overlay (e.g. #tlmChatSheet inside #tlmChatSheetOverlay)
+      if (el.id === "tlmChatSheet") return;
+      if (_tlmIsVisible(el)) visibleSet.add(el);
+    });
+
+    // Remove closed elements from stack
+    window._tlmBackStack = window._tlmBackStack.filter(function(el) { return visibleSet.has(el); });
+
+    // Push newly opened elements onto stack + pushState
+    visibleSet.forEach(function(el) {
+      if (window._tlmBackStack.indexOf(el) === -1) {
+        window._tlmBackStack.push(el);
+        try {
+          history.pushState({ tlmStack: true, id: el.id || el.className }, "");
+        } catch (err) {}
+      }
+    });
+  }
+
+  // Observe DOM changes once body is ready
+  function _tlmStartObserver() {
+    if (!document.body || window._tlmBackObserver) return;
+    window._tlmBackObserver = new MutationObserver(function() {
+      clearTimeout(window._tlmSyncTimer);
+      window._tlmSyncTimer = setTimeout(_tlmSyncStack, 40);
+    });
+    window._tlmBackObserver.observe(document.body, {
+      childList: true,
+      subtree: true,
+      attributes: true,
+      attributeFilter: ["style", "class"]
+    });
+  }
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", _tlmStartObserver);
+  } else {
+    _tlmStartObserver();
+  }
+
+  // Single authoritative capture-phase popstate handler
   window.addEventListener("popstate", function(e) {
-    var _csOv = document.getElementById("tlmChatSheetOverlay");
-    if (_csOv && _csOv.classList.contains("open")) { _csOv.classList.remove("open"); e.stopImmediatePropagation(); return; }
-    var lb = document.getElementById("tlmLuxLightbox");
-    if (lb && lb.classList.contains("open")) {
+    _tlmSyncStack();
+    if (window._tlmBackStack.length > 0) {
+      var topEl = window._tlmBackStack.pop();
       e.stopImmediatePropagation();
       e.stopPropagation();
-      lb.classList.remove("open");
-      var box = lb.querySelector("#tlmLbContent");
-      if (box) box.innerHTML = "";
+      _tlmCloseEl(topEl);
+      return;
     }
   }, true);
 })();
@@ -2508,7 +2583,7 @@ html.tlm-lang-loading body {
   <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
 
-  <script src="/js/app-core.js?v=20261218aa"></script>
+  <script src="/js/app-core.js?v=20261218ab"></script>
 
   <!-- Category Selector Bottom Sheet Modal -->
   <div id="categorySheetModal" onclick="if(event.target===this) closeCategorySheet();">
