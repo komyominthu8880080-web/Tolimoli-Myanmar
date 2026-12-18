@@ -1,5 +1,51 @@
 
 // =========================================================================
+// UNIVERSAL MODAL STACK: STEP-BY-STEP BACK & X NAVIGATION (CUSTOMER + ADMIN)
+// =========================================================================
+if (!window.__tlmModalPopstateBound) {
+  window.__tlmModalPopstateBound = true;
+  window.__tlmModalHistory = window.__tlmModalHistory || [];
+  window.__tlmSkipPop = false;
+
+  window.addEventListener('popstate', () => {
+    if (window.__tlmSkipPop) {
+      window.__tlmSkipPop = false;
+      return;
+    }
+    if (window.__tlmModalHistory && window.__tlmModalHistory.length > 0) {
+      const topId = window.__tlmModalHistory.pop();
+      const topEl = document.getElementById(topId);
+      if (topEl) {
+        try {
+          topEl.querySelectorAll('video').forEach(v => { try { v.pause(); v.currentTime = 0; } catch (_) {} });
+          topEl.querySelectorAll('iframe').forEach(f => { try { f.src = ''; } catch (_) {} });
+        } catch (_) {}
+        topEl.classList.remove('active');
+        topEl.style.setProperty('display', 'none', 'important');
+      }
+      // Restore previous modal in stack if any
+      if (window.__tlmModalHistory.length > 0) {
+        const prevId = window.__tlmModalHistory[window.__tlmModalHistory.length - 1];
+        const prevEl = document.getElementById(prevId);
+        if (prevEl) {
+          prevEl.style.setProperty('display', 'flex', 'important');
+          prevEl.classList.add('active');
+        }
+      } else {
+        document.body.classList.remove('modal-open');
+        const topHeader = document.querySelector('header');
+        if (topHeader) topHeader.style.removeProperty('display');
+        const catWrapper = document.querySelector('.category-bar-wrapper') || document.querySelector('.category-wrapper');
+        if (catWrapper) catWrapper.style.removeProperty('display');
+        const bottomBar = document.querySelector('.mobile-bottom-bar');
+        if (bottomBar) bottomBar.style.removeProperty('display');
+      }
+    }
+  });
+}
+
+
+// =========================================================================
 // VOUCHER HELPERS: html2canvas RETRY + IN-APP BROWSER SAVE FALLBACK
 // =========================================================================
 window.tlmEnsureHtml2Canvas = function(cb, tries) {
@@ -5058,8 +5104,10 @@ function openModal(id) {
     m.classList.add('active');
     // Push history state so browser back closes the modal
     if (!window.__tlmModalHistory) window.__tlmModalHistory = [];
-    window.__tlmModalHistory.push(id);
-    history.pushState({ modal: id }, '', window.location.href);
+    if (window.__tlmModalHistory[window.__tlmModalHistory.length - 1] !== id) {
+      window.__tlmModalHistory.push(id);
+      history.pushState({ modal: id }, '', window.location.href);
+    }
     const isCart = (id === 'cartModal');
     const isDetail = (id === 'productDetailModal');
     const zVal = isCart ? '2147483640' : (isDetail ? '10000' : '2147483647');
