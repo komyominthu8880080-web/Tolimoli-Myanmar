@@ -3943,7 +3943,17 @@ window.saveOrderActualTaxiFare = function(orderId) {
           innerContent.appendChild(box);
         }
       } else {
+        const innerContent = document.querySelector('#orderEditModal .modal-content');
+      if (innerContent) {
+        const saveBtn = innerContent.querySelector('button[onclick*="saveOrderEdits"], button.btn-gold');
+        if (saveBtn) {
+          innerContent.insertBefore(box, saveBtn);
+        } else {
+          innerContent.appendChild(box);
+        }
+      } else {
         modalBody.appendChild(box);
+      }
       }
     }, 40);
   };
