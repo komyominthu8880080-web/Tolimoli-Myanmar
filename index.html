@@ -2506,7 +2506,7 @@ html.tlm-lang-loading body {
   <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
 
-  <script src="/js/app-core.js?v=20261218t"></script>
+  <script src="/js/app-core.js?v=20261218u"></script>
 
   <!-- Category Selector Bottom Sheet Modal -->
   <div id="categorySheetModal" onclick="if(event.target===this) closeCategorySheet();">
@@ -3402,8 +3402,8 @@ html body #productDetailModal .detail-scrollable-body {
     var list = [];
     thumbs.forEach(function(el, i) {
       var isVid = /video/i.test(el.textContent || "");
-      if (isVid && vidSrc) {
-        list.push({ type: "video", src: vidSrc });
+      if (isVid) {
+        list.push({ type: "video", src: vidSrc || "", thumbEl: el });
       } else {
         var src = extractThumbImg(el) || (i === 0 ? fallbackImg : "");
         if (src) list.push({ type: "image", src: src });
@@ -3452,6 +3452,10 @@ html body #productDetailModal .detail-scrollable-body {
     var lb = ensureLightbox();
     var box = lb.querySelector("#tlmLbContent");
     if (item.type === "video") {
+      if (typeof window.renderDetailVideoAt === "function") {
+        window.renderDetailVideoAt(0, true);
+        return;
+      }
       var yid = toYtId(item.src);
       var url = yid ? ("https://www.youtube.com/embed/" + yid + "?autoplay=1&playsinline=1&rel=0&modestbranding=1") : item.src;
       box.innerHTML = '<div class="tlm-lb-vid-wrap"><iframe src="' + url + '" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; fullscreen" allowfullscreen></iframe></div>';
