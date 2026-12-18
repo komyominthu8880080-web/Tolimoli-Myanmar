@@ -6662,7 +6662,7 @@ function copyProductLink(productId) {
       if (navigator.vibrate) { navigator.vibrate(50); }
       saveCart();
       alert(`${p.name} \n👉 ${addedSummary.join('၊ ')} ကို ခြင်းတောင်းထဲ ထည့်ပြီးပါပြီ!`);
-      closeModal('productDetailModal');
+      /* keep detail open after add-to-cart */
     }
   
     // =========================================================================

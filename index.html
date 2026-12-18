@@ -309,6 +309,8 @@
 
   // Run in capture phase on window so it executes BEFORE app-core.js global popstate handler
   window.addEventListener("popstate", function(e) {
+    var _csOv = document.getElementById("tlmChatSheetOverlay");
+    if (_csOv && _csOv.classList.contains("open")) { _csOv.classList.remove("open"); e.stopImmediatePropagation(); return; }
     var lb = document.getElementById("tlmLuxLightbox");
     if (lb && lb.classList.contains("open")) {
       e.stopImmediatePropagation();
@@ -2506,7 +2508,7 @@ html.tlm-lang-loading body {
   <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
 
-  <script src="/js/app-core.js?v=20261218z"></script>
+  <script src="/js/app-core.js?v=20261218aa"></script>
 
   <!-- Category Selector Bottom Sheet Modal -->
   <div id="categorySheetModal" onclick="if(event.target===this) closeCategorySheet();">
