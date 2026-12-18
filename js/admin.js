@@ -813,12 +813,7 @@ function confirmStockAdjustment() {
       `;
       }).join('');
 
-      // Admin Modal ကို အလွှာပိတ်ပေးပြီး ဘောင်ချာ Modal ကို ရှေ့ဆုံး တန်းတင်ခြင်း
-    const adminM = document.getElementById('adminModal');
-    if (adminM) {
-      adminM.classList.remove('active');
-      adminM.style.setProperty('display', 'none', 'important');
-    }
+      // Keep adminModal open underneath so Back/X returns step-by-step to Orders list
 
     openModal('adminOrderDetailModal');
     const dtlM = document.getElementById('adminOrderDetailModal');
