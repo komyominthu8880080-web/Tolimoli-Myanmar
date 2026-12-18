@@ -3922,7 +3922,7 @@ window.saveOrderActualTaxiFare = function(orderId) {
 
       const box = document.createElement('div');
       box.id = 'tlmAdminTaxiEditorBox';
-      box.style.cssText = 'margin:10px 0; padding:10px; border-radius:8px; background:rgba(56,189,248,0.08); border:1px solid rgba(56,189,248,0.35);';
+      box.style.cssText = 'display:block; width:100%; box-sizing:border-box; margin:10px 0; padding:10px; border-radius:8px; background:rgba(56,189,248,0.08); border:1px solid rgba(56,189,248,0.35); clear:both;';
       box.innerHTML = `
         <div style="font-size:0.75rem; font-weight:700; color:#38bdf8; margin-bottom:6px;">🚕 အမှန်တကယ် Taxi / Deli ကျသင့်ငွေ (Ks)</div>
         <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
@@ -3937,8 +3937,8 @@ window.saveOrderActualTaxiFare = function(orderId) {
       const innerContent = document.querySelector('#orderEditModal .modal-content');
       if (innerContent) {
         const submitBtn = innerContent.querySelector('button[type="submit"], button.btn-primary, .btn-gold');
-        if (submitBtn && submitBtn.parentNode === innerContent) {
-          innerContent.insertBefore(box, submitBtn);
+        if (submitBtn && submitBtn.parentNode) {
+          submitBtn.parentNode.insertBefore(box, submitBtn);
         } else {
           innerContent.appendChild(box);
         }
