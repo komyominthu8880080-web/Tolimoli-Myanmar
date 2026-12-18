@@ -9401,41 +9401,67 @@ window.ensureYangonTaxiOption = function() {
 };
 
 window.renderStepMilestoneBar = function(subTotal) {
-  const sub = Number(subTotal) || 0;
   const host = document.getElementById('tlmTopMilestoneSlot');
   const oldBox = document.getElementById('cartProgressContainer');
   if (oldBox) {
     oldBox.style.setProperty('display', 'none', 'important');
     oldBox.innerHTML = '';
   }
-
   if (!host) return;
-  const cfg = window.tlmMemberConfig || {};
-  const deliGoal = Math.max(1000, Number(cfg.cartFreeDeliTarget || 100000));
-  const giftGoal = Math.max(deliGoal, Number(cfg.cartMysteryGiftTarget || 100000));
-  const maxGoal = Math.max(deliGoal, giftGoal);
-  const pct = sub <= 0 ? 0 : Math.min(100, Math.round((sub / maxGoal) * 100));
 
-  const gotDeli = sub >= deliGoal;
-  const gotGift = sub >= giftGoal;
+  const deliOn = !!((typeof logisticsConfig !== 'undefined' && logisticsConfig?.freeDelivery?.enabled));
+  const giftOn = !!((typeof logisticsConfig !== 'undefined' && logisticsConfig?.mysteryGift?.enabled));
 
-  let bannerMsg = '';
-  if (sub <= 0) {
-    bannerMsg = `နောက်ထပ် ${deliGoal.toLocaleString()} Ks ဝယ်ယူလျှင် 🚚 Free Deli ရရှိပါမည်`;
-  } else if (gotDeli && gotGift) {
-    bannerMsg = '🎉 ဂုဏ်ယူပါတယ်! Free Delivery + 🎁 တန်ဖိုးကြီး Mystery Gift ၂ ခုလုံး အခမဲ့ ရရှိပါပြီ!';
-  } else if (gotDeli) {
-    const remGift = Math.max(0, giftGoal - sub);
-    bannerMsg = remGift > 0
-      ? `🎉 Free Deli ရရှိပါပြီ! 🎁 Mystery Gift အတွက် ${remGift.toLocaleString()} Ks ထပ်လိုပါသည်`
-      : '🎉 ဂုဏ်ယူပါတယ်! Free Delivery + 🎁 တန်ဖိုးကြီး Mystery Gift ၂ ခုလုံး အခမဲ့ ရရှိပါပြီ!';
-  } else {
-    const remDeli = Math.max(0, deliGoal - sub);
-    bannerMsg = `နောက်ထပ် ${remDeli.toLocaleString()} Ks ဝယ်ယူလျှင် 🚚 Free Deli ရရှိပါမည်`;
+  // ၂ ခုလုံး ပိတ်ထားလျှင် bar တစ်ခုလုံးကို လုံးဝ ဖျောက်မည်
+  if (!deliOn && !giftOn) {
+    host.style.setProperty('display', 'none', 'important');
+    host.innerHTML = '';
+    return;
   }
 
-  const deliLabel = `🚚 ${Math.round(deliGoal / 1000)}k Free Deli`;
-  const giftLabel = `🎁 ${Math.round(giftGoal / 1000)}k Mystery Gift`;
+  // Discount နှုတ်ပြီးမှ Net Subtotal ဖြင့် စစ်မည်
+  const _disc = (typeof promoDiscountAmount !== 'undefined' ? Number(promoDiscountAmount) : 0)
+    + (typeof pointsDiscountAmount !== 'undefined' ? Number(pointsDiscountAmount) : 0)
+    + (typeof vipDiscountAmount !== 'undefined' ? Number(vipDiscountAmount) : 0);
+  const sub = Math.max(0, (Number(subTotal) || 0) - _disc);
+
+  const deliGoal = Math.max(1000, Number((typeof logisticsConfig !== 'undefined' && logisticsConfig?.freeDelivery?.minAmount) || 50000));
+  const giftGoal = Math.max(1000, Number((typeof logisticsConfig !== 'undefined' && logisticsConfig?.mysteryGift?.minAmount) || 80000));
+  const maxGoal = (deliOn && giftOn) ? Math.max(deliGoal, giftGoal) : (deliOn ? deliGoal : giftGoal);
+  const pct = sub <= 0 ? 0 : Math.min(100, Math.round((sub / maxGoal) * 100));
+
+  const gotDeli = deliOn && sub >= deliGoal;
+  const gotGift = giftOn && sub >= giftGoal;
+
+  let bannerMsg = '';
+  if (deliOn && giftOn) {
+    if (sub <= 0) {
+      bannerMsg = `နောက်ထပ် ${deliGoal.toLocaleString()} Ks ဝယ်ယူလျှင် 🚚 Free Deli ရရှိပါမည်`;
+    } else if (gotDeli && gotGift) {
+      bannerMsg = '🎉 ဂုဏ်ယူပါတယ်! Free Delivery + 🎁 တန်ဖိုးကြီး Mystery Gift ၂ ခုလုံး အခမဲ့ ရရှိပါပြီ!';
+    } else if (gotDeli) {
+      const remGift = Math.max(0, giftGoal - sub);
+      bannerMsg = remGift > 0
+        ? `🎉 Free Deli ရရှိပါပြီ! 🎁 Mystery Gift အတွက် ${remGift.toLocaleString()} Ks ထပ်လိုပါသည်`
+        : '🎉 ဂုဏ်ယူပါတယ်! Free Delivery + 🎁 တန်ဖိုးကြီး Mystery Gift ၂ ခုလုံး အခမဲ့ ရရှိပါပြီ!';
+    } else {
+      const remDeli = Math.max(0, deliGoal - sub);
+      bannerMsg = `နောက်ထပ် ${remDeli.toLocaleString()} Ks ဝယ်ယူလျှင် 🚚 Free Deli ရရှိပါမည်`;
+    }
+  } else if (deliOn) {
+    const remDeli = Math.max(0, deliGoal - sub);
+    bannerMsg = gotDeli
+      ? '🎉 ဂုဏ်ယူပါတယ်! 🚚 Free Delivery အခမဲ့ ရရှိပါပြီ!'
+      : `နောက်ထပ် ${remDeli.toLocaleString()} Ks ဝယ်ယူလျှင် 🚚 Free Deli ရရှိပါမည်`;
+  } else {
+    const remGift = Math.max(0, giftGoal - sub);
+    bannerMsg = gotGift
+      ? '🎉 ဂုဏ်ယူပါတယ်! 🎁 Mystery Gift အခမဲ့ ရရှိပါပြီ!'
+      : `နောက်ထပ် ${remGift.toLocaleString()} Ks ဝယ်ယူလျှင် 🎁 Mystery Gift ရရှိပါမည်`;
+  }
+
+  const deliLabel = deliOn ? `<span style="color:${gotDeli ? '#4ade80' : '#e2e8f0'}; font-weight:${gotDeli ? '700' : '500'};">🚚 ${Math.round(deliGoal / 1000)}k Free Deli</span>` : '';
+  const giftLabel = giftOn ? `<span style="color:${gotGift ? '#facc15' : '#e2e8f0'}; font-weight:${gotGift ? '700' : '500'};">🎁 ${Math.round(giftGoal / 1000)}k Mystery Gift</span>` : '';
 
   host.style.setProperty('display', 'block', 'important');
   host.innerHTML = `
@@ -9448,8 +9474,8 @@ window.renderStepMilestoneBar = function(subTotal) {
       </div>
       <div style="display:flex; justify-content:space-between; align-items:center; font-size:0.65rem; color:#cbd5e1; margin-top:5px;">
         <span>0 Ks</span>
-        <span style="color:${gotDeli ? '#4ade80' : '#e2e8f0'}; font-weight:${gotDeli ? '700' : '500'};">${deliLabel}</span>
-        <span style="color:${gotGift ? '#facc15' : '#e2e8f0'}; font-weight:${gotGift ? '700' : '500'};">${giftLabel}</span>
+        ${deliLabel}
+        ${giftLabel}
       </div>
     </div>
   `;
