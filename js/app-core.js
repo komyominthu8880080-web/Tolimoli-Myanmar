@@ -2675,7 +2675,7 @@ if (socBox) {
           }
 
           const partsBar = videoList.length > 1
-            ? `<div style="display:flex; flex-wrap:wrap; gap:6px; margin-bottom:8px;">${videoList.map((_, i) => `<button type="button" onclick="renderDetailVideoAt(${i}, false)" style="padding:4px 10px; border-radius:6px; font-size:11px; font-weight:700; cursor:pointer; border:1px solid ${i === safeIdx ? 'var(--gold)' : 'rgba(255,255,255,0.18)'}; background:${i === safeIdx ? 'rgba(212,175,55,0.22)' : 'rgba(255,255,255,0.04)'}; color:${i === safeIdx ? 'var(--gold)' : '#cbd5e1'};">အပိုင်း ${i + 1}</button>`).join('')}</div>`
+            ? `<div style="display:flex; flex-wrap:wrap; gap:6px; margin-bottom:8px;">${videoList.map((_, i) => `<button type="button" onclick="renderDetailVideoAt(${i}, true)" style="padding:4px 10px; border-radius:6px; font-size:11px; font-weight:700; cursor:pointer; border:1px solid ${i === safeIdx ? 'var(--gold)' : 'rgba(255,255,255,0.18)'}; background:${i === safeIdx ? 'rgba(212,175,55,0.22)' : 'rgba(255,255,255,0.04)'}; color:${i === safeIdx ? 'var(--gold)' : '#cbd5e1'};">အပိုင်း ${i + 1}</button>`).join('')}</div>`
             : '';
 
           videoBox.style.display = 'block';
