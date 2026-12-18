@@ -3934,7 +3934,17 @@ window.saveOrderActualTaxiFare = function(orderId) {
           <span>ဝယ်သူထံမှ တောင်းခံမည် (မရွေးပါက ဆိုင်စရိတ် / Delivery Expense အဖြစ် မှတ်မည်)</span>
         </label>
       `;
-      modalBody.appendChild(box);
+      const innerContent = document.querySelector('#orderEditModal .modal-content');
+      if (innerContent) {
+        const submitBtn = innerContent.querySelector('button[type="submit"], button.btn-primary, .btn-gold');
+        if (submitBtn && submitBtn.parentNode === innerContent) {
+          innerContent.insertBefore(box, submitBtn);
+        } else {
+          innerContent.appendChild(box);
+        }
+      } else {
+        modalBody.appendChild(box);
+      }
     }, 40);
   };
   window.openOrderEditModal.__taxiWrapped = true;
