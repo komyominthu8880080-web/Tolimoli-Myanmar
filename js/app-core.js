@@ -2689,7 +2689,7 @@ if (socBox) {
             const slideNum = imgList.length + safeIdx + 1;
             const luxuryFsBtn = _fsBtn.replace(
               /style="[^"]*"/,
-              'style="background:linear-gradient(135deg,rgba(212,175,55,0.22),rgba(250,204,21,0.08)); backdrop-filter:blur(8px); color:#fde047; border:1px solid rgba(212,175,55,0.65); border-radius:999px; padding:6px 16px; font-size:0.75rem; font-weight:700; letter-spacing:0.3px; cursor:pointer; display:inline-flex; align-items:center; gap:6px; white-space:nowrap; box-shadow:0 4px 15px rgba(212,175,55,0.18); transition:all 0.2s ease;"'
+              'style="background:linear-gradient(135deg,rgba(212,175,55,0.22),rgba(250,204,21,0.08)); backdrop-filter:blur(8px); color:#fde047; border:1px solid rgba(212,175,55,0.65); border-radius:999px; padding:6px 16px; font-size:0.75rem; font-weight:700; letter-spacing:normal; cursor:pointer; display:inline-flex; align-items:center; gap:6px; white-space:nowrap; box-shadow:0 4px 15px rgba(212,175,55,0.18); transition:all 0.2s ease;"'
             );
             const arrowsHtml = totalSlides > 1 ? `
               <button type="button" class="tlm-stage-arrow prev" aria-label="Previous" onclick="event.stopPropagation(); window._tlmNavigateDetailMedia(${slideNum - 2});" style="position:absolute; left:10px; top:50%; transform:translateY(-50%); z-index:10; width:34px; height:34px; border-radius:50%; border:1px solid rgba(212,175,55,0.45); background:rgba(15,23,42,0.72); backdrop-filter:blur(6px); color:#fde047; font-size:14px; cursor:pointer; display:flex; align-items:center; justify-content:center; box-shadow:0 4px 12px rgba(0,0,0,0.45);">&#10094;</button>
