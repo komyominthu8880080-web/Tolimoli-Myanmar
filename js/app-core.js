@@ -1216,7 +1216,8 @@ async function checkAndRenderProductComboDeal(mainProduct) {
   comboContainer.style.display = 'none';
 
   try {
-    if (!comboDeals || comboDeals.length === 0) {
+    if ((!comboDeals || comboDeals.length === 0) && !window.__comboFetchAttempted) {
+      window.__comboFetchAttempted = true;
       const res = await fetch("https://tolimoli-myanmar-default-rtdb.asia-southeast1.firebasedatabase.app/combo_deals.json");
       if (res.ok) {
         const data = await res.json();
