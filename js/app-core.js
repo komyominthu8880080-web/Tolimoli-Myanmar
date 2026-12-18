@@ -2711,6 +2711,13 @@ if (socBox) {
               }).join('');
             }
             thumbsBox.innerHTML = thumbsHtml;
+            thumbsBox.querySelectorAll('.gallery-video-thumb').forEach((btn, idx) => {
+              btn.addEventListener('click', (e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                if (typeof window.renderDetailVideoAt === 'function') window.renderDetailVideoAt(idx, true);
+              });
+            });
           } else {
             thumbsBox.style.display = 'none';
           }
