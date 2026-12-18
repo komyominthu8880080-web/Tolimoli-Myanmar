@@ -2707,17 +2707,10 @@ if (socBox) {
             if (hasVideo) {
               thumbsHtml += videoList.map((_, i) => {
                 const lbl = videoList.length > 1 ? `Video ${i + 1}` : 'Video';
-                return `<button type="button" class="gallery-video-thumb" onclick="event.stopPropagation(); renderDetailVideoAt(${i}, true);"><i class="fas fa-play-circle" style="font-size:14px;"></i><span>${lbl}</span></button>`;
+                return `<button type="button" class="gallery-video-thumb" onclick="window.renderDetailVideoAt(${i}, true);"><i class="fas fa-play-circle" style="font-size:14px;"></i><span>${lbl}</span></button>`;
               }).join('');
             }
             thumbsBox.innerHTML = thumbsHtml;
-            thumbsBox.querySelectorAll('.gallery-video-thumb').forEach((btn, idx) => {
-              btn.addEventListener('click', (e) => {
-                e.preventDefault();
-                e.stopPropagation();
-                if (typeof window.renderDetailVideoAt === 'function') window.renderDetailVideoAt(idx, true);
-              });
-            });
           } else {
             thumbsBox.style.display = 'none';
           }
@@ -10153,20 +10146,3 @@ window.applyProductLangNames = function(lang) {
     dTitle.dataset.lastRendered = dTitle.textContent.trim();
   }
 };
-
-
-// Global capture-phase click handler for Product Detail Video thumbnail
-if (!window._tlmVideoThumbDelegated) {
-  window._tlmVideoThumbDelegated = true;
-  document.addEventListener('click', function(e) {
-    const btn = e.target && e.target.closest ? e.target.closest('#detailGalleryThumbs .gallery-video-thumb') : null;
-    if (!btn) return;
-    e.preventDefault();
-    e.stopPropagation();
-    const all = Array.from(document.querySelectorAll('#detailGalleryThumbs .gallery-video-thumb'));
-    const idx = Math.max(0, all.indexOf(btn));
-    if (typeof window.renderDetailVideoAt === 'function') {
-      window.renderDetailVideoAt(idx, true);
-    }
-  }, true);
-}
