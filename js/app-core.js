@@ -2685,7 +2685,35 @@ if (socBox) {
           videoBox.innerHTML = '';
           videoBox.style.display = 'none';
           if (shouldScroll && mediaBox) {
-            mediaBox.innerHTML = `<div style="width:100%; padding:8px; box-sizing:border-box; display:flex; flex-direction:column; align-items:center; justify-content:center; min-height:220px;">${partsBar}<div style="width:100%; max-width:340px; border-radius:10px; overflow:hidden;">${_enhancedPlayer}</div><div style="margin-top:8px;">${_fsBtn}</div></div>`;
+            const totalSlides = imgList.length + videoList.length;
+            const slideNum = imgList.length + safeIdx + 1;
+            const luxuryFsBtn = _fsBtn.replace(
+              /style="[^"]*"/,
+              'style="background:linear-gradient(135deg,rgba(212,175,55,0.22),rgba(250,204,21,0.08)); backdrop-filter:blur(8px); color:#fde047; border:1px solid rgba(212,175,55,0.65); border-radius:999px; padding:6px 16px; font-size:0.75rem; font-weight:700; letter-spacing:0.3px; cursor:pointer; display:inline-flex; align-items:center; gap:6px; white-space:nowrap; box-shadow:0 4px 15px rgba(212,175,55,0.18); transition:all 0.2s ease;"'
+            );
+            const arrowsHtml = totalSlides > 1 ? `
+              <button type="button" class="tlm-stage-arrow prev" aria-label="Previous" onclick="event.stopPropagation(); window._tlmNavigateDetailMedia(${slideNum - 2});" style="position:absolute; left:10px; top:50%; transform:translateY(-50%); z-index:10; width:34px; height:34px; border-radius:50%; border:1px solid rgba(212,175,55,0.45); background:rgba(15,23,42,0.72); backdrop-filter:blur(6px); color:#fde047; font-size:14px; cursor:pointer; display:flex; align-items:center; justify-content:center; box-shadow:0 4px 12px rgba(0,0,0,0.45);">&#10094;</button>
+              <button type="button" class="tlm-stage-arrow next" aria-label="Next" onclick="event.stopPropagation(); window._tlmNavigateDetailMedia(${slideNum});" style="position:absolute; right:10px; top:50%; transform:translateY(-50%); z-index:10; width:34px; height:34px; border-radius:50%; border:1px solid rgba(212,175,55,0.45); background:rgba(15,23,42,0.72); backdrop-filter:blur(6px); color:#fde047; font-size:14px; cursor:pointer; display:flex; align-items:center; justify-content:center; box-shadow:0 4px 12px rgba(0,0,0,0.45);">&#10095;</button>
+            ` : '';
+            const counterHtml = totalSlides > 1 ? `<div style="position:absolute; right:10px; bottom:10px; z-index:10; background:rgba(15,23,42,0.75); backdrop-filter:blur(6px); border:1px solid rgba(212,175,55,0.35); color:#fde047; font-size:11px; font-weight:700; padding:3px 9px; border-radius:999px;">${slideNum}/${totalSlides}</div>` : '';
+
+            window._tlmNavigateDetailMedia = function(targetIdx) {
+              const thumbs = Array.from(document.querySelectorAll('#detailGalleryThumbs > *'));
+              if (!thumbs.length) return;
+              const wrapped = ((targetIdx % thumbs.length) + thumbs.length) % thumbs.length;
+              thumbs[wrapped].click();
+            };
+
+            mediaBox.innerHTML = `
+              <div style="position:relative; width:100%; padding:14px 12px 12px; box-sizing:border-box; display:flex; flex-direction:column; align-items:center; justify-content:center; min-height:280px; background:radial-gradient(circle at center, rgba(212,175,55,0.12) 0%, rgba(15,15,28,0.96) 72%); border-radius:14px;">
+                ${arrowsHtml}
+                ${partsBar}
+                <div style="width:100%; max-width:${isVertical ? '210px' : '360px'}; border-radius:16px; overflow:hidden; border:1.5px solid rgba(212,175,55,0.55); box-shadow:0 12px 32px rgba(0,0,0,0.6), 0 0 24px rgba(212,175,55,0.16); background:#000;">
+                  ${_enhancedPlayer}
+                </div>
+                <div style="margin-top:12px;">${luxuryFsBtn}</div>
+                ${counterHtml}
+              </div>`;
             document.querySelectorAll('#detailGalleryThumbs .gallery-thumb-item').forEach(el => el.classList.remove('active'));
           }
 
