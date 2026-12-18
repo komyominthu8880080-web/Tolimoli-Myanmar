@@ -1025,7 +1025,7 @@ const PAYMENT_ACCOUNTS = {
     title: "WavePay",
     name: "Nu Nu Htwe",
     account: "09768124433",
-    qr: "/wave-qr.jpg?v=2",
+    qr: "/wave-qr.webp?v=2",
     theme: "#eab308"
   },
   cbpay: {
@@ -2345,7 +2345,7 @@ async function forceOpenAdminDashboard() {
 (function initAdvancedSalesAndRadarSuite() {
   window.chatQrAccountsCache = {
     kpay: { bank: 'KBZPay', name: 'Ma Win Win Myint', phone: '09768124433', qr: 'kpay-qr.webp' },
-    wave: { bank: 'WavePay', name: 'Nu Nu Htwe', phone: '09768124433', qr: 'wave-qr.jpg' }
+    wave: { bank: 'WavePay', name: 'Nu Nu Htwe', phone: '09768124433', qr: 'wave-qr.webp' }
   };
   window.adminInboxFilterMode = 'active'; // 'active' or 'done'
   window.addChatProductToRealCart = function(pId, pSku, pName, pPrice, pImg) {
@@ -2612,7 +2612,7 @@ async function forceOpenAdminDashboard() {
       bank: 'WavePay',
       name: (document.getElementById('cfgChatWaveName')?.value || 'Nu Nu Htwe').trim(),
       phone: (document.getElementById('cfgChatWavePhone')?.value || '09768124433').trim(),
-      qr: 'wave-qr.jpg'
+      qr: 'wave-qr.webp'
     };
     fbDb.ref('chat_qr_accounts').set({ kpay, wave }).then(() => alert('✅ ငွေလွှဲအကောင့်များ သိမ်းဆည်းပြီးပါပြီ!'));
   };
