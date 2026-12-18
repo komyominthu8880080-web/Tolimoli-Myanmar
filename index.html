@@ -2597,7 +2597,7 @@ html.tlm-lang-loading body {
   <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
 
-  <script src="/js/app-core.js?v=20261218ad"></script>
+  <script src="/js/app-core.js?v=20261218ae"></script>
 
   <!-- Category Selector Bottom Sheet Modal -->
   <div id="categorySheetModal" onclick="if(event.target===this) closeCategorySheet();">
@@ -4026,45 +4026,6 @@ html body #productDetailModal .detail-scrollable-body {
     clearTimeout(t._timer);
     t._timer = setTimeout(function() { t.classList.remove("show"); }, 2200);
   }
-
-  // --- Layered Back Navigation for Chat Popup ---
-  var _chatHistoryPushed = false;
-  function findVisibleChatPopup() {
-    var ov = document.getElementById("tlmChatSheetOverlay");
-    if (ov && ov.classList.contains("open")) return ov;
-    return null;
-  }
-
-  function closeChatPopup(el) {
-    if (!el) return;
-    el.classList.remove("open");
-    var closeBtn = document.getElementById("tlmCsClose");
-    if (closeBtn) { try { closeBtn.click(); } catch(e) {} }
-  }
-
-  // Watch DOM for Chat popup appearing -> add drag-handle animation & push history state
-  var mo = new MutationObserver(function() {
-    var popup = findVisibleChatPopup();
-    if (popup && !_chatHistoryPushed) {
-      _chatHistoryPushed = true;
-      var card = popup.firstElementChild || popup;
-      card.classList.add("tlm-lux-sheet-anim");
-      try { history.pushState({ tlmLayer: "chatPopup" }, ""); } catch(e) {}
-    } else if (!popup && _chatHistoryPushed) {
-      _chatHistoryPushed = false;
-    }
-  });
-  mo.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ["style", "class"] });
-
-  // Intercept popstate BEFORE product detail closes
-  window.addEventListener("popstate", function(e) {
-    var popup = findVisibleChatPopup();
-    if (popup) {
-      e.stopImmediatePropagation();
-      _chatHistoryPushed = false;
-      closeChatPopup(popup);
-    }
-  }, true);
 
   // --- Add-to-Cart: keep Detail open & show Toast + button feedback ---
   document.addEventListener("click", function(e) {
