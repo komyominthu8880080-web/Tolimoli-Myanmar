@@ -3471,9 +3471,9 @@ function renderCartUI() {
     const isMultiCityEnabled = !!logisticsConfig?.multiCity?.enabled;
     const isFreeDeliveryEnabled = !!logisticsConfig?.freeDelivery?.enabled;
     const minFreeAmount = Number(logisticsConfig?.freeDelivery?.minAmount) || 50000;
-    const _discountVal = (typeof promoDiscountAmount !== 'undefined' ? Number(promoDiscountAmount) : 0)
-      + (typeof pointsDiscountAmount !== 'undefined' ? Number(pointsDiscountAmount) : 0)
-      + (typeof vipDiscountAmount !== 'undefined' ? Number(vipDiscountAmount) : 0);
+    const _discountVal = (typeof currentAppliedDiscount !== 'undefined' ? Number(currentAppliedDiscount) : 0)
+      + (typeof currentRedeemedPointsDiscount !== 'undefined' ? Number(currentRedeemedPointsDiscount) : 0)
+      + (typeof currentVipStatus !== 'undefined' && currentVipStatus?.discountAmount ? Number(currentVipStatus.discountAmount) : 0);
     const netSubTotal = Math.max(0, (Number(subTotal) || 0) - _discountVal);
 
     const selectedTownship = (document.getElementById('custTownshipInput')?.value || '').trim();
@@ -9497,9 +9497,9 @@ window.renderStepMilestoneBar = function(subTotal) {
   }
 
   // Discount နှုတ်ပြီးမှ Net Subtotal ဖြင့် စစ်မည်
-  const _disc = (typeof promoDiscountAmount !== 'undefined' ? Number(promoDiscountAmount) : 0)
-    + (typeof pointsDiscountAmount !== 'undefined' ? Number(pointsDiscountAmount) : 0)
-    + (typeof vipDiscountAmount !== 'undefined' ? Number(vipDiscountAmount) : 0);
+  const _disc = (typeof currentAppliedDiscount !== 'undefined' ? Number(currentAppliedDiscount) : 0)
+    + (typeof currentRedeemedPointsDiscount !== 'undefined' ? Number(currentRedeemedPointsDiscount) : 0)
+    + (typeof currentVipStatus !== 'undefined' && currentVipStatus?.discountAmount ? Number(currentVipStatus.discountAmount) : 0);
   const sub = Math.max(0, (Number(subTotal) || 0) - _disc);
 
   const deliGoal = Math.max(1000, Number((typeof logisticsConfig !== 'undefined' && logisticsConfig?.freeDelivery?.minAmount) || 50000));
