@@ -3936,24 +3936,14 @@ window.saveOrderActualTaxiFare = function(orderId) {
       `;
       const innerContent = document.querySelector('#orderEditModal .modal-content');
       if (innerContent) {
-        const submitBtn = innerContent.querySelector('button[type="submit"], button.btn-primary, .btn-gold');
-        if (submitBtn && submitBtn.parentNode) {
-          submitBtn.parentNode.insertBefore(box, submitBtn);
+        const saveBtn = innerContent.querySelector('button[onclick*="saveOrderEdits"], button.btn-gold, button[type="submit"]');
+        if (saveBtn && saveBtn.parentNode) {
+          saveBtn.parentNode.insertBefore(box, saveBtn);
         } else {
           innerContent.appendChild(box);
         }
-      } else {
-        const innerContent = document.querySelector('#orderEditModal .modal-content');
-      if (innerContent) {
-        const saveBtn = innerContent.querySelector('button[onclick*="saveOrderEdits"], button.btn-gold');
-        if (saveBtn) {
-          innerContent.insertBefore(box, saveBtn);
-        } else {
-          innerContent.appendChild(box);
-        }
-      } else {
+      } else if (modalBody) {
         modalBody.appendChild(box);
-      }
       }
     }, 40);
   };
