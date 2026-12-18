@@ -485,7 +485,7 @@ function getCheckoutAmounts() {
   const ptsDisc = Number(currentRedeemedPointsDiscount) || 0;
   const totalDiscount = promoDisc + vipDisc + ptsDisc;
 
-  const _freeGoal = Number(window.tlmMemberConfig?.cartFreeDeliTarget || 100000);
+  const _freeGoal = (typeof logisticsConfig !== 'undefined' && logisticsConfig?.freeDelivery?.enabled) ? (Number(logisticsConfig.freeDelivery.minAmount) || 50000) : 0;
   const _hitFreeGoal = (subTotal > 0 && _freeGoal > 0 && subTotal >= _freeGoal);
   let deliFee = Number(currentDeliveryFee) || 0;
   if (false && ((typeof currentVipStatus !== 'undefined' && currentVipStatus && currentVipStatus.isFreeDelivery) || _hitFreeGoal)) {
@@ -526,7 +526,7 @@ function updateCheckoutGrandTotal(deliFee) {
   }
 
   const _exactSub = Array.isArray(cart) ? cart.reduce((s, c) => s + ((Number(c.price) || 0) * (Number(c.qty) || 1)), 0) : 0;
-  const _vipFreeGoal = Number(window.tlmMemberConfig?.cartFreeDeliTarget || 0);
+  const _vipFreeGoal = (typeof logisticsConfig !== 'undefined' && logisticsConfig?.freeDelivery?.enabled) ? (Number(logisticsConfig.freeDelivery.minAmount) || 50000) : 0;
   const _useFreeGoal = _vipFreeGoal > 0 ? _vipFreeGoal : minFreeAmount;
   const _hitFreeGoalNow = Boolean(currentVipStatus?.isFreeDelivery || (_useFreeGoal > 0 && _exactSub >= _useFreeGoal));
   if (typeof updateCartProgressBar === 'function') {
@@ -3445,7 +3445,7 @@ function renderCartUI() {
       let vipDiscountAmount = 0;
       if (currentVipStatus.isVip) {
         const pct = Number(currentVipStatus.discountPercent || vipConfig.vipDiscountPercent || 5);
-        vipDiscountAmount = Math.round((subTotal * pct) / 100);
+        vipDiscountAmount = (typeof currentAppliedDiscount !== 'undefined' && Number(currentAppliedDiscount) > 0) ? 0 : Math.round((subTotal * pct) / 100);
       }
       currentVipStatus.discountAmount = vipDiscountAmount;
 
