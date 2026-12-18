@@ -1447,7 +1447,7 @@ window.ensureAdminScriptLoaded = function(silent) {
 // Preload admin.js silently in background so Admin Dashboard opens instantaneously
 window.addEventListener('load', function() {
   setTimeout(function() {
-    if (typeof window.ensureAdminScriptLoaded === 'function') {
+    if ((sessionStorage.getItem('admin_auth_token') || sessionStorage.getItem('tlm_admin_token')) && typeof window.ensureAdminScriptLoaded === 'function') {
       window.ensureAdminScriptLoaded(true).catch(function() {});
     }
   }, 2500);
