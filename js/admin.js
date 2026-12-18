@@ -1088,26 +1088,7 @@ function printOrderWaybill(orderId) {
           အရေးပေါ်ဖုန်း: 09768124433
         </div>
       <footer id="seoBrandDirectory" style="max-width:1100px; margin:24px auto 90px; padding:16px 14px; border-top:1px solid rgba(212,175,55,0.2); color:#94a3b8; font-size:12px; line-height:1.7;">
-  <h1 style="font-size:14px; color:var(--gold); margin:0 0 6px; font-weight:700;">တိုလီမိုလီမြန်မာ (Tolimoli Myanmar) - လူကြီးကစားစရာပစ္စည်းများ</h1>
-  <p style="margin:0 0 10px;">တိုလီမိုလီမြန်မာ (Tolimoli Myanmar) တွင် လူကြီးကစားစရာပစ္စည်းများ (Adult Toys) နှင့် အိမ်ထောင်ရေးသုံး အထောက်အကူပြုပစ္စည်းများကို ၁၀၀% လျှို့ဝှက်လုံခြုံသော ထုပ်ပိုးမှုဖြင့် မြန်မာတစ်နိုင်ငံလုံးသို့ ပို့ဆောင်ပေးနေပါသည်။</p>
-  <div style="display:flex; flex-wrap:wrap; gap:6px;">
-    <a href="/c/promotion" style="color:#cbd5e1; text-decoration:none; background:rgba(255,255,255,0.04); padding:3px 9px; border-radius:6px; border:1px solid rgba(255,255,255,0.08);">ပရိုမိုးရှင်း</a>
-    <a href="/c/vibrator" style="color:#cbd5e1; text-decoration:none; background:rgba(255,255,255,0.04); padding:3px 9px; border-radius:6px; border:1px solid rgba(255,255,255,0.08);">တုန်စက်</a>
-    <a href="/c/masturbator" style="color:#cbd5e1; text-decoration:none; background:rgba(255,255,255,0.04); padding:3px 9px; border-radius:6px; border:1px solid rgba(255,255,255,0.08);">မတု</a>
-    <a href="/c/lube" style="color:#cbd5e1; text-decoration:none; background:rgba(255,255,255,0.04); padding:3px 9px; border-radius:6px; border:1px solid rgba(255,255,255,0.08);">ချောဆီ</a>
-    <a href="/c/dildo" style="color:#cbd5e1; text-decoration:none; background:rgba(255,255,255,0.04); padding:3px 9px; border-radius:6px; border:1px solid rgba(255,255,255,0.08);">ကျားတု</a>
-    <a href="/c/pump" style="color:#cbd5e1; text-decoration:none; background:rgba(255,255,255,0.04); padding:3px 9px; border-radius:6px; border:1px solid rgba(255,255,255,0.08);">ကြီးရှည်ကျင့်ပြောင်း</a>
-    <a href="/c/sleeve" style="color:#cbd5e1; text-decoration:none; background:rgba(255,255,255,0.04); padding:3px 9px; border-radius:6px; border:1px solid rgba(255,255,255,0.08);">စီလီကွန်အစွပ်</a>
-    <a href="/c/bdsm" style="color:#cbd5e1; text-decoration:none; background:rgba(255,255,255,0.04); padding:3px 9px; border-radius:6px; border:1px solid rgba(255,255,255,0.08);">BDSM ပစ္စည်းများ</a>
-    <a href="/c/ring" style="color:#cbd5e1; text-decoration:none; background:rgba(255,255,255,0.04); padding:3px 9px; border-radius:6px; border:1px solid rgba(255,255,255,0.08);">သက်ထိန်းကွင်း</a>
-    <a href="/c/anal" style="color:#cbd5e1; text-decoration:none; background:rgba(255,255,255,0.04); padding:3px 9px; border-radius:6px; border:1px solid rgba(255,255,255,0.08);">နောက်ပေါက်သုံးပစ္စည်း</a>
-    <a href="/c/delay" style="color:#cbd5e1; text-decoration:none; background:rgba(255,255,255,0.04); padding:3px 9px; border-radius:6px; border:1px solid rgba(255,255,255,0.08);">ကြာဆေး</a>
-    <a href="/c/enlarge" style="color:#cbd5e1; text-decoration:none; background:rgba(255,255,255,0.04); padding:3px 9px; border-radius:6px; border:1px solid rgba(255,255,255,0.08);">ကြီးဆေး</a>
-    <a href="/c/female" style="color:#cbd5e1; text-decoration:none; background:rgba(255,255,255,0.04); padding:3px 9px; border-radius:6px; border:1px solid rgba(255,255,255,0.08);">အမျိုးသမီးသုံးဆီးဆေး</a>
-  </div>
-</footer>
-
-</body>
+        </body>
     </html>
   `;
 
