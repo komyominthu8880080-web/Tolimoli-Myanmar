@@ -138,6 +138,20 @@
 }
 
 
+
+  #detailGalleryThumbs {
+    position: relative !important;
+    z-index: 50 !important;
+    pointer-events: auto !important;
+  }
+  #detailGalleryThumbs img,
+  #detailGalleryThumbs button,
+  #detailGalleryThumbs .gallery-video-thumb {
+    position: relative !important;
+    z-index: 51 !important;
+    pointer-events: auto !important;
+    cursor: pointer !important;
+  }
 </style>
   <script>
     try {
@@ -2489,7 +2503,7 @@ html.tlm-lang-loading body {
   <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
 
-  <script src="/js/app-core.js?v=20261218l"></script>
+  <script src="/js/app-core.js?v=20261218m"></script>
 
   <!-- Category Selector Bottom Sheet Modal -->
   <div id="categorySheetModal" onclick="if(event.target===this) closeCategorySheet();">
