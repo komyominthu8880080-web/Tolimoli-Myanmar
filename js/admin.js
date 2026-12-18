@@ -3917,7 +3917,7 @@ window.saveOrderActualTaxiFare = function(orderId) {
         ? orders.find(o => String(o.id) === String(orderId))
         : null;
       if (!ord) return;
-      const modalBody = document.querySelector('#orderEditModal .modal-content, #orderEditModal');
+      const modalBody = document.querySelector('#orderEditModal .modal-content, #orderEditModal .modal-box, #orderEditModal .modal-card, #orderEditModal .modal-dialog, #orderEditModal > div');
       if (!modalBody || document.getElementById('tlmAdminTaxiEditorBox')) return;
 
       const box = document.createElement('div');
