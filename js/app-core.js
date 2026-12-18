@@ -2840,9 +2840,14 @@ function submitBackInStockAlert(prodId, prodName) {
 
 
     function selectDetailGalleryImage(src, el) {
-      const main = document.getElementById('detailMainImgView');
-      if (main) main.src = src;
-      document.querySelectorAll('#detailGalleryThumbs img').forEach(img => img.classList.remove('active'));
+      const mediaBox = document.getElementById('detailMediaContainer');
+      let main = document.getElementById('detailMainImgView');
+      if (main) {
+        main.src = src;
+      } else if (mediaBox) {
+        mediaBox.innerHTML = `<img id="detailMainImgView" src="${src}" onerror="if(!this.dataset.fb){this.dataset.fb='1';this.src='/logo.png';}else{this.onerror=null;}">`;
+      }
+      document.querySelectorAll('#detailGalleryThumbs img, #detailGalleryThumbs .gallery-video-thumb').forEach(node => node.classList.remove('active'));
       if (el) el.classList.add('active');
     }
 function addToCart(productId, chosenColor) {
