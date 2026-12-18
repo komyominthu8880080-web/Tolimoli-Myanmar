@@ -1018,7 +1018,7 @@ const PAYMENT_ACCOUNTS = {
     title: "KBZPay",
     name: "Ma Win Win Myint",
     account: "09768124433",
-    qr: "/kpay-qr.jpg?v=2",
+    qr: "/kpay-qr.webp?v=2",
     theme: "#0284c7"
   },
   wave: {
@@ -1032,21 +1032,21 @@ const PAYMENT_ACCOUNTS = {
     title: "CB Pay",
     name: "U MYO MIN THU",
     account: "09421334455",
-    qr: "/cbpay-qr.jpg?v=2",
+    qr: "/cbpay-qr.webp?v=2",
     theme: "#0284c7"
   },
   ayapay: {
     title: "AYA Pay",
     name: "MYO MIN THU",
     account: "09421334455",
-    qr: "/ayapay-qr.jpg?v=2",
+    qr: "/ayapay-qr.webp?v=2",
     theme: "#ef4444"
   },
   uabpay: {
     title: "UAB Pay",
     name: "Myo Min Thu",
     account: "09444744493",
-    qr: "/uabpay-qr.jpg?v=2",
+    qr: "/uabpay-qr.webp?v=2",
     theme: "#8b5cf6"
   }
 };
@@ -2344,7 +2344,7 @@ async function forceOpenAdminDashboard() {
 
 (function initAdvancedSalesAndRadarSuite() {
   window.chatQrAccountsCache = {
-    kpay: { bank: 'KBZPay', name: 'Ma Win Win Myint', phone: '09768124433', qr: 'kpay-qr.jpg' },
+    kpay: { bank: 'KBZPay', name: 'Ma Win Win Myint', phone: '09768124433', qr: 'kpay-qr.webp' },
     wave: { bank: 'WavePay', name: 'Nu Nu Htwe', phone: '09768124433', qr: 'wave-qr.jpg' }
   };
   window.adminInboxFilterMode = 'active'; // 'active' or 'done'
@@ -2606,7 +2606,7 @@ async function forceOpenAdminDashboard() {
       bank: 'KBZPay',
       name: (document.getElementById('cfgChatKpayName')?.value || 'Ma Win Win Myint').trim(),
       phone: (document.getElementById('cfgChatKpayPhone')?.value || '09768124433').trim(),
-      qr: 'kpay-qr.jpg'
+      qr: 'kpay-qr.webp'
     };
     const wave = {
       bank: 'WavePay',
