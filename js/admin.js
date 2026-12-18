@@ -5084,35 +5084,46 @@ window.downloadOpenLabelPng = function(orderObj) {
   ctx.font = '16px sans-serif';
   ctx.fillText('ဝယ်ယူအားပေးမှုအတွက် ကျေးဇူးတင်ပါတယ်ခင်ဗျာ', 28, 678);
 
+  let exported = false;
   const exportCanvas = () => {
+    if (exported) return;
+    exported = true;
     const filename = 'Label-' + String(o.id || 'order') + '.png';
-    canvas.toBlob(async (blob) => {
-      if (!blob) return;
-      const file = new File([blob], filename, { type: 'image/png' });
-      if (navigator.canShare && navigator.canShare({ files: [file] })) {
-        try {
-          await navigator.share({ files: [file], title: filename });
-          return;
-        } catch (_) {}
-      }
-      const url = URL.createObjectURL(blob);
+    let dataUrl = '';
+    try {
+      dataUrl = canvas.toDataURL('image/png');
+    } catch (err) {
+      return alert('Label ပုံထုတ်မရပါ: ' + (err && err.message ? err.message : 'Canvas error'));
+    }
+
+    // Show instant preview modal so user can long-press Save or Share to Open Label
+    if (typeof window.tlmShowVoucherSaveFallback === 'function') {
+      window.tlmShowVoucherSaveFallback(dataUrl, filename);
+    }
+
+    // Also try auto-download in parallel
+    try {
       const a = document.createElement('a');
-      a.href = url;
+      a.href = dataUrl;
       a.download = filename;
       document.body.appendChild(a);
       a.click();
       document.body.removeChild(a);
-      setTimeout(() => URL.revokeObjectURL(url), 3000);
-    }, 'image/png');
+    } catch (_) {}
   };
 
-  // Load QR code cleanly (falls back to export without QR if offline)
+  // 1.5s timeout so slow/VPN networks never block the button
+  const qrTimer = setTimeout(exportCanvas, 1500);
   const qr = new Image();
   qr.crossOrigin = 'anonymous';
   qr.onload = () => {
-    ctx.drawImage(qr, 412, 538, 116, 116);
+    clearTimeout(qrTimer);
+    try { ctx.drawImage(qr, 412, 538, 116, 116); } catch (_) {}
     exportCanvas();
   };
-  qr.onerror = exportCanvas;
+  qr.onerror = () => {
+    clearTimeout(qrTimer);
+    exportCanvas();
+  };
   qr.src = 'https://api.qrserver.com/v1/create-qr-code/?size=140x140&data=' + encodeURIComponent(String(o.id || ''));
 };
