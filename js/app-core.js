@@ -5157,8 +5157,7 @@ async function closeModal(id) {
     const last = window.__tlmModalHistory[window.__tlmModalHistory.length - 1];
     if (last === id) {
       window.__tlmModalHistory.pop();
-      window.__tlmSkipPop = true;
-      history.back();
+      // Do NOT call history.back() here — prevents async double-pop flicker closing the previous modal
     }
   }
   // Restore previous modal in stack with !important so it never drops straight to Main Menu
