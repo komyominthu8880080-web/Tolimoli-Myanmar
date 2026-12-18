@@ -4903,3 +4903,68 @@ window.renderProOpsDashboard = function() {
     } catch (_) {}
   }
 };
+
+
+// =========================================================================
+// DIRECT THERMAL / WAYBILL LABEL PRINT (58mm / 80mm, DISCREET PARCEL)
+// =========================================================================
+window.printThermalLabel = function(orderObj, widthMm) {
+  const o = orderObj || (typeof currentActiveOrderForDetail !== 'undefined' ? currentActiveOrderForDetail : null);
+  if (!o) return alert('Print ထုတ်မည့် အော်ဒါကို အရင်ရွေးပါ');
+  const w = Number(widthMm) === 58 ? '58mm' : '80mm';
+  const payText = String(o.payment || '').toUpperCase();
+  const isCod = payText.includes('COD') || payText.includes('အိမ်အရောက်');
+  const codAmt = Number(o.total || 0).toLocaleString() + ' Ks';
+  const qrData = encodeURIComponent(String(o.id || ''));
+  const qrUrl = `https://api.qrserver.com/v1/create-qr-code/?size=110x110&data=${qrData}`;
+
+  const esc = s => String(s || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+  const win = window.open('', '_blank', 'width=420,height=650');
+  if (!win) return alert('Pop-up block ဖြစ်နေပါသည်။ Browser setting တွင် Allow လုပ်ပေးပါ။');
+
+  win.document.write(`<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>Label-${esc(o.id)}</title>
+<style>
+  @page { size: ${w} auto; margin: 2mm; }
+  * { box-sizing: border-box; font-family: sans-serif; }
+  body { margin: 0; padding: 4px; width: ${w}; color: #000; background: #fff; font-size: 11px; }
+  .box { border: 2px solid #000; padding: 6px; border-radius: 4px; }
+  .hdr { display: flex; justify-content: space-between; align-items: center; border-bottom: 1.5px dashed #000; padding-bottom: 4px; margin-bottom: 5px; }
+  .brand { font-weight: 800; font-size: 13px; }
+  .discreet { background: #000; color: #fff; font-size: 9px; font-weight: 700; padding: 2px 5px; border-radius: 3px; text-transform: uppercase; }
+  .lbl { font-size: 9.5px; color: #333; font-weight: 700; margin-top: 4px; }
+  .val { font-size: 12px; font-weight: 800; line-height: 1.3; word-break: break-word; }
+  .cod { margin: 6px 0; border: 2px solid #000; text-align: center; padding: 4px; font-weight: 900; font-size: 13px; }
+  .ft { display: flex; justify-content: space-between; align-items: center; border-top: 1.5px dashed #000; padding-top: 5px; margin-top: 5px; }
+  .qr img { width: 64px; height: 64px; display: block; }
+  @media print { .no-print { display: none !important; } }
+</style></head>
+<body>
+  <div class="box">
+    <div class="hdr">
+      <div class="brand">TOLIMOLI MYANMAR</div>
+      <div class="discreet">100% Discreet Parcel</div>
+    </div>
+    <div class="lbl">လက်ခံသူ (TO):</div>
+    <div class="val">${esc(o.customerName || o.name || '-')}</div>
+    <div class="val">📞 ${esc(o.phone || '-')}</div>
+    <div class="lbl">လိပ်စာ / မြို့နယ် / ကားဂိတ်:</div>
+    <div class="val" style="font-size:11px;font-weight:700;">${esc(o.address || o.city || '-')}${o.busLineName ? ' | ' + esc(o.busLineName) : ''}</div>
+    ${o.voucherNo ? `<div class="lbl">ဘောင်ချာ/Track: <b style="color:#000;">${esc(o.voucherNo)}</b></div>` : ''}
+    <div class="cod">${isCod ? 'COD ကောက်ခံရန်: ' + codAmt : 'PAID / ငွေရှင်းပြီး'}</div>
+    <div class="ft">
+      <div>
+        <div class="lbl" style="margin-top:0;">ORDER ID:</div>
+        <div style="font-weight:800;font-size:11.5px;">${esc(o.id || '-')}</div>
+        <div style="font-size:9px;margin-top:2px;">လျှို့ဝှက်ထုပ်ပိုးမှု • အတွင်းပစ္စည်းအမည် မဖော်ပြပါ</div>
+      </div>
+      <div class="qr"><img src="${qrUrl}" alt="QR" onload="setTimeout(()=>window.print(),250)" onerror="setTimeout(()=>window.print(),250)"></div>
+    </div>
+  </div>
+  <div class="no-print" style="text-align:center;margin-top:10px;">
+    <button onclick="window.print()" style="padding:6px 14px;font-weight:bold;cursor:pointer;">🖨️ Print Now</button>
+    <button onclick="window.close()" style="padding:6px 12px;margin-left:6px;cursor:pointer;">Close</button>
+  </div>
+</body></html>`);
+  win.document.close();
+};

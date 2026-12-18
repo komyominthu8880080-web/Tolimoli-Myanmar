@@ -1283,7 +1283,11 @@ html.tlm-lang-loading body {
             <option value="ပစ္စည်းငြင်းပယ်/Cancel (Returned)">❌ ပစ္စည်းငြင်းပယ် (Returned - Auto Restock)</option>
           </select>
         </div>
-        <div id="cancelRemarkBox" style="display:none; margin-bottom:6px;">
+        <div style="display:flex; gap:6px; margin-bottom:8px; flex-wrap:wrap;">
+          <button type="button" onclick="window.printThermalLabel && window.printThermalLabel(null, 80)" style="flex:1; background:#0ea5e9; color:#fff; border:none; padding:7px 10px; border-radius:6px; font-size:11px; font-weight:700; cursor:pointer;">🖨️ Thermal / Label Print (80mm)</button>
+          <button type="button" onclick="window.printThermalLabel && window.printThermalLabel(null, 58)" style="background:#334155; color:#fff; border:1px solid #475569; padding:7px 10px; border-radius:6px; font-size:11px; font-weight:700; cursor:pointer;">58mm</button>
+        </div>
+                <div id="cancelRemarkBox" style="display:none; margin-bottom:6px;">
           <label style="color:#ef4444; font-size:11px; font-weight:bold;">Cancel / ငြင်းပယ်ရသည့် အကြောင်းအရင်း (Remark):</label>
           <select onchange="if(this.value){document.getElementById('dtlCancelRemark').value=this.value;}" style="width:100%; padding:5px; background:#0f172a; border:1px solid #ef4444; color:#fca5a5; border-radius:6px; font-size:11px; margin-top:3px; margin-bottom:4px;">
             <option value="">-- Cancel/Return အကြောင်းရင်း ရွေးရန် --</option>
@@ -2637,7 +2641,7 @@ html.tlm-lang-loading body {
   <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
 
-  <script src="/js/app-core.js?v=20261218aw"></script>
+  <script src="/js/app-core.js?v=20261218ax"></script>
 
   <!-- Category Selector Bottom Sheet Modal -->
   <div id="categorySheetModal" onclick="if(event.target===this) closeCategorySheet();">

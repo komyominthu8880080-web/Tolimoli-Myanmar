@@ -1,5 +1,61 @@
 
 // =========================================================================
+// VOUCHER HELPERS: html2canvas RETRY + IN-APP BROWSER SAVE FALLBACK
+// =========================================================================
+window.tlmEnsureHtml2Canvas = function(cb, tries) {
+  tries = tries || 0;
+  if (typeof html2canvas !== 'undefined') return cb(true);
+  if (tries === 0 && !document.getElementById('tlm-h2c-loader')) {
+    const s = document.createElement('script');
+    s.id = 'tlm-h2c-loader';
+    s.src = 'https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js';
+    s.onload = () => cb(typeof html2canvas !== 'undefined');
+    s.onerror = () => cb(false);
+    document.head.appendChild(s);
+    return;
+  }
+  if (tries >= 15) return cb(false);
+  setTimeout(() => window.tlmEnsureHtml2Canvas(cb, tries + 1), 300);
+};
+
+window.tlmShowVoucherSaveFallback = function(dataUrl, filename) {
+  let ov = document.getElementById('tlmVoucherFallbackModal');
+  if (!ov) {
+    ov = document.createElement('div');
+    ov.id = 'tlmVoucherFallbackModal';
+    ov.style.cssText = 'position:fixed;inset:0;z-index:99999;background:rgba(0,0,0,0.85);display:flex;align-items:center;justify-content:center;padding:16px;';
+    ov.innerHTML = `<div style="background:#0f172a;border:1px solid #334155;border-radius:12px;max-width:360px;width:100%;padding:14px;text-align:center;color:#fff;">
+      <div style="font-size:0.85rem;font-weight:700;color:#ffd700;margin-bottom:6px;">📲 ပုံကို ဖိထားပြီး Save ပါ</div>
+      <div style="font-size:0.72rem;color:#94a3b8;margin-bottom:8px;">In-App Browser ဖြစ်နေပါက အောက်ပါပုံပေါ် လက်ဖိထား၍ Save Image ကို ရွေးပါ။</div>
+      <img id="tlmVoucherFallbackImg" alt="Voucher" style="max-width:100%;max-height:60vh;border-radius:8px;border:1px solid #334155;margin-bottom:10px;">
+      <div style="display:flex;gap:8px;justify-content:center;">
+        <button type="button" id="tlmVoucherShareBtn" style="display:none;background:#10b981;color:#fff;border:none;padding:7px 14px;border-radius:8px;font-size:0.78rem;font-weight:700;cursor:pointer;">Share / Save</button>
+        <button type="button" onclick="document.getElementById('tlmVoucherFallbackModal').style.display='none';" style="background:#334155;color:#fff;border:none;padding:7px 16px;border-radius:8px;font-size:0.78rem;cursor:pointer;">ပိတ်မည်</button>
+      </div>
+    </div>`;
+    document.body.appendChild(ov);
+  }
+  const img = document.getElementById('tlmVoucherFallbackImg');
+  if (img) img.src = dataUrl;
+  const shareBtn = document.getElementById('tlmVoucherShareBtn');
+  if (shareBtn && navigator.canShare) {
+    shareBtn.style.display = 'inline-block';
+    shareBtn.onclick = async () => {
+      try {
+        const res = await fetch(dataUrl);
+        const blob = await res.blob();
+        const file = new File([blob], filename || 'Voucher.png', { type: 'image/png' });
+        if (navigator.canShare({ files: [file] })) {
+          await navigator.share({ files: [file], title: filename || 'Voucher' });
+        }
+      } catch (_) {}
+    };
+  }
+  ov.style.display = 'flex';
+};
+
+
+// =========================================================================
 // STEP 4: SMART SEARCH & IN-STOCK-FIRST HELPER
 // =========================================================================
 window.tlmSmartMatch = function(p, query) {
@@ -4123,7 +4179,7 @@ window.addEventListener('DOMContentLoaded', () => {
 });
 
     function autoDownloadVoucherCapture(o) {
-  if (typeof html2canvas === 'undefined') return;
+  if (typeof html2canvas === 'undefined') { if (typeof window.tlmEnsureHtml2Canvas === 'function') { window.tlmEnsureHtml2Canvas(ok => { if (ok) { /* ready on next click */ } }); } return; }
 
   // hiddenVoucherCaptureBox မရှိလျှင် (သို့မဟုတ် Modal ထဲရောက်နေလျှင်) document.body ထဲသို့ တိုက်ရိုက်ထုတ်ခြင်း
   let box = document.getElementById('hiddenVoucherCaptureBox');
