@@ -2506,7 +2506,7 @@ html.tlm-lang-loading body {
   <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
 
-  <script src="/js/app-core.js?v=20261218y"></script>
+  <script src="/js/app-core.js?v=20261218z"></script>
 
   <!-- Category Selector Bottom Sheet Modal -->
   <div id="categorySheetModal" onclick="if(event.target===this) closeCategorySheet();">
@@ -3939,20 +3939,16 @@ html body #productDetailModal .detail-scrollable-body {
   // --- Layered Back Navigation for Chat Popup ---
   var _chatHistoryPushed = false;
   function findVisibleChatPopup() {
-    var candidates = document.querySelectorAll('[id*="chatChoice"], [id*="ChatChoice"], [id*="contactModal"], [id*="inquiryModal"], .tlm-chat-choice-modal');
-    for (var i = 0; i < candidates.length; i++) {
-      var el = candidates[i];
-      var cs = getComputedStyle(el);
-      if (cs.display !== "none" && cs.visibility !== "hidden" && cs.opacity !== "0") return el;
-    }
+    var ov = document.getElementById("tlmChatSheetOverlay");
+    if (ov && ov.classList.contains("open")) return ov;
     return null;
   }
 
   function closeChatPopup(el) {
     if (!el) return;
-    var closeBtn = el.querySelector('button[aria-label*="Close"], .close-btn, [onclick*="close"], [onclick*="remove"]');
-    if (closeBtn) { closeBtn.click(); }
-    else { el.style.display = "none"; }
+    el.classList.remove("open");
+    var closeBtn = document.getElementById("tlmCsClose");
+    if (closeBtn) { try { closeBtn.click(); } catch(e) {} }
   }
 
   // Watch DOM for Chat popup appearing -> add drag-handle animation & push history state
@@ -3981,7 +3977,7 @@ html body #productDetailModal .detail-scrollable-body {
 
   // --- Add-to-Cart: keep Detail open & show Toast + button feedback ---
   document.addEventListener("click", function(e) {
-    var btn = e.target.closest("#productDetailModal button");
+    var btn = e.target.closest("#tlmFbbCartBtn, #productDetailModal button");
     if (!btn) return;
     var txt = (btn.textContent || "").trim();
     if (txt.indexOf("ခြင်းတောင်းထဲထည့်") !== -1) {
