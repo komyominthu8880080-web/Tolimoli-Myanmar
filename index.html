@@ -332,13 +332,16 @@
       el.classList.remove("open");
       return;
     }
-    // Try clicking the element's own close button first (preserves any cleanup logic)
-    var closeBtn = el.querySelector('button[aria-label*="Close" i], .close-btn, .modal-close, [onclick*="closeModal"], [onclick*="closeLiveChat"], [onclick*="closeProductDetail"]');
-    if (closeBtn) {
-      try { closeBtn.click(); return; } catch (err) {}
-    }
+    // Close directly without triggering onclick="closeModal(...)" which calls history.back() a second time
     el.classList.remove("open", "active", "show");
     el.style.display = "none";
+    // Restore body scroll only when no modals remain visible
+    setTimeout(function() {
+      var anyOpen = Array.from(document.querySelectorAll(_tlmOverlaySelector)).some(function(x) {
+        return x.id !== "tlmChatSheet" && _tlmIsVisible(x);
+      });
+      if (!anyOpen) { document.body.style.overflow = ""; }
+    }, 30);
   }
 
   function _tlmSyncStack() {
@@ -2594,7 +2597,7 @@ html.tlm-lang-loading body {
   <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
 
-  <script src="/js/app-core.js?v=20261218ac"></script>
+  <script src="/js/app-core.js?v=20261218ad"></script>
 
   <!-- Category Selector Bottom Sheet Modal -->
   <div id="categorySheetModal" onclick="if(event.target===this) closeCategorySheet();">
