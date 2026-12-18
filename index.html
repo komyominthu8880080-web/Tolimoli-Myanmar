@@ -2212,6 +2212,16 @@ html.tlm-lang-loading body {
               <label style="display: flex; align-items: center; cursor: pointer; margin: 0;"><input type="checkbox" id="cfgToggleFreeDelivery" style="width: 18px; height: 18px; accent-color: var(--gold, #d4af37);"></label>
             </div>
             <div style="margin-top: 10px;"><label style="font-size: 0.7rem; color: #ccc;">အနည်းဆုံး ဝယ်ယူရမည့် ငွေပမာဏ (ကျပ်)</label><input type="number" id="cfgFreeDeliveryMinAmount" placeholder="50000" style="width: 100%; padding: 6px; border-radius: 6px; border: 1px solid #444; background: #1a1a1a; color: #fff; font-size: 0.8rem;"></div>
+            <div style="margin-top: 12px; padding-top: 10px; border-top: 1px dashed #334155;">
+              <label style="display:flex; align-items:center; gap:8px; color:#f59e0b; font-size:0.8rem; font-weight:700; cursor:pointer;">
+                <input type="checkbox" id="cfgToggleMysteryGift">
+                <span>🎁 Mystery Gift စနစ် ဖွင့်မည်</span>
+              </label>
+              <div style="margin-top: 6px;">
+                <label style="font-size: 0.7rem; color: #ccc;">Mystery Gift အနည်းဆုံး ဝယ်ယူရမည့် ငွေပမာဏ (ကျပ်)</label>
+                <input type="number" id="cfgMysteryGiftMinAmount" placeholder="80000" style="width: 100%; padding: 6px; border-radius: 6px; border: 1px solid #444; background: #1a1a1a; color: #fff; font-size: 0.8rem;">
+              </div>
+            </div>
           </div>
           <div style="background: rgba(0,0,0,0.25); border: 1px solid rgba(255,255,255,0.06); border-radius: 8px; padding: 10px; margin-bottom: 10px;">
             <div style="display: flex; justify-content: space-between; align-items: center;">
@@ -2462,7 +2472,7 @@ html.tlm-lang-loading body {
   <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
 
-  <script src="/js/app-core.js?v=20261217cd"></script>
+  <script src="/js/app-core.js?v=20261218a"></script>
 
   <!-- Category Selector Bottom Sheet Modal -->
   <div id="categorySheetModal" onclick="if(event.target===this) closeCategorySheet();">

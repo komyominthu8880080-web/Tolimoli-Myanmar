@@ -3066,6 +3066,10 @@ function saveLogisticsSettingsToCloud() {
       feeMandalay: feeMandalay,
       feeGateBase: feeGateBase
     },
+    mysteryGift: {
+      enabled: !!(document.getElementById('cfgToggleMysteryGift')?.checked),
+      minAmount: Number(document.getElementById('cfgMysteryGiftMinAmount')?.value) || 80000
+    },
     freeDelivery: {
       enabled: freeDeliveryOn,
       minAmount: freeMinAmount
@@ -3465,9 +3469,12 @@ function renderCartUI() {
     } catch(e) {}
 
     const isMultiCityEnabled = !!logisticsConfig?.multiCity?.enabled;
-    const _cfgCartFreeDeli = Number(window.tlmMemberConfig?.cartFreeDeliTarget || 0);
-    const isFreeDeliveryEnabled = !!logisticsConfig?.freeDelivery?.enabled || _cfgCartFreeDeli > 0;
-    const minFreeAmount = _cfgCartFreeDeli > 0 ? _cfgCartFreeDeli : (Number(logisticsConfig?.freeDelivery?.minAmount) || 50000);
+    const isFreeDeliveryEnabled = !!logisticsConfig?.freeDelivery?.enabled;
+    const minFreeAmount = Number(logisticsConfig?.freeDelivery?.minAmount) || 50000;
+    const _discountVal = (typeof promoDiscountAmount !== 'undefined' ? Number(promoDiscountAmount) : 0)
+      + (typeof pointsDiscountAmount !== 'undefined' ? Number(pointsDiscountAmount) : 0)
+      + (typeof vipDiscountAmount !== 'undefined' ? Number(vipDiscountAmount) : 0);
+    const netSubTotal = Math.max(0, (Number(subTotal) || 0) - _discountVal);
 
     const selectedTownship = (document.getElementById('custTownshipInput')?.value || '').trim();
     const isYgn = /ရန်ကုန်|yangon|ygn/i.test(selectedTownship);
@@ -3486,11 +3493,11 @@ function renderCartUI() {
       actualDeliveryFee = Number(currentDeliveryFee) || 0;
     }
 
-    // (ခ) Free Delivery စစ်ဆေးခြင်း
-    if (false && (currentVipStatus?.isFreeDelivery)) {
+    // (ခ) Free Delivery စစ်ဆေးခြင်း (Discount နှုတ်ပြီးမှ Net Subtotal ဖြင့် စစ်မည်)
+    if (isFreeDeliveryEnabled && (currentVipStatus?.isFreeDelivery)) {
       isFreeDeliveryApplied = true;
       actualDeliveryFee = 0;
-    } else if (false && (isFreeDeliveryEnabled && subTotal >= minFreeAmount)) {
+    } else if (isFreeDeliveryEnabled && netSubTotal >= minFreeAmount) {
       isFreeDeliveryApplied = true;
       actualDeliveryFee = 0;
     }
