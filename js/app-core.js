@@ -1,3 +1,45 @@
+
+// =========================================================================
+// STEP 4: SMART SEARCH & IN-STOCK-FIRST HELPER
+// =========================================================================
+window.tlmSmartMatch = function(p, query) {
+  if (!query) return true;
+  if (!p) return false;
+  const q = String(query).toLowerCase().trim();
+  const hay = `${p.name || ''} ${p.sku || ''} ${p.category || ''} ${(Array.isArray(p.categories) ? p.categories.join(' ') : '')} ${p.description || ''}`.toLowerCase();
+  if (hay.includes(q)) return true;
+  // Multi-word token match
+  const tokens = q.split(/\s+/).filter(Boolean);
+  if (tokens.length > 1 && tokens.every(t => hay.includes(t))) return true;
+  // Simple 1-char typo tolerance for single-word latin queries >= 4 chars
+  if (tokens.length === 1 && q.length >= 4 && /^[a-z0-9-]+$/.test(q)) {
+    const words = hay.split(/[^a-z0-9-]+/).filter(w => w.length >= 3);
+    for (const w of words) {
+      if (Math.abs(w.length - q.length) <= 1) {
+        let diff = 0;
+        const len = Math.min(w.length, q.length);
+        for (let i = 0; i < len; i++) {
+          if (w[i] !== q[i]) diff++;
+          if (diff > 1) break;
+        }
+        if (diff + Math.abs(w.length - q.length) <= 1) return true;
+      }
+    }
+  }
+  return false;
+};
+
+// Automatically apply in-stock-first priority after catalog renders (non-destructive)
+window.tlmApplyInStockFirstDom = function() {
+  const grid = document.getElementById('productGrid') || document.getElementById('catalogGrid');
+  if (!grid || !grid.children || grid.children.length < 2) return;
+  const cards = Array.from(grid.children);
+  const out = cards.filter(c => /out of stock|ပစ္စည်းကုန်/i.test(c.textContent || ''));
+  if (out.length > 0 && out.length < cards.length) {
+    out.forEach(c => grid.appendChild(c));
+  }
+};
+
 window.attachAdminChatNoti = window.attachAdminChatNoti || function(){};
 window.cartReservationTimer = window.cartReservationTimer || null;
 // === Extracted from script [10] ===

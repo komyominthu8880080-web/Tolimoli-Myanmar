@@ -514,7 +514,7 @@ html.tlm-lang-loading body {
     <div style="display: flex; gap: 6px; align-items: center;">
       <div class="search-input-box" style="flex: 1; position: relative;">
         <i class="fas fa-search" style="position: absolute; left: 10px; top: 50%; transform: translateY(-50%); color: var(--gold);"></i>
-        <input type="search" id="searchInput" name="tm_store_search_query" placeholder="ပစ္စည်းအမည် သို့မဟုတ် SKU ဖြင့် ရှာပါ..." autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" data-lpignore="true" data-form-type="other" readonly onfocus="this.removeAttribute('readonly');" ontouchstart="this.removeAttribute('readonly');" oninput="sanitizeSearchAutofill(this); handleSearch();" style="width: 100%; padding: 8px 10px 8px 32px; background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.12); border-radius: 8px; color: #fff; font-size: 0.82rem;">
+        <input type="search" id="searchInput" aria-label="ပစ္စည်းအမည် သို့မဟုတ် SKU ဖြင့် ရှာဖွေရန်" name="tm_store_search_query" placeholder="ပစ္စည်းအမည် သို့မဟုတ် SKU ဖြင့် ရှာပါ..." autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" data-lpignore="true" data-form-type="other" readonly onfocus="this.removeAttribute('readonly');" ontouchstart="this.removeAttribute('readonly');" oninput="sanitizeSearchAutofill(this); handleSearch();" style="width: 100%; padding: 8px 10px 8px 32px; background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.12); border-radius: 8px; color: #fff; font-size: 0.82rem;">
         <div id="searchSuggestionsBox" style="display: none; position: absolute; top: calc(100% + 4px); left: 0; right: 0; background: #1e1b4b; border: 1px solid #4f46e5; border-radius: 10px; max-height: 320px; overflow-y: auto; z-index: 99999; box-shadow: 0 10px 25px rgba(0,0,0,0.5); padding: 6px;"></div>
       </div>
       <button type="button" class="btn-track-compact-custom" onclick="openTrackModal()">
@@ -661,7 +661,7 @@ html.tlm-lang-loading body {
       <div id="detailStickyBar" style="display: none; position: absolute; bottom: 0; left: 0; right: 0; background: rgba(15, 23, 42, 0.95); backdrop-filter: blur(8px); border-top: 1px solid rgba(99, 102, 241, 0.3); padding: 8px 12px; z-index: 9999; box-shadow: 0 -4px 15px rgba(0,0,0,0.5); border-bottom-left-radius: 12px; border-bottom-right-radius: 12px;">
         <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px;">
           <div style="display: flex; align-items: center; gap: 8px; min-width: 0;">
-            <img id="stickyBarImg" src="/logo.webp" onerror="this.onerror=null;this.src='/logo.png';" style="width: 36px; height: 36px; object-fit: cover; border-radius: 6px; border: 1px solid rgba(255,255,255,0.15);">
+            <img id="stickyBarImg" src="/logo.webp" onerror="this.onerror=null;this.src='/logo.png';" style="width: 36px; height: 36px; object-fit: cover; border-radius: 6px; border: 1px solid rgba(255,255,255,0.15);" alt="Tolimoli Myanmar">
             <div style="min-width: 0;">
               <div id="stickyBarTitle" style="font-size: 11px; font-weight: bold; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 140px;">-</div>
               <div id="stickyBarPrice" style="font-size: 11px; color: #fbbf24; font-weight: bold;">-</div>
@@ -729,7 +729,7 @@ html.tlm-lang-loading body {
             <span id="comboDiscountBadge" style="background:#ef4444; color:#fff; font-size:0.68rem; font-weight:bold; padding:2px 6px; border-radius:4px;">10% OFF</span>
           </div>
           <div style="display:flex; align-items:center; gap:8px;">
-            <img id="comboBundleImg" src="/logo.webp" onerror="this.onerror=null;this.src='/logo.png';" style="width:44px; height:44px; border-radius:6px; object-fit:cover;">
+            <img id="comboBundleImg" src="/logo.webp" onerror="this.onerror=null;this.src='/logo.png';" style="width:44px; height:44px; border-radius:6px; object-fit:cover;" alt="Tolimoli Myanmar">
             <div style="flex:1;">
               <div style="font-size:0.76rem; color:#fff; font-weight:600;">+ <span id="comboBundleTitle"></span></div>
               <div style="font-size:0.74rem; margin-top:2px;"><span id="comboOriginalPrice" style="text-decoration:line-through; color:#94a3b8;"></span> <b id="comboFinalPrice" style="color:#00ff88; margin-left:6px;"></b></div>
@@ -1625,7 +1625,7 @@ html.tlm-lang-loading body {
               <input type="text" id="artCover" oninput="previewArticleCover(this.value)" placeholder="URL တိုက်ရိုက်ထည့်ပါ: https://..." style="width:100%; padding:8px 10px; border-radius:6px; background:#171a23; border:1px solid #334155; color:#fff; font-size:12px; box-sizing:border-box;">
               <div id="artCoverUploadStatus" style="font-size:11px; color:var(--gold,#d4af37); margin-top:4px; display:none;">ဓာတ်ပုံ တင်နေပါသည်...</div>
               <div id="artCoverPreviewBox" style="display:none; margin-top:8px;">
-                <img id="artCoverPreviewImg" src="" style="width:100%; max-height:160px; object-fit:cover; border-radius:6px; border:1px solid #334155;">
+                <img id="artCoverPreviewImg" src="" style="width:100%; max-height:160px; object-fit:cover; border-radius:6px; border:1px solid #334155;" alt="Tolimoli Myanmar">
               </div>
             </div>
             <div style="background:#10131a; padding:12px; border-radius:8px; border:1px solid rgba(255,255,255,0.08);">
@@ -2637,7 +2637,7 @@ html.tlm-lang-loading body {
   <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
 
-  <script src="/js/app-core.js?v=20261218at"></script>
+  <script src="/js/app-core.js?v=20261218av"></script>
 
   <!-- Category Selector Bottom Sheet Modal -->
   <div id="categorySheetModal" onclick="if(event.target===this) closeCategorySheet();">
