@@ -28,8 +28,10 @@ if (!window.__tlmModalPopstateBound) {
         const prevId = window.__tlmModalHistory[window.__tlmModalHistory.length - 1];
         const prevEl = document.getElementById(prevId);
         if (prevEl) {
-          prevEl.style.setProperty('display', 'flex', 'important');
           prevEl.classList.add('active');
+          prevEl.style.setProperty('display', 'flex', 'important');
+          prevEl.style.setProperty('opacity', '1', 'important');
+          prevEl.style.setProperty('visibility', 'visible', 'important');
         }
       } else {
         document.body.classList.remove('modal-open');
@@ -5159,11 +5161,21 @@ async function closeModal(id) {
       history.back();
     }
   }
-  if (id === 'adminOrderDetailModal' || id === 'orderEditModal') {
-    const adminM = document.getElementById('adminModal');
-    if (adminM) {
-      adminM.style.display = 'flex';
-      adminM.classList.add('active');
+  // Restore previous modal in stack with !important so it never drops straight to Main Menu
+  const restoreId = (window.__tlmModalHistory && window.__tlmModalHistory.length > 0)
+    ? window.__tlmModalHistory[window.__tlmModalHistory.length - 1]
+    : ((id === 'adminOrderDetailModal' || id === 'orderEditModal') ? 'adminModal' : null);
+
+  if (restoreId) {
+    const prevM = document.getElementById(restoreId);
+    if (prevM) {
+      prevM.classList.add('active');
+      prevM.style.setProperty('display', 'flex', 'important');
+      prevM.style.setProperty('opacity', '1', 'important');
+      prevM.style.setProperty('visibility', 'visible', 'important');
+      if (restoreId === 'adminModal') {
+        prevM.style.setProperty('z-index', '2147483640', 'important');
+      }
     }
   }
   const stillOpen = document.querySelector('.modal-overlay.active, #cartModal.active, #adminModal.active');
