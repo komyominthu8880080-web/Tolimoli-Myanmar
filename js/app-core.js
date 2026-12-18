@@ -7318,6 +7318,37 @@ async function handleCustomerGateSelection(val) {
       alert(`${mb.name} ကို ခြင်းတောင်းထဲ ထည့်ပြီးပါပြီ!`);
     }
 
+    function saveMysteryBoxesEverywhere() {
+      try { localStorage.setItem('tm_mystery_boxes', JSON.stringify(mysteryBoxes)); } catch(e) {}
+      try {
+        if (typeof database !== 'undefined' && database) {
+          database.ref('shop_settings/mystery_boxes').set(mysteryBoxes);
+        } else if (typeof firebase !== 'undefined' && firebase.database) {
+          firebase.database().ref('shop_settings/mystery_boxes').set(mysteryBoxes);
+        }
+      } catch(e) {}
+    }
+
+    function loadMysteryBoxesFromFirebase() {
+      try {
+        const dbRef = (typeof database !== 'undefined' && database)
+          ? database.ref('shop_settings/mystery_boxes')
+          : ((typeof firebase !== 'undefined' && firebase.database) ? firebase.database().ref('shop_settings/mystery_boxes') : null);
+        if (!dbRef) return;
+        dbRef.on('value', snap => {
+          const val = snap.val();
+          if (Array.isArray(val) && val.length > 0) {
+            mysteryBoxes = val;
+            try { localStorage.setItem('tm_mystery_boxes', JSON.stringify(mysteryBoxes)); } catch(e) {}
+          }
+          renderAdminMysteryBoxes();
+          renderMysteryBoxesUI();
+          if (typeof renderCartMysteryBoxes === 'function') renderCartMysteryBoxes();
+        });
+      } catch(e) {}
+    }
+    setTimeout(loadMysteryBoxesFromFirebase, 800);
+
     function addAdminMysteryBox() {
       const name = document.getElementById('mysteryBoxNameInput').value.trim();
       const price = Number(document.getElementById('mysteryBoxPriceInput').value);
@@ -7326,9 +7357,23 @@ async function handleCustomerGateSelection(val) {
       if (!name || !price) return alert('သေတ္တာအချက်အလက် ဖြည့်ပါ');
 
       mysteryBoxes.push({ id: 'mb_' + Date.now(), name, price, worth, desc });
-      localStorage.setItem('tm_mystery_boxes', JSON.stringify(mysteryBoxes));
+      saveMysteryBoxesEverywhere();
       renderAdminMysteryBoxes();
+      renderMysteryBoxesUI();
+      if (typeof renderCartMysteryBoxes === 'function') renderCartMysteryBoxes();
+      document.getElementById('mysteryBoxNameInput').value = '';
+      document.getElementById('mysteryBoxPriceInput').value = '';
+      document.getElementById('mysteryBoxWorthInput').value = '';
+      document.getElementById('mysteryBoxDescInput').value = '';
       alert('Mystery Box အသစ် ထည့်သွင်းပြီးပါပြီ!');
+    }
+
+    function deleteAdminMysteryBox(idx) {
+      mysteryBoxes.splice(idx, 1);
+      saveMysteryBoxesEverywhere();
+      renderAdminMysteryBoxes();
+      renderMysteryBoxesUI();
+      if (typeof renderCartMysteryBoxes === 'function') renderCartMysteryBoxes();
     }
 
     function renderAdminMysteryBoxes() {
@@ -7338,12 +7383,44 @@ async function handleCustomerGateSelection(val) {
         <div style="background:rgba(255,255,255,0.03); border:1px solid #334155; border-radius:6px; padding:8px; margin-bottom:6px; display:flex; justify-content:space-between; align-items:center;">
           <div>
             <b style="color:var(--gold); font-size:0.8rem;">${m.name}</b>
-            <div style="font-size:0.72rem; color:#fff;">${m.price.toLocaleString()} Ks (${m.worth})</div>
+            <div style="font-size:0.72rem; color:#fff;">${Number(m.price).toLocaleString()} Ks (${m.worth || ''})</div>
           </div>
-          <button class="action-badge" style="background:#ef4444; color:#fff;" onclick="mysteryBoxes.splice(${i},1); localStorage.setItem('tm_mystery_boxes', JSON.stringify(mysteryBoxes)); renderAdminMysteryBoxes();">ဖျက်မည်</button>
+          <button type="button" class="action-badge" style="background:#ef4444; color:#fff;" onclick="deleteAdminMysteryBox(${i});">ဖျက်မည်</button>
         </div>
       `).join('');
     }
+
+    window.renderCartMysteryBoxes = function() {
+      const slot = document.getElementById('tlmTopMilestoneSlot');
+      if (!slot) return;
+      let wrap = document.getElementById('tlmCartMysteryBoxesWrap');
+      const isOn = !!(document.getElementById('cfgToggleMysteryBox')?.checked);
+      if (!isOn || !Array.isArray(mysteryBoxes) || mysteryBoxes.length === 0) {
+        if (wrap) wrap.remove();
+        return;
+      }
+      if (!wrap) {
+        wrap = document.createElement('div');
+        wrap.id = 'tlmCartMysteryBoxesWrap';
+        slot.insertAdjacentElement('afterend', wrap);
+      }
+      wrap.innerHTML = `
+        <div style="margin:6px 0 8px 0; padding:8px 10px; border-radius:10px; background:rgba(245,158,11,0.08); border:1px dashed rgba(245,158,11,0.45);">
+          <div style="font-size:0.72rem; font-weight:800; color:#fbbf24; margin-bottom:6px;">🎁 VIP Mystery Boxes ထပ်ထည့်မှာယူမည်</div>
+          <div style="display:flex; flex-direction:column; gap:5px;">
+            ${mysteryBoxes.map(m => `
+              <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; background:rgba(15,23,42,0.75); padding:6px 8px; border-radius:7px; border:1px solid rgba(255,255,255,0.08);">
+                <div style="min-width:0;">
+                  <div style="font-size:0.72rem; color:#fff; font-weight:700; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${m.name}</div>
+                  <div style="font-size:0.65rem; color:#fde047;">${Number(m.price).toLocaleString()} MMK ${m.worth ? '• ' + m.worth : ''}</div>
+                </div>
+                <button type="button" onclick="addMysteryBoxToCart('${m.id}')" style="flex-shrink:0; background:linear-gradient(135deg,#f59e0b,#d97706); color:#000; border:none; border-radius:6px; padding:4px 9px; font-size:0.68rem; font-weight:800; cursor:pointer;">+ ထည့်မည်</button>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+      `;
+    };
 
     // 15 & 16. ANONYMOUS DISCREET LIVE CHAT & FAQ BOT
     function handleFaqClick(faqQuestion) {
