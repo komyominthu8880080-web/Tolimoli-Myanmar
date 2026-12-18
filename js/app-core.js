@@ -2707,7 +2707,7 @@ if (socBox) {
             if (hasVideo) {
               thumbsHtml += videoList.map((_, i) => {
                 const lbl = videoList.length > 1 ? `Video ${i + 1}` : 'Video';
-                return `<button type="button" class="gallery-video-thumb" onclick="window.renderDetailVideoAt(${i}, true);"><i class="fas fa-play-circle" style="font-size:14px;"></i><span>${lbl}</span></button>`;
+                return `<button type="button" class="gallery-video-thumb" onpointerdown="window.renderDetailVideoAt(${i}, true);" onclick="window.renderDetailVideoAt(${i}, true);"><i class="fas fa-play-circle" style="font-size:14px;"></i><span>${lbl}</span></button>`;
               }).join('');
             }
             thumbsBox.innerHTML = thumbsHtml;
