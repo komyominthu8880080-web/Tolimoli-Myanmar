@@ -384,11 +384,22 @@
     _tlmStartObserver();
   }
 
-  // Single authoritative capture-phase popstate handler
+  // Single authoritative capture-phase popstate handler (always closes highest z-index visible overlay)
   window.addEventListener("popstate", function(e) {
-    _tlmSyncStack();
-    if (window._tlmBackStack.length > 0) {
-      var topEl = window._tlmBackStack.pop();
+    var nodes = document.querySelectorAll(_tlmOverlaySelector);
+    var visible = [];
+    nodes.forEach(function(el) {
+      if (el.id === "tlmChatSheet") return;
+      if (_tlmIsVisible(el)) visible.push(el);
+    });
+    if (visible.length > 0) {
+      visible.sort(function(a, b) {
+        var za = parseInt(getComputedStyle(a).zIndex, 10) || 0;
+        var zb = parseInt(getComputedStyle(b).zIndex, 10) || 0;
+        return zb - za;
+      });
+      var topEl = visible[0];
+      window._tlmBackStack = window._tlmBackStack.filter(function(x) { return x !== topEl; });
       e.stopImmediatePropagation();
       e.stopPropagation();
       _tlmCloseEl(topEl);
@@ -2583,7 +2594,7 @@ html.tlm-lang-loading body {
   <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
 
-  <script src="/js/app-core.js?v=20261218ab"></script>
+  <script src="/js/app-core.js?v=20261218ac"></script>
 
   <!-- Category Selector Bottom Sheet Modal -->
   <div id="categorySheetModal" onclick="if(event.target===this) closeCategorySheet();">
