@@ -5035,6 +5035,15 @@ window.openModal = openModal;
 async function closeModal(id) {
   const m = document.getElementById(id);
   if (m) {
+    // Modal ပိတ်လိုက်တာနဲ့ အထဲက Video / YouTube အသံအားလုံးကို ရပ်ပစ်ခြင်း
+    try {
+      m.querySelectorAll('video').forEach(v => {
+        try { v.pause(); v.currentTime = 0; } catch (_) {}
+      });
+      m.querySelectorAll('iframe').forEach(f => {
+        try { f.src = ''; } catch (_) {}
+      });
+    } catch (_) {}
     m.classList.remove('active');
     m.style.setProperty('display', 'none', 'important');
   }
