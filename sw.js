@@ -1,4 +1,4 @@
-const CACHE_VERSION = '20261218an';
+const CACHE_VERSION = '20261218ao';
 const STATIC_CACHE = `tolimoli-static-v${CACHE_VERSION}`;
 const DYNAMIC_CACHE = `tolimoli-dynamic-v${CACHE_VERSION}`;
 
