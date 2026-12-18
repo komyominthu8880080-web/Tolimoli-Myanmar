@@ -8603,6 +8603,7 @@ function togglePromoModule(moduleType, isEnabled) {
       labelEl.innerText = isEnabled ? 'ဖွင့်ထားသည်' : 'ပိတ်ထားသည်';
       labelEl.style.color = isEnabled ? '#10b981' : '#ef4444';
     }
+    if (typeof renderCartMysteryBoxes === 'function') renderCartMysteryBoxes();
     localStorage.setItem('tm_mysterybox_enabled', isEnabled ? 'true' : 'false');
     if (typeof fbDb !== 'undefined') {
       fbDb.ref('shop_promo_status/mysteryBoxEnabled').set(isEnabled);
