@@ -7157,9 +7157,79 @@ async function handleCustomerGateSelection(val) {
     };
 
     // 5. TIMELINE TRACKING HISTORY IN TRACK MODAL
+    function copyTrackText(text, label) {
+      if (!text) return;
+      const done = () => {
+        if (typeof showToast === 'function') showToast(`�� ${label} ကူးယူပြီးပါပြီ!`, 'success');
+        else alert(`📋 ${label} ကူးယူပြီးပါပြီ!`);
+      };
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(done).catch(() => {
+          const ta = document.createElement('textarea');
+          ta.value = text;
+          document.body.appendChild(ta);
+          ta.select();
+          try { document.execCommand('copy'); } catch (_) {}
+          document.body.removeChild(ta);
+          done();
+        });
+      } else {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        document.body.appendChild(ta);
+        ta.select();
+        try { document.execCommand('copy'); } catch (_) {}
+        document.body.removeChild(ta);
+        done();
+      }
+    }
+
     function buildOrderTimelineHtml(order) {
-  return '';
-}
+      if (!order) return '';
+      const st = String(order.status || '').toLowerCase();
+      const isCancelled = st.includes('returned') || st.includes('cancelled') || st.includes('cancel') || st.includes('ပယ်ဖျက်') || st.includes('ငြင်းပယ်');
+      if (isCancelled) {
+        const remark = order.cancelRemark ? ` (${order.cancelRemark})` : '';
+        return `<div style="margin-top:8px; padding:7px 10px; border-radius:6px; background:rgba(239,68,68,0.12); border:1px solid rgba(239,68,68,0.4); color:#f87171; font-size:0.72rem; font-weight:600;">❌ အော်ဒါပယ်ဖျက် / ပြန်ပို့ပြီး${remark}</div>`;
+      }
+
+      let step = 1;
+      if (st.includes('delivered') || st.includes('လက်ခံရရှိပြီး') || st.includes('settled') || st.includes('ရှင်းပြီး') || st.includes('completed')) step = 4;
+      else if (st.includes('shipped') || st.includes('ဂိတ်') || st.includes('ပို့ဆောင်') || st.includes('waybill') || order.voucherNo || order.busLineName) step = 3;
+      else if (st.includes('packed') || st.includes('ထုပ်ပိုး') || st.includes('confirmed') || st.includes('အတည်ပြု') || st.includes('ready')) step = 2;
+
+      const steps = [
+        { n: 1, label: 'Pending' },
+        { n: 2, label: 'Packed' },
+        { n: 3, label: 'Shipped' },
+        { n: 4, label: 'Delivered' }
+      ];
+
+      const barHtml = steps.map((s, idx) => {
+        const active = step >= s.n;
+        const dotColor = active ? '#10b981' : '#334155';
+        const txtColor = active ? '#10b981' : '#64748b';
+        const line = idx < steps.length - 1
+          ? `<div style="flex:1; height:2px; background:${step > s.n ? '#10b981' : '#334155'}; margin:0 4px 12px;"></div>`
+          : '';
+        return `<div style="display:flex; flex-direction:column; align-items:center; min-width:46px;">
+          <div style="width:16px; height:16px; border-radius:50%; background:${dotColor}; color:#fff; font-size:9px; display:flex; align-items:center; justify-content:center; font-weight:bold;">${active ? '✓' : s.n}</div>
+          <div style="font-size:9px; color:${txtColor}; margin-top:3px; font-weight:${active ? '700' : '500'};">${s.label}</div>
+        </div>${line}`;
+      }).join('');
+
+      const busInfo = order.busLineName || order.stationPhone
+        ? `<div style="margin-top:6px; font-size:10.5px; color:#cbd5e1; display:flex; flex-wrap:wrap; gap:6px; align-items:center;">
+            ${order.busLineName ? `<span>🚌 <b>${order.busLineName}</b></span>` : ''}
+            ${order.stationPhone ? `<span>📞 ${order.stationPhone} <button type="button" onclick="copyTrackText('${String(order.stationPhone).replace(/'/g, '')}', 'ကားဂိတ်ဖုန်းနံပါတ်')" style="background:rgba(56,189,248,0.15); border:1px solid #38bdf8; color:#38bdf8; border-radius:4px; padding:1px 6px; font-size:9.5px; cursor:pointer;">Copy</button></span>` : ''}
+          </div>`
+        : '';
+
+      return `<div style="margin-top:8px; padding:8px; border-radius:6px; background:rgba(15,23,42,0.85); border:1px solid #1e293b;">
+        <div style="display:flex; align-items:center; justify-content:space-between;">${barHtml}</div>
+        ${busInfo}
+      </div>`;
+    }
 
     // 6. FREQUENTLY BOUGHT TOGETHER IN DETAIL
     function renderFrequentlyBoughtTogether(product) {
@@ -8502,7 +8572,7 @@ async function checkCartStockReservation() {
           </div>
           <div style="font-size:11px; color:#cbd5e1;">ပစ္စည်းများ: ${(order.items||[]).map(i => i.name + ' x' + i.qty).join(', ')}</div>
           <div style="font-size:11px; color:var(--gold); margin-top:2px;">စုစုပေါင်း: ${Number(order.total).toLocaleString()} Ks (${order.payment})</div>
-          ${order.voucherNo ? `<div style="font-size:11px; color:#38bdf8; margin-top:3px;">📦 ဘောင်ချာနံပါတ်: <b>${order.voucherNo}</b></div>` : ''}
+          ${order.voucherNo ? `<div style="font-size:11px; color:#38bdf8; margin-top:3px;">📦 ဘောင်ချာနံပါတ်: <b>${order.voucherNo}</b> <button type="button" onclick="copyTrackText('${String(order.voucherNo).replace(/'/g, '')}', 'ဘောင်ချာနံပါတ်')" style="background:rgba(56,189,248,0.15); border:1px solid #38bdf8; color:#38bdf8; border-radius:4px; padding:1px 6px; font-size:9.5px; cursor:pointer; margin-left:4px;">Copy</button></div>` : ''}
           ${typeof buildOrderTimelineHtml === 'function' ? buildOrderTimelineHtml(order) : ''}
         </div>
       `).join('');
