@@ -7990,7 +7990,7 @@ applySoundToggleUI(isAudioMuted);
           formattedText = formattedText.replace(ytRegex, () => {
             return `<br>
               <div style="background:#000; border:1px solid #334155; border-radius:8px; padding:6px; margin-top:6px; text-align:center;">
-                <iframe width="100%" height="160" src="https://www.youtube.com/embed/${videoId}" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen style="border-radius:6px; border:none;"></iframe>
+                <iframe loading="lazy" width="100%" height="160" src="https://www.youtube.com/embed/${videoId}" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen style="border-radius:6px; border:none;"></iframe>
                 <div style="display:flex; justify-content:space-between; align-items:center; margin-top:4px;">
                   <button type="button" onclick="openInAppMediaViewer('youtube', '${videoId}')" style="background:#ff0000; color:#fff; border:none; padding:4px 8px; border-radius:4px; font-size:10.5px; font-weight:bold; cursor:pointer;">
                     <i class="fab fa-youtube"></i> App ထဲတွင် ချဲ့ကြည့်မည်

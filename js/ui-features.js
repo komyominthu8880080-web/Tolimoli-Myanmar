@@ -468,7 +468,7 @@ function insertInlineVideoPrompt() {
     } else if (url.includes('v=')) {
       videoId = url.split('v=')[1].split('&')[0];
     }
-    embedHtml = `\n<div style="position:relative; padding-bottom:56.25%; height:0; overflow:hidden; border-radius:8px; margin:16px 0;"><iframe src="https://www.youtube.com/embed/${videoId}" style="position:absolute; top:0; left:0; width:100%; height:100%; border:0;" allowfullscreen></iframe></div>\n`;
+    embedHtml = `\n<div style="position:relative; padding-bottom:56.25%; height:0; overflow:hidden; border-radius:8px; margin:16px 0;"><iframe loading="lazy" src="https://www.youtube.com/embed/${videoId}" style="position:absolute; top:0; left:0; width:100%; height:100%; border:0;" allowfullscreen></iframe></div>\n`;
   } else {
     embedHtml = `\n<div style="margin:16px 0; border-radius:8px; overflow:hidden;"><video src="${url}" controls style="width:100%; max-height:400px; background:#000;"></video></div>\n`;
   }
