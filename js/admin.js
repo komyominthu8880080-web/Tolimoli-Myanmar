@@ -4946,7 +4946,7 @@ window.printThermalLabel = function(orderObj, widthMm) {
       <div class="discreet">100% Discreet Parcel</div>
     </div>
     <div class="lbl">လက်ခံသူ (TO):</div>
-    <div class="val">${esc(o.customerName || o.name || '-')}</div>
+    <div class="val">${esc(o.customerName || o.name || o.buyerName || o.customer || o.fullName || '-')}</div>
     <div class="val">📞 ${esc(o.phone || '-')}</div>
     <div class="lbl">လိပ်စာ / မြို့နယ် / ကားဂိတ်:</div>
     <div class="val" style="font-size:11px;font-weight:700;">${esc(o.address || o.city || '-')}${o.busLineName ? ' | ' + esc(o.busLineName) : ''}</div>
@@ -4967,4 +4967,152 @@ window.printThermalLabel = function(orderObj, widthMm) {
   </div>
 </body></html>`);
   win.document.close();
+};
+
+
+// =========================================================================
+// OPEN LABEL APP (70x90mm) HIGH-CONTRAST PNG GENERATOR + MOBILE SHARE
+// =========================================================================
+window.downloadOpenLabelPng = function(orderObj) {
+  const o = orderObj || (typeof currentActiveOrderForDetail !== 'undefined' ? currentActiveOrderForDetail : null);
+  if (!o) return alert('Label ထုတ်မည့် အော်ဒါကို အရင်ရွေးပါ');
+
+  const W = 560, H = 720; // 70mm x 90mm aspect ratio (203 DPI friendly)
+  const canvas = document.createElement('canvas');
+  canvas.width = W;
+  canvas.height = H;
+  const ctx = canvas.getContext('2d');
+
+  // White background
+  ctx.fillStyle = '#FFFFFF';
+  ctx.fillRect(0, 0, W, H);
+
+  // Outer border
+  ctx.strokeStyle = '#000000';
+  ctx.lineWidth = 4;
+  ctx.strokeRect(14, 14, W - 28, H - 28);
+
+  const wrapText = (text, x, y, maxW, lineH, maxLines) => {
+    const words = String(text || '-').split(/\s+/);
+    let line = '', lines = 0;
+    for (let i = 0; i < words.length; i++) {
+      const test = line ? line + ' ' + words[i] : words[i];
+      if (ctx.measureText(test).width > maxW && line) {
+        ctx.fillText(line, x, y);
+        line = words[i];
+        y += lineH;
+        lines++;
+        if (maxLines && lines >= maxLines - 1) break;
+      } else {
+        line = test;
+      }
+    }
+    if (line) ctx.fillText(line, x, y);
+    return y + lineH;
+  };
+
+  const name = o.customerName || o.name || o.buyerName || o.customer || o.fullName || '-';
+  const phone = o.phone || '-';
+  const addr = [o.address || o.city || '-', o.busLineName || ''].filter(Boolean).join(' | ');
+  const payText = String(o.payment || '').toUpperCase();
+  const isCod = payText.includes('COD') || payText.includes('အိမ်အရောက်');
+  const codStr = isCod ? ('COD: ' + Number(o.total || 0).toLocaleString() + ' Ks') : 'PAID / ငွေရှင်းပြီး';
+
+  // Header row
+  ctx.fillStyle = '#000000';
+  ctx.font = 'bold 26px sans-serif';
+  ctx.fillText('TOLIMOLI MYANMAR', 28, 56);
+  ctx.fillRect(352, 30, 180, 32);
+  ctx.fillStyle = '#FFFFFF';
+  ctx.font = 'bold 14px sans-serif';
+  ctx.fillText('100% DISCREET', 382, 51);
+
+  ctx.strokeStyle = '#000000';
+  ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.moveTo(14, 76); ctx.lineTo(W - 14, 76); ctx.stroke();
+
+  // Name row
+  ctx.fillStyle = '#000000';
+  ctx.font = 'bold 18px sans-serif';
+  ctx.fillText('Name:', 28, 110);
+  ctx.font = 'bold 24px sans-serif';
+  wrapText(name, 140, 110, 390, 30, 2);
+  ctx.beginPath(); ctx.moveTo(14, 142); ctx.lineTo(W - 14, 142); ctx.stroke();
+
+  // Contact row
+  ctx.font = 'bold 18px sans-serif';
+  ctx.fillText('Contact:', 28, 178);
+  ctx.font = 'bold 26px sans-serif';
+  ctx.fillText(String(phone), 140, 178);
+  ctx.beginPath(); ctx.moveTo(14, 206); ctx.lineTo(W - 14, 206); ctx.stroke();
+
+  // Address row
+  ctx.font = 'bold 18px sans-serif';
+  ctx.fillText('Address:', 28, 242);
+  ctx.font = 'bold 21px sans-serif';
+  wrapText(addr, 140, 242, 390, 30, 5);
+  ctx.beginPath(); ctx.moveTo(14, 390); ctx.lineTo(W - 14, 390); ctx.stroke();
+
+  // Total / COD box
+  ctx.fillStyle = '#000000';
+  ctx.font = 'bold 18px sans-serif';
+  ctx.fillText('Total:', 28, 434);
+  ctx.lineWidth = 3;
+  ctx.strokeRect(140, 404, 390, 48);
+  ctx.font = 'bold 24px sans-serif';
+  ctx.fillText(codStr, 158, 437);
+  ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.moveTo(14, 468); ctx.lineTo(W - 14, 468); ctx.stroke();
+
+  // Product / Discreet row
+  ctx.font = 'bold 18px sans-serif';
+  ctx.fillText('Product:', 28, 504);
+  ctx.font = 'bold 20px sans-serif';
+  ctx.fillText('Cosmetics (Discreet Parcel)', 140, 504);
+  ctx.beginPath(); ctx.moveTo(14, 526); ctx.lineTo(W - 14, 526); ctx.stroke();
+
+  // Remark / Voucher row
+  const rem = o.remark || o.note || (o.voucherNo ? ('Voucher: ' + o.voucherNo) : '-');
+  ctx.font = 'bold 18px sans-serif';
+  ctx.fillText('Remark:', 28, 560);
+  ctx.font = '18px sans-serif';
+  wrapText(rem, 140, 560, 250, 24, 2);
+
+  // Order ID + Thank you footer
+  ctx.font = 'bold 18px sans-serif';
+  ctx.fillText('ID: ' + String(o.id || '-'), 28, 636);
+  ctx.font = '16px sans-serif';
+  ctx.fillText('ဝယ်ယူအားပေးမှုအတွက် ကျေးဇူးတင်ပါတယ်ခင်ဗျာ', 28, 678);
+
+  const exportCanvas = () => {
+    const filename = 'Label-' + String(o.id || 'order') + '.png';
+    canvas.toBlob(async (blob) => {
+      if (!blob) return;
+      const file = new File([blob], filename, { type: 'image/png' });
+      if (navigator.canShare && navigator.canShare({ files: [file] })) {
+        try {
+          await navigator.share({ files: [file], title: filename });
+          return;
+        } catch (_) {}
+      }
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(() => URL.revokeObjectURL(url), 3000);
+    }, 'image/png');
+  };
+
+  // Load QR code cleanly (falls back to export without QR if offline)
+  const qr = new Image();
+  qr.crossOrigin = 'anonymous';
+  qr.onload = () => {
+    ctx.drawImage(qr, 412, 538, 116, 116);
+    exportCanvas();
+  };
+  qr.onerror = exportCanvas;
+  qr.src = 'https://api.qrserver.com/v1/create-qr-code/?size=140x140&data=' + encodeURIComponent(String(o.id || ''));
 };
