@@ -1,4 +1,4 @@
-const CACHE_VERSION = '20261218al';
+const CACHE_VERSION = '20261218am';
 const STATIC_CACHE = `tolimoli-static-v${CACHE_VERSION}`;
 const DYNAMIC_CACHE = `tolimoli-dynamic-v${CACHE_VERSION}`;
 
@@ -10,9 +10,8 @@ const STATIC_ASSETS = [
   '/js/gallery-1688.js',
   '/js/lang-toggle.js',
   '/logo.webp',
-  '/logo.png',
-  '/icon-192.png',
-  '/icon-512-maskable.png',
+  '/icon-192.webp',
+  '/icon-512-maskable.webp',
   '/css/style.css?v=20261216z',
   '/js/helpers.js?v=20261216z',
   '/js/app-core.js?v=20261218al',
