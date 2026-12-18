@@ -18,7 +18,7 @@ window.tlmEnsureHtml2Canvas = function(cb, tries) {
   setTimeout(() => window.tlmEnsureHtml2Canvas(cb, tries + 1), 300);
 };
 
-window.tlmShowVoucherSaveFallback = function(dataUrl, filename) {
+window.tlmShowVoucherSaveFallback = function(dataUrl, filename, directBlob) {
   let ov = document.getElementById('tlmVoucherFallbackModal');
   if (!ov) {
     ov = document.createElement('div');
@@ -42,8 +42,7 @@ window.tlmShowVoucherSaveFallback = function(dataUrl, filename) {
     shareBtn.style.display = 'inline-block';
     shareBtn.onclick = async () => {
       try {
-        const res = await fetch(dataUrl);
-        const blob = await res.blob();
+        const blob = directBlob || await (await fetch(dataUrl)).blob();
         const file = new File([blob], filename || 'Voucher.png', { type: 'image/png' });
         if (navigator.canShare({ files: [file] })) {
           await navigator.share({ files: [file], title: filename || 'Voucher' });

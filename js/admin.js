@@ -5072,7 +5072,7 @@ window.downloadOpenLabelPng = function(orderObj) {
   ctx.beginPath(); ctx.moveTo(14, 526); ctx.lineTo(W - 14, 526); ctx.stroke();
 
   // Remark / Voucher row
-  const rem = o.remark || o.note || (o.voucherNo ? ('Voucher: ' + o.voucherNo) : '-');
+  const remParts = [o.remark || o.note || '', o.busLineName ? ('ဂိတ်: ' + o.busLineName) : '', o.stationPhone ? ('ဖုန်း: ' + o.stationPhone) : '', o.voucherNo ? ('V: ' + o.voucherNo) : ''].filter(Boolean); const rem = remParts.join(' | ') || '-';
   ctx.font = 'bold 18px sans-serif';
   ctx.fillText('Remark:', 28, 560);
   ctx.font = '18px sans-serif';
@@ -5096,9 +5096,17 @@ window.downloadOpenLabelPng = function(orderObj) {
       return alert('Label ပုံထုတ်မရပါ: ' + (err && err.message ? err.message : 'Canvas error'));
     }
 
-    // Show instant preview modal so user can long-press Save or Share to Open Label
-    if (typeof window.tlmShowVoucherSaveFallback === 'function') {
-      window.tlmShowVoucherSaveFallback(dataUrl, filename);
+    // Convert directly to Blob so mobile Share/Save responds instantly without hanging
+    try {
+      canvas.toBlob((blob) => {
+        if (typeof window.tlmShowVoucherSaveFallback === 'function') {
+          window.tlmShowVoucherSaveFallback(dataUrl, filename, blob);
+        }
+      }, 'image/png');
+    } catch (_) {
+      if (typeof window.tlmShowVoucherSaveFallback === 'function') {
+        window.tlmShowVoucherSaveFallback(dataUrl, filename, null);
+      }
     }
 
     // Also try auto-download in parallel
@@ -5126,4 +5134,42 @@ window.downloadOpenLabelPng = function(orderObj) {
     exportCanvas();
   };
   qr.src = 'https://api.qrserver.com/v1/create-qr-code/?size=140x140&data=' + encodeURIComponent(String(o.id || ''));
+};
+
+
+// =========================================================================
+// OPEN LABEL APP: BATCH EXPORT ORDERS AS CSV (EXCEL IMPORT)
+// =========================================================================
+window.exportOpenLabelCsv = function() {
+  const list = (typeof orders !== 'undefined' ? orders : (window.orders || [])).filter(o => {
+    if (!o) return false;
+    const st = String(o.status || '').toLowerCase();
+    return !st.includes('cancelled') && !st.includes('returned') && !st.includes('ပယ်ဖျက်');
+  });
+  if (list.length === 0) return alert('Export လုပ်ရန် အော်ဒါ မရှိသေးပါ');
+
+  const csvEsc = v => '"' + String(v || '').replace(/\r?\n/g, ' ').replace(/"/g, '""') + '"';
+  const headers = ['Name', 'Contact', 'Address', 'Total', 'Product', 'Remark', 'OrderID'];
+  const rows = list.map(o => {
+    const name = o.customerName || o.name || o.buyerName || o.customer || o.fullName || '-';
+    const phone = o.phone || '-';
+    const addr = [o.address || o.city || '-', o.busLineName || ''].filter(Boolean).join(' | ');
+    const payText = String(o.payment || '').toUpperCase();
+    const isCod = payText.includes('COD') || payText.includes('အိမ်အရောက်');
+    const total = isCod ? ('COD: ' + Number(o.total || 0).toLocaleString() + ' Ks') : 'PAID';
+    const rem = [o.remark || o.note || '', o.stationPhone ? ('ဖုန်း: ' + o.stationPhone) : '', o.voucherNo ? ('V: ' + o.voucherNo) : ''].filter(Boolean).join(' | ');
+    return [name, phone, addr, total, 'Cosmetics (Discreet)', rem || '-', o.id || ''].map(csvEsc).join(',');
+  });
+
+  // UTF-8 BOM so Myanmar Unicode renders properly in Excel & Open Label App
+  const csvContent = '\uFEFF' + headers.join(',') + '\r\n' + rows.join('\r\n');
+  const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = 'OpenLabel-Orders-' + new Date().toISOString().slice(0, 10) + '.csv';
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  setTimeout(() => URL.revokeObjectURL(url), 3000);
 };

@@ -1,4 +1,4 @@
-const CACHE_VERSION = '20261218ba';
+const CACHE_VERSION = '20261218bb';
 const STATIC_CACHE = `tolimoli-static-v${CACHE_VERSION}`;
 const DYNAMIC_CACHE = `tolimoli-dynamic-v${CACHE_VERSION}`;
 
@@ -14,8 +14,8 @@ const STATIC_ASSETS = [
   '/icon-512-maskable.webp',
   '/css/style.css?v=20261216z',
   '/js/helpers.js?v=20261216z',
-  '/js/app-core.js?v=20261218ax',
-  '/js/ui-features.js?v=20261218ba',
+  '/js/app-core.js?v=20261218bb',
+  '/js/ui-features.js?v=20261218bb',
   '/js/perf-cache.js?v=20261216z',
   '/js/sales-analytics-pro.js?v=20261216z',
   '/js/vip-member.js?v=20261216z',
