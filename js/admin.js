@@ -416,9 +416,11 @@ function confirmStockAdjustment() {
   if (!p) return;
 
   const act = document.getElementById('adjActionType').value;
-  const qty = Number(document.getElementById('adjActionQty').value) || 0;
+  const rawQty = Number(document.getElementById('adjActionQty').value);
+  const qty = Math.floor(rawQty);
   const reason = document.getElementById('adjActionReason').value.trim() || 'ပုံမှန် ချိန်ညှိချက်';
-  if (qty <= 0) return alert('အရေအတွက် အနည်းဆုံး ၁ ခု ရိုက်ထည့်ပါ');
+  if (!Number.isFinite(rawQty) || qty <= 0 || rawQty !== qty) return alert('အရေအတွက်ကို အနည်းဆုံး ၁ ခု အကိန်းပြည့် ရိုက်ထည့်ပါ');
+  if (!['in', 'out', 'damage', 'return'].includes(act)) return alert('မှန်ကန်သော လုပ်ဆောင်ချက် (in/out/damage/return) ကို ရွေးချယ်ပါ');
 
   const variants = ensureProductColorVariants(p);
   let chosenColorName = '';
@@ -461,6 +463,7 @@ function confirmStockAdjustment() {
     reason: reason,
     date: formatExactDateTime(new Date())
   });
+  if (p.adjustmentLogs.length > 50) p.adjustmentLogs = p.adjustmentLogs.slice(-50);
 
   saveProducts();
   renderStockTable();
@@ -974,10 +977,25 @@ function confirmStockAdjustment() {
         if (resUrl) upUrl = resUrl;
       }
 
-      if (newStatus.includes('Returned') && !prevStatus.includes('Returned')) {
+      const isNowRestock = newStatus.includes('Returned') || newStatus.includes('Cancelled') || newStatus.includes('ပယ်ဖျက်');
+      const wasRestock = prevStatus.includes('Returned') || prevStatus.includes('Cancelled') || prevStatus.includes('ပယ်ဖျက်');
+      if (isNowRestock && !wasRestock) {
         (currentActiveOrderForDetail.items || []).forEach(it => {
           const p = products.find(prod => prod.id === it.id || prod.sku === it.sku);
-          if (p) p.stock = (Number(p.stock) || 0) + Number(it.qty || 1);
+          if (p) {
+            const addQty = Number(it.qty || 1);
+            if (it.color && Array.isArray(p.variants) && p.variants.length > 0) {
+              const v = p.variants.find(vr => String(vr.color || '').trim() === String(it.color).trim());
+              if (v) {
+                v.qty = (Number(v.qty) || 0) + addQty;
+                p.stock = p.variants.reduce((sum, vr) => sum + (Number(vr.qty) || 0), 0);
+              } else {
+                p.stock = (Number(p.stock) || 0) + addQty;
+              }
+            } else {
+              p.stock = (Number(p.stock) || 0) + addQty;
+            }
+          }
         });
         saveProducts();
         renderStockTable();
@@ -1178,11 +1196,24 @@ async function executeAdminBulkStatusUpdate() {
         const prevStatus = String(o.status || '');
         o.status = newStatus;
 
-        if (newStatus.includes('Returned') && !prevStatus.includes('Returned') && Array.isArray(products)) {
+        const isNowRestockB = newStatus.includes('Returned') || newStatus.includes('Cancelled') || newStatus.includes('ပယ်ဖျက်');
+        const wasRestockB = prevStatus.includes('Returned') || prevStatus.includes('Cancelled') || prevStatus.includes('ပယ်ဖျက်');
+        if (isNowRestockB && !wasRestockB && Array.isArray(products)) {
           (o.items || []).forEach(it => {
             const p = products.find(prod => prod.id === it.id || prod.sku === it.sku);
             if (p) {
-              p.stock = (Number(p.stock) || 0) + Number(it.qty || 1);
+              const addQty = Number(it.qty || 1);
+              if (it.color && Array.isArray(p.variants) && p.variants.length > 0) {
+                const v = p.variants.find(vr => String(vr.color || '').trim() === String(it.color).trim());
+                if (v) {
+                  v.qty = (Number(v.qty) || 0) + addQty;
+                  p.stock = p.variants.reduce((sum, vr) => sum + (Number(vr.qty) || 0), 0);
+                } else {
+                  p.stock = (Number(p.stock) || 0) + addQty;
+                }
+              } else {
+                p.stock = (Number(p.stock) || 0) + addQty;
+              }
               restockedAny = true;
             }
           });
@@ -2633,8 +2664,13 @@ function onSearchCompanyTown(cIdx, query) {
     function exportAnalyticsExcel() {
       let gross = 0, discountsTot = 0, refunds = 0;
       orders.forEach(o => {
-        gross += Number(o.total || 0);
+        const tot = Number(o.total || 0);
+        const st = String(o.status || '');
+        gross += tot;
         discountsTot += Number(o.discountAmount || 0);
+        if (st.includes('Returned') || st.includes('Cancelled') || st.includes('ပယ်ဖျက်')) {
+          refunds += tot;
+        }
       });
       const data = [
         { Metric: "Gross Sales", Amount: gross },
