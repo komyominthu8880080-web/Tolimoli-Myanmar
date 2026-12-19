@@ -212,13 +212,57 @@ document.addEventListener('click', (e) => {
     }
   };
 
-  // Privacy Blur Toggle
+  // Privacy Blur Toggle — tab title and favicon stay neutral while it is on.
+  const TLM_PRIVACY_TITLE = 'PS Online';
+  const TLM_PRIVACY_KEY = 'tlm_privacy_blur';
+  const TLM_NEUTRAL_FAVICON = 'data:image/svg+xml,' + encodeURIComponent(
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" rx="7" fill="#334155"/><circle cx="16" cy="16" r="5.5" fill="#e2e8f0"/></svg>'
+  );
+
+  function tlmIconLinks() {
+    return Array.from(document.querySelectorAll('link[rel*="icon"]'));
+  }
+
+  window.__tlmApplyPrivacyBrand = function (on) {
+    if (!window.__tlmOriginalTitle) window.__tlmOriginalTitle = document.title;
+    if (on) {
+      document.title = TLM_PRIVACY_TITLE;
+      tlmIconLinks().forEach((link) => {
+        if (!link.dataset.tlmOrigHref) link.dataset.tlmOrigHref = link.getAttribute('href') || '';
+        link.setAttribute('href', TLM_NEUTRAL_FAVICON);
+        link.setAttribute('type', 'image/svg+xml');
+      });
+      return;
+    }
+    document.title = window.__tlmOriginalTitle;
+    tlmIconLinks().forEach((link) => {
+      if (link.dataset.tlmOrigHref) {
+        link.setAttribute('href', link.dataset.tlmOrigHref);
+        if (/\.png($|\?)/i.test(link.dataset.tlmOrigHref)) link.setAttribute('type', 'image/png');
+      }
+    });
+  };
+
+  function tlmRestorePrivacyFromStorage() {
+    let on = false;
+    try { on = localStorage.getItem(TLM_PRIVACY_KEY) === '1'; } catch (err) {}
+    if (!on || !document.body) return;
+    document.body.classList.add('tlm-privacy-blur');
+    const btn = document.getElementById('tlmBtnPrivacy');
+    if (btn) btn.classList.add('active');
+    window.__tlmApplyPrivacyBrand(true);
+  }
+
   window.tlmTogglePrivacy = function () {
     const active = document.body.classList.toggle('tlm-privacy-blur');
     const btn = document.getElementById('tlmBtnPrivacy');
     if (btn) btn.classList.toggle('active', active);
+    try { localStorage.setItem(TLM_PRIVACY_KEY, active ? '1' : '0'); } catch (err) {}
+    window.__tlmApplyPrivacyBrand(active);
     window.tlmShowToast(active ? 'Privacy Mode ဖွင့်လိုက်ပါပြီ' : 'Privacy Mode ပိတ်လိုက်ပါပြီ');
   };
+
+  tlmRestorePrivacyFromStorage();
 
   // Quick Exit (replaces history so Back cannot return)
   window.tlmQuickExit = function () {
@@ -392,6 +436,8 @@ document.addEventListener('click', (e) => {
 
     if (descHead) paneInfo.appendChild(descHead);
     if (desc) paneInfo.appendChild(desc);
+    const linkedArticles = document.getElementById('detailLinkedArticles');
+    if (linkedArticles) paneInfo.appendChild(linkedArticles);
     if (vid) paneInfo.appendChild(vid);
     if (revWrap && revWrap !== body) paneReviews.appendChild(revWrap);
     // One related list lives on the ဆက်စပ်ပစ္စည်း tab, not also under the description.

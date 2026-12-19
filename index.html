@@ -45,10 +45,10 @@
   <script defer src="https://cdn.jsdelivr.net/npm/chart.js"></script>
   <script src="/js/helpers.js?v=20261216z"></script>
 
-  <link rel="stylesheet" href="/css/style.css?v=20261219ui1">
+  <link rel="stylesheet" href="/css/style.css?v=20261219ux2">
   <meta name="theme-color" content="#061636">
   <link rel="stylesheet" href="css/luxury-ux.css?v=20261219a">
-  <link rel="stylesheet" href="css/luxury-theme.css?v=20261219ux1">
+  <link rel="stylesheet" href="css/luxury-theme.css?v=20261219ux2">
 </head>
 <body>
   <!-- Offline Network Banner -->
@@ -72,10 +72,20 @@
 
   <!-- Main Content -->
   <div class="tlm-container">
+    <div id="promoBannerBar"><span id="promoBannerText"></span></div>
     <section class="tlm-hero" aria-label="Hero">
       <div class="tlm-hero-eyebrow tlm-latin-track">DISCREET · REFINED · DELIVERED</div>
       <h1>လျှို့ဝှက်လုံခြုံပြီး အဆင့်မြင့်သော<br>ကိုယ်ပိုင်ရွေးချယ်မှုများ</h1>
       <p>၁၀၀% လျှို့ဝှက်ထုပ်ပိုးမှုဖြင့် အိမ်တိုင်ရာရောက် ပို့ဆောင်ပေးသည်</p>
+    </section>
+    <div id="tlmTrustBar" class="tlm-trust-bar" hidden></div>
+
+    <section id="tlmKnowledgeHome" class="tlm-knowledge-home" aria-label="သတင်းနှင့် ဗဟုသုတ">
+      <div class="tlm-knowledge-home-head">
+        <h2>သတင်းနှင့် ဗဟုသုတ</h2>
+        <button type="button" id="tlmKnowledgeHomeAll" onclick="if(typeof openKnowledgeBaseModal==='function') openKnowledgeBaseModal();">အားလုံးကြည့်မည်</button>
+      </div>
+      <div id="tlmKnowledgeHomeList"></div>
     </section>
 
     <!-- Category Bar (Royal Silk Navy & Luminous Gold) -->
@@ -129,6 +139,11 @@
     <div class="tlm-drawer-head">
       <div class="tlm-drawer-title tlm-latin-track">MENU &amp; SETTINGS</div>
       <button type="button" class="tlm-icon-btn" onclick="tlmCloseMenuDrawer()" aria-label="Close Menu">×</button>
+    </div>
+
+    <div class="tlm-drawer-group">
+      <div class="tlm-drawer-group-label">သတင်းနှင့် ဗဟုသုတ</div>
+      <button type="button" class="tlm-drawer-item" onclick="if(typeof openKnowledgeBaseModal==='function') openKnowledgeBaseModal();"><span>📰 ဆောင်းပါးများ ဖတ်ရှုမည်</span><span>›</span></button>
     </div>
 
     <div class="tlm-drawer-group">
@@ -351,6 +366,7 @@
 
         <h4 style="font-size:0.8rem; color:var(--gold); margin-bottom:3px;">ပစ္စည်းအသေးစိတ်ဖော်ပြချက် (Description)</h4>
         <p id="detailDescription" style="font-size:0.78rem; line-height:1.4; color:#ddd; white-space:pre-line;"></p>
+        <div id="detailLinkedArticles" class="tlm-linked-articles" hidden></div>
         <div id="detailVideoSection" style="display:none; margin-top:12px;"></div>
 
         <div id="detailCrossSellBox" class="cross-sell-box"></div>
@@ -1152,6 +1168,7 @@
             <textarea id="pDesc" rows="2" placeholder="ဖော်ပြချက် ရိုက်ထည့်ပါ..."></textarea>
           </div>
 
+          <div id="tlmProductSaveError" role="alert" hidden></div>
           <div style="display:flex; gap:6px;">
             <button type="submit" id="btnSubmitProduct" class="btn-gold" style="flex:2;">
               <i class="fas fa-save"></i> ပစ္စည်း သိမ်းဆည်းမည်
@@ -1805,6 +1822,19 @@
             <label style="display:flex; align-items:center; gap:4px; font-size:0.75rem; white-space:nowrap;"><input type="checkbox" id="cfgPromoEnable"> ဖွင့်မည်</label>
           </div>
         </div>
+        <div id="tlmTrustBarEditor" style="background:rgba(242,204,122,0.06); border:1px solid rgba(242,204,122,0.45); padding:10px; border-radius:8px; margin-bottom:10px;">
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
+            <label style="color:#f2cc7a; font-weight:700; font-size:0.8rem; margin:0;"><i class="fas fa-shield-alt"></i> Homepage Trust Bar</label>
+            <label style="display:flex; align-items:center; gap:4px; font-size:0.75rem; white-space:nowrap; margin:0;"><input type="checkbox" id="cfgTrustEnable" checked> ဖွင့်မည်</label>
+          </div>
+          <p style="font-size:0.72rem; color:#cbd5e1; margin:6px 0 8px; line-height:1.5;">ပင်မစာမျက်နှာ hero အောက်ရှိ ယုံကြည်မှု စာတန်းတိုများ။ Promotion Banner နှင့် သီးခြားဖြစ်သည်။</p>
+          <div id="cfgTrustItems"></div>
+          <div style="display:flex; gap:6px; flex-wrap:wrap; margin-top:8px;">
+            <button type="button" class="btn-secondary" onclick="tlmAddTrustRow()" style="padding:6px 10px; font-size:0.74rem;">+ စာတန်းထည့်မည်</button>
+            <button type="button" class="btn-gold" onclick="tlmSaveTrustBar()" style="padding:6px 12px; font-size:0.74rem;">ယုံကြည်မှု စာတန်း သိမ်းမည်</button>
+          </div>
+          <div id="tlmTrustSaveNote" style="font-size:0.72rem; color:#86efac; margin-top:6px; min-height:1em;"></div>
+        </div>
         <h4 style="color:#fff; font-size:0.9rem; margin-bottom:8px;"><i class="fas fa-newspaper" style="color:#38bdf8;"></i> သတင်းလွှာနှင့် Announcement ပုံများ</h4>
         <div style="background:rgba(255,255,255,0.03); border:1px solid #334155; border-radius:8px; padding:10px; margin-bottom:12px;">
           <div class="form-group"><label>သတင်းခေါင်းစဉ် *</label><input type="text" id="adminNewsTitleInput"></div>
@@ -2292,11 +2322,27 @@
 
   
 
+  <div id="knowledgeListModal" class="tlm-knowledge-modal" role="dialog" aria-modal="true" aria-label="သတင်းနှင့် ဗဟုသုတ">
+    <div class="tlm-knowledge-sheet">
+      <div class="tlm-knowledge-head">
+        <h3>သတင်းနှင့် ဗဟုသုတ</h3>
+        <button type="button" class="tlm-knowledge-close" onclick="closeKnowledgeListModal()" aria-label="ပိတ်မည်">×</button>
+      </div>
+      <input type="search" id="articleSearchInput" oninput="filterStorefrontArticles()" placeholder="ဖတ်ရှုလိုသော ဆောင်းပါး ရှာရန်..." autocomplete="off">
+      <div id="storefrontArticleContainer"></div>
+    </div>
+  </div>
+  <div id="articleDetailModal" class="tlm-knowledge-modal tlm-article-modal" role="dialog" aria-modal="true" aria-label="ဆောင်းပါး">
+    <div class="tlm-knowledge-sheet">
+      <div id="articleModalBody"></div>
+    </div>
+  </div>
+
   <!-- Core Firebase & App Scripts -->
   <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
-  <script src="/js/app-core.js?v=20261219ux1"></script>
-  <script src="/js/ui-features.js?v=20261219ux1"></script>
+  <script src="/js/app-core.js?v=20261219ux2"></script>
+  <script src="/js/ui-features.js?v=20261219ux2"></script>
   <script src="/js/perf-cache.js?v=20261216z"></script>
   <script src="/js/sales-analytics-pro.js?v=20261216z" defer></script>
   <script src="/js/free-gift-system.js?v=20261219ui1"></script>
@@ -2304,7 +2350,7 @@
   <script src="/js/perf-booster.js?v=20261216z" defer></script>
   <script src="js/gallery-1688.js?v=20261219nav1"></script>
   <script src="js/lang-toggle.js?v=20261219w"></script>
-  <script src="js/ui-shell.js?v=20261219ux1"></script>
+  <script src="js/ui-shell.js?v=20261219ux2"></script>
 
   <!-- Bridge: Search input + History Back & Video Mute on Modal Close -->
   <script>
@@ -2407,7 +2453,7 @@
     </div>
   </div>
 
-  <script src="js/customer-nav.js?v=20261219ux1"></script>
+  <script src="js/customer-nav.js?v=20261219ux2"></script>
   <script src="js/checkout-steps.js?v=20261219ux1"></script>
 </body>
 </html>

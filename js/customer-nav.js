@@ -120,7 +120,16 @@
     if (id === 'articleDetailModal' || id === 'knowledgeListModal') {
       el.classList.remove('active', 'open');
       el.style.setProperty('display', 'none', 'important');
-      if (document.body) document.body.style.overflow = '';
+      const article = document.getElementById('articleDetailModal');
+      const list = document.getElementById('knowledgeListModal');
+      const articleOpen = article && article !== el && window.getComputedStyle(article).display !== 'none';
+      const listOpen = list && list !== el && window.getComputedStyle(list).display !== 'none';
+      if (document.body && !articleOpen && !listOpen) document.body.style.overflow = '';
+      if (id === 'articleDetailModal') {
+        if (typeof window.tlmRestoreArticleChrome === 'function') window.tlmRestoreArticleChrome();
+        else if (document.body && document.body.classList.contains('tlm-privacy-blur')) document.title = 'PS Online';
+        else if (window.__tlmOriginalTitle) document.title = window.__tlmOriginalTitle;
+      }
       return;
     }
     if (id === 'tlmVideoFullscreenModal' && typeof window.tlmCloseVideoFullscreen === 'function') {
@@ -341,15 +350,22 @@
     'closeKnowledgeListModal'
   ];
 
+  function closeLayerId(name, args) {
+    if (name === 'closeModal') return args[0];
+    if (name === 'closeArticleModal') return 'articleDetailModal';
+    if (name === 'closeKnowledgeListModal') return 'knowledgeListModal';
+    return null;
+  }
+
   function wrapNamed(name) {
     const prev = window[name];
     if (typeof prev !== 'function' || prev.__tlmNavWrapped) return;
     const wrapped = function () {
-      // The product X button calls closeModal. Step back once (previous product,
-      // or close the screen) instead of dropping every layer under it.
-      if (!window.__tlmNavLock && name === 'closeModal') {
-        const id = arguments[0];
-        if (layerCanStepBack(id)) {
+      // X / close controls step back once. Hiding the layer directly and then
+      // consuming history would also close the screen underneath.
+      if (!window.__tlmNavLock) {
+        const id = closeLayerId(name, arguments);
+        if (id && layerCanStepBack(id)) {
           history.back();
           return;
         }

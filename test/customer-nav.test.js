@@ -23,6 +23,7 @@ async function setup() {
     #tlmMenuDrawer { display: flex; transform: translateX(100%); }
     #tlmChatInquiryModal { display: none; }
     #tlmChatInquiryModal.open, #tlmChatInquiryModal.active { display: flex; }
+    #knowledgeListModal, #articleDetailModal { display: none; }
   </style></head><body>
     <div class="modal-overlay" id="productDetailModal"></div>
     <div class="modal-overlay" id="cartModal"></div>
@@ -37,6 +38,8 @@ async function setup() {
     <div id="imageLightboxModal"></div>
     <div id="tlmChatInquiryModal"></div>
     <div class="modal-overlay" id="liveChatModal"></div>
+    <div id="knowledgeListModal"></div>
+    <div id="articleDetailModal"></div>
   </body></html>`;
 
   const dom = new JSDOM(html, { url: 'https://shop.test/', pretendToBeVisual: true, runScripts: 'dangerously' });
@@ -130,6 +133,20 @@ async function setup() {
     window.open('https://t.me/tolimolimyanmar', '_blank', 'noopener,noreferrer');
   };
   window.__viber = '';
+  function showLayer(id) {
+    const el = window.document.getElementById(id);
+    el.classList.add('open', 'active');
+    el.style.setProperty('display', 'block', 'important');
+  }
+  function hideLayer(id) {
+    const el = window.document.getElementById(id);
+    el.classList.remove('open', 'active');
+    el.style.setProperty('display', 'none', 'important');
+  }
+  window.openKnowledgeBaseModal = function () { showLayer('knowledgeListModal'); };
+  window.closeKnowledgeListModal = function () { hideLayer('knowledgeListModal'); };
+  window.openArticleModal = function () { showLayer('articleDetailModal'); };
+  window.closeArticleModal = function () { hideLayer('articleDetailModal'); };
   window.tlmInquiryViber = function () {
     const m = window.document.getElementById('tlmChatInquiryModal');
     const txt = encodeURIComponent((m && m.dataset.copyText) ? m.dataset.copyText : 'Tolimoli Myanmar');
@@ -366,6 +383,32 @@ async function main() {
   window.history.back();
   await tick();
   assert.strictEqual(active(window, 'productDetailModal'), false);
+
+  // Public article reader unwinds one step: article -> list -> previous screen.
+  window.openKnowledgeBaseModal();
+  await tick();
+  window.openArticleModal('a1');
+  await tick();
+  assert.strictEqual(active(window, 'articleDetailModal'), true);
+  assert.strictEqual(active(window, 'knowledgeListModal'), true);
+  assert.strictEqual(stackKeys(window).indexOf('layer:articleDetailModal'), stackKeys(window).length - 1);
+  window.history.back();
+  await tick();
+  assert.strictEqual(active(window, 'articleDetailModal'), false, 'Back closes the article only');
+  assert.strictEqual(active(window, 'knowledgeListModal'), true, 'Back from the article returns to the list');
+  window.closeArticleModal();
+  await tick();
+  assert.strictEqual(active(window, 'knowledgeListModal'), true, 'article X while the list is open does not close the list');
+  window.openArticleModal('a1');
+  await tick();
+  window.closeArticleModal();
+  await tick();
+  assert.strictEqual(active(window, 'articleDetailModal'), false, 'article X closes the article');
+  assert.strictEqual(active(window, 'knowledgeListModal'), true);
+  window.document.body.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+  await tick();
+  assert.strictEqual(active(window, 'knowledgeListModal'), false, 'Escape closes the article list');
+  assert.deepStrictEqual(stackKeys(window), []);
 
   // Checkout step 2 is its own Back step. The cart stays open underneath it.
   window.openModal('cartModal');

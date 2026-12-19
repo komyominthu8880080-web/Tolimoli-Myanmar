@@ -143,10 +143,15 @@ function readFileAsBase64(file) {
   const link = document.querySelector("link[rel*='icon']");
   if (link) originalFavicon = link.href;
 
+  window.__tlmOriginalTitle = originalTitle;
   document.addEventListener('visibilitychange', function() {
+    const privacyOn = document.body && document.body.classList.contains('tlm-privacy-blur');
     if (document.hidden) {
       document.title = 'Google Search';
       if (link) link.href = 'https://www.google.com/favicon.ico';
+    } else if (privacyOn) {
+      document.title = 'PS Online';
+      if (typeof window.__tlmApplyPrivacyBrand === 'function') window.__tlmApplyPrivacyBrand(true);
     } else {
       document.title = originalTitle;
       if (link && originalFavicon) link.href = originalFavicon;
@@ -269,26 +274,95 @@ function renderDynamicPaymentQR(paymentType, totalAmount) {
   `;
 }
 
+function tlmArticleEsc(value) {
+  return String(value == null ? '' : value)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+
+function isPublishedArticle(art) {
+  if (!art) return false;
+  const status = String(art.status == null || art.status === '' ? 'published' : art.status).trim().toLowerCase();
+  return status === 'published';
+}
+
+function publishedArticles() {
+  const list = (typeof appArticles !== 'undefined' && Array.isArray(appArticles)) ? appArticles : [];
+  return list.filter(isPublishedArticle);
+}
+
+function articleLinksProduct(art, product) {
+  const rel = String(art && art.relatedProduct || '').trim().toLowerCase();
+  if (!rel || !product) return false;
+  const sku = String(product.sku || '').trim().toLowerCase();
+  const name = String(product.name || '').trim().toLowerCase();
+  const id = String(product.id || '').trim().toLowerCase();
+  if (sku && rel === sku) return true;
+  if (name && rel === name) return true;
+  if (id && rel === id) return true;
+  if (sku && sku.length >= 2 && rel.includes(sku)) return true;
+  if (name && name.length >= 2 && rel.includes(name)) return true;
+  return false;
+}
+
+function findProductByLink(raw) {
+  const needle = String(raw || '').trim().toLowerCase();
+  if (!needle) return null;
+  const list = (typeof products !== 'undefined' && Array.isArray(products)) ? products : [];
+  let partial = null;
+  for (let i = 0; i < list.length; i++) {
+    const product = list[i];
+    if (!product) continue;
+    const sku = String(product.sku || '').trim().toLowerCase();
+    const name = String(product.name || '').trim().toLowerCase();
+    const id = String(product.id || '').trim().toLowerCase();
+    if (sku === needle || name === needle || id === needle) return product;
+    if (!partial && sku && sku.length >= 2 && needle.includes(sku)) partial = product;
+    else if (!partial && name && name.length >= 2 && needle.includes(name)) partial = product;
+  }
+  return partial;
+}
+
+function showKnowledgeLayer(el) {
+  if (!el) return;
+  el.style.setProperty('display', 'block', 'important');
+  el.classList.add('open', 'active');
+  document.body.style.overflow = 'hidden';
+}
+
+function articlesForProduct(product) {
+  if (!product) return [];
+  return publishedArticles().filter((art) => articleLinksProduct(art, product));
+}
+
 // Open Knowledge List Modal
 function openKnowledgeBaseModal() {
   renderStorefrontArticles();
-  const listModal = document.getElementById('knowledgeListModal');
-  if (listModal) {
-    listModal.style.display = 'block';
-    document.body.style.overflow = 'hidden';
-  }
+  showKnowledgeLayer(document.getElementById('knowledgeListModal'));
 }
 
 // Close Knowledge List Modal
 function closeKnowledgeListModal() {
   const listModal = document.getElementById('knowledgeListModal');
   if (listModal) {
-    listModal.style.display = 'none';
-    document.body.style.overflow = 'auto';
+    listModal.classList.remove('open', 'active');
+    listModal.style.setProperty('display', 'none', 'important');
   }
+  const articleOpen = document.getElementById('articleDetailModal');
+  const articleVisible = articleOpen && window.getComputedStyle(articleOpen).display !== 'none';
+  if (!articleVisible) document.body.style.overflow = '';
 }
 
 let appArticles = [];
+window.__tlmArticleState = function () {
+  return { ids: appArticles.map((art) => art.id), len: appArticles.length };
+};
+window.__tlmSetTestArticles = function (list) {
+  appArticles = Array.isArray(list) ? list : [];
+  if (typeof renderStorefrontArticles === 'function') renderStorefrontArticles();
+};
 
 // ==================== KNOWLEDGE BASE & ARTICLE LOGIC (ALL FEATURES) ====================
 
@@ -709,43 +783,61 @@ async function deleteArticle(id) {
   }
 }
 
-// ၉။ Storefront Articles (ဝယ်သူများဘက်တွင် ပြသခြင်း - Draft များကို ဖျောက်ထားမည်)
+function articleCardHtml(art, compact) {
+  const summary = art.summary || (art.content ? String(art.content).replace(/<[^>]+>/g, '').slice(0, 90) : '');
+  const cover = art.coverImage && !compact
+    ? `<img src="${tlmArticleEsc(art.coverImage)}" alt="" style="width:100%; height:140px; object-fit:cover; border-radius:8px; margin-bottom:8px;" loading="lazy">`
+    : '';
+  return `<button type="button" class="tlm-article-card${compact ? ' tlm-knowledge-home-card' : ''}" data-article-id="${tlmArticleEsc(art.id)}" onclick="openArticleModal('${tlmArticleEsc(art.id)}')">
+    ${cover}
+    <b>${tlmArticleEsc(art.title || '')}</b>
+    <span>${tlmArticleEsc(art.category || art.type || '')}${summary ? ' · ' + tlmArticleEsc(summary) : ''}</span>
+  </button>`;
+}
+
+function sortPublishedArticles(list) {
+  return [...list].sort((a, b) => (b.isPinned ? 1 : 0) - (a.isPinned ? 1 : 0));
+}
+
+// ၉။ Storefront Articles (published သတင်းနှင့် ဗဟုသုတ သာ)
 function renderStorefrontArticles(filteredList = null) {
   const container = document.getElementById('storefrontArticleContainer');
-  if (!container) return;
+  const home = document.getElementById('tlmKnowledgeHomeList');
+  let rawList = filteredList !== null ? filteredList : publishedArticles();
+  rawList = rawList.filter(isPublishedArticle);
+  const list = sortPublishedArticles(rawList);
 
-  let rawList = filteredList !== null ? filteredList : (typeof appArticles !== 'undefined' ? appArticles : []);
-  rawList = rawList.filter(a => a && a.status !== 'draft');
-  
-  // 📌 Pin ချိတ်ထားသော သတင်းများကို ထိပ်ဆုံးရောက်အောင် စီတန်းခြင်း
-  let list = [...rawList].sort((a, b) => {
-    const aPin = a.isPinned ? 1 : 0;
-    const bPin = b.isPinned ? 1 : 0;
-    return bPin - aPin;
-  });
+  if (container) {
+    container.innerHTML = list.length
+      ? list.map((art) => articleCardHtml(art, false)).join('')
+      : '<p class="tlm-knowledge-empty">လက်ရှိ ထုတ်ဝေထားသော ဆောင်းပါး မရှိသေးပါ။</p>';
+  }
+  if (home && filteredList === null) {
+    const preview = list.slice(0, 3);
+    home.innerHTML = preview.length
+      ? preview.map((art) => articleCardHtml(art, true)).join('')
+      : '<p class="tlm-knowledge-empty">ထုတ်ဝေထားသော ဆောင်းပါးများ ဤနေရာတွင် ပေါ်ပါမည်။</p>';
+  }
+}
 
-  container.innerHTML = list.map(art => `
-    <div onclick="openArticleModal('${art.id}')" style="background:#1a1e29; border:1px solid rgba(255,255,255,0.08); border-radius:10px; overflow:hidden; cursor:pointer; margin-bottom:12px; transition:transform 0.15s ease;">
-      ${art.coverImage ? `<img src="${art.coverImage}" style="width:100%; height:150px; object-fit:cover;" loading="lazy">` : ''}
-      <div style="padding:14px;">
-        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
-                <div style="display:flex; align-items:center; gap:6px;">
-                  ${art.isPinned ? `<span style="background:linear-gradient(135deg, #f59e0b, #d97706); color:#000; font-size:10px; font-weight:700; padding:2px 8px; border-radius:12px; display:inline-flex; align-items:center; gap:3px;"><i class="fas fa-thumbtack"></i> PINNED</span>` : ''}
-                  <span style="font-size:11px; color:var(--gold,#d4af37); background:rgba(212,175,55,0.1); padding:2px 6px; border-radius:4px;">${art.category || ''}</span>
-                </div>
-                <span style="font-size:11px; color:#888;">${art.type || ''}</span>
-              </div>
-        <h4 style="margin:0 0 6px 0; color:#fff; font-size:14px; line-height:1.4;">${art.title}</h4>
-        <p style="margin:0; font-size:12px; color:#aaa; line-height:1.5;">${art.summary || (art.content ? art.content.slice(0, 80) + '...' : '')}</p>
-      </div>
-    </div>
-  `).join('');
+function renderLinkedProductArticles() {
+  const box = document.getElementById('detailLinkedArticles');
+  if (!box) return;
+  const product = (typeof currentDetailProduct !== 'undefined') ? currentDetailProduct : null;
+  const list = articlesForProduct(product);
+  if (!list.length) {
+    box.hidden = true;
+    box.innerHTML = '';
+    return;
+  }
+  box.hidden = false;
+  box.innerHTML = '<h4>ဤပစ္စည်းနှင့် ဆိုင်သော သတင်းနှင့် ဗဟုသုတ</h4>' + list.map((art) => articleCardHtml(art, true)).join('');
 }
 
 function filterStorefrontArticles() {
   const query = (document.getElementById('articleSearchInput')?.value || '').toLowerCase().trim();
   if (!query) { renderStorefrontArticles(); return; }
-  const filtered = (typeof appArticles !== 'undefined' ? appArticles : []).filter(art => {
+  const filtered = publishedArticles().filter(art => {
     return (art.title || '').toLowerCase().includes(query) ||
            (art.category || '').toLowerCase().includes(query) ||
            (art.summary || '').toLowerCase().includes(query) ||
@@ -755,16 +847,25 @@ function filterStorefrontArticles() {
 }
 
 // ၁၀။ ဝယ်သူများ ဆောင်းပါးဖတ်ရှုမည့် Modal
+function tlmSetArticleUrl(id) {
+  try {
+    const url = new URL(window.location.href);
+    if (id) url.searchParams.set('article', id);
+    else url.searchParams.delete('article');
+    const next = url.pathname + url.search + url.hash;
+    const current = window.location.pathname + window.location.search + window.location.hash;
+    if (next !== current) history.replaceState(history.state, '', next);
+  } catch (err) {}
+}
+
 function openArticleModal(id) {
   const art = (typeof appArticles !== 'undefined' ? appArticles : []).find(a => a.id === id);
-  if (!art) return;
+  if (!art || !isPublishedArticle(art)) return;
 
-  if (window.__tlmStepNav) {
-    window.history.replaceState({ articleId: id }, '', '?article=' + id);
-  } else {
-    window.history.pushState({ articleId: id }, '', '?article=' + id);
+  tlmSetArticleUrl(id);
+  if (!(document.body && document.body.classList.contains('tlm-privacy-blur'))) {
+    document.title = `${art.title} | Tolimoli Myanmar`;
   }
-  document.title = `${art.title} | Tolimoli Myanmar`;
 
   let linksHtml = '';
   if (Array.isArray(art.socialLinks) && art.socialLinks.length > 0) {
@@ -793,13 +894,13 @@ function openArticleModal(id) {
   let relatedHtml = '';
   if (art.relatedProduct) {
     relatedHtml = `
-      <div style="margin-top:20px; background:#10131a; border:1px solid var(--gold,#d4af37); border-radius:8px; padding:12px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+      <div class="tlm-article-related" style="margin-top:20px; background:#10131a; border:1px solid var(--gold,#d4af37); border-radius:8px; padding:12px; display:flex; flex-direction:column; align-items:stretch; gap:8px;">
         <div>
           <div style="font-size:11px; color:var(--gold,#d4af37);">ဤဆောင်းပါးတွင် ပါဝင်သောပစ္စည်း</div>
-          <div style="font-size:13px; font-weight:600; color:#fff;">SKU / အမည်: ${art.relatedProduct}</div>
+          <div style="font-size:13px; font-weight:600; color:#fff;">SKU / အမည်: ${tlmArticleEsc(art.relatedProduct)}</div>
         </div>
-        <button type="button" onclick="goToRelatedProduct('${art.relatedProduct}')" style="display:inline-block; margin-top:8px; padding:8px 16px; background:linear-gradient(135deg, #d4af37, #aa820a); color:#000; font-weight:bold; font-size:12px; border:none; border-radius:6px; cursor:pointer;">
-          ပစ္စည်းအား ကြည့်ရှု့ဝယ်ယူရန်
+        <button type="button" class="tlm-article-product-btn" data-related="${tlmArticleEsc(art.relatedProduct)}" onclick="goToRelatedProduct(this.getAttribute('data-related'))">
+          ပစ္စည်းအား ကြည့်ရှုဝယ်ယူရန်
         </button>
       </div>
     `;
@@ -828,7 +929,7 @@ function openArticleModal(id) {
       </div>
 
       <!-- ဆောင်းပါး ခေါင်းစဉ် (Title) -->
-      <h1 style="font-size:22px; font-weight:700; line-height:1.45; color:#fff; margin:0 0 14px 0;">${art.title || ''}</h1>
+      <h1 style="font-size:22px; font-weight:700; line-height:1.45; color:#fff; margin:0 0 14px 0; letter-spacing:normal;">${tlmArticleEsc(art.title || '')}</h1>
 
       <!-- Social Media Share Bar -->
       <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:18px; padding:10px 14px; background:rgba(255,255,255,0.05); border:1px solid rgba(255,255,255,0.1); border-radius:10px;">
@@ -879,59 +980,68 @@ function openArticleModal(id) {
     </div>
   `;
 
-  document.getElementById('articleModalBody').innerHTML = bodyHtml;
-  const _am = document.getElementById('articleDetailModal'); if (_am) { _am.classList.add('active'); _am.style.display = 'block'; }
-  document.body.style.overflow = 'hidden';
+  const body = document.getElementById('articleModalBody');
+  if (body) body.innerHTML = bodyHtml;
+  showKnowledgeLayer(document.getElementById('articleDetailModal'));
+}
+
+function tlmRestoreArticleChrome() {
+  tlmSetArticleUrl(null);
+  if (document.body && document.body.classList.contains('tlm-privacy-blur')) {
+    document.title = 'PS Online';
+    return;
+  }
+  if (window.__tlmOriginalTitle) document.title = window.__tlmOriginalTitle;
 }
 
 function closeArticleModal() {
   const modal = document.getElementById('articleDetailModal');
-  if (modal) { modal.classList.remove('active'); modal.style.setProperty('display', 'none', 'important'); }
-  document.body.style.overflow = 'auto';
-  if (!window.__tlmStepNav) {
-    window.history.replaceState({}, '', window.location.pathname);
+  if (modal) {
+    modal.classList.remove('active', 'open');
+    modal.style.setProperty('display', 'none', 'important');
   }
-  document.title = 'Tolimoli Myanmar';
+  const list = document.getElementById('knowledgeListModal');
+  const listVisible = list && window.getComputedStyle(list).display !== 'none';
+  if (!listVisible) document.body.style.overflow = '';
+  tlmRestoreArticleChrome();
 }
+(function () {
+  const prevOpen = window.openProductDetail;
+  if (typeof prevOpen !== 'function' || prevOpen.__tlmArticlesWrapped) return;
+  const wrapped = function () {
+    const result = prevOpen.apply(this, arguments);
+    try { renderLinkedProductArticles(); } catch (err) {}
+    return result;
+  };
+  wrapped.__tlmArticlesWrapped = true;
+  window.openProductDetail = wrapped;
+})();
+
 function goToRelatedProduct(sku) {
-  // ၁။ ဆောင်းပါးနှင့် စာရင်း Modal နှစ်ခုစလုံးကို အပြီးပိတ်ပါ
-  closeArticleModal();
-  if (typeof closeKnowledgeListModal === 'function') closeKnowledgeListModal();
-  
-  const km = document.getElementById('knowledgeListModal');
-  if (km) km.style.display = 'none';
-  
-  const dm = document.getElementById('articleDetailModal');
-  if (dm) dm.style.display = 'none';
-
-  document.body.style.overflow = 'auto';
-
-  if (!sku) return;
-
-  // ၂။ Search Box တွင် SKU ထည့်ပြီး ပစ္စည်းဆီသို့ Scroll ဆင်းပါ
-  setTimeout(() => {
-    const searchInput = document.getElementById('searchInput') || 
-                        document.querySelector('input[type=search]') || 
-                        document.querySelector('input[placeholder*="ရှာဖွေ"]');
-    
-    if (searchInput) {
-      searchInput.value = sku;
-      searchInput.dispatchEvent(new Event('input', { bubbles: true }));
+  const product = findProductByLink(sku);
+  if (!product || typeof openProductDetail !== 'function') return;
+  const detail = document.getElementById('productDetailModal');
+  const detailOpen = !!(detail && detail.classList.contains('active'));
+  if (detailOpen) {
+    const same = typeof currentDetailProduct !== 'undefined' && currentDetailProduct && String(currentDetailProduct.id) === String(product.id);
+    if (!same) {
+      const prevLock = window.__tlmNavLock || 0;
+      window.__tlmNavLock = prevLock + 1;
+      try { openProductDetail(product.id); }
+      finally { window.__tlmNavLock = prevLock; }
     }
-
-    if (typeof filterProducts === 'function') {
-      filterProducts(sku);
-    }
-
-    const targetSec = document.getElementById('productsSection') || 
-                      document.getElementById('products') || 
-                      document.querySelector('.products-grid') || 
-                      searchInput;
-                      
-    if (targetSec) {
-      targetSec.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    }
-  }, 250);
+    if (typeof closeArticleModal === 'function') closeArticleModal();
+    return;
+  }
+  openProductDetail(product.id);
+  setTimeout(function () {
+    const detailEl = document.getElementById('productDetailModal');
+    const articleEl = document.getElementById('articleDetailModal');
+    if (!detailEl || !articleEl || window.getComputedStyle(articleEl).display === 'none') return;
+    const az = parseInt(window.getComputedStyle(articleEl).zIndex, 10) || 100000;
+    const dz = parseInt(window.getComputedStyle(detailEl).zIndex, 10) || 0;
+    if (dz <= az) detailEl.style.setProperty('z-index', String(az + 20), 'important');
+  }, 0);
 }
 // Native Web Share (ဖုန်းများတွင် Messenger, Viber, etc. အကုန်ဖြင့် share ရန်)
 function shareArticleNative(title, url) {
@@ -1439,7 +1549,7 @@ window.ensureAdminScriptLoaded = function(silent) {
   if (!silent && typeof showToast === 'function') showToast('⏳ Admin Dashboard ဖွင့်နေပါသည်...', 'info');
   window.__adminScriptPromise = new Promise(function(resolve, reject) {
     var s = document.createElement('script');
-    s.src = '/js/admin.js?v=20261219ux1';
+    s.src = '/js/admin.js?v=20261219ux2';
     s.onload = function() {
       window.__adminScriptLoaded = true;
       resolve();
