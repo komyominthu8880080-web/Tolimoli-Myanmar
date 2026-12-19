@@ -1,3 +1,89 @@
+// === TLM UNIFIED BACK STACK GUARD (20261219v11) ===
+(function () {
+  function isShown(el) {
+    if (!el) return false;
+    const st = getComputedStyle(el);
+    return (
+      el.classList.contains('active') ||
+      el.classList.contains('open') ||
+      (st.display !== 'none' && st.visibility !== 'hidden' && st.opacity !== '0')
+    );
+  }
+
+  function closeModalSafe(id) {
+    const el = document.getElementById(id);
+    if (!el) return;
+    if (typeof window.closeModal === 'function') {
+      try { window.closeModal(id); } catch (e) {}
+    }
+    el.classList.remove('active', 'open');
+    el.style.display = 'none';
+  }
+
+  // Run BEFORE every other popstate listener (capture: true at top of ui-shell.js)
+  window.addEventListener('popstate', function (e) {
+    // 1. Custom fullscreen video lightbox
+    const vlb = document.getElementById('tlmVideoLightbox');
+    if (vlb && vlb.style.display === 'flex') {
+      vlb.style.display = 'none';
+      const body = document.getElementById('tlmVideoLbBody');
+      if (body) body.innerHTML = '';
+      e.stopImmediatePropagation();
+      return;
+    }
+
+    // 2. Gallery 1688 lightbox
+    const lb = document.getElementById('tlmLuxLightbox');
+    if (lb && (lb.classList.contains('open') || (Date.now() - (window.__tlmLbOpenAt || 0) < 350))) {
+      lb.classList.remove('open');
+      const box = lb.querySelector('#tlmLbContent');
+      if (box) box.innerHTML = '';
+      window.__tlmLastLbClose = Date.now();
+      e.stopImmediatePropagation();
+      return;
+    }
+
+    // 3. Discreet Live Support Chat modal
+    const chat = document.getElementById('liveChatModal');
+    if (isShown(chat)) {
+      closeModalSafe('liveChatModal');
+      e.stopImmediatePropagation();
+      return;
+    }
+
+    // 4. "ဆိုင်ရှင်ထံ မေးမြန်းရန်" inquiry choice modal
+    const inq = document.getElementById('tlmChatInquiryModal');
+    if (isShown(inq)) {
+      if (typeof window.tlmCloseChatInquiry === 'function') {
+        try { window.tlmCloseChatInquiry(); } catch (err) {}
+      }
+      inq.classList.remove('active', 'open');
+      inq.style.display = 'none';
+      e.stopImmediatePropagation();
+      return;
+    }
+
+    // 5. Product Detail modal (closes last, returning to Main Menu)
+    const pd = document.getElementById('productDetailModal');
+    if (isShown(pd)) {
+      if (typeof window.tlmStopAllVideos === 'function') window.tlmStopAllVideos(pd);
+      closeModalSafe('productDetailModal');
+      e.stopImmediatePropagation();
+      return;
+    }
+  }, true);
+
+  // Push history layer when opening Inquiry modal, Live Chat, or Fullscreen Video
+  document.addEventListener('click', function (e) {
+    if (e.target.closest('[onclick*="tlmOpenChatInquiry"], [onclick*="inquireProductInLiveChat"], .detail-chat-btn, #detailChatBtn')) {
+      try { history.pushState({ tlmLayer: 'inquiry' }, ''); } catch (err) {}
+    } else if (e.target.closest('[onclick*="liveChatModal"], #tlmChatInquiryModal button')) {
+      try { history.pushState({ tlmLayer: 'liveChat' }, ''); } catch (err) {}
+    } else if (e.target.closest('.tlm-zoom-hint, .tlm-video-expand-btn, [onclick*="openLightbox"]')) {
+      try { history.pushState({ tlmLayer: 'lightbox' }, ''); } catch (err) {}
+    }
+  }, true);
+})();
 
 window.__tlmLbOpenAt = 0;
 document.addEventListener('click', (e) => {
@@ -1663,48 +1749,4 @@ document.addEventListener('click', (e) => {
       if (setupCategoryShareBar() || tries > 20) clearInterval(iv);
     }, 250);
   });
-})();
-
-// === TLM LAYERED BACK GUARD (20261219v9) ===
-(function () {
-  function isVisibleModal(el) {
-    if (!el) return false;
-    const st = getComputedStyle(el);
-    return el.classList.contains('active') || el.classList.contains('open') || (st.display !== 'none' && st.visibility !== 'hidden');
-  }
-
-  window.addEventListener('popstate', function (e) {
-    // 1. Close custom fullscreen video lightbox first
-    const vlb = document.getElementById('tlmVideoLightbox');
-    if (vlb && vlb.style.display === 'flex') {
-      vlb.style.display = 'none';
-      const body = document.getElementById('tlmVideoLbBody');
-      if (body) body.innerHTML = '';
-      e.stopImmediatePropagation();
-      return;
-    }
-
-    // 2. Close liveChatModal before productDetailModal
-    const chat = document.getElementById('liveChatModal');
-    if (isVisibleModal(chat)) {
-      if (typeof window.closeModal === 'function') {
-        window.closeModal('liveChatModal');
-      } else {
-        chat.classList.remove('active', 'open');
-        chat.style.display = 'none';
-      }
-      e.stopImmediatePropagation();
-      return;
-    }
-  }, true);
-
-  // Push history entry when opening chat modal from anywhere
-  document.addEventListener('click', function (e) {
-    if (e.target.closest('[onclick*="liveChatModal"], .chat-btn, #detailChatBtn')) {
-      try { history.pushState({ tlmLayer: 'liveChat' }, ''); } catch (err) {}
-    }
-    if (e.target.closest('.tlm-video-expand-btn, .tlm-zoom-hint')) {
-      try { history.pushState({ tlmLayer: 'videoLightbox' }, ''); } catch (err) {}
-    }
-  }, true);
 })();
