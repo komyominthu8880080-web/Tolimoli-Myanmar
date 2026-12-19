@@ -65,6 +65,67 @@ async function shoot(page, file) {
   await page.screenshot({ path: path.join(ARTIFACTS, file), fullPage: false });
 }
 
+async function assertHomepageLayout(page, label) {
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await page.waitForSelector('#productGrid .product-card .img-wrap', { timeout: 8000 });
+  const layout = await page.evaluate(() => {
+    const pick = (sel) => document.querySelector(sel);
+    const y = (el) => el.getBoundingClientRect().top + window.scrollY;
+    const nodes = ['#promoBannerBar', '.tlm-hero', '#tlmTrustBar', '#storyCategorySection', '#productGrid'].map(pick);
+    const promo = pick('#promoBannerBar');
+    const trust = pick('#tlmTrustBar');
+    const hero = pick('.tlm-hero');
+    const h1 = pick('.tlm-hero h1');
+    const nav = pick('.tlm-bottom-pill').getBoundingClientRect();
+    const labelEl = pick('.story-cat-label').getBoundingClientRect();
+    const img = pick('#productGrid .product-card .img-wrap').getBoundingClientRect();
+    const promoCs = getComputedStyle(promo);
+    const trustCs = getComputedStyle(trust);
+    return {
+      tops: nodes.map((el) => (el ? y(el) : null)),
+      scrollY: window.scrollY,
+      heroH: hero.getBoundingClientRect().height,
+      promoH: promo.getBoundingClientRect().height,
+      promoOn: promoCs.display !== 'none',
+      promoClip: promoCs.textOverflow,
+      promoRadius: parseFloat(promoCs.borderRadius) || 0,
+      promoText: promo.textContent,
+      trustH: trust.getBoundingClientRect().height,
+      trustBorder: trustCs.borderTopStyle,
+      trustRules: document.querySelectorAll('#tlmTrustBar .tlm-trust-rule').length,
+      h1Spacing: getComputedStyle(h1).letterSpacing,
+      noHeroLogo: !document.querySelector('.tlm-hero-mark') && !document.querySelector('.tlm-hero p'),
+      noKnowledge: !document.getElementById('tlmKnowledgeHome'),
+      quietCard: !document.querySelector('#productGrid .btn-quick-add-cart, #productGrid .badge-stock, #productGrid .product-card-actions') && !!document.querySelector('#productGrid .tlm-price-pill'),
+      labelBottom: labelEl.bottom,
+      labelTop: labelEl.top,
+      navTop: nav.top,
+      photo: Math.min(img.bottom, nav.top, window.innerHeight) - Math.max(img.top, 0),
+      imgTop: img.top,
+      narrow: window.innerWidth < 500
+    };
+  });
+  assert.ok(layout.tops.every((top) => top !== null), label + ': homepage block missing');
+  for (let i = 1; i < layout.tops.length; i++) {
+    assert.ok(layout.tops[i] >= layout.tops[i - 1] - 1, label + ': homepage order ' + layout.tops.join(' > '));
+  }
+  assert.ok(layout.scrollY < 2, label + ': page was scrolled');
+  assert.ok(layout.heroH > 40 && layout.heroH <= 200, label + ': hero height ' + layout.heroH);
+  assert.ok(layout.promoOn, label + ': promotion banner is off');
+  assert.ok(layout.promoText.includes('ကြိုဆိုပါသည်'), label + ': promo text missing');
+  assert.notStrictEqual(layout.promoClip, 'ellipsis', label + ': promo text is truncated');
+  if (layout.narrow) assert.ok(layout.promoRadius >= 16, label + ': mobile promo is not a pill');
+  assert.strictEqual(layout.trustBorder, 'none', label + ': trust bar still has a box');
+  assert.ok(layout.trustRules >= 2, label + ': trust line has no gold rules');
+  assert.ok(layout.trustH > 0 && layout.trustH <= 48, label + ': trust bar is not a thin line (' + layout.trustH + 'px)');
+  assert.ok(layout.h1Spacing === 'normal' || layout.h1Spacing === '0px', label + ': Myanmar hero headline has letter-spacing');
+  assert.strictEqual(layout.noHeroLogo, true, label + ': hero still has the logo box or subtitle');
+  assert.strictEqual(layout.noKnowledge, true, label + ': knowledge preview is still on the homepage');
+  assert.strictEqual(layout.quietCard, true, label + ': homepage card still shows cart or stock controls');
+  assert.ok(layout.labelTop >= 0 && layout.labelBottom <= layout.navTop + 1, label + ': bottom nav covers a category label');
+  assert.ok(layout.imgTop < layout.navTop && layout.photo >= 100, label + ': first product photo is not on screen (' + layout.photo + 'px)');
+}
+
 async function trustBarText(page) {
   return page.evaluate(() => {
     const bar = document.getElementById('tlmTrustBar');
@@ -126,6 +187,7 @@ async function main() {
     assert.strictEqual(trust.insidePromo, false, 'trust bar is not inside the promotion banner');
     assert.strictEqual(trust.belowHero, true, 'trust bar sits under the hero');
     assert.ok(trust.left >= -1 && trust.right <= 1281, 'trust bar overflows the desktop viewport');
+    await assertHomepageLayout(page, 'desktop 1280');
     await page.evaluate((list) => window.__tlmSetTestArticles(list), [
       { id: 'pub-1', title: 'လျှို့ဝှက်ထုပ်ပိုးနည်း', status: 'published', category: 'ဗဟုသုတ', summary: 'အပြင်မှ မသိအောင် ထုပ်ပိုးပါ', content: 'ဤသည်မှာ ဆောင်းပါးအပြည့်အစုံ ဖြစ်ပါသည်။', relatedProduct: 'SKU-UX2' },
       { id: 'draft-1', title: 'မူကြမ်း သီးသန့်', status: 'draft', category: 'ဗဟုသုတ', summary: 'မပြရ', content: 'draft secret', relatedProduct: 'SKU-UX2' },
@@ -144,15 +206,16 @@ async function main() {
     await shoot(page, 'ux2-trust-bar-desktop.png');
 
     const homeArticles = await page.evaluate(() => ({
-      titles: [...document.querySelectorAll('#tlmKnowledgeHomeList .tlm-article-card b')].map((el) => el.textContent.trim()),
-      menu: !!document.querySelector('#tlmMenuDrawer button[onclick*="openKnowledgeBaseModal"]')
+      homeGone: !document.getElementById('tlmKnowledgeHome'),
+      menu: !!document.querySelector('#tlmMenuDrawer button[onclick*="openKnowledgeBaseModal"]'),
+      search: !!document.getElementById('tlmSearchArticlesBtn')
     }));
+    assert.strictEqual(homeArticles.homeGone, true, 'homepage knowledge preview is still present');
     assert.ok(homeArticles.menu, 'menu drawer link to knowledge is missing');
-    assert.ok(homeArticles.titles.includes('လျှို့ဝှက်ထုပ်ပိုးနည်း'));
-    assert.ok(homeArticles.titles.includes('အထွေထွေ ဗဟုသုတ'));
-    assert.ok(!homeArticles.titles.includes('မူကြမ်း သီးသန့်'), 'draft article is on the homepage');
+    assert.ok(homeArticles.search, 'search area link to articles is missing');
 
-    await page.click('#tlmKnowledgeHomeAll');
+    await page.evaluate(() => { if (typeof tlmOpenSearchOverlay === 'function') tlmOpenSearchOverlay(); });
+    await page.click('#tlmSearchArticlesBtn');
     await page.waitForFunction(() => getComputedStyle(document.getElementById('knowledgeListModal')).display !== 'none');
     const listTitles = await page.evaluate(() => [...document.querySelectorAll('#storefrontArticleContainer .tlm-article-card b')].map((el) => el.textContent.trim()));
     assert.deepStrictEqual(listTitles.filter((t) => t === 'မူကြမ်း သီးသန့်'), [], 'draft article is in the public list');
@@ -241,6 +304,7 @@ async function main() {
     trust = await trustBarText(page);
     assert.deepStrictEqual(trust.items.map((row) => row.text), DEFAULTS);
     assert.ok(trust.left >= -1 && trust.right <= 391, 'trust bar overflows at 390px: ' + trust.right);
+    await assertHomepageLayout(page, 'mobile 390');
     await shoot(page, 'ux2-trust-bar-mobile.png');
     await page.evaluate((list) => window.__tlmSetTestArticles(list), [
       { id: 'pub-1', title: 'လျှို့ဝှက်ထုပ်ပိုးနည်း', status: 'published', category: 'ဗဟုသုတ', summary: 'အပြင်မှ မသိအောင် ထုပ်ပိုးပါ', content: 'ဤသည်မှာ ဆောင်းပါးအပြည့်အစုံ ဖြစ်ပါသည်။', relatedProduct: 'SKU-UX2' },

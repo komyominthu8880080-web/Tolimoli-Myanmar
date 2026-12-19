@@ -804,8 +804,10 @@ window.addEventListener('load', function() {
       if (!bar || !txt) return;
       if (botConfig.promoEnable && botConfig.promoText) {
         txt.textContent = botConfig.promoText;
+        bar.title = botConfig.promoText;
         bar.style.display = 'block';
       } else {
+        bar.title = '';
         bar.style.display = 'none';
       }
     };
@@ -820,10 +822,10 @@ window.addEventListener('load', function() {
         return;
       }
       bar.hidden = false;
-      bar.innerHTML = items.map(function (item, idx) {
+      bar.innerHTML = '<span class="tlm-trust-rule" aria-hidden="true"></span>' + items.map(function (item, idx) {
         const dot = idx ? '<span class="tlm-trust-dot" aria-hidden="true">·</span>' : '';
         return dot + '<span class="tlm-trust-item">' + tlmEscHtml(item) + '</span>';
-      }).join('');
+      }).join('') + '<span class="tlm-trust-rule" aria-hidden="true"></span>';
     };
 
     window.tlmSyncTrustBarEditor = function () {
@@ -1748,71 +1750,12 @@ orders = deduplicateOrders(raw);
 
         return `
           <div class="product-card ${isOutOfStock ? 'out-of-stock' : ''}" onclick="openProductDetail('${esc(p.id)}')" style="cursor: pointer;">
-            ${isOutOfStock ? '<div class="out-of-stock-banner">❌ ပစ္စည်းကုန်ပါပြီ</div>' : ''}
-            <button class="btn-card-wishlist ${isWishlisted ? 'active' : ''}" onclick="event.stopPropagation(); toggleWishlist('${esc(p.id)}')" title="အသဲပုံ (Wishlist)">
-              <i class="${isWishlisted ? 'fas' : 'far'} fa-heart"></i>
-            </button>
             <div class="img-wrap">
-              ${badgeHtml}
-              ${nonCodBadge}
-              ${(safeDiscountReason && !isOutOfStock) ? `
-                <span class="badge-discount-reason" title="${safeDiscountReason}">
-                  <i class="fas fa-percent"></i> ${safeDiscountReason}
-                </span>
-              ` : ''}
-              ${safeSku ? `<span class="badge-sku">${safeSku}</span>` : ''}
               <img src="${safeMainImg}" alt="${displayName}" loading="lazy" onerror="if(!this.dataset.fb){this.dataset.fb='1';this.src='/logo.png';}else{this.onerror=null;}">
             </div>
             <div class="card-body">
               <h3 class="product-title">${displayName}</h3>
-              <div class="specs-badge-box">
-                ${p.weight ? `<span class="spec-mini-tag">⚖️ ${p.weight}</span>` : ''}
-                ${p.length ? `<span class="spec-mini-tag">📏 ${p.length}</span>` : ''}
-              </div>
-
-              <!-- FLASH SALE COUNTDOWN TIMER (FOR DISCOUNTED ITEMS) -->
-    ${(Number(p.originalPrice) > Number(p.price) || (p.discountReason && !isOutOfStock)) ? `
-      <div class="flash-sale-timer-wrap" style="background:linear-gradient(90deg, rgba(239,68,68,0.15), rgba(245,158,11,0.15)); border:1px solid rgba(239,68,68,0.3); border-radius:6px; padding:4px 8px; margin:6px 0; display:flex; align-items:center; justify-content:space-between;">
-        <span style="font-size:10px; font-weight:bold; color:#ef4444; display:flex; align-items:center; gap:4px;">
-          <i class="fas fa-bolt fa-fade"></i> FLASH SALE
-        </span>
-        <span class="flash-sale-clock" style="font-size:10px; font-weight:bold; font-family:monospace; color:#fbbf24; background:rgba(0,0,0,0.4); padding:2px 6px; border-radius:4px; letter-spacing:0.5px;">
-          --:--:--
-        </span>
-      </div>
-    ` : ''}
-
-              <!-- PRICE DISPLAY WITH STRIKETHROUGH ORIGINAL PRICE -->
-              <div class="price-container-row">
-                <span class="product-price-current">${Number(p.price).toLocaleString()} MMK</span>
-                ${(Number(p.originalPrice) > Number(p.price)) ? `
-                  <span class="original-price-del">${Number(p.originalPrice).toLocaleString()} MMK</span>
-                  <span class="save-discount-badge">-${Math.round(((p.originalPrice - p.price) / p.originalPrice) * 100)}%</span>
-                ` : ''}
-              </div>
-              ${cardVariantsHtml}
-              <div class="product-card-actions">
-  <!-- ၁။ ခြင်းထဲထည့်မည် (အပေါ်တန်း - အပြည့်) -->
-  <button type="button" class="btn-quick-add-cart" ${isOutOfStock ? 'disabled' : ''} onclick="event.stopPropagation(); if(typeof quickAddToCart === 'function'){ quickAddToCart('${p.id}'); } else if(typeof addToCart === 'function'){ addToCart('${p.id}'); }">
-  <i class="fas fa-cart-plus"></i> ${isOutOfStock ? 'ကုန်ပြီ' : 'ခြင်းထဲထည့်မည်'}
-</button>
-
-  <!-- အောက်တန်း - ဘေးချင်းယှဉ် ၂ ခု -->
-  <div class="product-card-actions-sub">
-    <!-- ၂။ အသေးစိတ် -->
-    <button type="button" class="btn-view-detail" onclick="event.stopPropagation(); if(typeof openProductDetail==='function') openProductDetail('${p.id}');" style="pointer-events: auto !important; cursor: pointer;">
-      <i class="fas fa-eye"></i> အသေးစိတ်
-    </button>
-    <!-- ၃။ Viber -->
-    <button type="button" class="btn-viber-direct-order" onclick="event.stopPropagation(); orderViaViberDirect('${String(p.name || '').replace(/\\/g, '\\\\').replace(/'/g, "\\'")}', ${Number(p.price) || 0})">
-  <i class="fab fa-viber"></i> Viber
-</button>
-<!-- ၃။ ပစ္စည်းချင်း ယှဉ်ကြည့်မည် -->
-<button type="button" class="btn-compare-action" onclick="event.stopPropagation(); toggleProductCompare('${p.id}')">
-  <i class="fas fa-balance-scale"></i> ယှဉ်မည်
-</button>
-  </div>
-</div>
+              <div class="tlm-price-pill">${Number(p.price).toLocaleString()} Ks</div>
             </div>
           </div>
         `;
@@ -7412,6 +7355,30 @@ async function handleCustomerGateSelection(val) {
       ];
     }
 
+    window.tlmApplyHeroImage = function () {
+      const hero = document.querySelector('.tlm-hero');
+      if (!hero) return;
+      const list = Array.isArray(newsArticles) ? newsArticles : [];
+      const hit = list.find(function (item) { return item && String(item.image || '').trim(); });
+      const url = hit ? String(hit.image).trim() : '';
+      if (!url) {
+        hero.classList.remove('has-photo');
+        hero.style.backgroundImage = '';
+        return;
+      }
+      const probe = new Image();
+      probe.onload = function () {
+        hero.classList.add('has-photo');
+        hero.style.backgroundImage = 'linear-gradient(90deg, rgba(6,16,40,0.9) 0%, rgba(6,16,40,0.55) 46%, rgba(6,16,40,0.15) 100%), url("' + url.replace(/"/g, '') + '")';
+      };
+      probe.onerror = function () {
+        hero.classList.remove('has-photo');
+        hero.style.backgroundImage = '';
+      };
+      probe.src = url;
+    };
+    window.tlmApplyHeroImage();
+
     var currentNewsIdx = 0;
     function cycleNewsTicker() {
       if (newsArticles.length === 0) return;
@@ -7437,6 +7404,7 @@ async function handleCustomerGateSelection(val) {
           title, desc, image: finalImg, link
         });
         localStorage.setItem('tm_news_articles', JSON.stringify(newsArticles));
+        if (typeof window.tlmApplyHeroImage === 'function') window.tlmApplyHeroImage();
         renderAdminNewsList();
         alert('သတင်းအသစ် ထည့်သွင်းပြီးပါပြီ!');
         document.getElementById('adminNewsTitleInput').value = '';
@@ -7447,6 +7415,7 @@ async function handleCustomerGateSelection(val) {
     }
 
     function renderAdminNewsList() {
+      if (typeof window.tlmApplyHeroImage === 'function') window.tlmApplyHeroImage();
       const box = document.getElementById('adminNewsArticlesList');
       if (!box) return;
       box.innerHTML = newsArticles.map((n, i) => `

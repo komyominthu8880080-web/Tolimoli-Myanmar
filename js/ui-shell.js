@@ -178,15 +178,36 @@ document.addEventListener('click', (e) => {
     ov.classList.add('open');
     bd.classList.add('open');
     const input = document.getElementById('tlmOverlaySearchInput');
-    if (input) setTimeout(() => input.focus(), 80);
+    if (input) {
+      clearTimeout(window.__tlmSearchFocusTimer);
+      window.__tlmSearchFocusTimer = setTimeout(() => {
+        if (ov.classList.contains('open')) input.focus();
+      }, 80);
+    }
     window.tlmPushOverlay('search', window.tlmCloseSearchOverlay);
   };
 
+  window.tlmOpenArticlesFromSearch = function () {
+    clearTimeout(window.__tlmSearchFocusTimer);
+    const input = document.getElementById('tlmOverlaySearchInput');
+    if (input) input.blur();
+    const list = document.getElementById('knowledgeListModal');
+    if (list && typeof window.__tlmNavSwapLayer === 'function' && window.__tlmNavSwapLayer('tlmSearchOverlay', list)) {
+      if (typeof openKnowledgeBaseModal === 'function') openKnowledgeBaseModal();
+      return;
+    }
+    window.tlmCloseSearchOverlay();
+    if (typeof openKnowledgeBaseModal === 'function') openKnowledgeBaseModal();
+  };
+
   window.tlmCloseSearchOverlay = function (fromPop) {
+    clearTimeout(window.__tlmSearchFocusTimer);
     const ov = document.getElementById('tlmSearchOverlay');
     const bd = document.getElementById('tlmSearchBackdrop');
     if (ov) ov.classList.remove('open');
     if (bd) bd.classList.remove('open');
+    const input = document.getElementById('tlmOverlaySearchInput');
+    if (input) input.blur();
     if (!fromPop && stateStack[stateStack.length - 1]?.name === 'search') {
       stateStack.pop();
     }
