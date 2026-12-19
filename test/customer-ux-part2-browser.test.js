@@ -65,6 +65,55 @@ async function shoot(page, file) {
   await page.screenshot({ path: path.join(ARTIFACTS, file), fullPage: false });
 }
 
+async function assertHomepageLayout(page, label) {
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await page.waitForSelector('#productGrid .product-card .img-wrap', { timeout: 8000 });
+  const layout = await page.evaluate(() => {
+    const pick = (sel) => document.querySelector(sel);
+    const y = (el) => el.getBoundingClientRect().top + window.scrollY;
+    const nodes = ['#promoBannerBar', '.tlm-hero', '#tlmTrustBar', '#storyCategorySection', '#productGrid', '#tlmKnowledgeHome'].map(pick);
+    const promo = pick('#promoBannerBar');
+    const trust = pick('#tlmTrustBar');
+    const hero = pick('.tlm-hero');
+    const h1 = pick('.tlm-hero h1');
+    const nav = pick('.tlm-bottom-pill').getBoundingClientRect();
+    const labelEl = pick('.story-cat-label').getBoundingClientRect();
+    const img = pick('#productGrid .product-card .img-wrap').getBoundingClientRect();
+    const promoCs = getComputedStyle(promo);
+    const trustCs = getComputedStyle(trust);
+    return {
+      tops: nodes.map((el) => (el ? y(el) : null)),
+      scrollY: window.scrollY,
+      heroH: hero.getBoundingClientRect().height,
+      promoH: promo.getBoundingClientRect().height,
+      promoWhite: promoCs.whiteSpace,
+      promoOn: promoCs.display !== 'none',
+      trustH: trust.getBoundingClientRect().height,
+      trustBorder: trustCs.borderTopStyle,
+      h1Spacing: getComputedStyle(h1).letterSpacing,
+      labelBottom: labelEl.bottom,
+      labelTop: labelEl.top,
+      navTop: nav.top,
+      photo: Math.min(img.bottom, nav.top, window.innerHeight) - Math.max(img.top, 0),
+      imgTop: img.top
+    };
+  });
+  assert.ok(layout.tops.every((top) => top !== null), label + ': homepage block missing');
+  for (let i = 1; i < layout.tops.length; i++) {
+    assert.ok(layout.tops[i] >= layout.tops[i - 1] - 1, label + ': homepage order ' + layout.tops.join(' > '));
+  }
+  assert.ok(layout.scrollY < 2, label + ': page was scrolled');
+  assert.ok(layout.heroH > 40 && layout.heroH <= 115, label + ': hero height ' + layout.heroH);
+  assert.ok(layout.promoOn, label + ': promotion banner is off');
+  assert.ok(layout.promoH <= 32, label + ': promo is not a single line (' + layout.promoH + 'px)');
+  assert.strictEqual(layout.promoWhite, 'nowrap', label + ': promo banner wraps');
+  assert.strictEqual(layout.trustBorder, 'none', label + ': trust bar still has a box');
+  assert.ok(layout.trustH > 0 && layout.trustH <= 36, label + ': trust bar is not a thin line (' + layout.trustH + 'px)');
+  assert.ok(layout.h1Spacing === 'normal' || layout.h1Spacing === '0px', label + ': Myanmar hero headline has letter-spacing');
+  assert.ok(layout.labelTop >= 0 && layout.labelBottom <= layout.navTop + 1, label + ': bottom nav covers a category label');
+  assert.ok(layout.imgTop < layout.navTop && layout.photo >= 100, label + ': first product photo is not on screen (' + layout.photo + 'px)');
+}
+
 async function trustBarText(page) {
   return page.evaluate(() => {
     const bar = document.getElementById('tlmTrustBar');
@@ -126,6 +175,7 @@ async function main() {
     assert.strictEqual(trust.insidePromo, false, 'trust bar is not inside the promotion banner');
     assert.strictEqual(trust.belowHero, true, 'trust bar sits under the hero');
     assert.ok(trust.left >= -1 && trust.right <= 1281, 'trust bar overflows the desktop viewport');
+    await assertHomepageLayout(page, 'desktop 1280');
     await page.evaluate((list) => window.__tlmSetTestArticles(list), [
       { id: 'pub-1', title: 'လျှို့ဝှက်ထုပ်ပိုးနည်း', status: 'published', category: 'ဗဟုသုတ', summary: 'အပြင်မှ မသိအောင် ထုပ်ပိုးပါ', content: 'ဤသည်မှာ ဆောင်းပါးအပြည့်အစုံ ဖြစ်ပါသည်။', relatedProduct: 'SKU-UX2' },
       { id: 'draft-1', title: 'မူကြမ်း သီးသန့်', status: 'draft', category: 'ဗဟုသုတ', summary: 'မပြရ', content: 'draft secret', relatedProduct: 'SKU-UX2' },
@@ -241,6 +291,7 @@ async function main() {
     trust = await trustBarText(page);
     assert.deepStrictEqual(trust.items.map((row) => row.text), DEFAULTS);
     assert.ok(trust.left >= -1 && trust.right <= 391, 'trust bar overflows at 390px: ' + trust.right);
+    await assertHomepageLayout(page, 'mobile 390');
     await shoot(page, 'ux2-trust-bar-mobile.png');
     await page.evaluate((list) => window.__tlmSetTestArticles(list), [
       { id: 'pub-1', title: 'လျှို့ဝှက်ထုပ်ပိုးနည်း', status: 'published', category: 'ဗဟုသုတ', summary: 'အပြင်မှ မသိအောင် ထုပ်ပိုးပါ', content: 'ဤသည်မှာ ဆောင်းပါးအပြည့်အစုံ ဖြစ်ပါသည်။', relatedProduct: 'SKU-UX2' },

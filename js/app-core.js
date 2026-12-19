@@ -804,8 +804,10 @@ window.addEventListener('load', function() {
       if (!bar || !txt) return;
       if (botConfig.promoEnable && botConfig.promoText) {
         txt.textContent = botConfig.promoText;
+        bar.title = botConfig.promoText;
         bar.style.display = 'block';
       } else {
+        bar.title = '';
         bar.style.display = 'none';
       }
     };
