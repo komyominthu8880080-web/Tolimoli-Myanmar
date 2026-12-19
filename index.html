@@ -48,7 +48,7 @@
   <link rel="stylesheet" href="/css/style.css?v=20261219ux2">
   <meta name="theme-color" content="#061636">
   <link rel="stylesheet" href="css/luxury-ux.css?v=20261219a">
-  <link rel="stylesheet" href="css/luxury-theme.css?v=20261219home1">
+  <link rel="stylesheet" href="css/luxury-theme.css?v=20261219home2">
 </head>
 <body>
   <!-- Offline Network Banner -->
@@ -77,10 +77,8 @@
     <section class="tlm-hero" aria-label="Hero">
       <div class="tlm-hero-copy">
         <div class="tlm-hero-eyebrow tlm-latin-track">DISCREET · REFINED · DELIVERED</div>
-        <h1>လျှို့ဝှက်လုံခြုံပြီး အဆင့်မြင့်သော<br>ကိုယ်ပိုင်ရွေးချယ်မှုများ</h1>
-        <p>၁၀၀% လျှို့ဝှက်ထုပ်ပိုးမှုဖြင့် အိမ်တိုင်ရာရောက် ပို့ဆောင်ပေးသည်</p>
+        <h1>လျှို့ဝှက်လုံခြုံပြီး အဆင့်မြင့်သော ကိုယ်ပိုင်ရွေးချယ်မှုများ</h1>
       </div>
-      <img class="tlm-hero-mark" src="logo.webp" onerror="this.src='logo.png'" alt="" aria-hidden="true" decoding="async">
     </section>
     <div id="tlmTrustBar" class="tlm-trust-bar" hidden></div>
 
@@ -113,14 +111,6 @@
         <div class="tlm-skeleton-card"></div>
       </div>
     </main>
-
-    <section id="tlmKnowledgeHome" class="tlm-knowledge-home" aria-label="သတင်းနှင့် ဗဟုသုတ">
-      <div class="tlm-knowledge-home-head">
-        <h2>သတင်းနှင့် ဗဟုသုတ</h2>
-        <button type="button" id="tlmKnowledgeHomeAll" onclick="if(typeof openKnowledgeBaseModal==='function') openKnowledgeBaseModal();">အားလုံးကြည့်မည်</button>
-      </div>
-      <div id="tlmKnowledgeHomeList"></div>
-    </section>
   </div>
 
   <!-- Search Overlay Backdrop & Floating Panel -->
@@ -131,6 +121,7 @@
       <button type="button" id="tlmOverlaySearchClear" class="tlm-search-clear" aria-label="Clear search">×</button>
     </div>
     <div class="tlm-search-tools">
+      <button type="button" id="tlmSearchArticlesBtn" class="tlm-chip-btn" onclick="tlmOpenArticlesFromSearch()">📰 သတင်းနှင့် ဗဟုသုတ</button>
       <button type="button" class="tlm-chip-btn" onclick="tlmCloseSearchOverlay(); if(typeof openOrderTrackModal==='function') openOrderTrackModal(); else if(typeof openModal==='function') openModal('orderTrackModal');">📦 အော်ဒါစစ်ရန်</button>
       <button type="button" class="tlm-chip-btn" onclick="tlmCloseSearchOverlay(); if(typeof openPublicDeliveryModal==='function'){openPublicDeliveryModal();}else{const m=document.getElementById('publicDeliveryModal');if(m){m.style.display='flex';if(typeof filterPublicDeliveryList==='function')filterPublicDeliveryList('');}}if(typeof tlmPushOverlay==='function')tlmPushOverlay('publicDeliveryModal',()=>{if(typeof closePublicDeliveryModal==='function')closePublicDeliveryModal();else{const m=document.getElementById('publicDeliveryModal');if(m)m.style.display='none';}});">🚚 Deli & ဂိတ်ခွဲများ</button>
       <button type="button" class="tlm-chip-btn" onclick="tlmCloseSearchOverlay(); if(typeof openModal==='function') openModal('wishlistModal');">❤️ အသည်းပေးထားသော</button>
@@ -2345,8 +2336,8 @@
   <!-- Core Firebase & App Scripts -->
   <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
-  <script src="/js/app-core.js?v=20261219home1"></script>
-  <script src="/js/ui-features.js?v=20261219home1"></script>
+  <script src="/js/app-core.js?v=20261219home2"></script>
+  <script src="/js/ui-features.js?v=20261219home2"></script>
   <script src="/js/perf-cache.js?v=20261216z"></script>
   <script src="/js/sales-analytics-pro.js?v=20261216z" defer></script>
   <script src="/js/free-gift-system.js?v=20261219ui1"></script>
@@ -2354,7 +2345,7 @@
   <script src="/js/perf-booster.js?v=20261216z" defer></script>
   <script src="js/gallery-1688.js?v=20261219nav1"></script>
   <script src="js/lang-toggle.js?v=20261219w"></script>
-  <script src="js/ui-shell.js?v=20261219ux2"></script>
+  <script src="js/ui-shell.js?v=20261219home2"></script>
 
   <!-- Bridge: Search input + History Back & Video Mute on Modal Close -->
   <script>
