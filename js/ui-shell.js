@@ -18,6 +18,9 @@
 
   // Run BEFORE every other popstate listener (capture: true at top of ui-shell.js)
   window.addEventListener('popstate', function (e) {
+    // customer-nav.js closes exactly one screen per Back. This older ladder
+    // closed the product detail whenever it was visible and jumped to Main Menu.
+    if (window.__tlmStepNav) return;
     // 1. Custom fullscreen video lightbox
     const vlb = document.getElementById('tlmVideoLightbox');
     if (vlb && vlb.style.display === 'flex') {
@@ -71,6 +74,7 @@
 
   // Push history layer when opening Inquiry modal, Live Chat, or Fullscreen Video
   document.addEventListener('click', function (e) {
+    if (window.__tlmStepNav) return;
     if (e.target.closest('[onclick*="liveChatModal"], #tlmChatInquiryModal button')) {
       try { history.pushState({ tlmLayer: 'liveChat' }, ''); } catch (err) {}
     } else if (e.target.closest('.tlm-zoom-hint, .tlm-video-expand-btn, [onclick*="openLightbox"]')) {
@@ -117,6 +121,10 @@ document.addEventListener('click', (e) => {
 
   // History-aware Back Navigation
   window.tlmPushOverlay = function (name, closeFn) {
+    if (window.__tlmStepNav && typeof window.__tlmNavSync === 'function') {
+      window.__tlmNavSync();
+      return;
+    }
     stateStack.push({ name, closeFn });
     try {
       history.pushState({ tlmOverlay: name, depth: stateStack.length }, '');
@@ -132,6 +140,7 @@ document.addEventListener('click', (e) => {
   };
 
   window.addEventListener('popstate', (e) => {
+    if (window.__tlmStepNav) return;
     const lb = document.getElementById('tlmLuxLightbox');
     if (lb && (lb.classList.contains('open') || (Date.now() - (window.__tlmLbOpenAt || 0) < 350))) {
       lb.classList.remove('open');
@@ -430,6 +439,7 @@ document.addEventListener('click', (e) => {
     const prevClose = window.closeModal;
     if (typeof prevClose === 'function' && !prevClose.__tlmLbGuarded) {
       const wrapped = function (id) {
+        if (window.__tlmStepNav) return prevClose.apply(this, arguments);
         if (id === 'productDetailModal') {
           const lb = document.getElementById('tlmLuxLightbox');
           const lbOpen = lb && lb.classList.contains('open');
