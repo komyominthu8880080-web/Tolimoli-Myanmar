@@ -202,12 +202,31 @@
     }
   }
 
+  function isSoftStep(entry) {
+    if (!entry || entry.layerId) return false;
+    const key = String(entry.key || '');
+    return key.indexOf('product:') === 0 || key === 'checkout:step2';
+  }
+
   function layerCanStepBack(id) {
     const idx = stack.findIndex((s) => s.layerId === id);
     if (idx === -1) return false;
     const above = stack.slice(idx + 1);
     return above.every((s) => !s.layerId && String(s.key).indexOf('product:') === 0);
   }
+
+  // Checkout step 2 is its own history entry on top of the cart modal.
+  // Back / Escape / the modal back control pop only that entry.
+  window.__tlmPushCheckoutStep = function (closeFn) {
+    if (window.__tlmNavLock) return false;
+    if (stack.length && stack[stack.length - 1].key === 'checkout:step2') return true;
+    pushStep('checkout:step2', closeFn);
+    return stack.length > 0 && stack[stack.length - 1].key === 'checkout:step2';
+  };
+
+  window.__tlmIsCheckoutStep2 = function () {
+    return !!(stack.length && stack[stack.length - 1].key === 'checkout:step2');
+  };
 
   function noteClosed(id) {
     if (window.__tlmNavLock || !id) return;
@@ -218,7 +237,7 @@
 
     if (idx !== stack.length - 1) {
       const above = stack.slice(idx + 1);
-      const blocked = above.some((s) => s.layerId || String(s.key).indexOf('product:') !== 0);
+      const blocked = above.some((s) => !isSoftStep(s));
       if (blocked) {
         stack.splice(idx, 1);
         return;
@@ -281,8 +300,11 @@
 
   document.addEventListener('keydown', function (e) {
     if (e.key !== 'Escape' || !stack.length) return;
-    const tag = e.target && e.target.tagName;
-    if (tag === 'INPUT' || tag === 'TEXTAREA' || (e.target && e.target.isContentEditable)) return;
+    const onCheckoutStep2 = stack[stack.length - 1].key === 'checkout:step2';
+    if (!onCheckoutStep2) {
+      const tag = e.target && e.target.tagName;
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || (e.target && e.target.isContentEditable)) return;
+    }
     history.back();
   });
 

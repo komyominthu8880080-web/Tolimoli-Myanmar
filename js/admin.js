@@ -2512,6 +2512,7 @@ function onSearchCompanyTown(cIdx, query) {
   localStorage.setItem('tm_delivery_config', JSON.stringify(deliveryConfig));
   if ((typeof database !== 'undefined' || typeof fbDb !== 'undefined')) (typeof database !== 'undefined' ? database : fbDb).ref('shop_delivery_config').set(deliveryConfig);
   if (typeof initTownshipDatalist === 'function') initTownshipDatalist();
+  if (typeof window.tlmRefreshGroupedDeli === 'function') window.tlmRefreshGroupedDeli();
   if (typeof renderAdminDeliverySettings === 'function') renderAdminDeliverySettings();
   alert('✅ Deli အချက်အလက်များကို အောင်မြင်စွာ သိမ်းဆည်းပြီးပါပြီခင်ဗျာ။');
 }
