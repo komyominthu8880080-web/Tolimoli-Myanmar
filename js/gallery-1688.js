@@ -96,6 +96,7 @@
     if (item.type === "video") {
       if (typeof window.renderDetailVideoAt === "function") {
         window.renderDetailVideoAt(0, true);
+        appendControls(stage, idx);
         return;
       }
       var yid = toYtId(item.src);
