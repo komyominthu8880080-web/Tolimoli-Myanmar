@@ -759,7 +759,11 @@ function openArticleModal(id) {
   const art = (typeof appArticles !== 'undefined' ? appArticles : []).find(a => a.id === id);
   if (!art) return;
 
-  window.history.pushState({ articleId: id }, '', '?article=' + id);
+  if (window.__tlmStepNav) {
+    window.history.replaceState({ articleId: id }, '', '?article=' + id);
+  } else {
+    window.history.pushState({ articleId: id }, '', '?article=' + id);
+  }
   document.title = `${art.title} | Tolimoli Myanmar`;
 
   let linksHtml = '';
@@ -884,7 +888,9 @@ function closeArticleModal() {
   const modal = document.getElementById('articleDetailModal');
   if (modal) { modal.classList.remove('active'); modal.style.setProperty('display', 'none', 'important'); }
   document.body.style.overflow = 'auto';
-  window.history.replaceState({}, '', window.location.pathname);
+  if (!window.__tlmStepNav) {
+    window.history.replaceState({}, '', window.location.pathname);
+  }
   document.title = 'Tolimoli Myanmar';
 }
 function goToRelatedProduct(sku) {
@@ -974,6 +980,7 @@ function checkUrlForArticle() {
   }
 
   const observer = new MutationObserver(() => {
+    if (window.__tlmStepNav) return;
     const allModals = Array.from(document.querySelectorAll('.modal-overlay, .modal, [id*="Modal"]'));
     const currentlyOpen = allModals.filter(m => isVisible(m));
 
@@ -991,6 +998,7 @@ function checkUrlForArticle() {
   observer.observe(document.body, { attributes: true, subtree: true, attributeFilter: ['style', 'class'] });
 
   window.addEventListener('popstate', function() {
+    if (window.__tlmStepNav) return;
     if ((document.getElementById('tlmLuxLightbox') && document.getElementById('tlmLuxLightbox').classList.contains('open')) || (Date.now() - (window.__tlmLastLbClose || 0) < 600)) return;
     if (modalStack.length > 0) {
       isBackTriggered = true;

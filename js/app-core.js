@@ -8,6 +8,8 @@ if (!window.__tlmModalPopstateBound) {
   window.__tlmSkipPop = false;
 
   window.addEventListener('popstate', () => {
+    // Step-nav owns customer/admin Back so this legacy handler cannot close extra layers.
+    if (window.__tlmStepNav) return;
     if (window.__tlmSkipPop) {
       window.__tlmSkipPop = false;
       return;
@@ -1785,7 +1787,7 @@ function selectSearchSuggestion(productId) {
         renderSearchSuggestions(val);
 
         // စာရိုက်လိုက်ချိန်တွင် မူလအခြေအနေမှ Back ပြန်ဆုတ်နိုင်ရန် History State တစ်ခု မှတ်ထားမည်
-        if (val.trim() !== '' && !isSearchPushed) {
+        if (val.trim() !== '' && !isSearchPushed && !window.__tlmStepNav) {
           window.history.pushState({ searchActive: true }, '');
           isSearchPushed = true;
         } else if (val.trim() === '' && isSearchPushed) {
@@ -1796,6 +1798,7 @@ function selectSearchSuggestion(productId) {
 
     // ဖုန်း၏ Back Button ကို နှိပ်လိုက်ပါက Search Box ကို ရှင်းပြီး မူလပစ္စည်းများ ပြန်ပြမည်
     window.addEventListener('popstate', (e) => {
+      if (window.__tlmStepNav) return;
       if (searchInput && searchInput.value.trim() !== '') {
         searchInput.value = '';
         isSearchPushed = false;
@@ -2550,6 +2553,9 @@ function formatExpiryInput(input) {
     function openProductDetail(id) {
       const p = products.find(x => x.id === id);
       if (!p) return;
+      const __tlmPrevDetailId = currentDetailProduct ? currentDetailProduct.id : '';
+      const __tlmDetailEl = document.getElementById('productDetailModal');
+      const __tlmDetailWasOpen = !!(__tlmDetailEl && __tlmDetailEl.classList.contains('active'));
       currentDetailProduct = p;
       if (typeof trackRecentlyViewed === 'function') trackRecentlyViewed(id);
       checkAndRenderProductComboDeal(p);
@@ -2934,6 +2940,9 @@ if (socBox) {
     // Smart Product Recommendations တွက်ချက်ပြသခြင်း
   renderRecommendedProducts(p);
   openModal('productDetailModal');
+  if (typeof window.__tlmAfterProductOpen === 'function') {
+    window.__tlmAfterProductOpen(__tlmPrevDetailId, id, __tlmDetailWasOpen);
+  }
 }
 
 // ==========================================
@@ -5128,9 +5137,12 @@ function openModal(id) {
     m.classList.add('active');
     // Push history state so browser back closes the modal
     if (!window.__tlmModalHistory) window.__tlmModalHistory = [];
-    if (window.__tlmModalHistory[window.__tlmModalHistory.length - 1] !== id) {
+    if (!window.__tlmStepNav && window.__tlmModalHistory[window.__tlmModalHistory.length - 1] !== id) {
       window.__tlmModalHistory.push(id);
       history.pushState({ modal: id }, '', window.location.href);
+    } else if (window.__tlmStepNav && window.__tlmModalHistory[window.__tlmModalHistory.length - 1] !== id) {
+      // In-memory only. Browser history is owned by customer-nav.js (one entry per screen).
+      window.__tlmModalHistory.push(id);
     }
     const isCart = (id === 'cartModal');
     const isDetail = (id === 'productDetailModal');
@@ -6609,6 +6621,7 @@ window.editAdminCustomerNote = function(phoneKey, custName) {
 
     // --- CATEGORY SELECTION & SHARING ---
     function selectCategoryByName(catName, updateUrl = true) {
+      const __tlmPrevCategory = selectedCategory;
       selectedCategory = catName;
       renderCategoryUI();
       renderAdminCategoryChips();
@@ -6631,6 +6644,9 @@ window.editAdminCustomerNote = function(phoneKey, custName) {
           activeBtn.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
         }
       }, 100);
+      if (typeof window.__tlmAfterCategory === 'function') {
+        window.__tlmAfterCategory(__tlmPrevCategory, catName, updateUrl);
+      }
     }
 
     function copyCategoryLink(event, catName) {
@@ -9169,7 +9185,9 @@ function openImageLightbox(index) {
     if (!window.__tlmModalHistory) window.__tlmModalHistory = [];
     if (window.__tlmModalHistory[window.__tlmModalHistory.length - 1] !== 'imageLightboxModal') {
       window.__tlmModalHistory.push('imageLightboxModal');
-      history.pushState({ modal: 'imageLightboxModal' }, '', window.location.href);
+      if (!window.__tlmStepNav) {
+        history.pushState({ modal: 'imageLightboxModal' }, '', window.location.href);
+      }
     }
   }
 }
@@ -9183,10 +9201,12 @@ function closeImageLightbox() {
   // Remove from history stack
   if (window.__tlmModalHistory && window.__tlmModalHistory.length > 0) {
     const last = window.__tlmModalHistory[window.__tlmModalHistory.length - 1];
-    if (last === 'imageLightboxModal') {
+    if (!window.__tlmStepNav && last === 'imageLightboxModal') {
       window.__tlmModalHistory.pop();
       window.__tlmSkipPop = true;
       history.back();
+    } else if (window.__tlmStepNav && last === 'imageLightboxModal') {
+      window.__tlmModalHistory.pop();
     }
   }
 }
@@ -10253,6 +10273,8 @@ let __popLock = false;
 // Override history.back to handle lightbox specially
 const __origBack = history.back.bind(history);
 history.back = function() {
+  // Step-nav must receive the real history pop. Swallowing it here skipped every screen under the lightbox.
+  if (window.__tlmStepNav) return __origBack();
   const lightbox = document.getElementById('imageLightboxModal');
   if (lightbox && lightbox.classList.contains('active')) {
     lightbox.classList.remove('active');
@@ -10319,7 +10341,9 @@ history.back = function() {
           el.style.setProperty("backdrop-filter", "none", "important");
         }
         try {
-          window.history.pushState({ tlmAutoModal: el.id || "modal", depth: openStack.length }, "", window.location.href);
+          if (!window.__tlmStepNav) {
+            window.history.pushState({ tlmAutoModal: el.id || "modal", depth: openStack.length }, "", window.location.href);
+          }
         } catch(_) {}
       }
     });

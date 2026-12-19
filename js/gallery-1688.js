@@ -79,6 +79,7 @@
       }
     }
     window.addEventListener("popstate", function(e) {
+      if (window.__tlmStepNav) return;
       if (lb.classList.contains("open")) {
         e.stopImmediatePropagation();
         closeLb(true);
@@ -106,7 +107,11 @@
       box.innerHTML = '<img src="' + item.src + '" alt="">';
     }
     lb.classList.add("open");
-    try { history.pushState({ tlmLuxLightbox: true }, "", location.href); } catch(e) {}
+    if (window.__tlmStepNav && typeof window.__tlmNavSync === 'function') {
+      window.__tlmNavSync();
+    } else {
+      try { history.pushState({ tlmLuxLightbox: true }, "", location.href); } catch(e) {}
+    }
   }
   function appendControls(stage, idx) {
     stage.querySelectorAll(".tlm-1688-counter, .tlm-zoom-hint, .tlm-stage-arrow").forEach(function(n) { n.remove(); });
