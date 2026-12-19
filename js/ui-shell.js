@@ -1670,11 +1670,19 @@ document.addEventListener('click', (e) => {
   function cleanDuplicateVideoButtons() {
     const modal = document.getElementById('productDetailModal');
     if (!modal) return;
-    // Hide any legacy button/link below the video that says expand/fullscreen
-    modal.querySelectorAll('button, a, div').forEach((el) => {
+    // Restore any wrapper accidentally hidden earlier
+    modal.querySelectorAll('.tlm-legacy-expand-hidden').forEach((el) => {
+      if (el.querySelector('iframe, video, .tlm-video-expand-btn')) {
+        el.classList.remove('tlm-legacy-expand-hidden');
+        el.style.removeProperty('display');
+      }
+    });
+
+    // Hide only legacy standalone buttons/links below the video (never video wrappers)
+    modal.querySelectorAll('button, a').forEach((el) => {
       if (el.classList.contains('tlm-video-expand-btn')) return;
       if (el.closest('#tlmVideoLightbox, .tlm-g-thumbs, #detailMediaThumbs, #tlmDrawer')) return;
-      if (el.children.length > 2) return;
+      if (el.querySelector('iframe, video, .tlm-video-expand-btn')) return;
       const t = (el.textContent || '').trim();
       if (
         t.length > 0 && t.length <= 28 &&
