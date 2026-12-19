@@ -58,7 +58,7 @@
         try { window.tlmCloseChatInquiry(); } catch (err) {}
       }
       inq.classList.remove('active', 'open');
-      inq.style.display = 'none';
+      inq.style.removeProperty('display');
       e.stopImmediatePropagation();
       return;
     }
@@ -75,9 +75,7 @@
 
   // Push history layer when opening Inquiry modal, Live Chat, or Fullscreen Video
   document.addEventListener('click', function (e) {
-    if (e.target.closest('[onclick*="tlmOpenChatInquiry"], [onclick*="inquireProductInLiveChat"], .detail-chat-btn, #detailChatBtn')) {
-      try { history.pushState({ tlmLayer: 'inquiry' }, ''); } catch (err) {}
-    } else if (e.target.closest('[onclick*="liveChatModal"], #tlmChatInquiryModal button')) {
+    if (e.target.closest('[onclick*="liveChatModal"], #tlmChatInquiryModal button')) {
       try { history.pushState({ tlmLayer: 'liveChat' }, ''); } catch (err) {}
     } else if (e.target.closest('.tlm-zoom-hint, .tlm-video-expand-btn, [onclick*="openLightbox"]')) {
       try { history.pushState({ tlmLayer: 'lightbox' }, ''); } catch (err) {}
@@ -265,6 +263,8 @@ document.addEventListener('click', (e) => {
   }, true);
 
   window.tlmOpenChatInquiry = function () {
+    const _inqEl = document.getElementById('tlmChatInquiryModal');
+    if (_inqEl) { _inqEl.style.removeProperty('display'); }
     const titleEl = document.getElementById('detailTitle');
     const skuEl = document.getElementById('detailSku');
     const priceEl = document.getElementById('detailPrice');
@@ -284,7 +284,7 @@ document.addEventListener('click', (e) => {
 
   window.tlmCloseChatInquiry = function () {
     const m = document.getElementById('tlmChatInquiryModal');
-    if (m) m.classList.remove('open');
+    if (m) { m.classList.remove('open', 'active'); m.style.removeProperty('display'); }
   };
 
   window.tlmInquiryLiveChat = function () {
