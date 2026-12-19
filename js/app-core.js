@@ -8,7 +8,6 @@ if (!window.__tlmModalPopstateBound) {
   window.__tlmSkipPop = false;
 
   window.addEventListener('popstate', () => {
-    if ((document.getElementById('tlmLuxLightbox') && document.getElementById('tlmLuxLightbox').classList.contains('open')) || (Date.now() - (window.__tlmLastLbClose || 0) < 600)) return;
     if (window.__tlmSkipPop) {
       window.__tlmSkipPop = false;
       return;
@@ -9166,7 +9165,12 @@ function openImageLightbox(index) {
     }
     modal.style.cssText = 'display:flex !important; position:fixed !important; inset:0 !important; z-index:2147483647 !important; background:rgba(0,0,0,0.95) !important; flex-direction:column !important; justify-content:center !important; align-items:center !important;';
     modal.classList.add('active');
-    history.pushState({ lightbox: true }, '', window.location.href);
+    // Add to modal history for step-by-step back
+    if (!window.__tlmModalHistory) window.__tlmModalHistory = [];
+    if (window.__tlmModalHistory[window.__tlmModalHistory.length - 1] !== 'imageLightboxModal') {
+      window.__tlmModalHistory.push('imageLightboxModal');
+      history.pushState({ modal: 'imageLightboxModal' }, '', window.location.href);
+    }
   }
 }
 
@@ -9176,7 +9180,15 @@ function closeImageLightbox() {
     modal.classList.remove('active');
     modal.style.setProperty('display', 'none', 'important');
   }
-  // No history.back for lightbox
+  // Remove from history stack
+  if (window.__tlmModalHistory && window.__tlmModalHistory.length > 0) {
+    const last = window.__tlmModalHistory[window.__tlmModalHistory.length - 1];
+    if (last === 'imageLightboxModal') {
+      window.__tlmModalHistory.pop();
+      window.__tlmSkipPop = true;
+      history.back();
+    }
+  }
 }
 
 function updateLightboxView() {
