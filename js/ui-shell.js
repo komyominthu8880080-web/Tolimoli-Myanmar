@@ -1362,3 +1362,79 @@ document.addEventListener('click', (e) => {
   }
   window.addEventListener('DOMContentLoaded', () => setTimeout(checkLoadFallback, 3500));
 })();
+
+// === TLM ADMIN LOGO TRIGGER & CATEGORY COPY LINK (20261219x) ===
+(function () {
+  // 1. Reconnect header brand / logo clicks to openAdminPrompt()
+  function bindAdminLogoTrigger() {
+    const brandEl =
+      document.getElementById('brandLogoTrigger') ||
+      document.querySelector('.tlm-brand, .tlm-header-brand, .brand-wrap, #tlmHeader a, .tlm-header img');
+    if (!brandEl || brandEl.dataset.tlmAdminBound === '1') return;
+    brandEl.dataset.tlmAdminBound = '1';
+    brandEl.style.cursor = 'pointer';
+    brandEl.setAttribute('title', 'Admin ဝင်ရန် ၃ ချက်နှိပ်ပါ');
+
+    let tapCount = 0;
+    let tapTimer = null;
+    brandEl.addEventListener('click', (e) => {
+      if (typeof window.openAdminPrompt === 'function') {
+        e.preventDefault();
+        window.openAdminPrompt();
+        return;
+      }
+      // Fallback: 3 taps within 1.2s opens adminModal directly
+      tapCount++;
+      clearTimeout(tapTimer);
+      tapTimer = setTimeout(() => { tapCount = 0; }, 1200);
+      if (tapCount >= 3) {
+        tapCount = 0;
+        e.preventDefault();
+        if (typeof window.openModal === 'function') {
+          window.openModal('adminModal');
+        } else {
+          const m = document.getElementById('adminModal');
+          if (m) { m.classList.add('active'); m.style.display = 'flex'; }
+        }
+      }
+    });
+  }
+
+  // 2. Add one-tap "Copy Category Link" button next to "အမျိုးအစားများ:"
+  function addCategoryCopyBtn() {
+    if (document.getElementById('tlmCopyCatLinkBtn')) return;
+    const candidates = Array.from(document.querySelectorAll('h2, h3, h4, div, span, label'));
+    const heading = candidates.find((el) => {
+      const txt = (el.textContent || '').trim();
+      return el.children.length === 0 && (txt === 'အမျိုးအစားများ:' || txt === 'အမျိုးအစားများ' || txt === 'Categories:' || txt === 'Categories');
+    });
+    if (!heading || !heading.parentElement) return;
+
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.id = 'tlmCopyCatLinkBtn';
+    btn.innerHTML = '🔗 လင့်ခ်ကူးရန်';
+    btn.style.cssText = 'margin-left:10px;padding:3px 10px;border-radius:999px;border:1px solid rgba(242,204,122,0.45);background:rgba(15,29,60,0.85);color:#f2cc7a;font-size:11px;font-weight:700;cursor:pointer;vertical-align:middle;';
+    btn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const url = window.location.href;
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(url).catch(() => {});
+      }
+      if (typeof window.tlmShowToast === 'function') {
+        window.tlmShowToast('Category လင့်ခ် Copy ကူးပြီးပါပြီ');
+      }
+      btn.innerHTML = '✓ ကူးပြီး';
+      setTimeout(() => { btn.innerHTML = '🔗 လင့်ခ်ကူးရန်'; }, 1600);
+    });
+
+    heading.insertAdjacentElement('afterend', btn);
+  }
+
+  document.addEventListener('DOMContentLoaded', () => {
+    bindAdminLogoTrigger();
+    addCategoryCopyBtn();
+    setTimeout(bindAdminLogoTrigger, 500);
+    setTimeout(addCategoryCopyBtn, 600);
+  });
+})();
