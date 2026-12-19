@@ -21,6 +21,8 @@ async function setup() {
     #tlmSearchOverlay.open, #tlmLuxLightbox.open { display: flex; }
     #categorySheetModal.active, #imageLightboxModal.active { display: flex; }
     #tlmMenuDrawer { display: flex; transform: translateX(100%); }
+    #tlmChatInquiryModal { display: none; }
+    #tlmChatInquiryModal.open, #tlmChatInquiryModal.active { display: flex; }
   </style></head><body>
     <div class="modal-overlay" id="productDetailModal"></div>
     <div class="modal-overlay" id="cartModal"></div>
@@ -33,6 +35,8 @@ async function setup() {
     <div id="tlmLuxLightbox"><div id="tlmLbContent">vid</div></div>
     <div id="categorySheetModal"></div>
     <div id="imageLightboxModal"></div>
+    <div id="tlmChatInquiryModal"></div>
+    <div class="modal-overlay" id="liveChatModal"></div>
   </body></html>`;
 
   const dom = new JSDOM(html, { url: 'https://shop.test/', pretendToBeVisual: true, runScripts: 'dangerously' });
@@ -84,6 +88,52 @@ async function setup() {
   };
   window.tlmCloseMenuDrawer = function () {
     window.document.getElementById('tlmMenuDrawer').classList.remove('open');
+  };
+  window.tlmOpenChatInquiry = function () {
+    const m = window.document.getElementById('tlmChatInquiryModal');
+    m.classList.add('open', 'active');
+    m.style.display = 'flex';
+    m.dataset.copyText = 'Tolimoli Luxe (SKU: TM-LUX-01) - 58,000 MMK';
+  };
+  window.tlmCloseChatInquiry = function () {
+    const m = window.document.getElementById('tlmChatInquiryModal');
+    m.classList.remove('open', 'active');
+    m.style.display = 'none';
+  };
+  window.inquireProductInLiveChat = function () {
+    window.__closedProduct = false;
+    const orig = window.closeModal;
+    window.closeModal = function (id) {
+      if (id === 'productDetailModal') window.__closedProduct = true;
+      return orig.apply(this, arguments);
+    };
+    window.openModal('liveChatModal');
+    window.closeModal = orig;
+  };
+  window.tlmInquiryLiveChat = function () {
+    const live = window.document.getElementById('liveChatModal');
+    if (live && typeof window.__tlmNavSwapLayer === 'function' && window.__tlmNavSwapLayer('tlmChatInquiryModal', live)) {
+      window.inquireProductInLiveChat();
+      return;
+    }
+    window.tlmCloseChatInquiry();
+    window.setTimeout(function () { window.inquireProductInLiveChat(); }, 60);
+  };
+  window.__opened = [];
+  window.__copied = '';
+  window.open = function (url) { window.__opened.push(url); return null; };
+  window.navigator.clipboard = { writeText: function (t) { window.__copied = t; return Promise.resolve(); } };
+  window.tlmInquiryTelegram = function () {
+    const m = window.document.getElementById('tlmChatInquiryModal');
+    const txt = (m && m.dataset.copyText) ? m.dataset.copyText : '';
+    if (txt && window.navigator.clipboard) window.navigator.clipboard.writeText(txt);
+    window.open('https://t.me/tolimolimyanmar', '_blank', 'noopener,noreferrer');
+  };
+  window.__viber = '';
+  window.tlmInquiryViber = function () {
+    const m = window.document.getElementById('tlmChatInquiryModal');
+    const txt = encodeURIComponent((m && m.dataset.copyText) ? m.dataset.copyText : 'Tolimoli Myanmar');
+    window.__viber = 'viber://chat?number=%2B959768124433&draft=' + txt;
   };
 
   let pushes = 0;
@@ -259,6 +309,73 @@ async function main() {
   await tick();
   assert.strictEqual(active(window, 'cartModal'), false);
   assert.deepStrictEqual(stackKeys(window), []);
+
+  // Product -> Chat chooser stays open, and Back returns only to the product.
+  window.openProductDetail('p-chat');
+  await tick();
+  window.tlmOpenChatInquiry();
+  await tick();
+  assert.strictEqual(active(window, 'tlmChatInquiryModal'), true, 'chat chooser stays open');
+  assert.strictEqual(active(window, 'productDetailModal'), true);
+  assert.ok(stackKeys(window).indexOf('layer:tlmChatInquiryModal') === stackKeys(window).length - 1);
+  window.history.back();
+  await tick();
+  assert.strictEqual(active(window, 'tlmChatInquiryModal'), false, 'Back closes the chooser only');
+  assert.strictEqual(active(window, 'productDetailModal'), true, 'Back from chooser returns to the product');
+
+  // Product -> chooser -> Live Chat keeps the product, and one Back returns to it.
+  window.tlmOpenChatInquiry();
+  await tick();
+  const pushesBeforeLive = window.__pushCount();
+  window.tlmInquiryLiveChat();
+  await tick();
+  await tick();
+  assert.strictEqual(window.__closedProduct, false, 'Live Chat must not close the product');
+  assert.strictEqual(active(window, 'tlmChatInquiryModal'), false, 'chooser closes when Live Chat opens');
+  assert.strictEqual(active(window, 'liveChatModal'), true, 'Live Chat stays open');
+  assert.strictEqual(active(window, 'productDetailModal'), true, 'product stays under Live Chat');
+  assert.ok(stackKeys(window).indexOf('layer:liveChatModal') !== -1);
+  assert.strictEqual(stackKeys(window).indexOf('layer:tlmChatInquiryModal'), -1, 'chooser step is replaced, not stacked');
+  assert.strictEqual(window.__pushCount(), pushesBeforeLive, 'opening Live Chat does not push an extra history entry');
+  window.history.back();
+  await tick();
+  assert.strictEqual(active(window, 'liveChatModal'), false, 'Back closes Live Chat only');
+  assert.strictEqual(active(window, 'productDetailModal'), true, 'Back from Live Chat returns to the product');
+  window.history.back();
+  await tick();
+  assert.strictEqual(active(window, 'productDetailModal'), false, 'next Back leaves the product');
+
+  // Telegram copies product info and opens the link without closing the product.
+  window.openProductDetail('p-chat');
+  await tick();
+  window.tlmOpenChatInquiry();
+  await tick();
+  window.tlmInquiryTelegram();
+  assert.strictEqual(window.__copied, 'Tolimoli Luxe (SKU: TM-LUX-01) - 58,000 MMK');
+  assert.deepStrictEqual(window.__opened, ['https://t.me/tolimolimyanmar']);
+  assert.strictEqual(active(window, 'productDetailModal'), true, 'Telegram leaves the product open');
+  assert.strictEqual(active(window, 'tlmChatInquiryModal'), true, 'Telegram leaves the chooser open');
+  window.tlmInquiryViber();
+  assert.ok(window.__viber.indexOf('viber://chat?number=%2B959768124433&draft=') === 0, 'Viber link carries the product draft');
+  assert.ok(decodeURIComponent(window.__viber.split('draft=')[1]).indexOf('Tolimoli Luxe') !== -1);
+  assert.strictEqual(active(window, 'productDetailModal'), true, 'Viber leaves the product open');
+  window.history.back();
+  await tick();
+  assert.strictEqual(active(window, 'tlmChatInquiryModal'), false);
+  assert.strictEqual(active(window, 'productDetailModal'), true);
+  window.history.back();
+  await tick();
+  assert.strictEqual(active(window, 'productDetailModal'), false);
+
+  const shellSrc = fs.readFileSync(path.join(__dirname, '../js/ui-shell.js'), 'utf8');
+  const featSrc = fs.readFileSync(path.join(__dirname, '../js/ui-features.js'), 'utf8');
+  assert.ok(shellSrc.includes("__tlmNavSwapLayer('tlmChatInquiryModal', live)"), 'Live Chat reuses the chooser history step');
+  assert.ok(!/history\.pushState\(\{\s*tlmLayer:\s*'liveChat'/.test(shellSrc), 'Live Chat must not push a phantom history entry');
+  assert.ok(shellSrc.includes('https://t.me/tolimolimyanmar'), 'Telegram opens the shop link');
+  assert.ok(shellSrc.includes('viber://chat?number=%2B959768124433&draft='), 'Viber draft link is still sent');
+  const inquireFn = featSrc.slice(featSrc.indexOf('function inquireProductInLiveChat'), featSrc.indexOf('function closeInAppMediaViewer'));
+  assert.ok(inquireFn.includes("openModal('liveChatModal')"));
+  assert.ok(!inquireFn.includes("closeModal('productDetailModal')"), 'Live Chat must not close the product detail');
 
   console.log('customer-nav tests passed');
 }

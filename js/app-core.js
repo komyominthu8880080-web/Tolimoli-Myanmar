@@ -10296,9 +10296,11 @@ history.back = function() {
 
   function isShown(el) {
     if (!el || el.nodeType !== 1) return false;
-    if (el.classList.contains("active") || el.classList.contains("show") || el.classList.contains("open")) return true;
     const st = window.getComputedStyle(el);
-    return st && st.display !== "none" && st.visibility !== "hidden" && parseFloat(st.opacity || "1") > 0;
+    // Class names alone are not visibility. A hidden modal with "open" left on
+    // it used to take a z-index slot and tie with the product detail, so the
+    // product (moved to the end of <body>) painted over the chat chooser.
+    return !!(st && st.display !== "none" && st.visibility !== "hidden" && parseFloat(st.opacity || "1") > 0);
   }
 
   function closeElement(el) {
@@ -10324,34 +10326,68 @@ history.back = function() {
     clear: function() { openStack.length = 0; }
   };
 
-  function syncModals() {
-    if (isPopping) return;
-    const visibleNow = Array.from(document.querySelectorAll(MODAL_SELECTOR)).filter(isShown);
+  const TOP_LAYER_IDS = {
+    imageLightboxModal: 1,
+    tlmVideoFullscreenModal: 1,
+    tlmLuxLightbox: 1,
+    tlmVideoLightbox: 1
+  };
 
-    visibleNow.forEach(el => {
-      if (!openStack.includes(el)) {
-        openStack.push(el);
-        const z = el.id === "imageLightboxModal" ? 2147483647 : (100000 + openStack.length * 10);
-        if (el.parentElement !== document.body && el.id !== "imageLightboxModal") {
-          try { document.body.appendChild(el); } catch(_) {}
-        }
-        el.style.setProperty("z-index", String(z), "important");
-        if (el.id !== "imageLightboxModal") {
-          el.style.setProperty("filter", "none", "important");
-          el.style.setProperty("backdrop-filter", "none", "important");
-        }
-        try {
-          if (!window.__tlmStepNav) {
-            window.history.pushState({ tlmAutoModal: el.id || "modal", depth: openStack.length }, "", window.location.href);
-          }
-        } catch(_) {}
+  function setZ(el, z) {
+    const next = String(z);
+    if (el.style.getPropertyValue("z-index") !== next) {
+      el.style.setProperty("z-index", next, "important");
+    }
+  }
+
+  function applyStackZ() {
+    let level = 0;
+    openStack.forEach((el) => {
+      if (!el || !el.isConnected) return;
+      if (TOP_LAYER_IDS[el.id]) {
+        setZ(el, 2147483647);
+        return;
       }
+      level += 1;
+      setZ(el, 100000 + level * 10);
     });
+  }
 
-    for (let i = openStack.length - 1; i >= 0; i--) {
-      if (!visibleNow.includes(openStack[i])) {
-        openStack.splice(i, 1);
+  let zSyncing = false;
+  function syncModals() {
+    if (isPopping || zSyncing) return;
+    zSyncing = true;
+    try {
+      const visibleNow = Array.from(document.querySelectorAll(MODAL_SELECTOR)).filter(isShown);
+
+      visibleNow.forEach(el => {
+        if (!openStack.includes(el)) {
+          openStack.push(el);
+          if (el.parentElement !== document.body && el.id !== "imageLightboxModal") {
+            try { document.body.appendChild(el); } catch(_) {}
+          }
+          if (el.id !== "imageLightboxModal") {
+            el.style.setProperty("filter", "none", "important");
+            el.style.setProperty("backdrop-filter", "none", "important");
+          }
+          try {
+            if (!window.__tlmStepNav) {
+              window.history.pushState({ tlmAutoModal: el.id || "modal", depth: openStack.length }, "", window.location.href);
+            }
+          } catch(_) {}
+        }
+      });
+
+      for (let i = openStack.length - 1; i >= 0; i--) {
+        if (!visibleNow.includes(openStack[i])) {
+          openStack.splice(i, 1);
+        }
       }
+      // Later screens always sit above earlier ones, even when two modals
+      // were first shown at the same stack length.
+      applyStackZ();
+    } finally {
+      zSyncing = false;
     }
   }
 

@@ -158,6 +158,36 @@
     });
   }
 
+  // Replace the top screen (chooser -> Live Chat) without history.back().
+  // back() and a new pushState in the same turn race: the pop lands on the
+  // chat that just opened and closes it immediately.
+  window.__tlmNavSwapLayer = function (fromId, toEl) {
+    if (!toEl || !toEl.id || window.__tlmNavLock) return false;
+    const idx = stack.map(function (s) { return s.layerId; }).lastIndexOf(fromId);
+    if (idx === -1 || idx !== stack.length - 1) return false;
+    if (stack.some(function (s) { return s.layerId === toEl.id; })) return false;
+    window.__tlmNavLock++;
+    try {
+      stack.pop();
+      hideLayer(document.getElementById(fromId));
+      const entry = {
+        key: 'layer:' + toEl.id,
+        layerId: toEl.id,
+        close: function () { hideLayer(toEl); }
+      };
+      stack.push(entry);
+      history.replaceState({ tlmStep: 1, key: entry.key }, '');
+    } catch (err) {
+      window.__tlmNavLock = Math.max(0, window.__tlmNavLock - 1);
+      return false;
+    }
+    setTimeout(function () {
+      window.__tlmNavLock = Math.max(0, window.__tlmNavLock - 1);
+      if (!window.__tlmNavLock) sync();
+    }, 0);
+    return true;
+  };
+
   function pushStep(key, closeFn) {
     if (window.__tlmNavLock) return;
     pushHistory({ key: key, layerId: null, close: closeFn });

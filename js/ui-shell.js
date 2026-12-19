@@ -75,9 +75,9 @@
   // Push history layer when opening Inquiry modal, Live Chat, or Fullscreen Video
   document.addEventListener('click', function (e) {
     if (window.__tlmStepNav) return;
-    if (e.target.closest('[onclick*="liveChatModal"], #tlmChatInquiryModal button')) {
-      try { history.pushState({ tlmLayer: 'liveChat' }, ''); } catch (err) {}
-    } else if (e.target.closest('.tlm-zoom-hint, .tlm-video-expand-btn, [onclick*="openLightbox"]')) {
+    // Do not push a history entry for the product chat chooser. That extra
+    // entry was popped by the very next close and shut Live Chat immediately.
+    if (e.target.closest('.tlm-zoom-hint, .tlm-video-expand-btn, [onclick*="openLightbox"]')) {
       try { history.pushState({ tlmLayer: 'lightbox' }, ''); } catch (err) {}
     }
   }, true);
@@ -297,10 +297,21 @@ document.addEventListener('click', (e) => {
   };
 
   window.tlmInquiryLiveChat = function () {
+    const live = document.getElementById('liveChatModal');
+    const swapped = live && typeof window.__tlmNavSwapLayer === 'function'
+      && window.__tlmNavSwapLayer('tlmChatInquiryModal', live);
+    if (swapped) {
+      if (typeof inquireProductInLiveChat === 'function') inquireProductInLiveChat();
+      else if (typeof openModal === 'function') openModal('liveChatModal');
+      return;
+    }
+    // No chooser step to reuse. Let that close finish before opening chat,
+    // so its history.back() cannot pop the chat entry.
     window.tlmCloseChatInquiry();
-    try { history.pushState({ tlmLayer: 'liveChat' }, ''); } catch (err) {}
-    if (typeof inquireProductInLiveChat === 'function') inquireProductInLiveChat();
-    else if (typeof openModal === 'function') openModal('liveChatModal');
+    setTimeout(function () {
+      if (typeof inquireProductInLiveChat === 'function') inquireProductInLiveChat();
+      else if (typeof openModal === 'function') openModal('liveChatModal');
+    }, 60);
   };
 
   window.tlmInquiryTelegram = function () {

@@ -2780,10 +2780,10 @@ function clearAllAutofilledSearchBoxes() {
 window.addEventListener('pageshow', clearAllAutofilledSearchBoxes);
 
 function inquireProductInLiveChat() {
-  if (!currentDetailProduct) return;
-  const prod = currentDetailProduct;
-  closeModal('productDetailModal');
-  openModal('liveChatModal');
+  const prod = (typeof currentDetailProduct !== 'undefined') ? currentDetailProduct : null;
+  // Keep the product detail underneath so Back from Live Chat returns to it.
+  if (typeof openModal === 'function') openModal('liveChatModal');
+  if (!prod) return;
   const prev = document.getElementById('chatProductInquiryPreview');
   const thumb = (Array.isArray(prod.images) && prod.images[0]) || prod.image || 'logo.png';
   if (prev) {
