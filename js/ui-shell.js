@@ -1363,9 +1363,9 @@ document.addEventListener('click', (e) => {
   window.addEventListener('DOMContentLoaded', () => setTimeout(checkLoadFallback, 3500));
 })();
 
-// === TLM ADMIN LOGO TRIGGER & CATEGORY COPY LINK (20261219x) ===
+// === TLM UNIFIED CLEAN: ADMIN TRIGGER + MINIMAL YT POSTER + SHARE BAR (20261219final) ===
 (function () {
-  // 1. Reconnect header brand / logo clicks to openAdminPrompt()
+  // A. Keep triple-click / logo click Admin Dashboard trigger working
   function bindAdminLogoTrigger() {
     const brandEl =
       document.getElementById('brandLogoTrigger') ||
@@ -1383,7 +1383,6 @@ document.addEventListener('click', (e) => {
         window.openAdminPrompt();
         return;
       }
-      // Fallback: 3 taps within 1.2s opens adminModal directly
       tapCount++;
       clearTimeout(tapTimer);
       tapTimer = setTimeout(() => { tapCount = 0; }, 1200);
@@ -1400,130 +1399,7 @@ document.addEventListener('click', (e) => {
     });
   }
 
-  // 2. Add one-tap "Copy Category Link" button next to "အမျိုးအစားများ:"
-  function addCategoryCopyBtn() {
-    if (document.getElementById('tlmCopyCatLinkBtn')) return;
-    const candidates = Array.from(document.querySelectorAll('h2, h3, h4, div, span, label'));
-    const heading = candidates.find((el) => {
-      const txt = (el.textContent || '').trim();
-      return el.children.length === 0 && (txt === 'အမျိုးအစားများ:' || txt === 'အမျိုးအစားများ' || txt === 'Categories:' || txt === 'Categories');
-    });
-    if (!heading || !heading.parentElement) return;
-
-    const btn = document.createElement('button');
-    btn.type = 'button';
-    btn.id = 'tlmCopyCatLinkBtn';
-    btn.innerHTML = '🔗 လင့်ခ်ကူးရန်';
-    btn.style.cssText = 'margin-left:10px;padding:3px 10px;border-radius:999px;border:1px solid rgba(242,204,122,0.45);background:rgba(15,29,60,0.85);color:#f2cc7a;font-size:11px;font-weight:700;cursor:pointer;vertical-align:middle;';
-    btn.addEventListener('click', (e) => {
-      e.stopPropagation();
-      const url = window.location.href;
-      if (navigator.clipboard && navigator.clipboard.writeText) {
-        navigator.clipboard.writeText(url).catch(() => {});
-      }
-      if (typeof window.tlmShowToast === 'function') {
-        window.tlmShowToast('Category လင့်ခ် Copy ကူးပြီးပါပြီ');
-      }
-      btn.innerHTML = '✓ ကူးပြီး';
-      setTimeout(() => { btn.innerHTML = '🔗 လင့်ခ်ကူးရန်'; }, 1600);
-    });
-
-    heading.insertAdjacentElement('afterend', btn);
-  }
-
-  document.addEventListener('DOMContentLoaded', () => {
-    bindAdminLogoTrigger();
-    addCategoryCopyBtn();
-    setTimeout(bindAdminLogoTrigger, 500);
-    setTimeout(addCategoryCopyBtn, 600);
-  });
-})();
-
-// === TLM COPY CAT LINK FIX (20261219y) ===
-(function () {
-  function copyTextSafe(text) {
-    if (navigator.clipboard && navigator.clipboard.writeText) {
-      return navigator.clipboard.writeText(text).catch(() => fallbackCopy(text));
-    }
-    return fallbackCopy(text);
-  }
-  function fallbackCopy(text) {
-    const ta = document.createElement('textarea');
-    ta.value = text;
-    ta.style.position = 'fixed';
-    ta.style.opacity = '0';
-    document.body.appendChild(ta);
-    ta.select();
-    try { document.execCommand('copy'); } catch (e) {}
-    ta.remove();
-  }
-
-  function ensureCopyCatBtn() {
-    if (document.getElementById('tlmCopyCatLinkBtn')) return true;
-
-    // 1. Try finding the element containing "အမျိုးအစားများ" or "Categories"
-    let heading = null;
-    const all = document.querySelectorAll('h1,h2,h3,h4,h5,div,span,label,p,b,strong');
-    for (const el of all) {
-      if (el.closest('#adminModal, #tlmDrawer, .modal-content')) continue;
-      const t = (el.textContent || '').trim();
-      if (t.length > 0 && t.length <= 28 && (t.includes('အမျိုးအစားများ') || t.includes('Categories'))) {
-        // Pick the deepest matching element
-        const hasChildMatch = Array.from(el.children).some((ch) => {
-          const ct = (ch.textContent || '').trim();
-          return ct.includes('အမျိုးအစားများ') || ct.includes('Categories');
-        });
-        if (!hasChildMatch) {
-          heading = el;
-          break;
-        }
-      }
-    }
-
-    const btn = document.createElement('button');
-    btn.type = 'button';
-    btn.id = 'tlmCopyCatLinkBtn';
-    btn.innerHTML = '🔗 လင့်ခ်ကူးရန်';
-    btn.style.cssText = 'display:inline-flex;align-items:center;gap:4px;margin-left:10px;padding:3px 10px;border-radius:999px;border:1px solid rgba(242,204,122,0.55);background:rgba(15,29,60,0.92);color:#f2cc7a;font-size:11px;font-weight:700;cursor:pointer;vertical-align:middle;line-height:1.4;white-space:nowrap;';
-    btn.addEventListener('click', (e) => {
-      e.preventDefault();
-      e.stopPropagation();
-      copyTextSafe(window.location.href);
-      if (typeof window.tlmShowToast === 'function') {
-        window.tlmShowToast('Category လင့်ခ် Copy ကူးပြီးပါပြီ');
-      }
-      btn.innerHTML = '✓ ကူးပြီး';
-      setTimeout(() => { btn.innerHTML = '🔗 လင့်ခ်ကူးရန်'; }, 1600);
-    });
-
-    if (heading) {
-      heading.insertAdjacentElement('afterend', btn);
-      return true;
-    }
-
-    // 2. Fallback: insert right above the category story bar
-    const catBar = document.querySelector('.story-cat-list, .story-categories, #categoryBar, .cat-story-bar');
-    if (catBar && catBar.parentElement) {
-      const wrap = document.createElement('div');
-      wrap.style.cssText = 'display:flex;align-items:center;justify-content:flex-end;padding:0 8px 6px;';
-      wrap.appendChild(btn);
-      catBar.parentElement.insertBefore(wrap, catBar);
-      return true;
-    }
-    return false;
-  }
-
-  let tries = 0;
-  const iv = setInterval(() => {
-    tries++;
-    if (ensureCopyCatBtn() || tries > 20) clearInterval(iv);
-  }, 300);
-  document.addEventListener('DOMContentLoaded', ensureCopyCatBtn);
-})();
-
-// === TLM YOUTUBE POSTER CARD + OPTION A SHARE BAR (20261219z) ===
-(function () {
-  // 1. Convert YouTube iframes inside Product Detail into a clean luxury Poster Card
+  // B. Minimal Luxury YouTube Poster (single frame, clean thumbnail, one gold Play circle)
   function extractYtId(src) {
     if (!src) return null;
     const m = src.match(/(?:embed\/|shorts\/|youtu\.be\/|v=)([a-zA-Z0-9_-]{11})/);
@@ -1540,49 +1416,46 @@ document.addEventListener('click', (e) => {
       const watchUrl = vid ? ('https://www.youtube.com/watch?v=' + vid) : src;
       const thumbUrl = vid ? ('https://img.youtube.com/vi/' + vid + '/hqdefault.jpg') : '';
 
-      const card = document.createElement('div');
-      card.className = 'tlm-yt-poster-card';
-      card.style.cssText = [
+      const link = document.createElement('a');
+      link.href = watchUrl;
+      link.target = '_blank';
+      link.rel = 'noopener noreferrer';
+      link.className = 'tlm-yt-minimal-poster';
+      link.style.cssText = [
         'position:relative',
+        'display:block',
         'width:100%',
-        'height:240px',
-        'border-radius:12px',
+        'height:100%',
+        'min-height:220px',
+        'max-height:270px',
+        'border-radius:10px',
         'overflow:hidden',
-        'display:flex',
-        'flex-direction:column',
-        'align-items:center',
-        'justify-content:center',
-        'background:linear-gradient(180deg,#0f1d3c 0%,#06122c 100%)',
-        'border:1px solid rgba(242,204,122,0.45)',
-        'box-sizing:border-box',
-        'gap:12px',
-        'padding:16px',
-        'text-align:center'
+        'background:#071229',
+        'text-decoration:none',
+        'cursor:pointer'
       ].join(';');
 
       if (thumbUrl) {
-        const bg = document.createElement('img');
-        bg.src = thumbUrl;
-        bg.alt = 'Video preview';
-        bg.loading = 'lazy';
-        bg.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0.28;filter:blur(2px);pointer-events:none;';
-        bg.onerror = () => bg.remove();
-        card.appendChild(bg);
+        const img = document.createElement('img');
+        img.src = thumbUrl;
+        img.alt = 'YouTube video';
+        img.loading = 'lazy';
+        img.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0.92;display:block;';
+        img.onerror = () => img.remove();
+        link.appendChild(img);
       }
 
-      const content = document.createElement('div');
-      content.style.cssText = 'position:relative;z-index:2;display:flex;flex-direction:column;align-items:center;gap:10px;';
-      content.innerHTML =
-        '<div style="width:58px;height:58px;border-radius:50%;background:rgba(242,204,122,0.16);border:2px solid #f2cc7a;display:flex;align-items:center;justify-content:center;color:#f2cc7a;font-size:22px;padding-left:3px;">▶</div>' +
-        '<div style="color:#f8f5ec;font-size:13px;font-weight:700;">YouTube တွင် ကြည်လင်ပြတ်သားစွာ ကြည့်ရှုရန်</div>' +
-        '<a href="' + watchUrl + '" target="_blank" rel="noopener" style="display:inline-flex;align-items:center;gap:6px;padding:9px 18px;border-radius:999px;background:linear-gradient(135deg,#f2cc7a,#d4a94d);color:#0b1329;font-size:12.5px;font-weight:800;text-decoration:none;box-shadow:0 6px 18px rgba(0,0,0,0.35);">▶ ဗီဒီယိုကြည့်ရန်</a>';
+      const overlay = document.createElement('div');
+      overlay.style.cssText = 'position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(4,10,24,0.28);';
+      overlay.innerHTML =
+        '<div style="width:54px;height:54px;border-radius:50%;background:rgba(6,18,44,0.78);border:2px solid #f2cc7a;display:flex;align-items:center;justify-content:center;color:#f2cc7a;font-size:20px;padding-left:3px;box-shadow:0 8px 24px rgba(0,0,0,0.45);">▶</div>' +
+        '<span style="position:absolute;bottom:10px;left:50%;transform:translateX(-50%);padding:3px 10px;border-radius:999px;background:rgba(6,18,44,0.82);color:#f2cc7a;font-size:10.5px;font-weight:700;white-space:nowrap;border:1px solid rgba(242,204,122,0.35);">YouTube တွင် ကြည့်ရန်</span>';
 
-      card.appendChild(content);
-      ifr.replaceWith(card);
+      link.appendChild(overlay);
+      ifr.replaceWith(link);
     });
   }
 
-  // Stop any MP4 videos or leftover iframes immediately when modal closes
   function stopAllDetailMedia() {
     const modal = document.getElementById('productDetailModal');
     if (!modal) return;
@@ -1594,17 +1467,6 @@ document.addEventListener('click', (e) => {
     });
   }
 
-  document.addEventListener('click', (e) => {
-    if (e.target.closest('.product-card, [onclick*="openProductDetail"], #detailMediaThumbs *')) {
-      setTimeout(replaceYouTubeIframes, 120);
-      setTimeout(replaceYouTubeIframes, 450);
-    }
-    if (e.target.closest('#productDetailModal .modal-close, #productDetailModal [onclick*="closeModal"]')) {
-      stopAllDetailMedia();
-    }
-  });
-
-  // Watch DOM inside detail modal in case media switches via swipe/thumbnail
   function watchDetailModal() {
     const modal = document.getElementById('productDetailModal');
     if (!modal || typeof MutationObserver === 'undefined') return;
@@ -1618,9 +1480,41 @@ document.addEventListener('click', (e) => {
     }).observe(modal, { attributes: true, attributeFilter: ['class', 'style'], childList: true, subtree: true });
   }
 
-  // 2. Option A: Sleek Flex Space-Between bar ("အမျိုးအစားများ:" left | "🔗 Share" right)
-  function upgradeCategoryShareBar() {
-    const oldBtn = document.getElementById('tlmCopyCatLinkBtn');
+  // C. Clean Share Button ("↗ မျှဝေမည်") with dynamic Category name toast
+  function getActiveCategoryName() {
+    const active = document.querySelector('.story-cat-item.active, .story-cat-item.selected, .cat-pill.active, [aria-selected="true"]');
+    if (active) {
+      const label = active.querySelector('.story-cat-name, .story-cat-label, span');
+      const raw = (label ? label.textContent : active.textContent || '').replace(/\d+/g, '').trim();
+      if (raw && raw.length <= 32) return raw;
+    }
+    const params = new URLSearchParams(window.location.search);
+    const cat = params.get('cat');
+    if (!cat || cat === 'all') return 'အားလုံး';
+    return cat;
+  }
+
+  function copySafe(text) {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      return navigator.clipboard.writeText(text).catch(() => fallbackCopy(text));
+    }
+    return fallbackCopy(text);
+  }
+  function fallbackCopy(text) {
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    ta.style.position = 'fixed';
+    ta.style.opacity = '0';
+    document.body.appendChild(ta);
+    ta.select();
+    try { document.execCommand('copy'); } catch (e) {}
+    ta.remove();
+  }
+
+  function setupCategoryShareBar() {
+    const existing = document.getElementById('tlmCopyCatLinkBtn');
+    if (existing) return true;
+
     let heading = null;
     const all = document.querySelectorAll('h1,h2,h3,h4,h5,div,span,label,p,b,strong');
     for (const el of all) {
@@ -1638,7 +1532,6 @@ document.addEventListener('click', (e) => {
       }
     }
     if (!heading || !heading.parentElement) return false;
-    if (heading.parentElement.classList.contains('tlm-cat-header-bar')) return true;
 
     const bar = document.createElement('div');
     bar.className = 'tlm-cat-header-bar';
@@ -1647,18 +1540,22 @@ document.addEventListener('click', (e) => {
     const shareBtn = document.createElement('button');
     shareBtn.type = 'button';
     shareBtn.id = 'tlmCopyCatLinkBtn';
-    shareBtn.innerHTML = '🔗 Share';
+    shareBtn.innerHTML = '↗ မျှဝေမည်';
+    shareBtn.title = 'လက်ရှိ အမျိုးအစား လင့်ခ်ကို မျှဝေရန် / Copy ကူးရန်';
     shareBtn.style.cssText = 'display:inline-flex;align-items:center;gap:5px;padding:4px 12px;border-radius:999px;border:1px solid rgba(242,204,122,0.45);background:rgba(15,29,60,0.88);color:#f2cc7a;font-size:11.5px;font-weight:700;cursor:pointer;white-space:nowrap;line-height:1.3;';
 
     shareBtn.addEventListener('click', async (e) => {
       e.preventDefault();
       e.stopPropagation();
       const url = window.location.href;
+      const catName = getActiveCategoryName();
+      const toastMsg = '"' + catName + '" အမျိုးအစား လင့်ခ် ကူးပြီးပါပြီ';
+
       if (navigator.share) {
         try {
           await navigator.share({
-            title: 'Tolimoli Myanmar',
-            text: 'Tolimoli Myanmar မှ အမျိုးအစားလင့်ခ်',
+            title: 'Tolimoli Myanmar — ' + catName,
+            text: '"' + catName + '" အမျိုးအစား ပစ္စည်းများ ကြည့်ရှုရန်',
             url: url
           });
           return;
@@ -1666,17 +1563,14 @@ document.addEventListener('click', (e) => {
           if (err && err.name === 'AbortError') return;
         }
       }
-      if (navigator.clipboard && navigator.clipboard.writeText) {
-        navigator.clipboard.writeText(url).catch(() => {});
-      }
+      copySafe(url);
       if (typeof window.tlmShowToast === 'function') {
-        window.tlmShowToast('Category လင့်ခ် Copy ကူးပြီးပါပြီ');
+        window.tlmShowToast(toastMsg);
       }
       shareBtn.innerHTML = '✓ ကူးပြီး';
-      setTimeout(() => { shareBtn.innerHTML = '🔗 Share'; }, 1600);
+      setTimeout(() => { shareBtn.innerHTML = '↗ မျှဝေမည်'; }, 1700);
     });
 
-    if (oldBtn) oldBtn.remove();
     heading.parentElement.insertBefore(bar, heading);
     bar.appendChild(heading);
     bar.appendChild(shareBtn);
@@ -1684,12 +1578,25 @@ document.addEventListener('click', (e) => {
     return true;
   }
 
+  document.addEventListener('click', (e) => {
+    if (e.target.closest('.product-card, [onclick*="openProductDetail"], #detailMediaThumbs *')) {
+      setTimeout(replaceYouTubeIframes, 120);
+      setTimeout(replaceYouTubeIframes, 420);
+    }
+    if (e.target.closest('#productDetailModal .modal-close, #productDetailModal [onclick*="closeModal"]')) {
+      stopAllDetailMedia();
+    }
+  });
+
   document.addEventListener('DOMContentLoaded', () => {
+    bindAdminLogoTrigger();
     watchDetailModal();
+    setupCategoryShareBar();
+    setTimeout(bindAdminLogoTrigger, 450);
     let tries = 0;
     const iv = setInterval(() => {
       tries++;
-      if (upgradeCategoryShareBar() || tries > 20) clearInterval(iv);
-    }, 300);
+      if (setupCategoryShareBar() || tries > 20) clearInterval(iv);
+    }, 250);
   });
 })();
