@@ -1520,3 +1520,176 @@ document.addEventListener('click', (e) => {
   }, 300);
   document.addEventListener('DOMContentLoaded', ensureCopyCatBtn);
 })();
+
+// === TLM YOUTUBE POSTER CARD + OPTION A SHARE BAR (20261219z) ===
+(function () {
+  // 1. Convert YouTube iframes inside Product Detail into a clean luxury Poster Card
+  function extractYtId(src) {
+    if (!src) return null;
+    const m = src.match(/(?:embed\/|shorts\/|youtu\.be\/|v=)([a-zA-Z0-9_-]{11})/);
+    return m ? m[1] : null;
+  }
+
+  function replaceYouTubeIframes() {
+    const modal = document.getElementById('productDetailModal');
+    if (!modal) return;
+    modal.querySelectorAll('iframe').forEach((ifr) => {
+      const src = ifr.getAttribute('src') || '';
+      if (!/youtube\.com|youtu\.be/i.test(src)) return;
+      const vid = extractYtId(src);
+      const watchUrl = vid ? ('https://www.youtube.com/watch?v=' + vid) : src;
+      const thumbUrl = vid ? ('https://img.youtube.com/vi/' + vid + '/hqdefault.jpg') : '';
+
+      const card = document.createElement('div');
+      card.className = 'tlm-yt-poster-card';
+      card.style.cssText = [
+        'position:relative',
+        'width:100%',
+        'height:240px',
+        'border-radius:12px',
+        'overflow:hidden',
+        'display:flex',
+        'flex-direction:column',
+        'align-items:center',
+        'justify-content:center',
+        'background:linear-gradient(180deg,#0f1d3c 0%,#06122c 100%)',
+        'border:1px solid rgba(242,204,122,0.45)',
+        'box-sizing:border-box',
+        'gap:12px',
+        'padding:16px',
+        'text-align:center'
+      ].join(';');
+
+      if (thumbUrl) {
+        const bg = document.createElement('img');
+        bg.src = thumbUrl;
+        bg.alt = 'Video preview';
+        bg.loading = 'lazy';
+        bg.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0.28;filter:blur(2px);pointer-events:none;';
+        bg.onerror = () => bg.remove();
+        card.appendChild(bg);
+      }
+
+      const content = document.createElement('div');
+      content.style.cssText = 'position:relative;z-index:2;display:flex;flex-direction:column;align-items:center;gap:10px;';
+      content.innerHTML =
+        '<div style="width:58px;height:58px;border-radius:50%;background:rgba(242,204,122,0.16);border:2px solid #f2cc7a;display:flex;align-items:center;justify-content:center;color:#f2cc7a;font-size:22px;padding-left:3px;">▶</div>' +
+        '<div style="color:#f8f5ec;font-size:13px;font-weight:700;">YouTube တွင် ကြည်လင်ပြတ်သားစွာ ကြည့်ရှုရန်</div>' +
+        '<a href="' + watchUrl + '" target="_blank" rel="noopener" style="display:inline-flex;align-items:center;gap:6px;padding:9px 18px;border-radius:999px;background:linear-gradient(135deg,#f2cc7a,#d4a94d);color:#0b1329;font-size:12.5px;font-weight:800;text-decoration:none;box-shadow:0 6px 18px rgba(0,0,0,0.35);">▶ ဗီဒီယိုကြည့်ရန်</a>';
+
+      card.appendChild(content);
+      ifr.replaceWith(card);
+    });
+  }
+
+  // Stop any MP4 videos or leftover iframes immediately when modal closes
+  function stopAllDetailMedia() {
+    const modal = document.getElementById('productDetailModal');
+    if (!modal) return;
+    modal.querySelectorAll('video').forEach((v) => {
+      try { v.pause(); v.currentTime = 0; } catch (e) {}
+    });
+    modal.querySelectorAll('iframe').forEach((ifr) => {
+      try { ifr.setAttribute('src', 'about:blank'); } catch (e) {}
+    });
+  }
+
+  document.addEventListener('click', (e) => {
+    if (e.target.closest('.product-card, [onclick*="openProductDetail"], #detailMediaThumbs *')) {
+      setTimeout(replaceYouTubeIframes, 120);
+      setTimeout(replaceYouTubeIframes, 450);
+    }
+    if (e.target.closest('#productDetailModal .modal-close, #productDetailModal [onclick*="closeModal"]')) {
+      stopAllDetailMedia();
+    }
+  });
+
+  // Watch DOM inside detail modal in case media switches via swipe/thumbnail
+  function watchDetailModal() {
+    const modal = document.getElementById('productDetailModal');
+    if (!modal || typeof MutationObserver === 'undefined') return;
+    new MutationObserver(() => {
+      const isOpen = modal.classList.contains('active') || modal.style.display === 'flex' || modal.style.display === 'block';
+      if (isOpen) {
+        replaceYouTubeIframes();
+      } else {
+        stopAllDetailMedia();
+      }
+    }).observe(modal, { attributes: true, attributeFilter: ['class', 'style'], childList: true, subtree: true });
+  }
+
+  // 2. Option A: Sleek Flex Space-Between bar ("အမျိုးအစားများ:" left | "🔗 Share" right)
+  function upgradeCategoryShareBar() {
+    const oldBtn = document.getElementById('tlmCopyCatLinkBtn');
+    let heading = null;
+    const all = document.querySelectorAll('h1,h2,h3,h4,h5,div,span,label,p,b,strong');
+    for (const el of all) {
+      if (el.closest('#adminModal, #tlmDrawer, .modal-content')) continue;
+      const t = (el.textContent || '').trim();
+      if (t.length > 0 && t.length <= 28 && (t.includes('အမျိုးအစားများ') || t.includes('Categories'))) {
+        const hasChildMatch = Array.from(el.children).some((ch) => {
+          const ct = (ch.textContent || '').trim();
+          return ct.includes('အမျိုးအစားများ') || ct.includes('Categories');
+        });
+        if (!hasChildMatch) {
+          heading = el;
+          break;
+        }
+      }
+    }
+    if (!heading || !heading.parentElement) return false;
+    if (heading.parentElement.classList.contains('tlm-cat-header-bar')) return true;
+
+    const bar = document.createElement('div');
+    bar.className = 'tlm-cat-header-bar';
+    bar.style.cssText = 'display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;padding:0 4px 8px;box-sizing:border-box;';
+
+    const shareBtn = document.createElement('button');
+    shareBtn.type = 'button';
+    shareBtn.id = 'tlmCopyCatLinkBtn';
+    shareBtn.innerHTML = '🔗 Share';
+    shareBtn.style.cssText = 'display:inline-flex;align-items:center;gap:5px;padding:4px 12px;border-radius:999px;border:1px solid rgba(242,204,122,0.45);background:rgba(15,29,60,0.88);color:#f2cc7a;font-size:11.5px;font-weight:700;cursor:pointer;white-space:nowrap;line-height:1.3;';
+
+    shareBtn.addEventListener('click', async (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      const url = window.location.href;
+      if (navigator.share) {
+        try {
+          await navigator.share({
+            title: 'Tolimoli Myanmar',
+            text: 'Tolimoli Myanmar မှ အမျိုးအစားလင့်ခ်',
+            url: url
+          });
+          return;
+        } catch (err) {
+          if (err && err.name === 'AbortError') return;
+        }
+      }
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(url).catch(() => {});
+      }
+      if (typeof window.tlmShowToast === 'function') {
+        window.tlmShowToast('Category လင့်ခ် Copy ကူးပြီးပါပြီ');
+      }
+      shareBtn.innerHTML = '✓ ကူးပြီး';
+      setTimeout(() => { shareBtn.innerHTML = '🔗 Share'; }, 1600);
+    });
+
+    if (oldBtn) oldBtn.remove();
+    heading.parentElement.insertBefore(bar, heading);
+    bar.appendChild(heading);
+    bar.appendChild(shareBtn);
+    heading.style.margin = '0';
+    return true;
+  }
+
+  document.addEventListener('DOMContentLoaded', () => {
+    watchDetailModal();
+    let tries = 0;
+    const iv = setInterval(() => {
+      tries++;
+      if (upgradeCategoryShareBar() || tries > 20) clearInterval(iv);
+    }, 300);
+  });
+})();
