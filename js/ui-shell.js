@@ -1363,7 +1363,7 @@ document.addEventListener('click', (e) => {
   window.addEventListener('DOMContentLoaded', () => setTimeout(checkLoadFallback, 3500));
 })();
 
-// === TLM UNIFIED CLEAN: ADMIN TRIGGER + MINIMAL YT POSTER + SHARE BAR (20261219final) ===
+// === TLM HYBRID VIDEO + LIGHTBOX + ADMIN TRIGGER + SHARE BAR (20261219h) ===
 (function () {
   // A. Keep triple-click / logo click Admin Dashboard trigger working
   function bindAdminLogoTrigger() {
@@ -1399,71 +1399,136 @@ document.addEventListener('click', (e) => {
     });
   }
 
-  // B. Minimal Luxury YouTube Poster (single frame, clean thumbnail, one gold Play circle)
-  function extractYtId(src) {
-    if (!src) return null;
-    const m = src.match(/(?:embed\/|shorts\/|youtu\.be\/|v=)([a-zA-Z0-9_-]{11})/);
-    return m ? m[1] : null;
+  // B. In-site Hybrid Video (Bunny Stream / YouTube iframe / MP4) + Fullscreen Lightbox
+  function ensureVideoLightbox() {
+    let lb = document.getElementById('tlmVideoLightbox');
+    if (lb) return lb;
+    lb = document.createElement('div');
+    lb.id = 'tlmVideoLightbox';
+    lb.style.cssText = 'display:none;position:fixed;inset:0;z-index:99998;background:rgba(2,8,22,0.92);backdrop-filter:blur(6px);align-items:center;justify-content:center;padding:16px;box-sizing:border-box;';
+    lb.innerHTML =
+      '<div style="position:relative;width:100%;max-width:920px;max-height:88vh;aspect-ratio:16/9;background:#000;border-radius:12px;overflow:hidden;border:1px solid rgba(242,204,122,0.45);box-shadow:0 20px 60px rgba(0,0,0,0.75);">' +
+        '<div id="tlmVideoLbBody" style="width:100%;height:100%;"></div>' +
+        '<button type="button" id="tlmVideoLbClose" aria-label="Close" style="position:absolute;top:10px;right:10px;z-index:5;width:34px;height:34px;border-radius:50%;border:1px solid rgba(242,204,122,0.5);background:rgba(6,18,44,0.88);color:#f2cc7a;font-size:20px;line-height:1;cursor:pointer;">×</button>' +
+      '</div>';
+    document.body.appendChild(lb);
+
+    const closeLb = () => {
+      lb.style.display = 'none';
+      const body = document.getElementById('tlmVideoLbBody');
+      if (body) body.innerHTML = '';
+    };
+    lb.addEventListener('click', (e) => {
+      if (e.target === lb || e.target.id === 'tlmVideoLbClose') closeLb();
+    });
+    window.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && lb.style.display === 'flex') closeLb();
+    });
+    return lb;
   }
 
-  function replaceYouTubeIframes() {
-    const modal = document.getElementById('productDetailModal');
-    if (!modal) return;
-    modal.querySelectorAll('iframe').forEach((ifr) => {
-      const src = ifr.getAttribute('src') || '';
-      if (!/youtube\.com|youtu\.be/i.test(src)) return;
-      const vid = extractYtId(src);
-      const watchUrl = vid ? ('https://www.youtube.com/watch?v=' + vid) : src;
-      const thumbUrl = vid ? ('https://img.youtube.com/vi/' + vid + '/hqdefault.jpg') : '';
-
-      const link = document.createElement('a');
-      link.href = watchUrl;
-      link.target = '_blank';
-      link.rel = 'noopener noreferrer';
-      link.className = 'tlm-yt-minimal-poster';
-      link.style.cssText = [
-        'position:relative',
-        'display:block',
-        'width:100%',
-        'height:100%',
-        'min-height:220px',
-        'max-height:270px',
-        'border-radius:10px',
-        'overflow:hidden',
-        'background:#071229',
-        'text-decoration:none',
-        'cursor:pointer'
-      ].join(';');
-
-      if (thumbUrl) {
-        const img = document.createElement('img');
-        img.src = thumbUrl;
-        img.alt = 'YouTube video';
-        img.loading = 'lazy';
-        img.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0.92;display:block;';
-        img.onerror = () => img.remove();
-        link.appendChild(img);
+  function openVideoLightbox(src, isDirectVideo) {
+    if (!src) return;
+    const lb = ensureVideoLightbox();
+    const body = document.getElementById('tlmVideoLbBody');
+    if (!body) return;
+    body.innerHTML = '';
+    if (isDirectVideo) {
+      const v = document.createElement('video');
+      v.src = src;
+      v.controls = true;
+      v.autoplay = true;
+      v.playsInline = true;
+      v.style.cssText = 'width:100%;height:100%;object-fit:contain;background:#000;';
+      body.appendChild(v);
+    } else {
+      const ifr = document.createElement('iframe');
+      let lbSrc = src;
+      if (/youtube\.com\/embed\//i.test(lbSrc) && !/autoplay=/i.test(lbSrc)) {
+        lbSrc += (lbSrc.includes('?') ? '&' : '?') + 'autoplay=1&rel=0';
       }
-
-      const overlay = document.createElement('div');
-      overlay.style.cssText = 'position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(4,10,24,0.28);';
-      overlay.innerHTML =
-        '<div style="width:54px;height:54px;border-radius:50%;background:rgba(6,18,44,0.78);border:2px solid #f2cc7a;display:flex;align-items:center;justify-content:center;color:#f2cc7a;font-size:20px;padding-left:3px;box-shadow:0 8px 24px rgba(0,0,0,0.45);">▶</div>' +
-        '<span style="position:absolute;bottom:10px;left:50%;transform:translateX(-50%);padding:3px 10px;border-radius:999px;background:rgba(6,18,44,0.82);color:#f2cc7a;font-size:10.5px;font-weight:700;white-space:nowrap;border:1px solid rgba(242,204,122,0.35);">YouTube တွင် ကြည့်ရန်</span>';
-
-      link.appendChild(overlay);
-      ifr.replaceWith(link);
-    });
+      ifr.src = lbSrc;
+      ifr.allow = 'autoplay; fullscreen; encrypted-media; picture-in-picture';
+      ifr.allowFullscreen = true;
+      ifr.style.cssText = 'width:100%;height:100%;border:none;background:#000;';
+      body.appendChild(ifr);
+    }
+    lb.style.display = 'flex';
   }
 
   function stopAllDetailMedia() {
     const modal = document.getElementById('productDetailModal');
     if (!modal) return;
     modal.querySelectorAll('video').forEach((v) => {
-      try { v.pause(); v.currentTime = 0; } catch (e) {}
+      try { v.pause(); v.muted = true; v.currentTime = 0; } catch (e) {}
     });
     modal.querySelectorAll('iframe').forEach((ifr) => {
-      try { ifr.setAttribute('src', 'about:blank'); } catch (e) {}
+      try {
+        const cur = ifr.getAttribute('src') || '';
+        if (cur && cur !== 'about:blank') {
+          ifr.dataset.tlmLastSrc = cur;
+          ifr.setAttribute('src', 'about:blank');
+        }
+      } catch (e) {}
+    });
+  }
+
+  function enhanceDetailVideos() {
+    const modal = document.getElementById('productDetailModal');
+    if (!modal) return;
+    const isOpen = modal.classList.contains('active') || modal.style.display === 'flex' || modal.style.display === 'block';
+    if (!isOpen) return;
+
+    modal.querySelectorAll('iframe, video').forEach((media) => {
+      if (media.closest('#tlmVideoLightbox')) return;
+      const isVideoTag = media.tagName === 'VIDEO';
+      const parent = media.parentElement;
+      if (!parent) return;
+
+      // Ensure container positioning for expand button
+      if (getComputedStyle(parent).position === 'static') {
+        parent.style.position = 'relative';
+      }
+
+      // Autoplay-safe attributes (muted start helps browsers allow autoplay)
+      if (isVideoTag) {
+        media.playsInline = true;
+        media.controls = true;
+      } else {
+        let src = media.getAttribute('src') || '';
+        if (src && src !== 'about:blank') {
+          if (/youtube\.com\/embed\//i.test(src) && !/mute=/i.test(src)) {
+            src += (src.includes('?') ? '&' : '?') + 'autoplay=1&mute=1&playsinline=1&rel=0';
+            media.setAttribute('src', src);
+          }
+          if (!media.getAttribute('allow')) {
+            media.setAttribute('allow', 'autoplay; fullscreen; encrypted-media; picture-in-picture');
+          }
+          media.dataset.tlmLastSrc = src;
+        }
+      }
+
+      // Inject sleek "⤢ အကြီးချဲ့" button once per video container
+      if (!parent.querySelector('.tlm-video-expand-btn')) {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'tlm-video-expand-btn';
+        btn.innerHTML = '⤢ အကြီးချဲ့';
+        btn.style.cssText = 'position:absolute;top:10px;right:10px;z-index:12;padding:5px 10px;border-radius:999px;border:1px solid rgba(242,204,122,0.55);background:rgba(6,18,44,0.82);color:#f2cc7a;font-size:11px;font-weight:700;cursor:pointer;backdrop-filter:blur(4px);';
+        btn.addEventListener('click', (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          const liveSrc = isVideoTag
+            ? (media.currentSrc || media.getAttribute('src') || '')
+            : (media.dataset.tlmLastSrc || media.getAttribute('src') || '');
+          // Pause inline video before opening fullscreen lightbox
+          if (isVideoTag) {
+            try { media.pause(); } catch (err) {}
+          }
+          openVideoLightbox(liveSrc, isVideoTag);
+        });
+        parent.appendChild(btn);
+      }
     });
   }
 
@@ -1473,7 +1538,7 @@ document.addEventListener('click', (e) => {
     new MutationObserver(() => {
       const isOpen = modal.classList.contains('active') || modal.style.display === 'flex' || modal.style.display === 'block';
       if (isOpen) {
-        replaceYouTubeIframes();
+        setTimeout(enhanceDetailVideos, 80);
       } else {
         stopAllDetailMedia();
       }
@@ -1512,8 +1577,7 @@ document.addEventListener('click', (e) => {
   }
 
   function setupCategoryShareBar() {
-    const existing = document.getElementById('tlmCopyCatLinkBtn');
-    if (existing) return true;
+    if (document.getElementById('tlmCopyCatLinkBtn')) return true;
 
     let heading = null;
     const all = document.querySelectorAll('h1,h2,h3,h4,h5,div,span,label,p,b,strong');
@@ -1580,8 +1644,8 @@ document.addEventListener('click', (e) => {
 
   document.addEventListener('click', (e) => {
     if (e.target.closest('.product-card, [onclick*="openProductDetail"], #detailMediaThumbs *')) {
-      setTimeout(replaceYouTubeIframes, 120);
-      setTimeout(replaceYouTubeIframes, 420);
+      setTimeout(enhanceDetailVideos, 120);
+      setTimeout(enhanceDetailVideos, 420);
     }
     if (e.target.closest('#productDetailModal .modal-close, #productDetailModal [onclick*="closeModal"]')) {
       stopAllDetailMedia();
