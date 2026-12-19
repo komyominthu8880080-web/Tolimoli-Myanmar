@@ -1789,3 +1789,73 @@ document.addEventListener('click', (e) => {
     }
   });
 })();
+
+// === TLM STAGE EXACT RE-ANCHOR (20261219v5) ===
+(function () {
+  function fixExactVideoStage() {
+    const modal = document.getElementById('productDetailModal');
+    if (!modal) return;
+    const isOpen = modal.classList.contains('active') || modal.style.display === 'flex' || modal.style.display === 'block';
+    if (!isOpen) return;
+
+    const vidWrap = modal.querySelector('.tlm-stage-vid-wrap');
+    const outerStage = vidWrap && vidWrap.parentElement ? vidWrap.parentElement : null;
+    const anchorTarget = outerStage && outerStage !== modal ? outerStage : null;
+
+    if (anchorTarget) {
+      if (getComputedStyle(anchorTarget).position === 'static') {
+        anchorTarget.style.position = 'relative';
+      }
+      // Move our Expand button onto the wide outer stage (bottom-left)
+      const expandBtns = modal.querySelectorAll('.tlm-video-expand-btn');
+      expandBtns.forEach((btn, idx) => {
+        if (idx > 0) { btn.remove(); return; }
+        btn.innerHTML = '<span>⤢</span><span>အကြီးချဲ့</span>';
+        if (btn.parentElement !== anchorTarget) anchorTarget.appendChild(btn);
+        btn.style.top = 'auto';
+        btn.style.right = 'auto';
+        btn.style.bottom = '14px';
+        btn.style.left = '14px';
+        btn.style.zIndex = '50';
+      });
+
+      // Move the "2/2" counter badge onto the wide outer stage (bottom-right)
+      modal.querySelectorAll('span, div').forEach((el) => {
+        if (el.children.length > 0 || el.closest('#tlmVideoLightbox, #tlmLb')) return;
+        const t = (el.textContent || '').trim();
+        if (/^\d+\s*\/\s*\d+$/.test(t)) {
+          el.classList.add('tlm-counter-fixed');
+          if (el.parentElement !== anchorTarget) anchorTarget.appendChild(el);
+        }
+      });
+    }
+
+    // Hide duplicate legacy Fullscreen/Zoom button created by gallery-1688.js
+    modal.querySelectorAll('button').forEach((btn) => {
+      if (btn.classList.contains('tlm-video-expand-btn')) return;
+      if (btn.closest('#tlmVideoLightbox, #tlmLb')) return;
+      const t = (btn.textContent || '').trim();
+      if (t === 'Fullscreen' || t === 'Zoom') {
+        btn.style.setProperty('display', 'none', 'important');
+      }
+    });
+  }
+
+  document.addEventListener('click', (e) => {
+    if (e.target.closest('.product-card, [onclick*="openProductDetail"], #detailMediaThumbs *, .tlm-g-thumbs *')) {
+      setTimeout(fixExactVideoStage, 120);
+      setTimeout(fixExactVideoStage, 400);
+    }
+  });
+
+  document.addEventListener('DOMContentLoaded', () => {
+    const modal = document.getElementById('productDetailModal');
+    if (modal && typeof MutationObserver !== 'undefined') {
+      new MutationObserver(() => {
+        if (modal.classList.contains('active') || modal.style.display === 'flex' || modal.style.display === 'block') {
+          setTimeout(fixExactVideoStage, 80);
+        }
+      }).observe(modal, { attributes: true, attributeFilter: ['class', 'style'], childList: true, subtree: true });
+    }
+  });
+})();
