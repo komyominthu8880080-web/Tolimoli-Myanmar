@@ -2800,8 +2800,8 @@ if (socBox) {
           vidUrl = vidUrl.replace(/#vertical/gi, '').trim();
 
           const wrapStyle = isVertical
-            ? 'position:relative; width:auto; height:100%; max-width:100%; aspect-ratio:9/16; max-height:clamp(260px, 44vh, 340px); min-width:190px; margin:0 auto; background:#000; border-radius:12px; overflow:hidden; border:1px solid rgba(242,204,122,0.45); box-shadow:0 6px 18px rgba(0,0,0,0.45);'
-            : 'position:relative; width:100%; max-width:100%; aspect-ratio:16/9; max-height:clamp(220px, 38vh, 300px); margin:0 auto; background:#000; border-radius:10px; overflow:hidden; border:1px solid rgba(242,204,122,0.35);';
+            ? 'position:relative; width:auto; height:100%; max-width:100%; aspect-ratio:9/16; max-height:clamp(220px, 34vh, 270px); min-width:165px; margin:0 auto; background:#000; border-radius:12px; overflow:hidden; border:1px solid rgba(242,204,122,0.45); box-shadow:0 6px 18px rgba(0,0,0,0.45);'
+            : 'position:relative; width:100%; max-width:100%; aspect-ratio:16/9; max-height:clamp(190px, 32vh, 250px); margin:0 auto; background:#000; border-radius:10px; overflow:hidden; border:1px solid rgba(242,204,122,0.35);';
 
           let playerHtml = '';
           if (vidUrl.includes('mediadelivery.net')) {
