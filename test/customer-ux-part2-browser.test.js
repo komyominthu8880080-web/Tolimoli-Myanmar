@@ -10,7 +10,8 @@ const path = require('path');
 const ROOT = path.join(__dirname, '..');
 const CHROME = process.env.CHROME_PATH || '/usr/bin/google-chrome';
 const ARTIFACTS = '/opt/cursor/artifacts';
-const DEFAULTS = ['၁၀၀% လျှို့ဝှက်ထုပ်ပိုး', 'ရန်ကုန် 24hr / နယ် COD', 'ကားဂိတ်ချ 2,500 Ks'];
+const HOME_TRUST = ['၁၀၀% လျှို့ဝှက်ထုပ်ပိုးမှု', 'ရန်ကုန် (24hr အတွင်း)', 'နယ် COD (3/4 ရက်အတွင်း)'];
+const DEFAULTS = HOME_TRUST;
 
 function startServer() {
   const types = {
@@ -92,11 +93,19 @@ async function assertHomepageLayout(page, label) {
       promoText: promo.textContent,
       trustH: trust.getBoundingClientRect().height,
       trustBorder: trustCs.borderTopStyle,
-      trustRules: document.querySelectorAll('#tlmTrustBar .tlm-trust-rule').length,
+      trustCards: [...document.querySelectorAll('#tlmTrustBar .tlm-trust-card')].map((el) => el.textContent.trim()),
       h1Spacing: getComputedStyle(h1).letterSpacing,
       noHeroLogo: !document.querySelector('.tlm-hero-mark') && !document.querySelector('.tlm-hero p'),
       noKnowledge: !document.getElementById('tlmKnowledgeHome'),
-      quietCard: !document.querySelector('#productGrid .btn-quick-add-cart, #productGrid .badge-stock, #productGrid .product-card-actions') && !!document.querySelector('#productGrid .tlm-price-pill'),
+      quietCard: !document.querySelector('#productGrid .badge-stock, #productGrid .product-card-actions, #productGrid .btn-viber-direct-order') && !!document.querySelector('#productGrid .tlm-price-pill') && !!document.querySelector('#productGrid .tlm-card-cart'),
+      cardBottom: (() => {
+        const card = document.querySelector('#productGrid .product-card');
+        return card ? card.getBoundingClientRect().bottom : 0;
+      })(),
+      cartBottom: (() => {
+        const btn = document.querySelector('#productGrid .tlm-card-cart');
+        return btn ? btn.getBoundingClientRect().bottom : 0;
+      })(),
       labelBottom: labelEl.bottom,
       labelTop: labelEl.top,
       navTop: nav.top,
@@ -115,13 +124,18 @@ async function assertHomepageLayout(page, label) {
   assert.ok(layout.promoText.includes('ကြိုဆိုပါသည်'), label + ': promo text missing');
   assert.notStrictEqual(layout.promoClip, 'ellipsis', label + ': promo text is truncated');
   if (layout.narrow) assert.ok(layout.promoRadius >= 16, label + ': mobile promo is not a pill');
-  assert.strictEqual(layout.trustBorder, 'none', label + ': trust bar still has a box');
-  assert.ok(layout.trustRules >= 2, label + ': trust line has no gold rules');
-  assert.ok(layout.trustH > 0 && layout.trustH <= 48, label + ': trust bar is not a thin line (' + layout.trustH + 'px)');
+  assert.strictEqual(layout.trustBorder, 'none', label + ': trust bar still has a heavy box');
+  assert.deepStrictEqual(layout.trustCards, ['၁၀၀% လျှို့ဝှက်ထုပ်ပိုးမှု', 'ရန်ကုန် (24hr အတွင်း)', 'နယ် COD (3/4 ရက်အတွင်း)'], label + ': trust cards');
+  assert.ok(!layout.trustCards.some((text) => text.includes('ကားဂိတ်')), label + ': bus-gate fee is on the homepage');
+  assert.ok(layout.trustH > 0 && layout.trustH <= 96, label + ': trust cards are too tall (' + layout.trustH + 'px)');
   assert.ok(layout.h1Spacing === 'normal' || layout.h1Spacing === '0px', label + ': Myanmar hero headline has letter-spacing');
   assert.strictEqual(layout.noHeroLogo, true, label + ': hero still has the logo box or subtitle');
   assert.strictEqual(layout.noKnowledge, true, label + ': knowledge preview is still on the homepage');
-  assert.strictEqual(layout.quietCard, true, label + ': homepage card still shows cart or stock controls');
+  assert.strictEqual(layout.quietCard, true, label + ': homepage card is missing the price or cart button, or brought back the old controls');
+  if (layout.narrow) {
+    assert.ok(layout.cardBottom <= layout.navTop + 2, label + ': first product card is under the bottom nav (' + layout.cardBottom + ' vs ' + layout.navTop + ')');
+    assert.ok(layout.cartBottom <= layout.navTop + 2, label + ': cart button is under the bottom nav');
+  }
   assert.ok(layout.labelTop >= 0 && layout.labelBottom <= layout.navTop + 1, label + ': bottom nav covers a category label');
   assert.ok(layout.imgTop < layout.navTop && layout.photo >= 100, label + ': first product photo is not on screen (' + layout.photo + 'px)');
 }
@@ -188,6 +202,21 @@ async function main() {
     assert.strictEqual(trust.belowHero, true, 'trust bar sits under the hero');
     assert.ok(trust.left >= -1 && trust.right <= 1281, 'trust bar overflows the desktop viewport');
     await assertHomepageLayout(page, 'desktop 1280');
+    const addedFromCard = await page.evaluate(() => {
+      const before = Array.isArray(cart) ? cart.length : 0;
+      products.push({
+        id: 'ux-one-cart', sku: 'UX-CART', name: 'ခြင်းစမ်းသပ်', category: 'တုန်စက်',
+        price: 11000, stock: 4, image: 'logo.png', images: ['logo.png'], colors: [], description: 'ဖော်ပြချက်'
+      });
+      if (typeof renderCatalog === 'function') renderCatalog();
+      const card = [...document.querySelectorAll('#productGrid .product-card')].find((el) => el.textContent.includes('ခြင်းစမ်းသပ်'));
+      card.querySelector('.tlm-card-cart').click();
+      const last = cart[cart.length - 1];
+      return { before, after: cart.length, id: last && last.id, detailOpen: document.getElementById('productDetailModal').classList.contains('active') };
+    });
+    assert.strictEqual(addedFromCard.after, addedFromCard.before + 1, 'card cart button did not add the product');
+    assert.strictEqual(addedFromCard.id, 'ux-one-cart');
+    assert.strictEqual(addedFromCard.detailOpen, false, 'card cart button opened the product detail');
     await page.evaluate((list) => window.__tlmSetTestArticles(list), [
       { id: 'pub-1', title: 'လျှို့ဝှက်ထုပ်ပိုးနည်း', status: 'published', category: 'ဗဟုသုတ', summary: 'အပြင်မှ မသိအောင် ထုပ်ပိုးပါ', content: 'ဤသည်မှာ ဆောင်းပါးအပြည့်အစုံ ဖြစ်ပါသည်။', relatedProduct: 'SKU-UX2' },
       { id: 'draft-1', title: 'မူကြမ်း သီးသန့်', status: 'draft', category: 'ဗဟုသုတ', summary: 'မပြရ', content: 'draft secret', relatedProduct: 'SKU-UX2' },
@@ -304,7 +333,12 @@ async function main() {
     trust = await trustBarText(page);
     assert.deepStrictEqual(trust.items.map((row) => row.text), DEFAULTS);
     assert.ok(trust.left >= -1 && trust.right <= 391, 'trust bar overflows at 390px: ' + trust.right);
-    await assertHomepageLayout(page, 'mobile 390');
+    await assertHomepageLayout(page, 'mobile 390x844');
+    await page.setViewport({ width: 390, height: 700, isMobile: true, hasTouch: true, deviceScaleFactor: 2 });
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await assertHomepageLayout(page, 'mobile 390x700');
+    await page.setViewport({ width: 390, height: 844, isMobile: true, hasTouch: true, deviceScaleFactor: 2 });
+    await page.evaluate(() => window.scrollTo(0, 0));
     await shoot(page, 'ux2-trust-bar-mobile.png');
     await page.evaluate((list) => window.__tlmSetTestArticles(list), [
       { id: 'pub-1', title: 'လျှို့ဝှက်ထုပ်ပိုးနည်း', status: 'published', category: 'ဗဟုသုတ', summary: 'အပြင်မှ မသိအောင် ထုပ်ပိုးပါ', content: 'ဤသည်မှာ ဆောင်းပါးအပြည့်အစုံ ဖြစ်ပါသည်။', relatedProduct: 'SKU-UX2' },
@@ -374,7 +408,7 @@ async function main() {
         switchAdminTab('newsTab', btn);
         if (typeof window.tlmSyncTrustBarEditor === 'function') window.tlmSyncTrustBarEditor();
         return {
-          inputs: document.querySelectorAll('#cfgTrustItems .cfg-trust-item').length,
+          fixed: [...document.querySelectorAll('#cfgTrustItems .tlm-trust-fixed')].map((el) => el.textContent.trim()),
           tab: document.getElementById('newsTab') ? getComputedStyle(document.getElementById('newsTab')).display : 'missing',
           sync: typeof window.tlmSyncTrustBarEditor,
           box: !!document.getElementById('cfgTrustItems')
@@ -383,19 +417,15 @@ async function main() {
         return { error: String(err && err.stack || err) };
       }
     });
-    if (!adminState.inputs) throw new Error('trust editor did not render ' + JSON.stringify(adminState));
+    if (!adminState.fixed) throw new Error('trust editor did not render ' + JSON.stringify(adminState));
     await page.evaluate(() => {
-      const inputs = [...document.querySelectorAll('#cfgTrustItems .cfg-trust-item')];
-      inputs[0].value = 'စမ်းသပ် ယုံကြည်မှု';
-      if (inputs[1]) inputs[1].value = 'မြန်မြန်ရောက်';
-      while (document.querySelectorAll('#cfgTrustItems .cfg-trust-item').length > 2) {
-        document.querySelector('#cfgTrustItems .tlm-trust-edit-row:last-child button').click();
-      }
+      botConfig.trustItems = ['၁၀၀% လျှို့ဝှက်ထုပ်ပိုး', 'ရန်ကုန် 24hr / နယ် COD', 'ကားဂိတ်ချ 2,500 Ks'];
+      tlmRenderTrustBar();
     });
-    await page.click('#tlmTrustBarEditor button[onclick="tlmSaveTrustBar()"]');
-    await page.waitForFunction(() => document.getElementById('tlmTrustSaveNote').textContent.includes('သိမ်းဆည်းပြီး'));
     trust = await trustBarText(page);
-    assert.deepStrictEqual(trust.items.map((row) => row.text), ['စမ်းသပ် ယုံကြည်မှု', 'မြန်မြန်ရောက်']);
+    assert.deepStrictEqual(trust.items.map((row) => row.text), HOME_TRUST, 'saved gate-fee text still replaces the homepage cards');
+    await page.click('#tlmTrustBarEditor button[onclick="tlmSaveTrustBar()"]');
+    await page.waitForFunction(() => document.getElementById('tlmTrustSaveNote').textContent.includes('ပြင်ဆင်ပြီး'));
     await shoot(page, 'ux2-admin-trust-editor.png');
     await page.evaluate(() => {
       document.getElementById('cfgTrustEnable').checked = false;
@@ -408,7 +438,7 @@ async function main() {
       tlmSaveTrustBar();
     });
     trust = await trustBarText(page);
-    assert.deepStrictEqual(trust.items.map((row) => row.text), ['စမ်းသပ် ယုံကြည်မှု', 'မြန်မြန်ရောက်']);
+    assert.deepStrictEqual(trust.items.map((row) => row.text), HOME_TRUST);
     assert.strictEqual(trust.hidden, false, 'trust bar turns back on');
 
     const thinStillShown = await page.evaluate(() => {

@@ -778,7 +778,8 @@ window.addEventListener('load', function() {
       if (sCfg) botConfig = Object.assign(botConfig, sCfg);
     } catch(e) {}
 
-    window.TLM_TRUST_DEFAULTS = ['၁၀၀% လျှို့ဝှက်ထုပ်ပိုး', 'ရန်ကုန် 24hr / နယ် COD', 'ကားဂိတ်ချ 2,500 Ks'];
+    window.TLM_HOME_TRUST = ['၁၀၀% လျှို့ဝှက်ထုပ်ပိုးမှု', 'ရန်ကုန် (24hr အတွင်း)', 'နယ် COD (3/4 ရက်အတွင်း)'];
+    window.TLM_TRUST_DEFAULTS = window.TLM_HOME_TRUST.slice();
 
     function tlmEscHtml(value) {
       return String(value == null ? '' : value)
@@ -815,17 +816,15 @@ window.addEventListener('load', function() {
     window.tlmRenderTrustBar = function () {
       const bar = document.getElementById('tlmTrustBar');
       if (!bar) return;
-      const items = window.tlmTrustItems();
-      if (!window.tlmTrustEnabled() || !items.length) {
+      if (!window.tlmTrustEnabled()) {
         bar.hidden = true;
         bar.innerHTML = '';
         return;
       }
       bar.hidden = false;
-      bar.innerHTML = '<span class="tlm-trust-rule" aria-hidden="true"></span>' + items.map(function (item, idx) {
-        const dot = idx ? '<span class="tlm-trust-dot" aria-hidden="true">·</span>' : '';
-        return dot + '<span class="tlm-trust-item">' + tlmEscHtml(item) + '</span>';
-      }).join('') + '<span class="tlm-trust-rule" aria-hidden="true"></span>';
+      bar.innerHTML = window.TLM_HOME_TRUST.map(function (item) {
+        return '<span class="tlm-trust-card tlm-trust-item">' + tlmEscHtml(item) + '</span>';
+      }).join('');
     };
 
     window.tlmSyncTrustBarEditor = function () {
@@ -833,20 +832,17 @@ window.addEventListener('load', function() {
       const enable = document.getElementById('cfgTrustEnable');
       if (!box) return;
       if (enable) enable.checked = window.tlmTrustEnabled();
-      const items = window.tlmTrustItems();
-      const rows = items.length ? items : [''];
-      box.innerHTML = rows.map(function (text) {
-        return '<div class="tlm-trust-edit-row"><input type="text" class="cfg-trust-item" value="' + tlmEscHtml(text) + '" placeholder="စာတန်းတို"><button type="button" onclick="tlmRemoveTrustRow(this)">ဖျက်မည်</button></div>';
+      box.innerHTML = window.TLM_HOME_TRUST.map(function (text) {
+        return '<p class="tlm-trust-fixed">' + tlmEscHtml(text) + '</p>';
       }).join('');
       box.dataset.ready = '1';
     };
 
     window.tlmReadTrustEditor = function () {
       const enable = document.getElementById('cfgTrustEnable');
-      const inputs = Array.from(document.querySelectorAll('#cfgTrustItems .cfg-trust-item'));
       return {
         trustEnable: enable ? !!enable.checked : window.tlmTrustEnabled(),
-        trustItems: inputs.map(function (input) { return input.value.trim(); }).filter(Boolean)
+        trustItems: window.TLM_HOME_TRUST.slice()
       };
     };
 
@@ -886,7 +882,7 @@ window.addEventListener('load', function() {
       window.tlmPersistBotConfig();
       window.tlmRenderTrustBar();
       const note = document.getElementById('tlmTrustSaveNote');
-      if (note) note.textContent = 'ယုံကြည်မှု စာတန်း သိမ်းဆည်းပြီးပါပြီ';
+      if (note) note.textContent = 'ပင်မစာမျက်နှာတွင် ကတ် ၃ ခုကို ပြင်ဆင်ပြီးပါပြီ';
     };
 
     var discounts = [
@@ -1755,7 +1751,12 @@ orders = deduplicateOrders(raw);
             </div>
             <div class="card-body">
               <h3 class="product-title">${displayName}</h3>
-              <div class="tlm-price-pill">${Number(p.price).toLocaleString()} Ks</div>
+              <div class="tlm-card-buy">
+                <div class="tlm-price-pill">${Number(p.price).toLocaleString()} Ks</div>
+                <button type="button" class="tlm-card-cart" ${isOutOfStock ? 'disabled' : ''} aria-label="ခြင်းတောင်းထဲထည့်မည်" onclick="event.stopPropagation(); if(typeof quickAddToCart==='function') quickAddToCart('${String(p.id).replace(/\\/g, '\\\\').replace(/'/g, "\\'")}', event);">
+                  <i class="fas fa-cart-plus" aria-hidden="true"></i>
+                </button>
+              </div>
             </div>
           </div>
         `;
