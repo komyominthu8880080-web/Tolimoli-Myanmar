@@ -1720,3 +1720,72 @@ document.addEventListener('click', (e) => {
     }
   });
 })();
+
+// === TLM LUXURY STAGE RE-ANCHOR (20261219v4) ===
+(function () {
+  function polishVideoStage() {
+    const modal = document.getElementById('productDetailModal');
+    if (!modal) return;
+    const isOpen = modal.classList.contains('active') || modal.style.display === 'flex' || modal.style.display === 'block';
+    if (!isOpen) return;
+
+    const stage =
+      modal.querySelector('.tlm-g-stage, #detailMediaStage, .detail-media-wrap, .gallery-main') ||
+      (modal.querySelector('iframe, video') && modal.querySelector('iframe, video').closest('div'));
+
+    modal.querySelectorAll('.tlm-video-expand-btn').forEach((btn) => {
+      // Ensure clean Burmese text without odd wrapping
+      btn.innerHTML = '<span>⤢</span><span>အကြီးချဲ့</span>';
+      btn.style.top = 'auto';
+      btn.style.right = 'auto';
+      btn.style.bottom = '14px';
+      btn.style.left = '14px';
+      btn.style.zIndex = '40';
+      if (stage && btn.parentElement !== stage) {
+        if (getComputedStyle(stage).position === 'static') stage.style.position = 'relative';
+        stage.appendChild(btn);
+      }
+    });
+
+    // Fix any standalone "2/2" text badge so it never clips at the bottom edge
+    modal.querySelectorAll('span, div').forEach((el) => {
+      if (el.children.length > 0) return;
+      const t = (el.textContent || '').trim();
+      if (/^\d+\s*\/\s*\d+$/.test(t)) {
+        el.style.position = 'absolute';
+        el.style.bottom = '14px';
+        el.style.right = '14px';
+        el.style.top = 'auto';
+        el.style.zIndex = '38';
+        el.style.lineHeight = '1.3';
+        el.style.padding = '3px 11px';
+        el.style.borderRadius = '999px';
+        el.style.border = '1px solid rgba(242,204,122,0.45)';
+        el.style.background = 'rgba(6,18,44,0.86)';
+        el.style.color = '#f8f5ec';
+        if (stage && el.parentElement !== stage) {
+          if (getComputedStyle(stage).position === 'static') stage.style.position = 'relative';
+          stage.appendChild(el);
+        }
+      }
+    });
+  }
+
+  document.addEventListener('click', (e) => {
+    if (e.target.closest('.product-card, [onclick*="openProductDetail"], #detailMediaThumbs *, .tlm-g-thumbs *')) {
+      setTimeout(polishVideoStage, 150);
+      setTimeout(polishVideoStage, 480);
+    }
+  });
+
+  document.addEventListener('DOMContentLoaded', () => {
+    const modal = document.getElementById('productDetailModal');
+    if (modal && typeof MutationObserver !== 'undefined') {
+      new MutationObserver(() => {
+        if (modal.classList.contains('active') || modal.style.display === 'flex' || modal.style.display === 'block') {
+          setTimeout(polishVideoStage, 100);
+        }
+      }).observe(modal, { attributes: true, attributeFilter: ['class', 'style'], childList: true, subtree: true });
+    }
+  });
+})();
