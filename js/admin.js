@@ -2677,6 +2677,12 @@ function onSearchCompanyTown(cIdx, query) {
       botConfig.newsTitle = document.getElementById('cfgNewsTitle')?.value.trim() || '';
       botConfig.newsBody = document.getElementById('cfgNewsBody')?.value.trim() || '';
       botConfig.newsEnable = document.getElementById('cfgNewsEnable')?.checked;
+      const trustBox = document.getElementById('cfgTrustItems');
+      if (trustBox && trustBox.dataset.ready === '1' && typeof window.tlmReadTrustEditor === 'function') {
+        const trustData = window.tlmReadTrustEditor();
+        botConfig.trustEnable = trustData.trustEnable;
+        botConfig.trustItems = trustData.trustItems;
+      }
       const stockModeVal = document.getElementById('cfgStockOutMode')?.value || 'hide';
   botConfig.stockOutMode = stockModeVal;
   botConfig.autoHideOutOfStock = (stockModeVal === 'hide');
@@ -2690,16 +2696,21 @@ function onSearchCompanyTown(cIdx, query) {
     }
 
     function applyCentralSettingsUI() {
-      const bar = document.getElementById('promoBannerBar');
-      const txt = document.getElementById('promoBannerText');
-      if (bar && txt) {
-        if (botConfig.promoEnable && botConfig.promoText) {
-          txt.textContent = botConfig.promoText;
-          bar.style.display = 'block';
-        } else {
-          bar.style.display = 'none';
+      if (typeof window.tlmRenderPromoBanner === 'function') {
+        window.tlmRenderPromoBanner();
+      } else {
+        const bar = document.getElementById('promoBannerBar');
+        const txt = document.getElementById('promoBannerText');
+        if (bar && txt) {
+          if (botConfig.promoEnable && botConfig.promoText) {
+            txt.textContent = botConfig.promoText;
+            bar.style.display = 'block';
+          } else {
+            bar.style.display = 'none';
+          }
         }
       }
+      if (typeof window.tlmRenderTrustBar === 'function') window.tlmRenderTrustBar();
       const kP = document.getElementById('dispKpayPhone'); if (kP) kP.textContent = botConfig.kpayPhone;
       const kN = document.getElementById('dispKpayName'); if (kN) kN.textContent = botConfig.kpayName;
       const wP = document.getElementById('dispWavePhone'); if (wP) wP.textContent = botConfig.wavePhone;

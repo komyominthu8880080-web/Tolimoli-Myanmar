@@ -770,12 +770,122 @@ window.addEventListener('load', function() {
   newsTitle: '📢 ဆိုင်သတင်းနှင့် အသိပေးချက်များ',
   newsBody: '• ကုန်ပစ္စည်းများအားလုံးကို Cosmetics အမည်ဖြင့် လျှို့ဝှက်ထုပ်ပိုး ပေးပို့ပါသည်။\n• KPay / WavePay ငွေလွှဲရာတွင် ဖုန်းနံပါတ် 09768124433 သို့သာ လွှဲပေးပါရန် မေတ္တာရပ်ခံအပ်ပါသည်။',
   newsEnable: true,
-  autoHideOutOfStock: true
+  autoHideOutOfStock: true,
+  trustEnable: true
 };
     try {
       var sCfg = JSON.parse(localStorage.getItem('tm_bot_config'));
       if (sCfg) botConfig = Object.assign(botConfig, sCfg);
     } catch(e) {}
+
+    window.TLM_TRUST_DEFAULTS = ['၁၀၀% လျှို့ဝှက်ထုပ်ပိုး', 'ရန်ကုန် 24hr / နယ် COD', 'ကားဂိတ်ချ 2,500 Ks'];
+
+    function tlmEscHtml(value) {
+      return String(value == null ? '' : value)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    window.tlmTrustEnabled = function () {
+      if (typeof botConfig.trustEnable === 'boolean') return botConfig.trustEnable;
+      return true;
+    };
+
+    window.tlmTrustItems = function () {
+      if (!Array.isArray(botConfig.trustItems)) return window.TLM_TRUST_DEFAULTS.slice();
+      return botConfig.trustItems.map(function (item) { return String(item || '').trim(); }).filter(Boolean);
+    };
+
+    window.tlmRenderPromoBanner = function () {
+      const bar = document.getElementById('promoBannerBar');
+      const txt = document.getElementById('promoBannerText');
+      if (!bar || !txt) return;
+      if (botConfig.promoEnable && botConfig.promoText) {
+        txt.textContent = botConfig.promoText;
+        bar.style.display = 'block';
+      } else {
+        bar.style.display = 'none';
+      }
+    };
+
+    window.tlmRenderTrustBar = function () {
+      const bar = document.getElementById('tlmTrustBar');
+      if (!bar) return;
+      const items = window.tlmTrustItems();
+      if (!window.tlmTrustEnabled() || !items.length) {
+        bar.hidden = true;
+        bar.innerHTML = '';
+        return;
+      }
+      bar.hidden = false;
+      bar.innerHTML = items.map(function (item, idx) {
+        const dot = idx ? '<span class="tlm-trust-dot" aria-hidden="true">·</span>' : '';
+        return dot + '<span class="tlm-trust-item">' + tlmEscHtml(item) + '</span>';
+      }).join('');
+    };
+
+    window.tlmSyncTrustBarEditor = function () {
+      const box = document.getElementById('cfgTrustItems');
+      const enable = document.getElementById('cfgTrustEnable');
+      if (!box) return;
+      if (enable) enable.checked = window.tlmTrustEnabled();
+      const items = window.tlmTrustItems();
+      const rows = items.length ? items : [''];
+      box.innerHTML = rows.map(function (text) {
+        return '<div class="tlm-trust-edit-row"><input type="text" class="cfg-trust-item" value="' + tlmEscHtml(text) + '" placeholder="စာတန်းတို"><button type="button" onclick="tlmRemoveTrustRow(this)">ဖျက်မည်</button></div>';
+      }).join('');
+      box.dataset.ready = '1';
+    };
+
+    window.tlmReadTrustEditor = function () {
+      const enable = document.getElementById('cfgTrustEnable');
+      const inputs = Array.from(document.querySelectorAll('#cfgTrustItems .cfg-trust-item'));
+      return {
+        trustEnable: enable ? !!enable.checked : window.tlmTrustEnabled(),
+        trustItems: inputs.map(function (input) { return input.value.trim(); }).filter(Boolean)
+      };
+    };
+
+    window.tlmAddTrustRow = function () {
+      const box = document.getElementById('cfgTrustItems');
+      if (!box) return;
+      if (box.dataset.ready !== '1') window.tlmSyncTrustBarEditor();
+      const row = document.createElement('div');
+      row.className = 'tlm-trust-edit-row';
+      row.innerHTML = '<input type="text" class="cfg-trust-item" value="" placeholder="စာတန်းတို"><button type="button" onclick="tlmRemoveTrustRow(this)">ဖျက်မည်</button>';
+      box.appendChild(row);
+      const input = row.querySelector('input');
+      if (input) input.focus();
+    };
+
+    window.tlmRemoveTrustRow = function (btn) {
+      const row = btn && btn.closest ? btn.closest('.tlm-trust-edit-row') : null;
+      const box = document.getElementById('cfgTrustItems');
+      if (row) row.remove();
+      if (box && !box.querySelector('.tlm-trust-edit-row')) window.tlmAddTrustRow();
+    };
+
+    window.tlmPersistBotConfig = function () {
+      try { localStorage.setItem('tm_bot_config', JSON.stringify(botConfig)); } catch (err) {}
+      const db = (typeof database !== 'undefined' && database && database.ref) ? database : ((typeof fbDb !== 'undefined' && fbDb && fbDb.ref) ? fbDb : null);
+      if (db) {
+        try { db.ref('shop_bot_config').set(botConfig).catch(function () {}); } catch (err) {}
+      }
+    };
+
+    window.tlmSaveTrustBar = function () {
+      const box = document.getElementById('cfgTrustItems');
+      if (!box || box.dataset.ready !== '1') window.tlmSyncTrustBarEditor();
+      const data = window.tlmReadTrustEditor();
+      botConfig.trustEnable = data.trustEnable;
+      botConfig.trustItems = data.trustItems;
+      window.tlmPersistBotConfig();
+      window.tlmRenderTrustBar();
+      const note = document.getElementById('tlmTrustSaveNote');
+      if (note) note.textContent = 'ယုံကြည်မှု စာတန်း သိမ်းဆည်းပြီးပါပြီ';
+    };
 
     var discounts = [
       { code: 'WELCOME5', type: 'percent', val: 5 },
@@ -996,6 +1106,7 @@ window.addEventListener('load', function() {
 function fetchArticles() {
   if (typeof database === 'undefined') return;
   database.ref('articles').on('value', (snapshot) => {
+    if (window.__tlmHoldArticles) return;
     const data = snapshot.val();
     if (typeof appArticles !== 'undefined') {
       appArticles = [];
@@ -1009,6 +1120,7 @@ function fetchArticles() {
     }
     if (typeof renderAdminArticleList === 'function') renderAdminArticleList();
     if (typeof renderStorefrontArticles === 'function') renderStorefrontArticles();
+    if (typeof renderLinkedProductArticles === 'function') renderLinkedProductArticles();
     if (typeof checkUrlForArticle === 'function') checkUrlForArticle();
   });
 }
@@ -1033,6 +1145,18 @@ fetchArticles();
         initTownshipDatalist();
         if (typeof window.tlmRefreshGroupedDeli === 'function') window.tlmRefreshGroupedDeli();
         if (typeof renderAdminDeliverySettings === 'function') renderAdminDeliverySettings();
+      }
+    });
+    fbDb.ref('shop_bot_config').on('value', snap => {
+      const val = snap.val();
+      if (!val || typeof val !== 'object') return;
+      botConfig = Object.assign({}, botConfig, val);
+      try { localStorage.setItem('tm_bot_config', JSON.stringify(botConfig)); } catch (err) {}
+      if (typeof window.tlmRenderPromoBanner === 'function') window.tlmRenderPromoBanner();
+      if (typeof window.tlmRenderTrustBar === 'function') window.tlmRenderTrustBar();
+      const trustBox = document.getElementById('cfgTrustItems');
+      if (trustBox && trustBox.dataset.ready === '1' && typeof window.tlmSyncTrustBarEditor === 'function') {
+        window.tlmSyncTrustBarEditor();
       }
     });
 
@@ -4800,6 +4924,49 @@ async function openTrackModal() { openModal('orderTrackModal'); }
       const descEl = document.getElementById('pDesc');
       const desc = descEl ? descEl.value.trim() : '';
 
+      function tlmCountEditorPhotos() {
+        const box = document.getElementById('adminImagesListContainer');
+        const cards = box ? box.querySelectorAll('.dynamic-image-card') : [];
+        if (cards.length) {
+          let count = 0;
+          cards.forEach((card) => {
+            const file = card.querySelector('input[type="file"]');
+            const url = card.querySelector('input[type="text"]');
+            const hasFile = !!(file && file.files && file.files[0]);
+            const hasUrl = !!(url && String(url.value || '').trim());
+            if (hasFile || hasUrl) count += 1;
+          });
+          return count;
+        }
+        return (Array.isArray(adminProductImages) ? adminProductImages : []).filter((url) => String(url || '').trim()).length;
+      }
+
+      const photoCount = tlmCountEditorPhotos();
+      const needPhotos = photoCount < 2;
+      const needDesc = !desc;
+      if (needPhotos || needDesc) {
+        let msg = 'ပစ္စည်း သိမ်းဆည်း၍ မရပါ။ ';
+        if (needPhotos && needDesc) {
+          msg += 'ဓာတ်ပုံ အနည်းဆုံး ၂ ပုံနှင့် ပစ္စည်းအကြောင်း ဖော်ပြချက် လိုအပ်ပါသည်။';
+        } else if (needPhotos) {
+          msg += 'ဓာတ်ပုံ အနည်းဆုံး ၂ ပုံ လိုအပ်ပါသည်။ (ယခု ' + photoCount + ' ပုံ)';
+        } else {
+          msg += 'ပစ္စည်းအကြောင်း ဖော်ပြချက် လိုအပ်ပါသည်။';
+        }
+        const err = document.getElementById('tlmProductSaveError');
+        if (err) {
+          err.hidden = false;
+          err.textContent = msg;
+        }
+        alert(msg);
+        return;
+      }
+      const saveErr = document.getElementById('tlmProductSaveError');
+      if (saveErr) {
+        saveErr.hidden = true;
+        saveErr.textContent = '';
+      }
+
       const yt = document.getElementById('pYtLink').value.trim();
       const fb = document.getElementById('pFbLink').value.trim();
       const tg = document.getElementById('pTgLink').value.trim();
@@ -5321,6 +5488,9 @@ window.closeModal = closeModal;
       }
       if (tId === 'articleTab' && typeof renderAdminArticleList === 'function') {
         renderAdminArticleList();
+      }
+      if (tId === 'newsTab' && typeof window.tlmSyncTrustBarEditor === 'function') {
+        window.tlmSyncTrustBarEditor();
       }
     }
 
@@ -6849,6 +7019,8 @@ function copyProductLink(productId) {
       renderCatalog();
       updateCartBadge();
       initTownshipDatalist();
+      if (typeof window.tlmRenderPromoBanner === 'function') window.tlmRenderPromoBanner();
+      if (typeof window.tlmRenderTrustBar === 'function') window.tlmRenderTrustBar();
       if (typeof applyCentralSettingsUI === 'function') applyCentralSettingsUI();
       if (typeof initFocSettingsListener === 'function') {
         initFocSettingsListener();
@@ -8945,6 +9117,8 @@ async function checkCartStockReservation() {
         if (typeof renderCategoryUI === 'function') renderCategoryUI();
         if (typeof renderCatalog === 'function') renderCatalog();
         if (typeof initTownshipDatalist === 'function') initTownshipDatalist();
+        if (typeof window.tlmRenderPromoBanner === 'function') window.tlmRenderPromoBanner();
+        if (typeof window.tlmRenderTrustBar === 'function') window.tlmRenderTrustBar();
         if (typeof applyCentralSettingsUI === 'function') applyCentralSettingsUI();
         if (typeof updateCartBadge === 'function') updateCartBadge();
       } catch (err) {
