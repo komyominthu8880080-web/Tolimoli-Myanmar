@@ -3953,7 +3953,7 @@ window.addEventListener('DOMContentLoaded', () => {
         0 0 0 1px rgba(212, 175, 55, 0.28) inset,
         0 1px 0 rgba(255, 255, 255, 0.18) inset;
       color: #f8fafc;
-      font-family: 'Pyidaungsu', 'Noto Sans Myanmar', -apple-system, BlinkMacSystemFont, sans-serif;
+      font-family: "Poppins", "TLM Myanmar", -apple-system, BlinkMacSystemFont, sans-serif;
       letter-spacing: normal !important;
       text-transform: none !important;
       position: relative;

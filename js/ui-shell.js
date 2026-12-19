@@ -372,9 +372,14 @@ document.addEventListener('click', (e) => {
     paneRelated.style.display = 'none';
 
     const desc = document.getElementById('detailDescription');
+    const descHead = desc && desc.previousElementSibling && desc.previousElementSibling.tagName === 'H4'
+      ? desc.previousElementSibling
+      : null;
+    if (descHead && !descHead.id) descHead.id = 'detailDescriptionHeading';
     const vid = document.getElementById('detailVideoSection');
     const fbt = document.getElementById('detailFbtBox');
     const cross = document.getElementById('detailCrossSellBox');
+    const recommended = document.getElementById('detailRecommendedContainer');
     const revWrap = document.getElementById('detailReviewsContainer')?.closest('div[style]') || document.getElementById('detailReviewsContainer')?.parentElement;
 
     const socialLinks = document.getElementById('detailSocialLinks');
@@ -385,9 +390,12 @@ document.addEventListener('click', (e) => {
     }
     tabs.after(paneInfo, paneReviews, paneRelated);
 
+    if (descHead) paneInfo.appendChild(descHead);
     if (desc) paneInfo.appendChild(desc);
     if (vid) paneInfo.appendChild(vid);
     if (revWrap && revWrap !== body) paneReviews.appendChild(revWrap);
+    // One related list lives on the ဆက်စပ်ပစ္စည်း tab, not also under the description.
+    if (recommended) paneRelated.appendChild(recommended);
     if (fbt) paneRelated.appendChild(fbt);
     if (cross) paneRelated.appendChild(cross);
 
@@ -397,6 +405,21 @@ document.addEventListener('click', (e) => {
     if (oldAskBtn) oldAskBtn.style.display = 'none';
 
     const content = modal.querySelector('.modal-content');
+    if (content && !content.querySelector('.tlm-detail-close-bar')) {
+      const bar = document.createElement('div');
+      bar.className = 'tlm-detail-close-bar';
+      const closeBtn = content.querySelector('.modal-close');
+      if (closeBtn) bar.appendChild(closeBtn);
+      content.insertBefore(bar, content.firstChild);
+    }
+    const stickyTop = content ? content.querySelector('.detail-sticky-top') : null;
+    if (content && stickyTop && body && !content.querySelector('.tlm-detail-scroller')) {
+      const scroller = document.createElement('div');
+      scroller.className = 'tlm-detail-scroller';
+      content.insertBefore(scroller, stickyTop);
+      scroller.appendChild(stickyTop);
+      scroller.appendChild(body);
+    }
     if (content && !document.getElementById('tlmDetailStickyFooter')) {
       const footer = document.createElement('div');
       footer.id = 'tlmDetailStickyFooter';
@@ -797,39 +820,86 @@ document.addEventListener('click', (e) => {
   }, true);
 
   // B. Pin Cart/Checkout total bar cleanly at bottom without breaking scroll
+  function tlmApplyCartEmptyState() {
+    const modal = document.getElementById('cartModal');
+    const list = document.getElementById('cartItemsList');
+    if (!modal || !list) return;
+    const empty = !list.querySelector('.cart-item');
+    modal.classList.toggle('tlm-cart-is-empty', empty);
+    const submit = document.getElementById('btnSubmitOrder');
+    if (submit) submit.disabled = empty;
+    if (!empty || list.querySelector('.tlm-cart-empty')) return;
+    list.innerHTML =
+      '<div class="tlm-cart-empty">' +
+        '<div class="ico" aria-hidden="true">🛒</div>' +
+        '<p>ခြင်းတောင်းထဲတွင် ပစ္စည်းမရှိသေးပါ</p>' +
+        '<button type="button" class="btn-gold" onclick="closeModal(\'cartModal\')">ဈေးဝယ်ဆက်မည်</button>' +
+      '</div>';
+  }
+
+  if (typeof window.renderCartUI === 'function' && !window.renderCartUI.__tlmEmptyWrapped) {
+    const origRenderCart = window.renderCartUI;
+    const wrappedRenderCart = function () {
+      const result = origRenderCart.apply(this, arguments);
+      try { tlmApplyCartEmptyState(); } catch (err) {}
+      return result;
+    };
+    wrappedRenderCart.__tlmEmptyWrapped = true;
+    if (origRenderCart.__alwaysSyncWrapped) wrappedRenderCart.__alwaysSyncWrapped = true;
+    window.renderCartUI = wrappedRenderCart;
+  }
+
   function setupPinnedCartFooter(modalId) {
     const modal = document.getElementById(modalId);
     if (!modal) return;
     const content = modal.querySelector('.modal-content');
-    if (!content || content.classList.contains('tlm-cart-flex-ready')) return;
+    if (!content) return;
 
-    const orderBtn = Array.from(content.querySelectorAll('button')).find((b) =>
-      (b.textContent || '').includes('အော်ဒါ တင်လိုက်မည်')
-    );
-    if (!orderBtn) return;
+    if (!content.classList.contains('tlm-cart-flex-ready')) {
+      const orderBtn = Array.from(content.querySelectorAll('button')).find((b) =>
+        (b.textContent || '').includes('အော်ဒါ တင်လိုက်မည်')
+      );
+      if (!orderBtn) return;
 
-    let footerBar = orderBtn.parentElement;
-    if (footerBar && footerBar.parentElement !== content) {
-      // Climb one level if button is nested inside a wrapper row
-      if ((footerBar.textContent || '').includes('စုစုပေါင်း') === false && footerBar.parentElement) {
-        footerBar = footerBar.parentElement;
+      let footerBar = orderBtn.parentElement;
+      if (footerBar && footerBar.parentElement !== content) {
+        // Climb one level if button is nested inside a wrapper row
+        if ((footerBar.textContent || '').includes('စုစုပေါင်း') === false && footerBar.parentElement) {
+          footerBar = footerBar.parentElement;
+        }
+      }
+      if (!footerBar || footerBar === content) return;
+
+      const scrollBody = document.createElement('div');
+      scrollBody.className = 'tlm-cart-scroll-body';
+
+      Array.from(content.childNodes).forEach((node) => {
+        if (node === footerBar) return;
+        if (node.nodeType === 1 && node.classList && node.classList.contains('modal-close')) return;
+        scrollBody.appendChild(node);
+      });
+
+      footerBar.classList.add('tlm-cart-pinned-footer');
+      footerBar.style.position = 'relative';
+      footerBar.style.bottom = 'auto';
+      footerBar.style.margin = '0';
+      content.appendChild(scrollBody);
+      content.appendChild(footerBar);
+      content.classList.add('tlm-cart-flex-ready');
+    }
+
+    if (!content.querySelector('.tlm-cart-modal-head')) {
+      const scrollBody = content.querySelector('.tlm-cart-scroll-body');
+      const closeBtn = content.querySelector(':scope > .modal-close') || content.querySelector('.modal-close');
+      const title = scrollBody ? scrollBody.querySelector('h3') : null;
+      if (scrollBody && (closeBtn || title)) {
+        const head = document.createElement('div');
+        head.className = 'tlm-cart-modal-head';
+        if (title) head.appendChild(title);
+        if (closeBtn) head.appendChild(closeBtn);
+        content.insertBefore(head, scrollBody);
       }
     }
-    if (!footerBar || footerBar === content) return;
-
-    const scrollBody = document.createElement('div');
-    scrollBody.className = 'tlm-cart-scroll-body';
-
-    Array.from(content.childNodes).forEach((node) => {
-      if (node === footerBar) return;
-      if (node.nodeType === 1 && node.classList && node.classList.contains('modal-close')) return;
-      scrollBody.appendChild(node);
-    });
-
-    footerBar.classList.add('tlm-cart-pinned-footer');
-    content.appendChild(scrollBody);
-    content.appendChild(footerBar);
-    content.classList.add('tlm-cart-flex-ready');
   }
 
   document.addEventListener('click', (e) => {
@@ -844,6 +914,7 @@ document.addEventListener('click', (e) => {
     setTimeout(() => {
       setupPinnedCartFooter('cartModal');
       setupPinnedCartFooter('checkoutModal');
+      tlmApplyCartEmptyState();
     }, 350);
   });
 

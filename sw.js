@@ -1,4 +1,4 @@
-const CACHE_VERSION = '20261218bm-20261219-20261219w-x-y-z-f-h-v2-v3-v4-v5-v6-v7-v8-v9-v10-v11-v12-v13-nav1-chat1';
+const CACHE_VERSION = '20261218bm-20261219-20261219w-x-y-z-f-h-v2-v3-v4-v5-v6-v7-v8-v9-v10-v11-v12-v13-nav1-chat1-ui1';
 const STATIC_CACHE = `tolimoli-static-v${CACHE_VERSION}`;
 const DYNAMIC_CACHE = `tolimoli-dynamic-v${CACHE_VERSION}`;
 
@@ -12,14 +12,14 @@ const STATIC_ASSETS = [
   '/logo.webp',
   '/icon-192.webp',
   '/icon-512-maskable.webp',
-  '/css/style.css?v=20261216z',
+  '/css/style.css?v=20261219ui1',
   '/js/helpers.js?v=20261216z',
-  '/js/app-core.js?v=20261218bg',
-  '/js/ui-features.js?v=20261218bm',
+  '/js/app-core.js?v=20261219ui1',
+  '/js/ui-features.js?v=20261219ui1',
   '/js/perf-cache.js?v=20261216z',
   '/js/sales-analytics-pro.js?v=20261216z',
   '/js/vip-member.js?v=20261216z',
-  '/js/free-gift-system.js?v=20261216z',
+  '/js/free-gift-system.js?v=20261219ui1',
   '/js/tlm-pro-suite.js?v=20261216z',
   '/js/perf-booster.js?v=20261216z',
 ];
