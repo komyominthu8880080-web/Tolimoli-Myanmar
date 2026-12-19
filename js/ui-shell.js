@@ -3,11 +3,7 @@
   function isShown(el) {
     if (!el) return false;
     const st = getComputedStyle(el);
-    return (
-      el.classList.contains('active') ||
-      el.classList.contains('open') ||
-      (st.display !== 'none' && st.visibility !== 'hidden' && st.opacity !== '0')
-    );
+    return st.display !== 'none' && st.visibility !== 'hidden' && st.opacity !== '0';
   }
 
   function closeModalSafe(id) {
@@ -58,7 +54,7 @@
         try { window.tlmCloseChatInquiry(); } catch (err) {}
       }
       inq.classList.remove('active', 'open');
-      inq.style.removeProperty('display');
+      inq.style.setProperty('display', 'none', 'important');
       e.stopImmediatePropagation();
       return;
     }
@@ -276,7 +272,8 @@ document.addEventListener('click', (e) => {
     document.getElementById('tlmInqTitle').textContent = tTitle + (tSku ? ' • ' + tSku : '');
     document.getElementById('tlmInqPrice').textContent = tPrice;
     m.dataset.copyText = tTitle + (tSku ? ' (' + tSku + ')' : '') + (tPrice ? ' - ' + tPrice : '');
-    m.classList.add('open');
+    m.classList.add('open', 'active');
+    m.style.setProperty('display', 'flex', 'important');
     if (typeof window.tlmPushOverlay === 'function') {
       window.tlmPushOverlay('chatInquiry', () => m.classList.remove('open'));
     }
@@ -284,11 +281,15 @@ document.addEventListener('click', (e) => {
 
   window.tlmCloseChatInquiry = function () {
     const m = document.getElementById('tlmChatInquiryModal');
-    if (m) { m.classList.remove('open', 'active'); m.style.removeProperty('display'); }
+    if (m) {
+      m.classList.remove('open', 'active');
+      m.style.setProperty('display', 'none', 'important');
+    }
   };
 
   window.tlmInquiryLiveChat = function () {
     window.tlmCloseChatInquiry();
+    try { history.pushState({ tlmLayer: 'liveChat' }, ''); } catch (err) {}
     if (typeof inquireProductInLiveChat === 'function') inquireProductInLiveChat();
     else if (typeof openModal === 'function') openModal('liveChatModal');
   };

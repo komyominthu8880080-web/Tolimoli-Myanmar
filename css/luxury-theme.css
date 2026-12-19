@@ -921,3 +921,11 @@ button:active, .tlm-drawer-item:active, .story-cat-item:active, .tlm-nav-item:ac
   left: 12px !important;
   z-index: 50 !important;
 }
+/* === TLM CHAT INQUIRY DISPLAY FIX (20261219v13) === */
+#tlmChatInquiryModal.open,
+#tlmChatInquiryModal.active {
+  display: flex !important;
+  opacity: 1 !important;
+  visibility: visible !important;
+  pointer-events: auto !important;
+}
