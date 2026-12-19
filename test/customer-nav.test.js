@@ -367,6 +367,22 @@ async function main() {
   await tick();
   assert.strictEqual(active(window, 'productDetailModal'), false);
 
+  // Checkout step 2 is its own Back step. The cart stays open underneath it.
+  window.openModal('cartModal');
+  await tick();
+  let returnedToDelivery = false;
+  assert.strictEqual(window.__tlmPushCheckoutStep(function () { returnedToDelivery = true; }), true);
+  assert.ok(stackKeys(window).indexOf('checkout:step2') === stackKeys(window).length - 1);
+  window.history.back();
+  await tick();
+  assert.strictEqual(returnedToDelivery, true, 'Back from checkout step 2 returns to delivery');
+  assert.strictEqual(active(window, 'cartModal'), true, 'cart stays open on the delivery step');
+  assert.strictEqual(stackKeys(window).indexOf('checkout:step2'), -1);
+  window.document.body.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+  await tick();
+  assert.strictEqual(active(window, 'cartModal'), false, 'Back on step 1 closes the cart');
+  assert.deepStrictEqual(stackKeys(window), []);
+
   const shellSrc = fs.readFileSync(path.join(__dirname, '../js/ui-shell.js'), 'utf8');
   const featSrc = fs.readFileSync(path.join(__dirname, '../js/ui-features.js'), 'utf8');
   assert.ok(shellSrc.includes("__tlmNavSwapLayer('tlmChatInquiryModal', live)"), 'Live Chat reuses the chooser history step');

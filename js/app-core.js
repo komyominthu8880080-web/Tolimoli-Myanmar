@@ -674,7 +674,8 @@ function updateCheckoutGrandTotal(deliFee) {
 
   const _exactSub = Array.isArray(cart) ? cart.reduce((s, c) => s + ((Number(c.price) || 0) * (Number(c.qty) || 1)), 0) : 0;
   const _vipFreeGoal = (typeof logisticsConfig !== 'undefined' && logisticsConfig?.freeDelivery?.enabled) ? (Number(logisticsConfig.freeDelivery.minAmount) || 50000) : 0;
-  const _useFreeGoal = _vipFreeGoal > 0 ? _vipFreeGoal : minFreeAmount;
+  const _fallbackFreeGoal = (typeof minFreeAmount !== 'undefined' && Number(minFreeAmount)) || 0;
+  const _useFreeGoal = _vipFreeGoal > 0 ? _vipFreeGoal : _fallbackFreeGoal;
   const _hitFreeGoalNow = Boolean(currentVipStatus?.isFreeDelivery || (_useFreeGoal > 0 && _exactSub >= _useFreeGoal));
   if (typeof updateCartProgressBar === 'function') {
     updateCartProgressBar(_exactSub, _useFreeGoal > 0, _useFreeGoal, _hitFreeGoalNow);
@@ -1030,6 +1031,7 @@ fetchArticles();
         deliveryConfig = val;
         localStorage.setItem('tm_delivery_config', JSON.stringify(deliveryConfig));
         initTownshipDatalist();
+        if (typeof window.tlmRefreshGroupedDeli === 'function') window.tlmRefreshGroupedDeli();
         if (typeof renderAdminDeliverySettings === 'function') renderAdminDeliverySettings();
       }
     });

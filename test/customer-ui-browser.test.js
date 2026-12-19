@@ -167,8 +167,41 @@ async function audit(page, label) {
   assert.ok(!filled.footerInScroll, label + ': order bar still sits inside the scrolling form');
   assert.notStrictEqual(filled.form, 'none', label + ': checkout form stays hidden after adding an item');
   assert.strictEqual(filled.disabled, false, label + ': order button stays disabled with an item in the cart');
-  assert.ok(filled.file && filled.footer && filled.file.bottom <= filled.footer.top + 1, label + ': order bar covers the slip upload');
   assert.ok(filled.pill && filled.close && !overlaps(filled.pill, filled.close), label + ': close button covers a township pill');
+
+  const payment = await page.evaluate(() => {
+    if (!document.getElementById('checkoutStep2')) {
+      const file = document.getElementById('slipFileInput');
+      const footer = document.getElementById('checkoutStickyFooterBar');
+      return {
+        stepped: false,
+        file: file ? file.getBoundingClientRect().toJSON() : null,
+        footer: footer ? footer.getBoundingClientRect().toJSON() : null
+      };
+    }
+    const name = document.getElementById('custName');
+    const phone = document.getElementById('custPhone');
+    const addr = document.getElementById('custAddress');
+    if (name) name.value = 'မောင်မောင်';
+    if (phone) phone.value = '09123456789';
+    if (addr) addr.value = 'အမှတ် ၁၊ လမ်း ၂';
+    const pill = document.querySelector('#tlmTownshipResults .tlm-town-option, #cartModal .quick-town-pill');
+    if (pill) pill.click();
+    if (typeof tlmContinueToPayment === 'function') tlmContinueToPayment();
+    const scroll = document.querySelector('#cartModal .tlm-cart-scroll-body');
+    if (scroll) scroll.scrollTop = scroll.scrollHeight;
+    const file = document.getElementById('slipFileInput');
+    const footer = document.getElementById('checkoutStickyFooterBar');
+    return {
+      stepped: document.getElementById('cartModal').classList.contains('tlm-checkout-step-2'),
+      file: file ? file.getBoundingClientRect().toJSON() : null,
+      footer: footer ? footer.getBoundingClientRect().toJSON() : null
+    };
+  });
+  if (payment.stepped) {
+    assert.ok(payment.file && payment.file.width > 0, label + ': slip upload is not visible on the payment step');
+  }
+  assert.ok(payment.file && payment.footer && payment.file.bottom <= payment.footer.top + 1, label + ': order bar covers the slip upload');
 
   await page.evaluate(() => { if (typeof closeModal === 'function') closeModal('cartModal'); });
 

@@ -48,7 +48,7 @@
   <link rel="stylesheet" href="/css/style.css?v=20261219ui1">
   <meta name="theme-color" content="#061636">
   <link rel="stylesheet" href="css/luxury-ux.css?v=20261219a">
-  <link rel="stylesheet" href="css/luxury-theme.css?v=20261219ui1">
+  <link rel="stylesheet" href="css/luxury-theme.css?v=20261219ux1">
 </head>
 <body>
   <!-- Offline Network Banner -->
@@ -377,6 +377,12 @@
   <!-- 2. CART & CHECKOUT MODAL -->
   <div class="modal-overlay" id="cartModal">
     <div class="modal-content" style="max-height:92vh; padding:15px;">
+      <button type="button" id="tlmCheckoutBackBtn" class="tlm-checkout-back" hidden onclick="tlmCheckoutBack()" aria-label="ပြန်ပြင်မည်">‹</button>
+      <div id="checkoutStepIndicator" class="tlm-step-indicator" aria-label="Checkout steps">
+        <span class="tlm-step is-current" data-step="1">၁။ ပို့ဆောင်ရန်</span>
+        <span class="tlm-step-sep" aria-hidden="true">→</span>
+        <span class="tlm-step" data-step="2">၂။ ငွေပေးချေမှု</span>
+      </div>
       <button class="modal-close" onclick="closeModal('cartModal')"><i class="fas fa-times"></i></button>
       <h3 style="color:var(--gold); font-size:1rem; margin-bottom:8px;"><i class="fas fa-shopping-cart"></i> သင်၏ ခြင်းတောင်း</h3>
       
@@ -403,14 +409,17 @@
       <div id="couponNotice" style="font-size:0.7rem; margin-bottom:4px;"></div>
 
       <div id="checkoutFormSection" style="margin-top:8px; border-top:1px dashed rgba(255,255,255,0.15); padding-top:6px;">
+        <div id="checkoutStep1">
         <h4 style="color:#fff; margin-bottom:4px; font-size:0.82rem;">မှာယူသူ အချက်အလက်များ</h4>
         <div class="form-group" style="margin-bottom:6px;">
           <label>အမည် *</label>
           <input type="text" id="custName" placeholder="ဥပမာ - မောင်မောင်" required style="padding:6px;">
+          <small class="tlm-field-error" id="tlmErrName" hidden></small>
         </div>
         <div class="form-group" style="margin-bottom:6px;">
           <label>ဖုန်းနံပါတ် (09xxxxxxxx) *</label>
           <input type="tel" id="custPhone" placeholder="09xxxxxxxxx" required oninput="checkVipBenefitsOnPhoneInput()" style="padding:6px;">
+          <small class="tlm-field-error" id="tlmErrPhone" hidden></small>
           <div id="tlmCheckoutMemberPanel" style="background:rgba(245,158,11,0.08); border:1.5px dashed rgba(245,158,11,0.45); border-radius:8px; padding:8px 10px; margin-top:6px;">
             <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:5px;">
               <span style="font-size:0.74rem; font-weight:700; color:#fde047;"><i class="fas fa-id-card"></i> Member Card / Invite Code</span>
@@ -444,39 +453,23 @@
           </div>
         </div>
 
-        <div class="form-group" style="margin-bottom:6px;">
-          <label style="display:flex; justify-content:space-between; align-items:center;">
-            <span><i class="fas fa-map-marker-alt" style="color:#f59e0b;"></i> ပို့ဆောင်မည့် မြို့နယ် / ကားဂိတ် *</span>
-            <span style="font-size:10px; color:#94a3b8; font-weight:normal;">စာရိုက်၍ ရွေးချယ်ပါ</span>
-          </label>
-          <div class="township-input-wrapper">
-            <input id="custTownshipInput" oninput="handleTownshipSelect()" onfocus="handleTownshipSelect()" placeholder="ဥပမာ- လှိုင်၊ မန္တလေး..." autocomplete="off">
-            <button type="button" id="btnTownshipClear" class="township-clear-btn" onclick="clearTownshipInput()"><i class="fas fa-times"></i></button>
-          </div>
+        <div class="form-group" id="tlmGroupedDeli" style="margin-bottom:6px;">
+          <label><i class="fas fa-truck" style="color:#f59e0b;"></i> ပို့ဆောင်ရေး ကုမ္ပဏီနှင့် မြို့နယ် *</label>
+          <div id="tlmDeliCompanyTabs" class="tlm-deli-tabs" role="tablist"></div>
+          <input type="search" id="tlmTownshipSearch" class="tlm-town-search" placeholder="မြို့နယ် / ကားဂိတ် ရှာရန်..." autocomplete="off" enterkeyhint="search">
+          <div id="tlmTownshipResults" class="tlm-town-list" role="listbox"></div>
+          <div id="tlmDeliLiveSummary" class="tlm-deli-summary" hidden></div>
+          <small class="tlm-field-error" id="tlmErrTown" hidden></small>
+          <input id="custTownshipInput" class="tlm-offscreen-field" oninput="handleTownshipSelect()" autocomplete="off" aria-hidden="true" tabindex="-1">
           <datalist id="townshipList"></datalist>
-          <div id="townshipSuggestionsBox" style="display:none; background:#0f172a; border:1.5px solid #38bdf8; border-radius:8px; margin-top:4px; margin-bottom:6px; max-height:175px; overflow-y:auto; box-shadow:0 8px 20px rgba(0,0,0,0.45);"></div>
-
-          <div class="quick-town-pills-row" style="margin-bottom: 8px;">
-            <span class="quick-town-pill" onclick="selectQuickTownship('လှိုင်')">📍 လှိုင်</span>
-            <span class="quick-town-pill" onclick="selectQuickTownship('စမ်းချောင်း')">📍 စမ်းချောင်း</span>
-            <span class="quick-town-pill" onclick="selectQuickTownship('ကမာရွတ်')">📍 ကမာရွတ်</span>
-            <span class="quick-town-pill" onclick="selectQuickTownship('မန္တလေး')">📍 မန္တလေး</span>
-            <span class="quick-town-pill" onclick="selectQuickTownship('စစ်ကိုင်း')">📍 စစ်ကိုင်း</span>
-            <span class="quick-town-pill" onclick="selectQuickTownship('တောင်ကြီး')">📍 တောင်ကြီး</span>
-            <span class="quick-town-pill" onclick="selectQuickTownship('ဘားအံ')">📍 ဘားအံ</span>
-          </div>
-
+          <div id="townshipSuggestionsBox" style="display:none;"></div>
+          <button type="button" id="btnTownshipClear" class="township-clear-btn" onclick="clearTownshipInput()" hidden aria-hidden="true"></button>
           <small id="townshipRequiredAlert" style="display:none; color:#ef4444; font-size:11px; font-weight:600; margin-top:4px;">
             * ပို့ဆောင်ခ တွက်ချက်နိုင်ရန် စာရင်းထဲမှ မြို့နယ် / ကားဂိတ် ကို ရွေးချယ်ပေးပါ
           </small>
-          
           <div id="selectedDeliInfoBadge" style="display: none !important;"></div>
           <div id="logisticsDynamicBadge" style="display: none !important;"></div>
-          
-          <div id="dynamicDeliOptionsContainer" style="margin-top:10px; margin-bottom:12px; display:none; background: rgba(0,0,0,0.25); padding: 8px; border-radius: 8px; border: 1px solid rgba(212,175,55,0.2);">
-            <label style="font-size:0.75rem; color:var(--gold, #d4af37); font-weight:bold; display:block; margin-bottom:6px;">
-              <i class="fas fa-truck-moving"></i> ပို့ဆောင်မည့် နည်းလမ်း ရွေးချယ်ပါ -
-            </label>
+          <div id="dynamicDeliOptionsContainer" style="display:none !important;">
             <div id="deliServiceCardsList"></div>
           </div>
           <small id="deliveryNotice" style="display:none !important;"></small>
@@ -510,6 +503,7 @@
         <div class="form-group" style="margin-bottom:6px;">
           <label>လမ်း၊ အိမ်အမှတ် နှင့် လိပ်စာ *</label>
           <textarea id="custAddress" rows="1" placeholder="လိပ်စာအပြည့်အစုံ..." required style="padding:6px;"></textarea>
+          <small class="tlm-field-error" id="tlmErrAddress" hidden></small>
         </div>
 
         <div class="form-group" style="margin-bottom:6px;">
@@ -532,7 +526,25 @@
           </div>
         </div>
 
+        <div id="tlmChatOrderRow" class="tlm-chat-order-row">
+          <button type="button" id="tlmCartViberBtn" class="tlm-chat-order-btn tlm-chat-viber" onclick="tlmQuickOrderVia('viber')">Viber ဖြင့် မှာမည်</button>
+          <button type="button" id="tlmCartTelegramBtn" class="tlm-chat-order-btn tlm-chat-telegram" onclick="tlmQuickOrderVia('telegram')">Telegram ဖြင့် မှာမည်</button>
+        </div>
+        </div>
+
+        <div id="checkoutStep2">
+        <div id="checkoutStepRecap" class="tlm-pay-recap">
+          <div class="tlm-pay-recap-row"><span>ပို့ဆောင်ရေး</span><b id="tlmRecapCompany">—</b></div>
+          <div class="tlm-pay-recap-row"><span>မြို့နယ်</span><b id="tlmRecapTown">—</b></div>
+          <div class="tlm-pay-recap-row"><span>ပို့ဆောင်ခ</span><b id="tlmRecapFee">0 Ks</b></div>
+          <div class="tlm-pay-recap-row"><span>ပုံမှန်ကြာချိန်</span><b id="tlmRecapEta">—</b></div>
+          <div class="tlm-pay-recap-row"><span>ပစ္စည်းကျသင့်ငွေ</span><b id="tlmRecapSub">0 Ks</b></div>
+          <div class="tlm-pay-recap-row tlm-pay-recap-grand"><span>စုစုပေါင်း</span><b id="tlmRecapGrand">0 Ks</b></div>
+          <button type="button" id="tlmCheckoutEditBtn" class="tlm-checkout-edit" onclick="tlmCheckoutBack()">ပြန်ပြင်မည်</button>
+        </div>
+
         <h4 style="color:#fff; margin:6px 0 3px; font-size:0.8rem;">ငွေပေးချေမှုပုံစံ ရွေးချယ်ပါ</h4>
+        <div id="tlmPrepaidCodNote" class="tlm-prepaid-note" hidden></div>
         
         <div id="cartNonCodWarningBox" style="display:none; background:rgba(239, 68, 68, 0.15); border:1.5px solid #ef4444; border-radius:8px; padding:8px 10px; margin:6px 0; font-size:0.75rem; color:#fca5a5; font-weight:600; line-height:1.4;">
           <i class="fas fa-exclamation-triangle" style="color:#ef4444;"></i> <b>သတိပေးချက်:</b> လူကြီးမင်း ရွေးချယ်ထားသော ပစ္စည်းများထဲတွင် COD (အိမ်အရောက်ငွေချေ) ဖြင့် ပို့ဆောင်မရသော ပစ္စည်းပါဝင်နေသဖြင့် KPay သို့မဟုတ် WavePay ဖြင့် ငွေကြိုရှင်းပေးရပါမည်ခင်ဗျာ။
@@ -565,11 +577,12 @@
 
         <div id="paymentQrContainer" style="display: none;"></div>
 
-        <div id="slipUploadSection" class="form-group" style="margin-bottom:6px;">
+        <div id="slipUploadSection" class="form-group tlm-slip-block" style="margin-bottom:12px;">
           <label>ငွေလွှဲပြေစာ (Transaction Slip) တင်ရန်</label>
           <input type="file" id="slipFileInput" accept="image/*" style="padding:4px; font-size:11px;">
         </div>
         <input type="text" id="slipTrxIdInput" style="display:none;" value="">
+        </div>
 
         <div id="checkoutStickyFooterBar" style="position:sticky; bottom:-12px; z-index:30; margin:10px -10px -6px -10px; padding:10px 12px; background:rgba(15,23,42,0.97); backdrop-filter:blur(10px); border-top:1.5px solid rgba(212,175,55,0.45); border-radius:10px 10px 8px 8px; display:flex; align-items:center; justify-content:space-between; gap:10px; box-shadow:0 -6px 18px rgba(0,0,0,0.45);">
           <div style="min-width:0;">
@@ -2282,8 +2295,8 @@
   <!-- Core Firebase & App Scripts -->
   <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
-  <script src="/js/app-core.js?v=20261219ui1"></script>
-  <script src="/js/ui-features.js?v=20261219ui1"></script>
+  <script src="/js/app-core.js?v=20261219ux1"></script>
+  <script src="/js/ui-features.js?v=20261219ux1"></script>
   <script src="/js/perf-cache.js?v=20261216z"></script>
   <script src="/js/sales-analytics-pro.js?v=20261216z" defer></script>
   <script src="/js/free-gift-system.js?v=20261219ui1"></script>
@@ -2291,7 +2304,7 @@
   <script src="/js/perf-booster.js?v=20261216z" defer></script>
   <script src="js/gallery-1688.js?v=20261219nav1"></script>
   <script src="js/lang-toggle.js?v=20261219w"></script>
-  <script src="js/ui-shell.js?v=20261219ui1"></script>
+  <script src="js/ui-shell.js?v=20261219ux1"></script>
 
   <!-- Bridge: Search input + History Back & Video Mute on Modal Close -->
   <script>
@@ -2394,6 +2407,7 @@
     </div>
   </div>
 
-  <script src="js/customer-nav.js?v=20261219chat1"></script>
+  <script src="js/customer-nav.js?v=20261219ux1"></script>
+  <script src="js/checkout-steps.js?v=20261219ux1"></script>
 </body>
 </html>

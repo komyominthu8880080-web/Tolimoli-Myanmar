@@ -856,9 +856,10 @@ document.addEventListener('click', (e) => {
     if (!content) return;
 
     if (!content.classList.contains('tlm-cart-flex-ready')) {
-      const orderBtn = Array.from(content.querySelectorAll('button')).find((b) =>
-        (b.textContent || '').includes('အော်ဒါ တင်လိုက်မည်')
-      );
+      const orderBtn = Array.from(content.querySelectorAll('button')).find((b) => {
+        const label = b.textContent || '';
+        return label.includes('အော်ဒါ တင်လိုက်မည်') || label.includes('ငွေပေးချေရန် ဆက်သွားမည်');
+      });
       if (!orderBtn) return;
 
       let footerBar = orderBtn.parentElement;
@@ -876,6 +877,7 @@ document.addEventListener('click', (e) => {
       Array.from(content.childNodes).forEach((node) => {
         if (node === footerBar) return;
         if (node.nodeType === 1 && node.classList && node.classList.contains('modal-close')) return;
+        if (node.nodeType === 1 && (node.id === 'tlmCheckoutBackBtn' || node.id === 'checkoutStepIndicator')) return;
         scrollBody.appendChild(node);
       });
 
@@ -899,6 +901,14 @@ document.addEventListener('click', (e) => {
         if (closeBtn) head.appendChild(closeBtn);
         content.insertBefore(head, scrollBody);
       }
+    }
+
+    const head = content.querySelector('.tlm-cart-modal-head');
+    if (head) {
+      const back = document.getElementById('tlmCheckoutBackBtn');
+      const steps = document.getElementById('checkoutStepIndicator');
+      if (back && back.parentElement !== head) head.insertBefore(back, head.firstChild);
+      if (steps && steps.parentElement !== head) head.appendChild(steps);
     }
   }
 

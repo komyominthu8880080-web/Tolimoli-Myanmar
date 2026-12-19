@@ -1107,7 +1107,9 @@ main.products-grid {
 #cartModal.tlm-cart-is-empty #tlmTopMilestoneSlot,
 #cartModal.tlm-cart-is-empty #focProgressBarContainer,
 #cartModal.tlm-cart-is-empty #cartReservationBanner,
-#cartModal.tlm-cart-is-empty #checkoutFocContainer {
+#cartModal.tlm-cart-is-empty #checkoutFocContainer,
+#cartModal.tlm-cart-is-empty #checkoutStepIndicator,
+#cartModal.tlm-cart-is-empty #tlmCheckoutBackBtn {
   display: none !important;
 }
 #cartModal.tlm-cart-is-empty #cartItemsList {
@@ -1138,4 +1140,302 @@ body {
   text-align: center;
   line-height: 1.35;
   overflow-wrap: anywhere;
+}
+
+/* Two-step checkout: grouped delivery picker + payment step */
+.tlm-cart-modal-head {
+  flex-wrap: wrap;
+}
+#cartModal .tlm-checkout-back {
+  flex: 0 0 auto;
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  border: 1px solid rgba(242, 204, 122, 0.45);
+  background: transparent;
+  color: #f2cc7a;
+  font-size: 18px;
+  line-height: 1;
+  cursor: pointer;
+}
+#cartModal .tlm-checkout-back[hidden] {
+  display: none !important;
+}
+#checkoutStepIndicator {
+  order: 5;
+  flex: 1 0 100%;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding-top: 6px;
+  font-size: 12px;
+  line-height: 1.35;
+}
+#checkoutStepIndicator .tlm-step {
+  color: #94a3b8;
+  padding: 3px 8px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: transparent;
+}
+#checkoutStepIndicator .tlm-step.is-current {
+  color: #1a1408;
+  background: #e4c56a;
+  border-color: #e4c56a;
+  font-weight: 700;
+}
+#checkoutStepIndicator .tlm-step.is-done {
+  color: #e4c56a;
+  border-color: rgba(228, 197, 106, 0.7);
+}
+#checkoutStepIndicator .tlm-step-sep {
+  color: #94a3b8;
+}
+#cartModal.tlm-checkout-step-2 #checkoutStep1,
+#cartModal.tlm-checkout-step-2 #cartItemsList,
+#cartModal.tlm-checkout-step-2 .discreet-packaging-box,
+#cartModal.tlm-checkout-step-2 #tlmCouponRow,
+#cartModal.tlm-checkout-step-2 #couponNotice,
+#cartModal.tlm-checkout-step-2 #checkoutFocContainer,
+#cartModal.tlm-checkout-step-2 #tlmTopMilestoneSlot,
+#cartModal.tlm-checkout-step-2 #focProgressBarContainer,
+#cartModal.tlm-checkout-step-2 #cartReservationBanner {
+  display: none !important;
+}
+#cartModal:not(.tlm-checkout-step-2) #checkoutStep2 {
+  display: none !important;
+}
+#tlmGroupedDeli {
+  position: relative;
+}
+.tlm-offscreen-field {
+  position: absolute !important;
+  width: 1px !important;
+  height: 1px !important;
+  padding: 0 !important;
+  margin: -1px !important;
+  overflow: hidden !important;
+  clip: rect(0, 0, 0, 0) !important;
+  border: 0 !important;
+  white-space: nowrap !important;
+}
+.tlm-deli-tabs {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  max-width: 100%;
+  padding: 2px 0 6px;
+  scrollbar-width: thin;
+}
+.tlm-deli-tab {
+  flex: 0 0 auto;
+  max-width: 220px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  text-align: left;
+  padding: 7px 8px;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: rgba(255, 255, 255, 0.04);
+  color: #f8f5ec;
+  cursor: pointer;
+  line-height: 1.35;
+}
+.tlm-deli-tab.is-active {
+  border-color: #d4af37;
+  background: rgba(212, 175, 55, 0.16);
+}
+.tlm-deli-tab .nm {
+  font-weight: 700;
+  font-size: 12px;
+}
+.tlm-deli-tab .meta {
+  font-size: 10.5px;
+  color: #cbd5e1;
+}
+.tlm-deli-tab .badge {
+  font-size: 10px;
+  font-weight: 700;
+  border-radius: 999px;
+  padding: 1px 6px;
+}
+.tlm-deli-tab .badge.is-cod {
+  color: #052e16;
+  background: #6ee7b7;
+}
+.tlm-deli-tab .badge.is-prepaid {
+  color: #451a03;
+  background: #fcd34d;
+}
+.tlm-deli-empty,
+.tlm-town-empty {
+  color: #94a3b8;
+  font-size: 12px;
+  padding: 8px 4px;
+  line-height: 1.4;
+}
+.tlm-town-search {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 8px 10px;
+  border-radius: 8px;
+  border: 1px solid #38bdf8;
+  background: #0f172a;
+  color: #fff;
+  font-size: 13px;
+  letter-spacing: normal;
+}
+.tlm-town-list {
+  max-height: 168px;
+  overflow: auto;
+  margin-top: 6px;
+  border: 1px solid rgba(56, 189, 248, 0.35);
+  border-radius: 8px;
+  background: rgba(15, 23, 42, 0.65);
+}
+#tlmTownshipResults .tlm-town-option {
+  display: flex;
+  width: 100%;
+  box-sizing: border-box;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  white-space: normal;
+  text-align: left;
+  border: 0;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+  border-radius: 0;
+  background: transparent;
+  color: #f8fafc;
+  padding: 8px 10px;
+  font-size: 12px;
+  line-height: 1.35;
+  cursor: pointer;
+}
+#tlmTownshipResults .tlm-town-option em {
+  font-style: normal;
+  color: #94a3b8;
+  font-size: 10.5px;
+}
+#tlmTownshipResults .tlm-town-option.is-selected {
+  background: rgba(212, 175, 55, 0.2);
+}
+#tlmTownshipResults .tlm-town-option .tf {
+  flex-shrink: 0;
+  color: #f2cc7a;
+  font-weight: 700;
+}
+.tlm-deli-summary,
+.tlm-pay-recap {
+  margin-top: 8px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  border: 1px solid rgba(16, 185, 129, 0.45);
+  background: rgba(16, 185, 129, 0.08);
+  color: #e8e0ce;
+  font-size: 12px;
+  line-height: 1.45;
+}
+.tlm-deli-summary[hidden] {
+  display: none !important;
+}
+.tlm-deli-summary.is-prepaid {
+  border-color: rgba(245, 158, 11, 0.55);
+  background: rgba(245, 158, 11, 0.1);
+}
+.tlm-deli-summary .who {
+  font-weight: 700;
+  color: #fff;
+  margin-bottom: 2px;
+}
+.tlm-deli-summary .cod-line.is-on { color: #6ee7b7; }
+.tlm-deli-summary .cod-line.is-off { color: #fcd34d; }
+.tlm-deli-summary .notice {
+  margin-top: 4px;
+  padding-top: 4px;
+  border-top: 1px dashed rgba(255, 255, 255, 0.16);
+  color: #fde68a;
+}
+.tlm-field-error {
+  display: block;
+  color: #fca5a5;
+  font-size: 11.5px;
+  line-height: 1.4;
+  margin-top: 3px;
+}
+.tlm-field-error[hidden] {
+  display: none !important;
+}
+.tlm-chat-order-row {
+  display: flex;
+  gap: 8px;
+  margin: 8px 0 4px;
+}
+.tlm-chat-order-btn {
+  flex: 1 1 0;
+  min-width: 0;
+  border: 0;
+  border-radius: 8px;
+  padding: 8px 6px;
+  color: #fff;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.35;
+  cursor: pointer;
+}
+.tlm-chat-viber { background: #7360f2; }
+.tlm-chat-telegram { background: #0088cc; }
+.tlm-pay-recap-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 2px;
+}
+.tlm-pay-recap-row b {
+  text-align: right;
+  color: #fff;
+  font-weight: 700;
+}
+.tlm-pay-recap-grand {
+  margin-top: 4px;
+  padding-top: 4px;
+  border-top: 1px dashed rgba(255, 255, 255, 0.2);
+  font-weight: 700;
+}
+.tlm-pay-recap-grand b { color: #e4c56a; }
+.tlm-checkout-edit {
+  margin-top: 8px;
+  width: 100%;
+  border-radius: 8px;
+  border: 1px solid rgba(242, 204, 122, 0.55);
+  background: transparent;
+  color: #f2cc7a;
+  padding: 8px 10px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.tlm-prepaid-note {
+  margin: 6px 0;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: rgba(245, 158, 11, 0.12);
+  border: 1px solid rgba(245, 158, 11, 0.5);
+  color: #fde68a;
+  font-size: 12px;
+  line-height: 1.45;
+}
+.tlm-prepaid-note[hidden] { display: none !important; }
+#cartModal #checkoutStickyFooterBar.tlm-cart-pinned-footer {
+  flex-wrap: wrap;
+}
+#cartModal #btnSubmitOrder {
+  white-space: normal !important;
+  line-height: 1.3;
+  max-width: 100%;
+}
+#cartModal #dynamicDeliOptionsContainer,
+#cartModal #townshipSuggestionsBox {
+  display: none !important;
 }
