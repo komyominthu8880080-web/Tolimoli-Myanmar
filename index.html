@@ -46,506 +46,44 @@
   <script src="/js/helpers.js?v=20261216z"></script>
 
   <link rel="stylesheet" href="/css/style.css?v=20261216z">
-  <script>
-  window._tlmEarlyAlertQueue = [];
-  window.alert = function(msg) {
-    if (typeof window.showTlmModernToast === 'function') { window.showTlmModernToast(msg); }
-    else { window._tlmEarlyAlertQueue.push(msg); }
-  };
-  setInterval(function() {
-    if (typeof window.showTlmModernToast === 'function' && window._tlmEarlyAlertQueue.length) {
-      while (window._tlmEarlyAlertQueue.length) window.showTlmModernToast(window._tlmEarlyAlertQueue.shift());
-    }
-  }, 150);
-  </script>
-
-  <!-- TLM INSTANT PIN SHIELD -->
-  <style>
-    html.tlm-app-locked,
-    html.tlm-app-locked body {
-      background: #070a14 !important;
-      overflow: hidden !important;
-    }
-    html.tlm-app-locked body > *:not(#tlmPinLockOverlay) {
-      visibility: hidden !important;
-      opacity: 0 !important;
-      pointer-events: none !important;
-    }
-  
-
-/* === COMPACT NON-STICKY STAGE (Full room for Product Details) === */
-#productDetailModal .detail-sticky-top {
-  position: relative !important;
-  top: auto !important;
-  z-index: 2 !important;
-}
-#productDetailModal #detailMediaContainer {
-  min-height: 220px !important;
-  max-height: 290px !important;
-}
-#productDetailModal #detailMediaContainer img {
-  max-height: 270px !important;
-}
-#productDetailModal #detailMediaContainer .tlm-stage-vid-wrap {
-  max-width: 210px !important;
-  max-height: 270px !important;
-}
-@media (max-width: 767px) {
-  #productDetailModal #detailMediaContainer {
-    min-height: 240px !important;
-    max-height: 310px !important;
-  }
-  #productDetailModal #detailMediaContainer img {
-    max-height: 290px !important;
-  }
-  #productDetailModal #detailMediaContainer .tlm-stage-vid-wrap {
-    max-width: 230px !important;
-    max-height: 290px !important;
-  }
-}
-
-#productDetailModal .tlm-stage-arrow {
-  position: absolute;
-  top: 50%;
-  transform: translateY(-50%);
-  z-index: 16;
-  width: 34px;
-  height: 34px;
-  border-radius: 50%;
-  background: rgba(15, 23, 42, 0.72);
-  color: #fbbf24;
-  border: 1px solid rgba(251, 191, 36, 0.45);
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  cursor: pointer;
-  font-size: 1rem;
-  backdrop-filter: blur(4px);
-  transition: background 0.15s ease;
-}
-#productDetailModal .tlm-stage-arrow:hover {
-  background: rgba(251, 191, 36, 0.25);
-}
-#productDetailModal .tlm-stage-arrow.prev { left: 8px; }
-#productDetailModal .tlm-stage-arrow.next { right: 8px; }
-
-/* Hide duplicate original Cart & Chat buttons inside modal since Fixed Bottom Bar handles them */
-#productDetailModal button[onclick*="addToCart"],
-#productDetailModal button[onclick*="AddToCart"],
-#productDetailModal button[onclick*="askViaChat"],
-#productDetailModal button[onclick*="openChat"],
-#productDetailModal .detail-add-cart-btn,
-#productDetailModal .detail-chat-btn {
-  display: none !important;
-}
-
-
-
-  #detailGalleryThumbs {
-    position: relative !important;
-    z-index: 50 !important;
-    pointer-events: auto !important;
-  }
-  #detailGalleryThumbs img,
-  #detailGalleryThumbs button,
-  #detailGalleryThumbs .gallery-video-thumb {
-    position: relative !important;
-    z-index: 51 !important;
-    pointer-events: auto !important;
-    cursor: pointer !important;
-  }
-  #detailGalleryThumbs .gallery-video-thumb * {
-    pointer-events: none !important;
-  }
-</style>
-  <script>
-    try {
-      if (localStorage.getItem('tlm_privacy_app_pin') && sessionStorage.getItem('tlm_pin_unlocked') !== '1') {
-        document.documentElement.classList.add('tlm-app-locked');
-      }
-    } catch (_) {}
-  </script>
-
-  <!-- TLM ZERO FLICKER VIP GUARD -->
-  <style>
-    html.tlm-hide-vip #btnVipMemberHeader,
-    html.tlm-hide-vip #tlmCheckoutMemberPanel,
-    html.tlm-hide-vip #custVipNotice {
-      display: none !important;
-    }
-  </style>
-  <script>
-    try {
-      var _vSt = JSON.parse(localStorage.getItem('tlm_pro_suite_toggles_v1') || 'null');
-      if (_vSt && _vSt.vipEnabled === false) {
-        document.documentElement.classList.add('tlm-hide-vip');
-      }
-    } catch (_) {}
-  </script>
-<style id="tlm-fixed-bottom-bar-css">
-/* === CLEAN FIXED BOTTOM ACTION BAR (Chat + Add to Cart) === */
-#productDetailModal .modal-content {
-  padding-bottom: 88px !important;
-}
-#tlmFixedBottomBar {
-  position: fixed;
-  bottom: 0;
-  left: 0;
-  right: 0;
-  z-index: 2147483000;
-  display: none;
-  justify-content: center;
-  padding: 10px 14px calc(10px + env(safe-area-inset-bottom, 0px));
-  background: rgba(11, 15, 25, 0.96);
-  border-top: 1px solid rgba(251, 191, 36, 0.28);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
-  box-shadow: 0 -6px 24px rgba(0, 0, 0, 0.45);
-}
-#tlmFixedBottomBar .tlm-fbb-inner {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  width: 100%;
-  max-width: 640px;
-}
-#tlmFixedBottomBar .tlm-fbb-chat {
-  flex: 0 0 auto;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  height: 44px;
-  padding: 0 18px;
-  border-radius: 12px;
-  background: rgba(255, 255, 255, 0.08);
-  color: #f1f5f9;
-  border: 1px solid rgba(255, 255, 255, 0.16);
-  font-family: inherit !important;
-  font-size: 0.86rem;
-  font-weight: 600;
-  letter-spacing: 0 !important;
-  line-height: 1.2;
-  cursor: pointer;
-}
-#tlmFixedBottomBar .tlm-fbb-cart {
-  flex: 1;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  height: 44px;
-  padding: 0 16px;
-  border-radius: 12px;
-  background: linear-gradient(135deg, #fbbf24 0%, #d97706 100%);
-  color: #0b0f19;
-  border: 0;
-  font-family: inherit !important;
-  font-size: 0.92rem;
-  font-weight: 700;
-  letter-spacing: 0 !important;
-  line-height: 1.2;
-  cursor: pointer;
-  box-shadow: 0 4px 16px rgba(251, 191, 36, 0.25);
-}
-</style>
-<style id="tlm-modern-1688-css">
-/* 1. Non-sticky top gallery on mobile so details scroll full-screen */
-#productDetailModal .detail-sticky-top,
-#productDetailModal .detail-modal-media,
-#productDetailModal #detailMediaContainer {
-  position: relative !important;
-  top: auto !important;
-  z-index: 1 !important;
-}
-
-/* 2. Calm Dark Glass look for YouTube / Telegram / Share buttons (Gold reserved for Cart) */
-#productDetailModal a[href*="youtube"],
-#productDetailModal a[href*="t.me"],
-#productDetailModal button[onclick*="Share"],
-#productDetailModal button[onclick*="share"],
-#productDetailModal .share-btn {
-  background: rgba(255, 255, 255, 0.06) !important;
-  color: #e2e8f0 !important;
-  border: 1px solid rgba(255, 255, 255, 0.14) !important;
-  box-shadow: none !important;
-  border-radius: 10px !important;
-}
-
-/* 3. Clean 3-Tab Bar */
-.tlm-1688-tabs {
-  display: flex;
-  gap: 6px;
-  margin: 14px 0 12px;
-  padding: 4px;
-  background: rgba(255, 255, 255, 0.04);
-  border: 1px solid rgba(255, 255, 255, 0.09);
-  border-radius: 12px;
-}
-.tlm-1688-tab-btn {
-  flex: 1;
-  padding: 8px 6px;
-  border: 0;
-  border-radius: 9px;
-  background: transparent;
-  color: rgba(255, 255, 255, 0.65);
-  font-family: inherit !important;
-  font-size: 0.8rem;
-  font-weight: 600;
-  letter-spacing: 0 !important;
-  cursor: pointer;
-  white-space: nowrap;
-}
-.tlm-1688-tab-btn.active {
-  background: rgba(251, 191, 36, 0.16);
-  color: #fbbf24;
-}
-.tlm-1688-hidden {
-  display: none !important;
-}
-</style>
-<script id="tlm-lb-back-guard">
-(function() {
-  if (window.__tlmLbBackGuard) return;
-  window.__tlmLbBackGuard = true;
-
-  // === UNIVERSAL BACK-STACK MANAGER (LIFO) ===
-  // Any modal/overlay/sheet opened anywhere on the site is auto-tracked so Back closes ONLY the top layer.
-  window._tlmBackStack = window._tlmBackStack || [];
-  var _tlmOverlaySelector = '#tlmLuxLightbox, #tlmChatSheetOverlay, [id$="Modal"], [id$="Overlay"], .modal, [role="dialog"]';
-
-  function _tlmIsVisible(el) {
-    if (!el || el.nodeType !== 1) return false;
-    var cs = getComputedStyle(el);
-    if (cs.display === "none" || cs.visibility === "hidden" || parseFloat(cs.opacity || "1") === 0) return false;
-    var r = el.getBoundingClientRect();
-    return r.width > 40 && r.height > 40;
-  }
-
-  function _tlmCloseEl(el) {
-    if (!el) return;
-    if (el.id === "tlmLuxLightbox") {
-      el.classList.remove("open");
-      var box = el.querySelector("#tlmLbContent");
-      if (box) box.innerHTML = "";
-      return;
-    }
-    if (el.id === "tlmChatSheetOverlay") {
-      el.classList.remove("open");
-      return;
-    }
-    // Close directly without triggering onclick="closeModal(...)" which calls history.back() a second time
-    el.classList.remove("open", "active", "show");
-    el.style.display = "none";
-    // Restore body scroll only when no modals remain visible
-    setTimeout(function() {
-      var anyOpen = Array.from(document.querySelectorAll(_tlmOverlaySelector)).some(function(x) {
-        return x.id !== "tlmChatSheet" && _tlmIsVisible(x);
-      });
-      if (!anyOpen) { document.body.style.overflow = ""; }
-    }, 30);
-  }
-
-  function _tlmSyncStack() {
-    var nodes = document.querySelectorAll(_tlmOverlaySelector);
-    var visibleSet = new Set();
-    nodes.forEach(function(el) {
-      // Skip nested dialog inside an already-tracked overlay (e.g. #tlmChatSheet inside #tlmChatSheetOverlay)
-      if (el.id === "tlmChatSheet") return;
-      if (_tlmIsVisible(el)) visibleSet.add(el);
-    });
-
-    // Remove closed elements from stack
-    window._tlmBackStack = window._tlmBackStack.filter(function(el) { return visibleSet.has(el); });
-
-    // Push newly opened elements onto stack + pushState
-    visibleSet.forEach(function(el) {
-      if (window._tlmBackStack.indexOf(el) === -1) {
-        window._tlmBackStack.push(el);
-        try {
-          history.pushState({ tlmStack: true, id: el.id || el.className }, "");
-        } catch (err) {}
-      }
-    });
-  }
-
-  // Observe DOM changes once body is ready
-  function _tlmStartObserver() {
-    if (!document.body || window._tlmBackObserver) return;
-    window._tlmBackObserver = new MutationObserver(function() {
-      clearTimeout(window._tlmSyncTimer);
-      window._tlmSyncTimer = setTimeout(_tlmSyncStack, 40);
-    });
-    window._tlmBackObserver.observe(document.body, {
-      childList: true,
-      subtree: true,
-      attributes: true,
-      attributeFilter: ["style", "class"]
-    });
-  }
-  if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", _tlmStartObserver);
-  } else {
-    _tlmStartObserver();
-  }
-
-  // Single authoritative capture-phase popstate handler (always closes highest z-index visible overlay)
-  window.addEventListener("popstate", function(e) {
-    var nodes = document.querySelectorAll(_tlmOverlaySelector);
-    var visible = [];
-    nodes.forEach(function(el) {
-      if (el.id === "tlmChatSheet") return;
-      if (_tlmIsVisible(el)) visible.push(el);
-    });
-    if (visible.length > 0) {
-      visible.sort(function(a, b) {
-        var za = parseInt(getComputedStyle(a).zIndex, 10) || 0;
-        var zb = parseInt(getComputedStyle(b).zIndex, 10) || 0;
-        return zb - za;
-      });
-      var topEl = visible[0];
-      window._tlmBackStack = window._tlmBackStack.filter(function(x) { return x !== topEl; });
-      e.stopImmediatePropagation();
-      e.stopPropagation();
-      _tlmCloseEl(topEl);
-      return;
-    }
-  }, true);
-})();
-</script>
-<script id="tlm-early-lang-js">
-(function() {
-  try {
-    if (localStorage.getItem("tlm_lang") === "en") {
-      document.documentElement.setAttribute("data-tlm-lang", "en");
-      document.documentElement.classList.add("tlm-lang-loading");
-      // Safety fallback: never stay hidden more than 400ms
-      setTimeout(function() {
-        document.documentElement.classList.remove("tlm-lang-loading");
-      }, 1200);
-    }
-  } catch (e) {}
-})();
-</script>
-<style id="tlm-early-lang-css">
-html.tlm-lang-loading body {
-  opacity: 0 !important;
-}
-</style>
-
-<style id="tlm-mobile-overflow-fix">
-  html, body {
-    overflow-x: hidden !important;
-    max-width: 100vw !important;
-  }
-  @media (max-width: 480px) {
-    header, .header-top, .top-header {
-      max-width: 100vw !important;
-      overflow-x: hidden !important;
-      box-sizing: border-box !important;
-    }
-    .header-actions, .top-actions {
-      gap: 4px !important;
-    }
-  }
-</style>
+  <meta name="theme-color" content="#061636">
+  <link rel="stylesheet" href="css/luxury-ux.css?v=20261219a">
+  <link rel="stylesheet" href="css/luxury-theme.css?v=20261219w">
 </head>
 <body>
+  <!-- Offline Network Banner -->
+  <div id="tlmOfflineBar">အင်တာနက် ချိတ်ဆက်မှု ပြတ်နေပါသည် — ပြန်ချိတ်မိပါက အလိုအလျောက် ပြန်ပေါ်လာပါမည်</div>
 
-  <!-- MODERN TOAST NOTIFICATION CONTAINER -->
-  <div id="toastContainer" style="position: fixed; top: 16px; right: 16px; z-index: 999999; display: flex; flex-direction: column; gap: 8px; pointer-events: none; max-width: calc(100vw - 32px);"></div>
-
-  <!-- PROMOTION BANNER -->
-  <div id="promoBannerBar">
-    <span id="promoBannerText">🔥 ပရိုမိုးရှင်း အထူးလျှော့ဈေးများ ရရှိနေပါပြီ!</span>
-  </div>
-
-  <!-- CUSTOMER NEWS & ANNOUNCEMENTS TICKER STRIP -->
-  <div class="news-ticker-strip" id="newsTickerBar" onclick="openNewsModal()">
-    <span class="news-ticker-badge"><i class="fas fa-bullhorn"></i> သတင်းလွှာ</span>
-    <span class="news-ticker-content" id="newsTickerText">✨ Tolimoli Myanmar မှ ကြိုဆိုပါသည် • ၁၀၀% လျှို့ဝှက်လုံခြုံစွာ ပို့ဆောင်ပေးပါသည်။</span>
-    <i class="fas fa-chevron-right" style="color:var(--gold); font-size:0.7rem;"></i>
-  </div>
-
-  <!-- STICKY TOP HEADER -->
-  <header>
-    <div class="header-main-row">
-      <div class="brand-wrap" id="brandLogoTrigger" onclick="openAdminPrompt()" title="Admin ဝင်ရန် ၃ ချက်နှိပ်ပါ">
-        <img src="/logo.webp" alt="Logo" class="brand-logo" onerror="this.onerror=null;this.src='/logo.png';">
-        <div>
-          <span class="brand-title">Tolimoli Myanmar</span>
-          <span class="brand-subtitle">Adult Toys Shop</span>
-        </div>
+  <!-- Slim Luxury Header -->
+  <header class="tlm-header" role="banner">
+    <a href="#" class="tlm-brand" onclick="window.scrollTo({top:0,behavior:'smooth'}); return false;" aria-label="Tolimoli Myanmar Home">
+      <img src="logo.webp" onerror="this.src='logo.png'" alt="Tolimoli Myanmar Logo" decoding="async">
+      <div>
+        <div class="tlm-brand-title">Tolimoli Myanmar</div>
+        <div class="tlm-brand-sub">Luxury Discreet Boutique</div>
       </div>
-
-      <div class="header-actions-group">
-        <button class="btn-sound-toggle" id="btnGlobalSoundToggle" onclick="toggleGlobalSoundNotification()" title="အသံ ဖွင့်/ပိတ်" style="transition: all 0.3s ease; border: 1.5px solid transparent; border-radius: 50%; padding: 6px;">
-          <i class="fas fa-volume-up" id="globalSoundIcon" style="font-size: 1.15rem;"></i>
-        </button>
-        <button class="btn-header-action" id="btnVipMemberHeader" onclick="openMemberCardModal()" title="VIP Member Card" style="width:36px; height:36px; min-width:36px; padding:0; border-radius:50%; display:inline-flex; flex-direction:column; align-items:center; justify-content:center; gap:1px; background:linear-gradient(145deg,rgba(245,158,11,0.22),rgba(180,83,9,0.3)); border:1.5px solid rgba(251,191,36,0.75); color:#fde047; position:relative; box-shadow:0 2px 8px rgba(245,158,11,0.18);">
-          <span id="headerVipActiveDot" style="display:none; position:absolute; top:1px; right:1px; width:8px; height:8px; border-radius:50%; background:#10b981; border:1.5px solid #0b1329;"></span>
-          <i class="fas fa-crown" style="font-size:0.76rem; line-height:1; color:#fbbf24;"></i>
-          <span id="headerVipBadgeText" style="font-size:0.52rem; font-weight:800; line-height:1; letter-spacing:0.2px; color:#fef08a;">VIP</span>
-        </button>
-        <button type="button" class="btn-header-action" id="tlmHeaderPinBtn" onclick="window.tlmOpenPinSetup && window.tlmOpenPinSetup()" title="App Privacy PIN Lock" style="width:34px;height:34px;border-radius:50%;background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.2);color:#fff;font-size:0.9rem;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;">🔓</button>
-        
-        <button class="btn-header-action" id="btnDiscreetMask" onclick="toggleDiscreetMask()" title="လျှို့ဝှက်ပုံစံပြောင်းရန် (Privacy Mask)">
-          <i class="fas fa-mask"></i>
-        </button>
-        <button class="btn-header-action" onclick="openWishlistModal()" title="အသဲပုံ (Wishlist)">
-          <i class="fas fa-heart" style="color:#f43f5e;"></i>
-          <span class="cart-badge" id="wishlistCount" style="background:#f43f5e; display:none;">0</span>
-        </button>
-        <button class="cart-btn" onclick="openCartModal()" title="ခြင်းတောင်း">
-          <i class="fas fa-shopping-cart"></i>
-          <span class="cart-badge" id="cartCount">0</span>
-        </button>
-      </div>
+    </a>
+    <div class="tlm-header-actions">
+      <button type="button" id="tlmBtnPrivacy" class="tlm-icon-btn" onclick="tlmTogglePrivacy()" aria-label="Privacy Blur Toggle" title="Privacy Mode">👁</button>
+      <button type="button" class="tlm-icon-btn danger" onclick="tlmQuickExit()" aria-label="Quick Exit" title="Quick Exit">🚨</button>
+      <button type="button" class="tlm-icon-btn" onclick="tlmOpenMenuDrawer()" aria-label="Open Menu Drawer" title="Menu">≡</button>
     </div>
   </header>
 
-  <!-- COMPACT HERO STRIP -->
-  <div class="hero-compact">
-    <p>စိတ်ချယုံကြည်ရသော Tolimoli • ၁၀၀% လျှို့ဝှက်လုံခြုံသော ပို့ဆောင်မှု</p>
-  </div>
+  <!-- Main Content -->
+  <div class="tlm-container">
+    <section class="tlm-hero" aria-label="Hero">
+      <div class="tlm-hero-eyebrow">DISCREET · REFINED · DELIVERED</div>
+      <h1>လျှို့ဝှက်လုံခြုံပြီး အဆင့်မြင့်သော<br>ကိုယ်ပိုင်ရွေးချယ်မှုများ</h1>
+      <p>၁၀၀% လျှို့ဝှက်ထုပ်ပိုးမှုဖြင့် အိမ်တိုင်ရာရောက် ပို့ဆောင်ပေးသည်</p>
+    </section>
 
-  <!-- CLEAN SEARCH, TRACK ORDER & SORT BAR -->
-  <div style="padding: 8px 10px 6px; display: flex; flex-direction: column; gap: 6px;">
-    <div style="display: flex; gap: 6px; align-items: center;">
-      <div class="search-input-box" style="flex: 1; position: relative;">
-        <i class="fas fa-search" style="position: absolute; left: 10px; top: 50%; transform: translateY(-50%); color: var(--gold);"></i>
-        <input type="search" id="searchInput" aria-label="ပစ္စည်းအမည် သို့မဟုတ် SKU ဖြင့် ရှာဖွေရန်" name="tm_store_search_query" placeholder="ပစ္စည်းအမည် သို့မဟုတ် SKU ဖြင့် ရှာပါ..." autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" data-lpignore="true" data-form-type="other" readonly onfocus="this.removeAttribute('readonly');" ontouchstart="this.removeAttribute('readonly');" oninput="sanitizeSearchAutofill(this); handleSearch();" style="width: 100%; padding: 8px 10px 8px 32px; background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.12); border-radius: 8px; color: #fff; font-size: 0.82rem;">
-        <div id="searchSuggestionsBox" style="display: none; position: absolute; top: calc(100% + 4px); left: 0; right: 0; background: #1e1b4b; border: 1px solid #4f46e5; border-radius: 10px; max-height: 320px; overflow-y: auto; z-index: 99999; box-shadow: 0 10px 25px rgba(0,0,0,0.5); padding: 6px;"></div>
-      </div>
-      <button type="button" class="btn-track-compact-custom" onclick="openTrackModal()">
-        <i class="fas fa-truck"></i> အော်ဒါစစ်
-      </button>
-    </div>
-
-    <div style="display: flex; gap: 8px; align-items: center; margin-top: 2px;">
-      <div style="flex: 1;">
-        <select class="sort-select-box" id="sortFilterSelect" onchange="handleSortFilterChange()" style="width: 100%; padding: 7px 10px; background: rgba(255,255,255,0.06); border: 1px solid rgba(212,175,55,0.3); border-radius: 8px; color: #fde047; font-size: 0.76rem; font-weight: 600; outline: none; cursor: pointer;">
-          <option value="default">⬍ ပုံမှန် စီစဉ်မှု</option>
-          <option value="price_low">ဈေး: အနည်းမှ အများ</option>
-          <option value="price_high">ဈေး: အများမှ အနည်း</option>
-          <option value="popular">လူကြိုက်များသော ပစ္စည်းများ</option>
-          <option value="stock">Stock အများဆုံး ပစ္စည်းများ</option>
-        </select>
-      </div>
-      <button type="button" onclick="openPublicDeliveryModal()" style="flex: 1; height: 35px; background: linear-gradient(135deg, rgba(239, 68, 68, 0.2), rgba(185, 28, 28, 0.25)); border: 1.5px solid #ef4444; color: #fca5a5; padding: 0 8px; border-radius: 8px; font-size: 0.74rem; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 5px; white-space: nowrap;">
-        <i class="fas fa-truck-moving" style="color: #ef4444;"></i> Deli & ဂိတ်ခွဲများ
-      </button>
-    </div>
-  </div>
-
-  <!-- STORY RING CATEGORIES BAR -->
-  <section class="story-cat-section" id="storyCategorySection">
+    <!-- Category Bar (Royal Silk Navy & Luminous Gold) -->
+      <section class="story-cat-section" id="storyCategorySection">
     <div class="story-cat-header">
       <span class="story-cat-heading"><i class="fas fa-sparkles" style="color:var(--gold);"></i> အမျိုးအစားများ</span>
       <div style="display:flex; align-items:center; gap:6px;">
-        <button type="button" id="btnCopyActiveCatLink" class="story-cat-copy-btn" onclick="copyActiveCategoryLinkModern(this)" title="လက်ရှိ Category Link ကူးမည်">
-          <i class="fas fa-link"></i> <span>Link ကူးမည်</span>
-        </button>
+        
       </div>
     </div>
     <div class="story-cat-track-wrap">
@@ -556,63 +94,100 @@ html.tlm-lang-loading body {
   </section>
 
   <!-- PRICE RANGE & COD QUICK FILTER BAR -->
-  <div class="price-filter-row" id="priceFilterBar">
-    <button type="button" class="price-chip active" onclick="setPriceRangeFilter('all', this)">💰 ဈေးအားလုံး</button>
-    <button type="button" class="price-chip" onclick="setPriceRangeFilter('under10k', this)">၁၀,၀၀၀ အောက်</button>
-    <button type="button" class="price-chip" onclick="setPriceRangeFilter('10k_30k', this)">၁၀,၀၀၀ - ၃၀,၀၀၀</button>
-    <button type="button" class="price-chip" onclick="setPriceRangeFilter('over30k', this)">၃၀,၀၀၀ အထက်</button>
-    <button type="button" class="price-chip" onclick="setPriceRangeFilter('cod_only', this)">💵 COD ရပစ္စည်းများ</button>
-  </div>
+  
 
   <!-- PRODUCT GRID -->
-  <main class="products-grid" id="productGrid"></main>
 
-  <!-- MOBILE BOTTOM BAR -->
-  <div class="mobile-bottom-bar">
-    <button class="bottom-bar-btn" style="background:rgba(255,255,255,0.06); color:#fff;" onclick="openKnowledgeBaseModal()">
-      <i class="fas fa-newspaper" style="color:#38bdf8;"></i> သတင်းလွှာ
-    </button>
-    <button class="bottom-bar-btn" style="background:rgba(255,255,255,0.06); color:#fff;" onclick="openWishlistModal()">
-      <i class="fas fa-heart" style="color:#f43f5e;"></i> အသဲ (<span id="wishlistCountBottom">0</span>)
-    </button>
-    <button class="bottom-bar-btn bottom-btn-install" id="btnInstallAppBottom" onclick="triggerInstallPrompt()">
-      <i class="fas fa-download"></i> App သွင်းမည်
-    </button>
-    <button class="bottom-bar-btn bottom-btn-cart" onclick="openCartModal()">
-      <i class="fas fa-shopping-bag" style="color:var(--gold);"></i> ခြင်း (<span id="cartCountBottom">0</span>)
-    </button>
+    <!-- Product Grid with Initial Skeleton Loading -->
+    <main class="products-grid" id="productGrid">
+      <div class="tlm-skeleton-grid" style="grid-column: 1 / -1;">
+        <div class="tlm-skeleton-card"></div>
+        <div class="tlm-skeleton-card"></div>
+        <div class="tlm-skeleton-card"></div>
+        <div class="tlm-skeleton-card"></div>
+      </div>
+    </main>
   </div>
 
-  <div class="fixed-social-call-tier">
-    <div class="large-social-icons-group">
-      <a href="viber://chat?number=%2B959768124433" class="social-box vb-box" title="Viber"><i class="fab fa-viber"></i></a>
-      <a href="http://m.me/adulttoysshopmyanmar" target="_blank" class="social-box msg-box" title="Messenger"><i class="fab fa-facebook-messenger"></i></a>
-      <a href="https://facebook.com/@adulttoysshopmyanmar" target="_blank" class="social-box fb-box" title="Facebook"><i class="fab fa-facebook-f"></i></a>
-      <a href="http://t.me/tolimolimyanmarchannel" target="_blank" class="social-box tg-box" title="Telegram"><i class="fab fa-telegram-plane"></i></a>
-      <a href="https://youtube.com/@tolimolimyanmar" target="_blank" class="social-box yt-box" title="YouTube"><i class="fab fa-youtube"></i></a>
-      <a href="http://tiktok.com/@tolimolimyanmar" target="_blank" class="social-box tt-box" title="TikTok"><i class="fab fa-tiktok"></i></a>
+  <!-- Search Overlay Backdrop & Floating Panel -->
+  <div id="tlmSearchBackdrop" onclick="tlmCloseSearchOverlay()"></div>
+  <div id="tlmSearchOverlay" role="dialog" aria-label="Search Products">
+    <div class="tlm-search-input-wrap">
+      <input type="text" id="tlmOverlaySearchInput" placeholder="ပစ္စည်းအမည်၊ ကုဒ် သို့မဟုတ် အမျိုးအစား ရှာရန်..." autocomplete="off">
+      <button type="button" id="tlmOverlaySearchClear" class="tlm-search-clear" aria-label="Clear search">×</button>
     </div>
-
-    <div class="bottom-tier-actions">
-      <a href="tel:09768124433" class="btn-large-call-now">
-        <i class="fas fa-phone-alt"></i> ဖုန်းခေါ်မည်
-      </a>
+    <div class="tlm-search-tools">
+      <button type="button" class="tlm-chip-btn" onclick="tlmCloseSearchOverlay(); if(typeof openOrderTrackModal==='function') openOrderTrackModal(); else if(typeof openModal==='function') openModal('orderTrackModal');">📦 အော်ဒါစစ်ရန်</button>
+      <button type="button" class="tlm-chip-btn" onclick="tlmCloseSearchOverlay(); if(typeof openPublicDeliveryModal==='function'){openPublicDeliveryModal();}else{const m=document.getElementById('publicDeliveryModal');if(m){m.style.display='flex';if(typeof filterPublicDeliveryList==='function')filterPublicDeliveryList('');}}if(typeof tlmPushOverlay==='function')tlmPushOverlay('publicDeliveryModal',()=>{if(typeof closePublicDeliveryModal==='function')closePublicDeliveryModal();else{const m=document.getElementById('publicDeliveryModal');if(m)m.style.display='none';}});">🚚 Deli & ဂိတ်ခွဲများ</button>
+      <button type="button" class="tlm-chip-btn" onclick="tlmCloseSearchOverlay(); if(typeof openModal==='function') openModal('wishlistModal');">❤️ အသည်းပေးထားသော</button>
     </div>
   </div>
 
-  <footer>
-    <p style="margin-bottom:4px; font-weight:600; color:var(--gold-light);">Tolimoli Myanmar - 100% Confidential Packaging</p>
-    <p>ဖုန်းနံပါတ်: 09768124433 | မြန်မာတစ်နိုင်ငံလုံး ပို့ဆောင်ပေးပါသည်</p>
-    <div style="display:flex; justify-content:center; gap:12px; flex-wrap:wrap; margin:8px 0;">
-      <a href="javascript:void(0)" onclick="openPolicyModal('privacy')" style="color:var(--gold-light); text-decoration:none;">🔒 ကိုယ်ရေးလုံခြုံမှုမူဝါဒ</a>
-      <a href="javascript:void(0)" onclick="openPolicyModal('return')" style="color:var(--gold-light); text-decoration:none;">🔄 အာမခံနှင့် လဲလှယ်ခြင်း</a>
-      <a href="javascript:void(0)" onclick="openPolicyModal('shipping')" style="color:var(--gold-light); text-decoration:none;">📦 လျှို့ဝှက်ထုပ်ပိုးပို့ဆောင်မှု</a>
+  <!-- Right Side Menu Drawer -->
+  <div id="tlmDrawerBackdrop" onclick="tlmCloseMenuDrawer()"></div>
+  <aside id="tlmMenuDrawer" role="dialog" aria-label="Menu and Settings">
+    <div class="tlm-drawer-head">
+      <div class="tlm-drawer-title">MENU &amp; SETTINGS</div>
+      <button type="button" class="tlm-icon-btn" onclick="tlmCloseMenuDrawer()" aria-label="Close Menu">×</button>
     </div>
-    <p style="margin-top:6px; font-size:0.7rem; opacity:0.6;">© 2026 Tolimoli Myanmar. All rights reserved.</p>
-  </footer>
 
-  <!-- 18+ AGE VERIFICATION GATE -->
-  <div id="ageGateModal">
+    <div class="tlm-drawer-group">
+      <div class="tlm-drawer-group-label">ဆက်သွယ်ရန်နှင့် အကူအညီ</div>
+      <button type="button" class="tlm-drawer-item" onclick="tlmCloseMenuDrawer(); if(typeof openModal==='function') openModal('liveChatModal');"><span>💬 Admin Chat</span><span>›</span></button>
+      <button type="button" class="tlm-drawer-item" onclick="tlmCloseMenuDrawer(); if(typeof openModal==='function') openModal('communityModal');"><span>👥 Group Chat</span><span>›</span></button>
+      <button type="button" class="tlm-drawer-item" onclick="tlmCloseMenuDrawer(); if(typeof openPublicDeliveryModal==='function'){openPublicDeliveryModal();}else{const m=document.getElementById('publicDeliveryModal');if(m){m.style.display='flex';if(typeof filterPublicDeliveryList==='function')filterPublicDeliveryList('');}}if(typeof tlmPushOverlay==='function')tlmPushOverlay('publicDeliveryModal',()=>{if(typeof closePublicDeliveryModal==='function')closePublicDeliveryModal();else{const m=document.getElementById('publicDeliveryModal');if(m)m.style.display='none';}});"><span>🚚 Deli &amp; ဂိတ်ခွဲများ</span><span>›</span></button>
+      <button type="button" class="tlm-drawer-item" onclick="tlmCloseMenuDrawer(); if(typeof openPolicyModal==='function') openPolicyModal('privacy');"><span>🔒 ကိုယ်ရေးလုံခြုံမှု မူဝါဒ</span><span>›</span></button>
+      <a class="tlm-drawer-item" href="tel:+959768124433" style="text-decoration:none;"><span>📞 ဖုန်းခေါ်မည် / Viber</span><span>›</span></a>
+      <div style="display:flex; gap:8px; margin:6px 0 4px;">
+        <a class="tlm-chip-btn" href="viber://chat?number=%2B959768124433" style="flex:1; text-align:center; text-decoration:none;">Viber</a>
+        <a class="tlm-chip-btn" href="https://t.me/tolimolimyanmar" target="_blank" rel="noopener noreferrer" style="flex:1; text-align:center; text-decoration:none;">Telegram</a>
+        <a class="tlm-chip-btn" href="https://www.facebook.com/tolimolimyanmar" target="_blank" rel="noopener noreferrer" style="flex:1; text-align:center; text-decoration:none;">Facebook</a>
+        <a class="tlm-chip-btn" href="https://www.tiktok.com/@tolimolimyanmar" target="_blank" rel="noopener noreferrer" style="flex:1; text-align:center; text-decoration:none;">TikTok</a>
+      </div>
+    </div>
+
+    <div class="tlm-drawer-group">
+      <div class="tlm-drawer-group-label">ဈေးဝယ်နှင့် လုပ်ဆောင်ချက်များ</div>
+      <button type="button" class="tlm-drawer-item" onclick="tlmCloseMenuDrawer(); if(typeof openModal==='function') openModal('orderTrackModal');"><span>📦 အော်ဒါစစ်ရန်</span><span>›</span></button>
+      <button type="button" class="tlm-drawer-item" onclick="tlmCloseMenuDrawer(); if(typeof openModal==='function') openModal('wishlistModal');"><span>❤️ အသည်းပေးထားသော ပစ္စည်းများ</span><span>›</span></button>
+      <button type="button" class="tlm-drawer-item" onclick="tlmCloseMenuDrawer(); if(typeof openModal==='function') openModal('spinWheelModal');"><span>🎁 ကံစမ်းမဲ လှည့်မည်</span><span>›</span></button>
+      <button type="button" class="tlm-drawer-item" onclick="tlmCloseMenuDrawer(); if(typeof setPriceRangeFilter==='function') setPriceRangeFilter('cod_only', this);"><span>💵 COD ရပစ္စည်းများ</span><span>›</span></button>
+    </div>
+
+    <div class="tlm-drawer-group">
+      <div class="tlm-drawer-group-label">ဆက်တင်များ</div>
+      <button type="button" class="tlm-drawer-item" onclick="tlmTogglePrivacy()"><span>👁 Privacy Blur Mode</span><span>Toggle</span></button>
+      <button type="button" class="tlm-drawer-item" onclick="if(typeof toggleGlobalSoundNotification==='function') toggleGlobalSoundNotification();"><span>🔔 အသံ အဖွင့် / အပိတ်</span><span>›</span></button>
+      <button type="button" class="tlm-drawer-item" onclick="const next=(localStorage.getItem('tlm_lang')==='en')?'mm':'en'; localStorage.setItem('tlm_lang', next); if(typeof window.tlmApplyLang==='function') window.tlmApplyLang(next); if(typeof tlmShowToast==='function') tlmShowToast(next==='en'?'English':'မြန်မာဘာသာ');"><span>🌐 ဘာသာစကား ပြောင်းမည်</span><span>›</span></button>
+    </div>
+  </aside>
+
+  <!-- Bottom Floating Pill Navigation -->
+  <nav class="tlm-bottom-pill" aria-label="Bottom Navigation">
+    <button type="button" class="tlm-nav-btn active" onclick="window.scrollTo({top:0,behavior:'smooth'});">
+      <span class="ico">🏠</span><span>ပင်မ</span>
+    </button>
+    <button type="button" class="tlm-nav-btn" onclick="tlmOpenSearchOverlay()">
+      <span class="ico">🔍</span><span>ရှာမည်</span>
+    </button>
+    <button type="button" class="tlm-nav-btn" onclick="if(typeof openModal==='function') openModal('liveChatModal');">
+      <span class="ico">💬</span><span>Chat</span>
+    </button>
+    <button type="button" class="tlm-nav-btn" onclick="if(typeof openCartModal==='function') openCartModal(); else if(typeof openModal==='function') openModal('cartModal');">
+      <span class="ico">🛒</span><span>ခြင်း</span>
+      <span class="tlm-badge" id="tlmCartBadge">0</span>
+    </button>
+    <button type="button" class="tlm-nav-btn" onclick="tlmOpenMenuDrawer()">
+      <span class="ico">≡</span><span>Menu</span>
+    </button>
+  </nav>
+
+  <!-- Scroll to Top & Toast -->
+  <button type="button" id="tlmScrollTopBtn" aria-label="Scroll to top">↑</button>
+  <div id="tlmToast" role="status" aria-live="polite"></div>
+
+  <!-- Preserved Modals from Original App -->
+    <div id="ageGateModal">
     <div class="age-gate-card">
       <div style="width:58px; height:58px; margin:0 auto 10px; border-radius:50%; background:rgba(212,175,55,0.15); border:2px solid var(--gold); display:flex; align-items:center; justify-content:center; font-size:1.4rem; font-weight:800; color:var(--gold);">18+</div>
       <h3 style="color:#fff; font-size:1.1rem; margin-bottom:6px;">အသက် ၁၈ နှစ်ပြည့်ပြီးသူများအတွက်သာ</h3>
@@ -2640,12 +2215,6 @@ html.tlm-lang-loading body {
   </div>
 
   <!-- FIREBASE SDK COMPAT -->
-  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
-  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
-
-  <script src="/js/app-core.js?v=20261218bg"></script>
-
-  <!-- Category Selector Bottom Sheet Modal -->
   <div id="categorySheetModal" onclick="if(event.target===this) closeCategorySheet();">
     <div class="cat-sheet-content">
       <div class="cat-sheet-header">
@@ -2709,738 +2278,120 @@ html.tlm-lang-loading body {
     </div>
   </div>
 
-  <script src="/js/ui-features.js?v=20261218bm"></script>
+  
 
-  <!-- STOREFRONT KNOWLEDGE BASE LIST MODAL -->
-  <div id="knowledgeListModal" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.85); z-index:9998; backdrop-filter:blur(6px); overflow-y:auto; padding:16px;">
-    <div style="max-width:680px; margin:24px auto; background:#151821; border:1px solid rgba(255,255,255,0.1); border-radius:12px; overflow:hidden; position:relative; box-shadow:0 12px 30px rgba(0,0,0,0.5); padding:20px;">
-      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:16px; padding-bottom:10px; border-bottom:1px solid rgba(255,255,255,0.1);">
-        <h3 style="margin:0; color:var(--gold,#d4af37); font-size:1.1rem; display:flex; align-items:center; gap:8px;">
-          <i class="fas fa-newspaper"></i> ဗဟုသုတနှင့် ဆောင်းပါးများ
-        </h3>
-        <button type="button" onclick="closeKnowledgeListModal();" style="background:#dc2626; color:#ffffff; border:2px solid #ffffff; width:32px; height:32px; border-radius:50%; font-size:16px; font-weight:bold; cursor:pointer; display:flex; align-items:center; justify-content:center; box-shadow:0 2px 8px rgba(0,0,0,0.4);" title="ပိတ်မည်">✕</button>
-      </div>
-      <div style="margin-bottom:14px;">
-        <input type="text" id="articleSearchInput" oninput="filterStorefrontArticles()" placeholder="🔍 ဖတ်ရှုလိုသော ဗဟုသုတ / ဆောင်းပါး ရှာဖွေရန်..." style="width:100%; padding:9px 14px; background:#121620; border:1px solid rgba(255,255,255,0.12); border-radius:8px; color:#fff; font-size:13px; box-sizing:border-box; outline:none;">
-      </div>
-      <div id="storefrontArticleContainer"></div>
-    </div>
-  </div>
-
-  <!-- STOREFRONT KNOWLEDGE BASE DETAIL MODAL -->
-  <div id="articleDetailModal" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.85); z-index:9999; backdrop-filter:blur(6px); overflow-y:auto; padding:16px;">
-    <div style="max-width:680px; margin:24px auto; background:#151821; border:1px solid rgba(255,255,255,0.1); border-radius:12px; overflow:hidden; position:relative; box-shadow:0 12px 30px rgba(0,0,0,0.5);">
-      <div id="articleModalBody" style="padding:20px; color:#e0e0e0; line-height:1.7;"></div>
-    </div>
-  </div>
-
+  <!-- Core Firebase & App Scripts -->
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
+  <script src="/js/app-core.js?v=20261219w"></script>
+  <script src="/js/ui-features.js?v=20261219w"></script>
   <script src="/js/perf-cache.js?v=20261216z"></script>
-
-  <!-- DIGITAL STEALTH MEMBER CARD MODAL -->
-  <div class="modal-overlay" id="memberCardModal" style="z-index:2147483647;">
-    <div class="modal-content" style="max-width:420px; padding:16px; border:1.5px solid rgba(245,158,11,0.5);">
-      <button class="modal-close" onclick="closeModal('memberCardModal')"><i class="fas fa-times"></i></button>
-      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px; padding-right:26px;">
-        <h3 style="margin:0; color:var(--gold); font-size:1rem;"><i class="fas fa-crown"></i> VIP Digital Member Card</h3>
-        <button type="button" id="btnToggleStealthCard" onclick="toggleStealthCardMode()" style="display:none; background:#1e293b; color:#fde047; border:1px solid #475569; border-radius:20px; padding:4px 10px; font-size:0.7rem; font-weight:700; cursor:pointer;"><i class="fas fa-user-secret"></i> Stealth Mode</button>
-      </div>
-      <div id="memberLoginView">
-        <div id="memberBenefitsDynamicList" style="background:rgba(245,158,11,0.08); border:1px solid rgba(245,158,11,0.3); border-radius:10px; padding:12px; margin-bottom:10px; font-size:0.76rem; color:#e2e8f0; line-height:1.55;"></div>
-        <div style="display:flex; flex-direction:column; gap:8px;">
-          <input type="text" id="modalMemberCodeInput" placeholder="Member Code (ဥပမာ - TLM-1001)" style="padding:9px 10px; background:#0f172a; border:1px solid #334155; border-radius:8px; color:#fff; font-size:0.82rem; text-transform:uppercase;">
-          <input type="tel" id="modalMemberPhoneInput" placeholder="မှတ်ပုံတင်ထားသော ဖုန်းနံပါတ် (09xxxxxxxxx)" style="padding:9px 10px; background:#0f172a; border:1px solid #334155; border-radius:8px; color:#fff; font-size:0.82rem;">
-          <button type="button" onclick="loginMemberFromModal()" class="btn-gold" style="padding:10px; font-weight:800; font-size:0.85rem;">Member Card ဖွင့်ကြည့်မည်</button>
-        </div>
-      </div>
-      <div id="memberDashboardView" style="display:none;">
-        <div id="digitalCardVisual" style="background:linear-gradient(135deg,#1e1b4b,#311042,#0f172a); border:1.5px solid #f59e0b; border-radius:14px; padding:14px; color:#fff; position:relative; box-shadow:0 10px 25px rgba(0,0,0,0.45); margin-bottom:10px;">
-          <div style="display:flex; justify-content:space-between; align-items:flex-start;">
-            <div>
-              <div id="cardBrandLabel" style="font-size:0.78rem; font-weight:800; color:#fde047; letter-spacing:0.5px;">TOLIMOLI MYANMAR</div>
-              <div id="cardTierLabel" style="font-size:1.15rem; font-weight:900; color:#fff; margin-top:2px;">SILVER VIP • 5% OFF</div>
-            </div>
-            <div style="background:#fff; padding:4px; border-radius:6px;">
-              <canvas id="digitalCardQrCanvas" width="64" height="64" style="display:block; width:64px; height:64px;"></canvas>
-            </div>
-          </div>
-          <div style="margin-top:12px; display:flex; justify-content:space-between; align-items:flex-end;">
-            <div>
-              <div style="font-size:0.65rem; color:#94a3b8;">MEMBER ID</div>
-              <div id="cardCodeLabel" style="font-size:1rem; font-weight:800; letter-spacing:1.5px; color:#fde047;">TLM-1001</div>
-            </div>
-            <div style="text-align:right;">
-              <div style="font-size:0.65rem; color:#94a3b8;">WALLET & POINTS</div>
-              <div id="cardBalanceLabel" style="font-size:0.82rem; font-weight:800; color:#34d399;">0 Ks • 0 Pts</div>
-            </div>
-          </div>
-          <div style="margin-top:10px;">
-            <div style="display:flex; justify-content:space-between; font-size:0.66rem; color:#cbd5e1; margin-bottom:3px;">
-              <span id="cardSpentLabel">စုစုပေါင်းဝယ်ယူမှု: 0 Ks</span>
-              <span id="cardNextTierLabel">Gold (250,000 Ks)</span>
-            </div>
-            <div style="height:6px; background:rgba(255,255,255,0.15); border-radius:4px; overflow:hidden;">
-              <div id="cardTierProgressFill" style="height:100%; width:10%; background:linear-gradient(90deg,#f59e0b,#fde047);"></div>
-            </div>
-          </div>
-        </div>
-        <div style="background:rgba(16,185,129,0.08); border:1px solid rgba(16,185,129,0.35); border-radius:9px; padding:9px 10px; margin-bottom:8px;">
-          <div style="font-size:0.74rem; font-weight:800; color:#34d399; margin-bottom:3px;"><i class="fas fa-user-friends"></i> Secret Friend Invite</div>
-          <div style="font-size:0.69rem; color:#cbd5e1; margin-bottom:6px;">သူငယ်ချင်းက သင့် Link ဖြင့် ပထမဆုံးဝယ်ယူပါက <b>သူငယ်ချင်း 5% OFF</b> ရပြီး သင့်ထံ <b>3,000 Ks Wallet Credit</b> အလိုအလျောက် ဝင်ပါမည်။</div>
-          <div style="display:flex; gap:6px;">
-            <input type="text" id="memberInviteLinkInput" readonly style="flex:1; padding:5px 8px; background:#0f172a; border:1px solid #334155; border-radius:6px; color:#fde047; font-size:0.7rem;">
-            <button type="button" onclick="copyMemberInviteLink()" style="background:#10b981; color:#000; border:none; border-radius:6px; padding:5px 10px; font-size:0.72rem; font-weight:800; cursor:pointer;">Copy Link</button>
-          </div>
-        </div>
-        <div style="display:grid; grid-template-columns:1fr 1fr; gap:6px; margin-bottom:8px;">
-          <button type="button" onclick="copyTelegramLinkCommand()" style="background:#0088cc; color:#fff; border:none; border-radius:7px; padding:8px; font-size:0.72rem; font-weight:700; cursor:pointer;"><i class="fab fa-telegram-plane"></i> Telegram Bot ချိတ်မည်</button>
-          <button type="button" id="btnOpenWheelFromCard" onclick="closeModal('memberCardModal'); openLuckyWheelModal();" style="background:linear-gradient(135deg,#ec4899,#8b5cf6); color:#fff; border:none; border-radius:7px; padding:8px; font-size:0.72rem; font-weight:800; cursor:pointer;"><i class="fas fa-dharmachakra"></i> Lucky Wheel (<span id="cardSpinCount">0</span>)</button>
-        </div>
-        <button type="button" onclick="logoutMemberSession()" style="width:100%; background:rgba(239,68,68,0.15); color:#fca5a5; border:1px solid rgba(239,68,68,0.4); border-radius:7px; padding:7px; font-size:0.72rem; cursor:pointer;">အကောင့်ထွက်ရန် (Logout)</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- VIP LUCKY WHEEL MODAL -->
-  <div class="modal-overlay" id="luckyWheelModal" style="z-index:999996;">
-    <div class="modal-content" style="max-width:360px; text-align:center; padding:18px; border:2px solid #f59e0b;">
-      <button class="modal-close" onclick="closeModal('luckyWheelModal')"><i class="fas fa-times"></i></button>
-      <h3 style="color:#fde047; margin:0 0 4px 0; font-size:1.05rem;"><i class="fas fa-dharmachakra"></i> VIP Lucky Wheel</h3>
-      <p style="font-size:0.74rem; color:#cbd5e1; margin:0 0 12px 0;">အော်ဒါတင်ပြီးတိုင်း ကံစမ်းမဲဘီး ၁ ကြိမ် အခမဲ့ လှည့်ခွင့်ရရှိပါသည်</p>
-      <div style="position:relative; width:220px; height:220px; margin:0 auto 12px auto;">
-        <div style="position:absolute; top:-10px; left:50%; transform:translateX(-50%); z-index:5; width:0; height:0; border-left:10px solid transparent; border-right:10px solid transparent; border-top:18px solid #ef4444;"></div>
-        <canvas id="vipWheelCanvas" width="220" height="220" style="border-radius:50%; border:4px solid #fde047; transition:transform 3.5s cubic-bezier(0.17, 0.67, 0.12, 0.99);"></canvas>
-      </div>
-      <div id="luckyWheelResultText" style="font-size:0.82rem; font-weight:800; color:#34d399; min-height:22px; margin-bottom:8px;"></div>
-      <button type="button" id="btnSpinVipWheel" onclick="spinVipLuckyWheel()" class="btn-gold" style="width:100%; padding:10px; font-weight:900; font-size:0.88rem;">🎡 ကံစမ်းမဲ လှည့်မည်!</button>
-    </div>
-  </div>
-
   <script src="/js/sales-analytics-pro.js?v=20261216z" defer></script>
-  <script id="tlmMemberSystemScript" src="/js/vip-member.js?v=20261216z"></script>
   <script src="/js/free-gift-system.js?v=20261216z"></script>
   <script src="/js/tlm-pro-suite.js?v=20261216z"></script>
   <script src="/js/perf-booster.js?v=20261216z" defer></script>
-<script id="tlm-fixed-bottom-bar-js">
-(function() {
-  if (window.__tlmFixedBarInit) return;
-  window.__tlmFixedBarInit = true;
+  <script src="js/gallery-1688.js?v=20261219w"></script>
+  <script src="js/lang-toggle.js?v=20261219w"></script>
+  <script src="js/ui-shell.js?v=20261219w"></script>
 
-  function ensureBar() {
-    var bar = document.getElementById("tlmFixedBottomBar");
-    if (bar) return bar;
-    bar = document.createElement("div");
-    bar.id = "tlmFixedBottomBar";
-    bar.innerHTML =
-      '<div class="tlm-fbb-inner">' +
-        '<button type="button" class="tlm-fbb-chat" id="tlmFbbChatBtn"><i class="fas fa-comment-dots"></i> Chat</button>' +
-        '<button type="button" class="tlm-fbb-cart" id="tlmFbbCartBtn"><i class="fas fa-shopping-cart"></i> ခြင်းတောင်းထဲထည့်မည်</button>' +
-      '</div>';
-    document.body.appendChild(bar);
-
-    bar.querySelector("#tlmFbbChatBtn").addEventListener("click", function() {
-      var modal = document.getElementById("productDetailModal");
-      if (!modal) return;
-      var origChat = Array.from(modal.querySelectorAll("button, a")).find(function(el) {
-        return /chat|မေးမည်/i.test(el.textContent || "");
-      });
-      if (origChat) origChat.click();
-    });
-
-    bar.querySelector("#tlmFbbCartBtn").addEventListener("click", function() {
-      var modal = document.getElementById("productDetailModal");
-      if (!modal) return;
-      var origCart = Array.from(modal.querySelectorAll("button")).find(function(el) {
-        return /ခြင်းတောင်းထဲ|add to cart/i.test(el.textContent || "");
-      });
-      if (origCart) origCart.click();
-    });
-    return bar;
-  }
-
-  
-  function hideDuplicateButtons() {
-    var modal = document.getElementById("productDetailModal");
-    if (!modal) return;
-    modal.querySelectorAll("button, a").forEach(function(el) {
-      if (el.closest("#tlmFixedBottomBar")) return;
-      var txt = (el.textContent || "").trim();
-      if (/ခြင်းတောင်းထဲထည့်မည်|Ask via Chat|ဆိုင်ရှင်ထံ\s*တိုက်ရိုက်မေးမည်/i.test(txt)) {
-        el.style.setProperty("display", "none", "important");
+  <!-- Bridge: Search input + History Back & Video Mute on Modal Close -->
+  <script>
+    (function () {
+      // Search Overlay input binding
+      const input = document.getElementById('tlmOverlaySearchInput');
+      const clearBtn = document.getElementById('tlmOverlaySearchClear');
+      if (input && clearBtn) {
+        const runSearch = (q) => {
+          clearBtn.classList.toggle('visible', q.length > 0);
+          if (typeof filterProducts === 'function') filterProducts(q);
+          else if (typeof window.searchProducts === 'function') window.searchProducts(q);
+          else {
+            const legacy = document.getElementById('searchInput');
+            if (legacy) {
+              legacy.value = q;
+              legacy.dispatchEvent(new Event('input', { bubbles: true }));
+            }
+          }
+        };
+        input.addEventListener('input', (e) => runSearch(e.target.value));
+        clearBtn.addEventListener('click', () => {
+          input.value = '';
+          runSearch('');
+          input.focus();
+        });
       }
-    });
-  }
 
-  function syncVisibility() {
-    var modal = document.getElementById("productDetailModal");
-    var bar = ensureBar();
-    var isOpen = modal && (modal.classList.contains("active") || getComputedStyle(modal).display !== "none");
-    bar.style.display = isOpen ? "flex" : "none";
-    if (isOpen) hideDuplicateButtons();
-  }
+      // Wrap openModal / closeModal for App-like Back button & Video Mute
+      window.addEventListener('load', () => {
+        const origOpen = window.openModal;
+        const origClose = window.closeModal;
 
-  var obs = new MutationObserver(syncVisibility);
-  obs.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ["class", "style"] });
-  syncVisibility();
-})();
-</script>
-<script id="tlm-modern-1688-js">
-(function() {
-  if (window.__tlm1688TabsInit) return;
-  window.__tlm1688TabsInit = true;
+        if (typeof origOpen === 'function') {
+          window.openModal = function (id) {
+            const res = origOpen.apply(this, arguments);
+            if (typeof window.tlmPushOverlay === 'function' && id) {
+              window.tlmPushOverlay('modal:' + id, () => {
+                if (typeof origClose === 'function') origClose(id);
+                if (typeof window.tlmStopAllVideos === 'function') window.tlmStopAllVideos();
+              });
+            }
+            return res;
+          };
+        }
 
-  function findSection(modal, pattern, exclude) {
-    return Array.from(modal.querySelectorAll("section, div")).find(function(el) {
-      if (exclude.includes(el)) return false;
-      if (el.id === "tlmFixedBottomBar" || el.classList.contains("tlm-1688-tabs")) return false;
-      if (el.children.length === 0) return false;
-      var txt = (el.firstElementChild && el.firstElementChild.textContent) || "";
-      return pattern.test(txt);
-    });
-  }
-
-  function applyTabs() {
-    var modal = document.getElementById("productDetailModal");
-    if (!modal || modal.querySelector(".tlm-1688-tabs")) return;
-
-    var descEl = modal.querySelector("#detailDescription, .detail-description") || findSection(modal, /အသေးစိတ်|Description/i, []);
-    var revEl = modal.querySelector("#detailReviewsSection, #reviewsSection") || findSection(modal, /သုံးသပ်ချက်|Reviews/i, [descEl].filter(Boolean));
-    var relEl = modal.querySelector("#detailRelatedSection, #relatedProductsSection") || findSection(modal, /တွဲဖက်ဝယ်|ဆက်စပ်ပစ္စည်း|သင်နှစ်သက်/i, [descEl, revEl].filter(Boolean));
-
-    var anchor = descEl || revEl || relEl;
-    if (!anchor || !anchor.parentNode) return;
-
-    var bar = document.createElement("div");
-    bar.className = "tlm-1688-tabs";
-    bar.innerHTML =
-      '<button type="button" class="tlm-1688-tab-btn active" data-tab="desc">အသေးစိတ်</button>' +
-      '<button type="button" class="tlm-1688-tab-btn" data-tab="rev">Reviews</button>' +
-      '<button type="button" class="tlm-1688-tab-btn" data-tab="rel">ဆက်စပ်ပစ္စည်း</button>';
-
-    anchor.parentNode.insertBefore(bar, anchor);
-
-    function setTab(name) {
-      bar.querySelectorAll(".tlm-1688-tab-btn").forEach(function(b) {
-        b.classList.toggle("active", b.getAttribute("data-tab") === name);
-      });
-      if (descEl) descEl.classList.toggle("tlm-1688-hidden", name !== "desc");
-      if (revEl) revEl.classList.toggle("tlm-1688-hidden", name !== "rev");
-      if (relEl) relEl.classList.toggle("tlm-1688-hidden", name !== "rel");
-    }
-
-    bar.addEventListener("click", function(e) {
-      var btn = e.target.closest(".tlm-1688-tab-btn");
-      if (btn) setTab(btn.getAttribute("data-tab"));
-    });
-
-    setTab("desc");
-  }
-
-  var obs = new MutationObserver(function() {
-    var modal = document.getElementById("productDetailModal");
-    if (modal && (modal.classList.contains("active") || getComputedStyle(modal).display !== "none")) {
-      applyTabs();
-    }
-  });
-  obs.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ["class", "style"] });
-})();
-</script>
-<style id="tlm-full-scroll-css">
-html body #productDetailModal .modal-content {
-  display: block !important;
-  overflow-y: auto !important;
-  overflow-x: hidden !important;
-  -webkit-overflow-scrolling: touch !important;
-  max-height: 92vh !important;
-  padding-bottom: 92px !important;
-}
-html body #productDetailModal .detail-sticky-top,
-html body #productDetailModal .detail-media,
-html body #productDetailModal #detailMediaContainer {
-  position: relative !important;
-  top: auto !important;
-  flex-shrink: 0 !important;
-  z-index: 1 !important;
-}
-html body #productDetailModal .detail-scrollable-body {
-  display: block !important;
-  overflow: visible !important;
-  max-height: none !important;
-  height: auto !important;
-  flex: none !important;
-}
-</style>
-<style id="tlm-luxury-polish-css">
-/* 1. Compact Dark Glass Share Buttons (no full-width stretch on desktop) */
-#productDetailModal .share-buttons-row,
-#productDetailModal .detail-share-row,
-#productDetailModal .tlm-share-group {
-  display: flex !important;
-  flex-wrap: wrap !important;
-  gap: 8px !important;
-  align-items: center !important;
-}
-#productDetailModal a[href*="viber"],
-#productDetailModal a[href*="facebook"],
-#productDetailModal a[href*="t.me"],
-#productDetailModal a[href*="youtube"],
-#productDetailModal button[onclick*="viber"],
-#productDetailModal button[onclick*="facebook"],
-#productDetailModal button[onclick*="copy"],
-#productDetailModal button[onclick*="Copy"],
-#productDetailModal .share-btn,
-#productDetailModal .social-share-btn {
-  flex: 0 0 auto !important;
-  width: auto !important;
-  min-width: 0 !important;
-  padding: 7px 14px !important;
-  background: rgba(255, 255, 255, 0.05) !important;
-  color: #e2e8f0 !important;
-  border: 1px solid rgba(255, 255, 255, 0.12) !important;
-  box-shadow: none !important;
-  border-radius: 999px !important;
-  font-size: 0.78rem !important;
-  font-weight: 500 !important;
-  transition: all 0.2s ease !important;
-}
-#productDetailModal a[href*="viber"]:hover,
-#productDetailModal a[href*="facebook"]:hover,
-#productDetailModal a[href*="t.me"]:hover,
-#productDetailModal button[onclick*="copy"]:hover,
-#productDetailModal .share-btn:hover {
-  border-color: rgba(251, 191, 36, 0.45) !important;
-  color: #fbbf24 !important;
-  background: rgba(251, 191, 36, 0.08) !important;
-}
-
-/* 2. Refined Stock Urgency Pill Badge */
-#detailStockUrgency > * {
-  display: inline-flex !important;
-  align-items: center !important;
-  gap: 6px !important;
-  margin-top: 4px !important;
-  padding: 4px 12px !important;
-  border-radius: 999px !important;
-  background: rgba(239, 68, 68, 0.12) !important;
-  border: 1px solid rgba(239, 68, 68, 0.28) !important;
-  color: #fca5a5 !important;
-  font-size: 0.76rem !important;
-  font-weight: 600 !important;
-}
-
-/* 3. Soften white product image boxes inside related/recommended cards */
-#productDetailModal .related-card img,
-#productDetailModal .you-may-like img,
-#productDetailModal [class*="related"] img {
-  border-radius: 10px !important;
-  border: 1px solid rgba(255, 255, 255, 0.08) !important;
-  opacity: 0.93 !important;
-}
-
-/* 4. Subtle Luxury Surfaces & Dividers */
-#productDetailModal .tlm-1688-tabs {
-  background: rgba(255, 255, 255, 0.03) !important;
-  border: 1px solid rgba(255, 255, 255, 0.07) !important;
-  border-radius: 12px !important;
-}
-#productDetailModal .tlm-lux-trust-card {
-  margin-top: 8px;
-  padding: 14px 16px;
-  border-radius: 12px;
-  background: rgba(255, 255, 255, 0.03);
-  border: 1px solid rgba(251, 191, 36, 0.16);
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  font-size: 0.84rem;
-  color: #cbd5e1;
-  line-height: 1.5;
-}
-#productDetailModal .tlm-lux-trust-card b {
-  color: #fbbf24;
-}
-#productDetailModal .tlm-lux-hidden {
-  display: none !important;
-}
-</style>
-<script id="tlm-luxury-polish-js">
-(function() {
-  if (window.__tlmLuxCombinedV1) return;
-  window.__tlmLuxCombinedV1 = true;
-
-  var timer = null;
-
-  function applyLuxuryPolish() {
-    var modal = document.getElementById("productDetailModal");
-    if (!modal) return;
-    var isOpen = modal.classList.contains("active") || getComputedStyle(modal).display !== "none";
-    if (!isOpen) return;
-
-    // A. Hide both upsell rows and duplicate Description header
-    modal.querySelectorAll("div, section").forEach(function(el) {
-      if (el.id === "tlmFixedBottomBar" || el.classList.contains("detail-scrollable-body") || el.classList.contains("modal-content")) return;
-      var firstTxt = (el.firstElementChild && el.firstElementChild.textContent || "").trim();
-      if (/အများဆုံး\s*တွဲဖက်ဝယ်ယူလေ့ရှိသော|ဒီပစ္စည်းနှင့်\s*တွဲဖက်ဝယ်ယူလေ့ရှိသော/.test(firstTxt)) {
-        el.classList.add("tlm-lux-hidden");
-      }
-    });
-
-    var tabBar = modal.querySelector(".tlm-1688-tabs");
-    if (tabBar && tabBar.previousElementSibling) {
-      var prevTxt = (tabBar.previousElementSibling.textContent || "").trim();
-      if (/ပစ္စည်းအသေးစိတ်ဖော်ပြချက်/.test(prevTxt)) {
-        tabBar.previousElementSibling.classList.add("tlm-lux-hidden");
-      }
-    }
-
-    // B. Replace "အချက်အလက် မရှိသေးပါ" with sleek Discreet Packing & COD Trust Card
-    var descNodes = modal.querySelectorAll("#detailDescription, .detail-description, p, div");
-    descNodes.forEach(function(el) {
-      if (el.children.length > 0) return;
-      if ((el.textContent || "").trim() === "အချက်အလက် မရှိသေးပါ") {
-        el.innerHTML =
-          '<div class="tlm-lux-trust-card">' +
-            '<div><i class="fas fa-shield-alt" style="color:#fbbf24; margin-right:6px;"></i> <b>100% လျှို့ဝှက်ထုပ်ပိုးမှု:</b> အပြင်မှ ကြည့်ရင် ပစ္စည်းအမည်နှင့် ဆိုင်အမည် လုံးဝ မပါဝင်ပါ။</div>' +
-            '<div><i class="fas fa-truck" style="color:#fbbf24; margin-right:6px;"></i> <b>အမြန်ပို့ဆောင်ရေး (COD):</b> ရန်ကုန်နှင့် မန္တလေး အိမ်အရောက် ငွေချေစနစ်ဖြင့် မှာယူနိုင်ပါသည်။</div>' +
-          '</div>';
-      }
-    });
-
-    // C. Ensure "သင် နှစ်သက်နိုင်သည့် ပစ္စည်းများ" follows the active tab cleanly (only visible in ဆက်စပ်ပစ္စည်း tab)
-    if (tabBar) {
-      var activeBtn = tabBar.querySelector(".tlm-1688-tab-btn.active");
-      var activeTab = activeBtn ? activeBtn.getAttribute("data-tab") : "desc";
-      modal.querySelectorAll("div, section").forEach(function(el) {
-        var headTxt = (el.firstElementChild && el.firstElementChild.textContent || "").trim();
-        if (/သင်\s*နှစ်သက်နိုင်သည့်\s*ပစ္စည်းများ/.test(headTxt)) {
-          el.classList.toggle("tlm-lux-hidden", activeTab !== "rel");
+        if (typeof origClose === 'function') {
+          window.closeModal = function (id) {
+            if (typeof window.tlmStopAllVideos === 'function') window.tlmStopAllVideos();
+            return origClose.apply(this, arguments);
+          };
         }
       });
-    }
-  }
+    })();
+  </script>
 
-  // Trigger safely on click only (ZERO MutationObserver loop risk)
-  document.addEventListener("click", function(e) {
-    if (e.target.closest(".tlm-1688-tab-btn") || e.target.closest("[onclick*='openProductDetail'], .product-card")) {
-      clearTimeout(timer);
-      timer = setTimeout(applyLuxuryPolish, 120);
-    }
-  }, true);
-})();
-</script>
-<style id="tlm-share-brand-colors-css">
-/* Restore crisp brand logo colors on icons inside Dark Glass Share pills */
-#productDetailModal a[href*="t.me"] i,
-#productDetailModal button[onclick*="telegram"] i,
-#productDetailModal button[onclick*="Telegram"] i,
-#productDetailModal .fa-telegram,
-#productDetailModal .fa-telegram-plane {
-  color: #229ED9 !important;
-}
-#productDetailModal a[href*="viber"] i,
-#productDetailModal button[onclick*="viber"] i,
-#productDetailModal button[onclick*="Viber"] i,
-#productDetailModal .fa-viber {
-  color: #8b5cf6 !important;
-}
-#productDetailModal a[href*="facebook"] i,
-#productDetailModal button[onclick*="facebook"] i,
-#productDetailModal button[onclick*="Facebook"] i,
-#productDetailModal .fa-facebook,
-#productDetailModal .fa-facebook-f {
-  color: #3b82f6 !important;
-}
-#productDetailModal button[onclick*="copy"] i,
-#productDetailModal button[onclick*="Copy"] i,
-#productDetailModal .fa-link,
-#productDetailModal .fa-copy {
-  color: #fbbf24 !important;
-}
-/* Subtle colored border glow on hover */
-#productDetailModal a[href*="t.me"]:hover,
-#productDetailModal button[onclick*="telegram"]:hover {
-  border-color: rgba(34, 158, 217, 0.55) !important;
-  background: rgba(34, 158, 217, 0.1) !important;
-}
-#productDetailModal a[href*="viber"]:hover,
-#productDetailModal button[onclick*="viber"]:hover {
-  border-color: rgba(139, 92, 246, 0.55) !important;
-  background: rgba(139, 92, 246, 0.1) !important;
-}
-#productDetailModal a[href*="facebook"]:hover,
-#productDetailModal button[onclick*="facebook"]:hover {
-  border-color: rgba(59, 130, 246, 0.55) !important;
-  background: rgba(59, 130, 246, 0.1) !important;
-}
-#productDetailModal button[onclick*="copy"]:hover {
-  border-color: rgba(251, 191, 36, 0.55) !important;
-  background: rgba(251, 191, 36, 0.1) !important;
-}
-</style>
-<style id="tlm-chat-sheet-css">
-#tlmChatSheetOverlay {
-  position: fixed;
-  inset: 0;
-  z-index: 2147483500;
-  display: none;
-  align-items: flex-end;
-  justify-content: center;
-  background: rgba(0, 0, 0, 0.55);
-  backdrop-filter: blur(4px);
-  -webkit-backdrop-filter: blur(4px);
-  padding: 12px;
-}
-#tlmChatSheetOverlay.open { display: flex; }
-#tlmChatSheet {
-  width: 100%;
-  max-width: 420px;
-  background: #0f172a;
-  border: 1px solid rgba(251, 191, 36, 0.35);
-  border-radius: 18px;
-  padding: 16px;
-  box-shadow: 0 -10px 36px rgba(0, 0, 0, 0.65);
-  color: #f8fafc;
-}
-#tlmChatSheet .tlm-cs-head {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: 10px;
-}
-#tlmChatSheet .tlm-cs-title {
-  font-size: 0.92rem;
-  font-weight: 700;
-  color: #fbbf24;
-}
-#tlmChatSheet .tlm-cs-close {
-  background: rgba(255,255,255,0.08);
-  border: 0;
-  color: #cbd5e1;
-  width: 28px;
-  height: 28px;
-  border-radius: 50%;
-  cursor: pointer;
-}
-#tlmChatSheet .tlm-cs-prod {
-  background: rgba(255,255,255,0.04);
-  border: 1px solid rgba(255,255,255,0.08);
-  border-radius: 10px;
-  padding: 8px 10px;
-  font-size: 0.78rem;
-  color: #cbd5e1;
-  margin-bottom: 12px;
-  line-height: 1.45;
-}
-#tlmChatSheet .tlm-cs-prod b { color: #fff; }
-#tlmChatSheet .tlm-cs-opts {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-#tlmChatSheet .tlm-cs-btn {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  width: 100%;
-  padding: 11px 14px;
-  border-radius: 12px;
-  border: 1px solid rgba(255,255,255,0.1);
-  background: rgba(255,255,255,0.05);
-  color: #f1f5f9;
-  font-family: inherit !important;
-  font-size: 0.86rem;
-  font-weight: 600;
-  text-decoration: none;
-  cursor: pointer;
-  transition: all 0.2s ease;
-}
-#tlmChatSheet .tlm-cs-btn:hover {
-  background: rgba(251,191,36,0.1);
-  border-color: rgba(251,191,36,0.45);
-}
-#tlmChatSheet .tlm-cs-btn i { font-size: 1.15rem; width: 22px; text-align: center; }
-#tlmChatSheet .tlm-cs-sub { font-size: 0.7rem; color: #94a3b8; font-weight: 400; display: block; margin-top: 1px; }
-</style>
-<script id="tlm-chat-sheet-js">
-(function() {
-  if (window.__tlmChatSheetV1) return;
-  window.__tlmChatSheetV1 = true;
-
-  function getProductInfo() {
-    var titleEl = document.getElementById("detailTitle");
-    var skuEl = document.getElementById("detailSku");
-    var priceEl = document.getElementById("detailPrice");
-    var title = titleEl ? titleEl.textContent.trim() : "";
-    var sku = skuEl ? skuEl.textContent.replace(/^SKU:\s*/i, "").trim() : "";
-    var price = priceEl ? priceEl.textContent.trim() : "";
-    var msg = "မင်္ဂလာပါ၊ ဒီပစ္စည်းလေး မေးချင်ပါတယ်\n" +
-              (title ? "ပစ္စည်း: " + title + "\n" : "") +
-              (sku ? "SKU: " + sku + "\n" : "") +
-              (price ? "ဈေးနှုန်း: " + price : "");
-    return { title: title, sku: sku, price: price, msg: msg };
-  }
-
-  function ensureSheet() {
-    var ov = document.getElementById("tlmChatSheetOverlay");
-    if (ov) return ov;
-    ov = document.createElement("div");
-    ov.id = "tlmChatSheetOverlay";
-    ov.innerHTML =
-      '<div id="tlmChatSheet" role="dialog" aria-modal="true">' +
-        '<div class="tlm-cs-head">' +
-          '<span class="tlm-cs-title"><i class="fas fa-comments"></i> ဆိုင်ရှင်ထံ မေးမြန်းရန်</span>' +
-          '<button type="button" class="tlm-cs-close" id="tlmCsClose"><i class="fas fa-times"></i></button>' +
-        '</div>' +
-        '<div class="tlm-cs-prod" id="tlmCsProdInfo"></div>' +
-        '<div class="tlm-cs-opts">' +
-          '<button type="button" class="tlm-cs-btn" id="tlmCsLiveChat">' +
-            '<i class="fas fa-headset" style="color:#00ff88;"></i>' +
-            '<span>Live Chat<span class="tlm-cs-sub">ဝဘ်ဆိုဒ်ထဲမှာပဲ တိုက်ရိုက်မေးမည်</span></span>' +
-          '</button>' +
-          '<a class="tlm-cs-btn" id="tlmCsTelegram" target="_blank" rel="noopener">' +
-            '<i class="fab fa-telegram-plane" style="color:#229ED9;"></i>' +
-            '<span>Telegram<span class="tlm-cs-sub">ပစ္စည်းအချက်အလက် Auto Copy ကူးပြီး ဖွင့်မည်</span></span>' +
-          '</a>' +
-          '<a class="tlm-cs-btn" id="tlmCsViber">' +
-            '<i class="fab fa-viber" style="color:#8b5cf6;"></i>' +
-            '<span>Viber<span class="tlm-cs-sub">ဆိုင်ရှင် Viber ဆီ တိုက်ရိုက်ပို့မည်</span></span>' +
-          '</a>' +
-        '</div>' +
-      '</div>';
-    document.body.appendChild(ov);
-
-    ov.addEventListener("click", function(e) {
-      if (e.target === ov) ov.classList.remove("open");
-    });
-    ov.querySelector("#tlmCsClose").addEventListener("click", function() {
-      ov.classList.remove("open");
-    });
-
-    ov.querySelector("#tlmCsLiveChat").addEventListener("click", function() {
-      var info = getProductInfo();
-      ov.classList.remove("open");
-      if (typeof openModal === "function") openModal("liveChatModal");
-      else {
-        var lm = document.getElementById("liveChatModal");
-        if (lm) { lm.classList.add("active"); lm.style.display = "flex"; }
-      }
-      setTimeout(function() {
-        var inp = document.getElementById("liveChatUserInput");
-        if (inp) {
-          inp.value = info.msg.replace(/\n/g, " | ");
-          inp.focus();
-        }
-      }, 200);
-    });
-
-    ov.querySelector("#tlmCsTelegram").addEventListener("click", function() {
-      var info = getProductInfo();
-      try { navigator.clipboard.writeText(info.msg); } catch(e) {}
-      ov.classList.remove("open");
-    });
-
-    ov.querySelector("#tlmCsViber").addEventListener("click", function() {
-      var info = getProductInfo();
-      try { navigator.clipboard.writeText(info.msg); } catch(e) {}
-      ov.classList.remove("open");
-    });
-
-    return ov;
-  }
-
-  // Intercept Fixed Bottom Bar Chat button cleanly (prevent Main Menu redirect)
-  document.addEventListener("click", function(e) {
-    var btn = e.target.closest("#tlmFbbChatBtn");
-    if (!btn) return;
-    e.preventDefault();
-    e.stopImmediatePropagation();
-
-    var info = getProductInfo();
-    var ov = ensureSheet();
-    ov.querySelector("#tlmCsProdInfo").innerHTML =
-      "<b>" + (info.title || "Tolimoli Product") + "</b>" +
-      (info.sku ? " &bull; SKU: <b>" + info.sku + "</b>" : "") +
-      (info.price ? "<br><span style='color:#fbbf24;'>" + info.price + "</span>" : "");
-
-    var encoded = encodeURIComponent(info.msg);
-    ov.querySelector("#tlmCsTelegram").href = "https://t.me/tolimolimyanmarchannel";
-    ov.querySelector("#tlmCsViber").href = "viber://chat?number=%2B959768124433&draft=" + encoded;
-    ov.classList.add("open");
-  }, true);
-})();
-</script>
-<link rel="stylesheet" href="css/luxury-ux.css?v=20261218ag">
-<script src="js/gallery-1688.js?v=20261218ag"></script>
-<style id="tlm-lang-toggle-css">
-#tlmHeaderPinBtn { display: none !important; }
-#tlmLangToggleBtn {
-  min-width:68px; flex-shrink:0; justify-content:center;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 4px;
-  height: 32px;
-  padding: 0 11px;
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.06);
-  border: 1px solid rgba(251, 191, 36, 0.45);
-  color: #fbbf24;
-  font-size: 0.74rem;
-  font-weight: 800;
-  letter-spacing: 0.4px;
-  cursor: pointer;
-  transition: all 0.2s ease;
-  white-space: nowrap;
-}
-#tlmLangToggleBtn:hover {
-  background: rgba(251, 191, 36, 0.14);
-  border-color: #fbbf24;
-}
-</style>
-<script src="js/lang-toggle.js?v=20261218ag"></script>
-<!-- TLM_LUXURY_UX_PATCH_20261218 -->
+  <div id="tlmChatInquiryModal" onclick="if(event.target===this) tlmCloseChatInquiry();">
+    <div class="tlm-inquiry-card" role="dialog" aria-label="ဆိုင်ရှင်ထံ မေးမြန်းရန်">
+      <div class="tlm-inquiry-head">
+        <h4>💬 ဆိုင်ရှင်ထံ မေးမြန်းရန်</h4>
+        <button type="button" class="tlm-icon-btn" onclick="tlmCloseChatInquiry()" aria-label="Close">×</button>
+      </div>
+      <div class="tlm-inquiry-prod">
+        <div class="t-title" id="tlmInqTitle">-</div>
+        <div class="t-price" id="tlmInqPrice">-</div>
+      </div>
+      <button type="button" class="tlm-inquiry-opt" onclick="tlmInquiryLiveChat()">
+        <span class="opt-ico" style="background:rgba(16,185,129,0.2); color:#34d399;">💬</span>
+        <div><div class="opt-title">Live Chat</div><div class="opt-sub">ဝက်ဆိုက်ထဲမှာပဲ တိုက်ရိုက်မေးမည်</div></div>
+      </button>
+      <button type="button" class="tlm-inquiry-opt" onclick="tlmInquiryTelegram()">
+        <span class="opt-ico" style="background:rgba(56,189,248,0.2); color:#38bdf8;">✈</span>
+        <div><div class="opt-title">Telegram</div><div class="opt-sub">ပစ္စည်းအချက်အလက် Auto Copy ကူးပြီး ဖွင့်မည်</div></div>
+      </button>
+      <button type="button" class="tlm-inquiry-opt" onclick="tlmInquiryViber()">
+        <span class="opt-ico" style="background:rgba(139,92,246,0.2); color:#a78bfa;">📞</span>
+        <div><div class="opt-title">Viber</div><div class="opt-sub">ဆိုင်ရှင် Viber ဆီ တိုက်ရိုက်ပို့မည်</div></div>
+      </button>
+    </div>
+  </div>
 
 
-<script id="tlm-luxury-ux-js">
-(function() {
-  // --- Toast Helper ---
-  function showLuxToast(msg) {
-    var t = document.getElementById("tlmLuxCartToast");
-    if (!t) {
-      t = document.createElement("div");
-      t.id = "tlmLuxCartToast";
-      document.body.appendChild(t);
-    }
-    t.textContent = msg;
-    t.classList.add("show");
-    clearTimeout(t._timer);
-    t._timer = setTimeout(function() { t.classList.remove("show"); }, 2200);
-  }
-
-  // --- Add-to-Cart: keep Detail open & show Toast + button feedback ---
-  document.addEventListener("click", function(e) {
-    var btn = e.target.closest("#tlmFbbCartBtn, #productDetailModal button");
-    if (!btn) return;
-    var txt = (btn.textContent || "").trim();
-    if (txt.indexOf("ခြင်းတောင်းထဲထည့်") !== -1) {
-      // Allow original add-to-cart to run, block any immediate closeProductDetail for 350ms
-      var origClose = window.closeProductDetail;
-      if (typeof origClose === "function") {
-        window.closeProductDetail = function() { /* kept open intentionally */ };
-        setTimeout(function() { window.closeProductDetail = origClose; }, 400);
-      }
-      var oldHtml = btn.innerHTML;
-      btn.style.transform = "scale(0.96)";
-      setTimeout(function() {
-        btn.style.transform = "";
-        btn.innerHTML = "✓ ခြင်းတောင်းထဲ ထည့်ပြီးပါပြီ";
-        showLuxToast("✓ ခြင်းတောင်းထဲ ထည့်ပြီးပါပြီ");
-      }, 90);
-      setTimeout(function() { btn.innerHTML = oldHtml; }, 1600);
-    }
-  }, true);
-})();
-</script>
-<!-- /TLM_LUXURY_UX_PATCH_20261218 -->
+  <div id="tlmReceiptModal" onclick="if(event.target===this) this.classList.remove('open');">
+    <div class="tlm-rcpt-card" role="dialog" aria-label="Order Voucher">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+        <h4 style="margin:0;color:#f2cc7a;font-size:15px;">✅ အော်ဒါ အတည်ပြုဘောင်ချာ</h4>
+        <button type="button" class="tlm-icon-btn" onclick="document.getElementById('tlmReceiptModal').classList.remove('open');">×</button>
+      </div>
+      <div class="tlm-rcpt-row"><span>Order ID</span><b id="tlmRcptId" style="color:#f2cc7a;">-</b></div>
+      <div id="tlmRcptItems" style="margin:8px 0;"></div>
+      <div class="tlm-rcpt-row"><span>ပို့ဆောင်ခ</span><b id="tlmRcptDeli">0 Ks</b></div>
+      <div class="tlm-rcpt-row" style="font-size:14px;color:#f2cc7a;border-bottom:none;"><span>စုစုပေါင်းငွေ</span><b id="tlmRcptTotal">0 MMK</b></div>
+      <div class="tlm-rcpt-actions">
+        <button type="button" class="tlm-sticky-chat-btn" onclick="tlmCopyOrderId()">Copy Order ID</button>
+        <button type="button" class="tlm-sticky-cart-btn" onclick="tlmSaveReceiptNow()">Save Voucher</button>
+      </div>
+      <div style="font-size:11px;color:#94a3b8;text-align:center;margin-top:8px;">အော်တို မသိမ်းဖြစ်ပါက Save Voucher ကို နှိပ်သိမ်းနိုင်ပါသည်</div>
+    </div>
+  </div>
 
 </body>
 </html>

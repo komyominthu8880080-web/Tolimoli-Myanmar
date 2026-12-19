@@ -84,9 +84,9 @@
         closeLb(true);
       }
     }, true);
-    lb.querySelector("#tlmLbClose").addEventListener("click", closeLb);
-    lb.addEventListener("click", function(e) { if (e.target === lb) closeLb(); });
-    document.addEventListener("keydown", function(e) { if (e.key === "Escape" && lb.classList.contains("open")) closeLb(); });
+    lb.querySelector("#tlmLbClose").addEventListener("click", function() { closeLb(false); });
+    lb.addEventListener("click", function(e) { if (e.target === lb) closeLb(false); });
+    document.addEventListener("keydown", function(e) { if (e.key === "Escape" && lb.classList.contains("open")) closeLb(false); });
     return lb;
   }
   function openLightbox(item) {

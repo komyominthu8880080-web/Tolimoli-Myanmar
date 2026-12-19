@@ -8,6 +8,7 @@ if (!window.__tlmModalPopstateBound) {
   window.__tlmSkipPop = false;
 
   window.addEventListener('popstate', () => {
+    if ((document.getElementById('tlmLuxLightbox') && document.getElementById('tlmLuxLightbox').classList.contains('open')) || (Date.now() - (window.__tlmLastLbClose || 0) < 600)) return;
     if (window.__tlmSkipPop) {
       window.__tlmSkipPop = false;
       return;
@@ -3847,6 +3848,7 @@ function handleTownshipSelectionIntegration(townshipInputVal) {
       const b1 = document.getElementById('cartCount'); if (b1) b1.textContent = cnt;
       const b2 = document.getElementById('cartCountBottom'); if (b2) b2.textContent = cnt;
   const b3 = document.getElementById('cartCountTier'); if (b3) b3.textContent = cnt;
+  const b4 = document.getElementById('tlmCartBadge'); if (b4) { b4.textContent = cnt; if (typeof window.tlmBumpCartBadge === 'function') window.tlmBumpCartBadge(); }
     }
 
     function selectPayment(m, el) {
@@ -4130,6 +4132,27 @@ function handleTownshipSelectionIntegration(townshipInputVal) {
       try {
         // ✈️ Telegram သို့ စလစ်ဓာတ်ပုံ တိုက်ရိုက်ပို့ခြင်း
         sendTelegramNotificationWithExactTime(newOrder);
+        if (typeof window.tlmShowOrderReceipt === 'function') {
+          try {
+            window.tlmShowOrderReceipt({
+              orderId: newOrder.id || orderId,
+              date: new Date().toLocaleString(),
+              customerName: newOrder.customerName || newOrder.name || '-',
+              customerPhone: newOrder.customerPhone || newOrder.phone || '',
+              address: newOrder.address || newOrder.township || '-',
+              paymentMethod: newOrder.paymentMethod || newOrder.payment || 'COD',
+              items: (newOrder.items || []).map(it => ({
+                name: it.name || it.title || 'Item',
+                qty: it.qty || it.quantity || 1,
+                price: (Number(it.price || 0) * Number(it.qty || it.quantity || 1)).toLocaleString() + ' Ks'
+              })),
+              subtotal: (Number(newOrder.subtotal || 0)).toLocaleString() + ' Ks',
+              delivery: (Number(newOrder.deliveryFee || newOrder.deliFee || 0)).toLocaleString() + ' Ks',
+              deliName: newOrder.deliName || newOrder.courier || '',
+              total: (Number(newOrder.total || newOrder.grandTotal || 0)).toLocaleString() + ' MMK'
+            });
+          } catch (rcptErr) { console.warn('Receipt hook skipped:', rcptErr); }
+        }
 
         // ပစ္စည်းလက်ကျန်နည်းပါက Telegram သို့ သတိပေးချက်ပို့ခြင်း
         if (typeof checkAndTriggerLowStockAlert === 'function') {
@@ -10298,6 +10321,7 @@ history.back = function() {
   else document.addEventListener("DOMContentLoaded", startObserve);
 
   window.addEventListener("popstate", function(e) {
+    if ((document.getElementById('tlmLuxLightbox') && document.getElementById('tlmLuxLightbox').classList.contains('open')) || (Date.now() - (window.__tlmLastLbClose || 0) < 600)) return;
     const visibleNow = Array.from(document.querySelectorAll(MODAL_SELECTOR)).filter(isShown);
     let top = null;
     for (let i = openStack.length - 1; i >= 0; i--) {

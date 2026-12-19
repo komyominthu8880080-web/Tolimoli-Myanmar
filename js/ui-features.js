@@ -991,6 +991,7 @@ function checkUrlForArticle() {
   observer.observe(document.body, { attributes: true, subtree: true, attributeFilter: ['style', 'class'] });
 
   window.addEventListener('popstate', function() {
+    if ((document.getElementById('tlmLuxLightbox') && document.getElementById('tlmLuxLightbox').classList.contains('open')) || (Date.now() - (window.__tlmLastLbClose || 0) < 600)) return;
     if (modalStack.length > 0) {
       isBackTriggered = true;
       const topModal = modalStack.pop();
@@ -1653,7 +1654,8 @@ async function forceOpenAdminDashboard() {
       input.parentElement.parentElement.insertBefore(bar, input.parentElement);
     }
     if (bar) {
-      bar.style.display = 'flex';
+      if (!bar) return;
+  bar.style.display = 'flex';
       bar.innerHTML = `
         <div><strong style="color:#fde047;">↩ Replying to ${senderName}:</strong> <span>${window.activeChatReplyQuote.text}</span></div>
         <button type="button" onclick="clearChatReplyQuote()" style="background:none;border:none;color:#f87171;cursor:pointer;font-weight:bold;">✕</button>
@@ -1705,7 +1707,8 @@ async function forceOpenAdminDashboard() {
       input.parentElement.parentElement.insertBefore(bar, input.parentElement);
     }
     if (bar) {
-      bar.style.display = 'flex';
+      if (!bar) return;
+  bar.style.display = 'flex';
       bar.innerHTML = `
         <div style="display:flex; align-items:center; gap:6px; overflow:hidden;">
           <span style="color:#fde047; font-weight:bold;">✏️ Editing:</span>
@@ -2806,7 +2809,7 @@ function openPolicyModal(type) {
   const policies = {
     privacy: {
       title: '🔒 ကိုယ်ရေးလုံခြုံမှု မူဝါဒ (Privacy Policy)',
-      body: '• ဝယ်ယူသူ၏ အမည်၊ ဖုန်းနံပါတ်နှင့် လိပ်စာများကို ပစ္စည်းပို့ဆောင်ရန်အတွက်သာ အသုံးပြုပါသည်။\n• မည်သည့်ပြင်ပအဖွဲ့အစည်းသို့မျှ မျှဝေခြင်း မပြုပါ။\n• ဝက်ဘ်ဆိုက်ပေါ်ရှိ Privacy Mask (မျက်နှာဖုံးခလုတ်) နှင့် Quick Exit (🚨) တို့ကို အချိန်မရွေး အသုံးပြုနိုင်ပါသည်။'
+      body: '• ဝယ်ယူသူ၏ အမည်၊ ဖုန်းနံပါတ်နှင့် လိပ်စာများကို ပစ္စည်းပို့ဆောင်ရန်အတွက်သာ အသုံးပြုပါသည်။\n• မည်သည့်ပြင်ပအဖွဲ့အစည်းသို့မျှ မျှဝေခြင်း မပြုပါ။\n• ဝက်ဘ်ဆိုက်ပေါ်ရှိ Privacy Mask (မျက်နှာဖုံးခလုတ်) နှင့် Quick Exit (🚨) တို့ကို အချိန်မရွေး အသုံးပြုနိုင်ပါသည်။\n\n📦 ၁၀၀% လျှို့ဝှက်ထုပ်ပိုး ပို့ဆောင်မှု\n• ပါဆယ်အပြင်ဘက်တွင် ဆိုင်အမည်အစား "PS Online" နှင့် "Cosmetics" ဟုသာ ဖော်ပြပေးပို့ပါသည်။\n• အတွင်းပစ္စည်း မမြင်ရအောင် အလွှာထပ်၍ သေချာစွာ ထုပ်ပိုးပေးပါသည်။\n• ပို့ဆောင်ရေးဝန်ထမ်း (Delivery) မှလည်း အတွင်းပစ္စည်းကို သိရှိမည်မဟုတ်ပါ။'
     },
     return: {
       title: '🔄 အာမခံနှင့် ပြန်လည်လဲလှယ်ခြင်း မူဝါဒ',
@@ -2857,6 +2860,7 @@ function renderStorefrontPriceFilterBar() {
     return;
   }
 
+  if (!bar) return;
   bar.style.display = 'flex';
   const cur = window.currentPriceRangeFilter || 'all';
 

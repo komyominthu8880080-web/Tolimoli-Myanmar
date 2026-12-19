@@ -75,6 +75,9 @@
 
   function applyUiDict(lang) {
     document.documentElement.setAttribute("data-tlm-lang", lang);
+    if (typeof _tlmObsTimer !== "undefined" && _tlmObsTimer) { clearTimeout(_tlmObsTimer); _tlmObsTimer = null; }
+    var hb = document.getElementById("tlmLangToggleBtn");
+    if (hb) hb.innerHTML = lang === "en" ? "🇬🇧 EN" : "🇲🇲 MM";
 
     // Placeholders
     document.querySelectorAll("input[placeholder], textarea[placeholder]").forEach(function(el) {
@@ -95,16 +98,28 @@
     while ((node = walker.nextNode())) {
       var parent = node.parentElement;
       if (!parent || parent.tagName === "SCRIPT" || parent.tagName === "STYLE" || parent.id === "tlmLangToggleBtn") continue;
-      if (node._tlmMm === undefined) node._tlmMm = node.nodeValue;
-      var val = node._tlmMm;
       if (lang === "en") {
+        if (node._tlmMm === undefined) node._tlmMm = node.nodeValue;
+        var val = node._tlmMm;
         for (var i = 0; i < UI_DICT.length; i++) {
           if (val.indexOf(UI_DICT[i][0]) !== -1) {
             val = val.split(UI_DICT[i][0]).join(UI_DICT[i][1]);
           }
         }
+        if (node.nodeValue !== val) node.nodeValue = val;
+      } else {
+        if (node._tlmMm !== undefined) {
+          if (node.nodeValue !== node._tlmMm) node.nodeValue = node._tlmMm;
+        } else {
+          var revVal = node.nodeValue;
+          for (var j = 0; j < UI_DICT.length; j++) {
+            if (revVal.indexOf(UI_DICT[j][1]) !== -1) {
+              revVal = revVal.split(UI_DICT[j][1]).join(UI_DICT[j][0]);
+            }
+          }
+          if (node.nodeValue !== revVal) node.nodeValue = revVal;
+        }
       }
-      if (node.nodeValue !== val) node.nodeValue = val;
     }
 
     if (typeof window.applyProductLangNames === "function") {
@@ -172,7 +187,7 @@
     btn.addEventListener("click", function() {
       var next = window.tlmGetLang() === "en" ? "mm" : "en";
       localStorage.setItem("tlm_lang", next);
-      if (next === "mm") { location.reload(); return; }
+      sync(); applyUiDict(next); return;
       sync();
       applyUiDict(next);
     });
@@ -184,7 +199,7 @@
     if (window.__tlmLangObsStarted) return;
     window.__tlmLangObsStarted = true;
     var obs = new MutationObserver(function() {
-      if (window.tlmGetLang() !== "en") return;
+      if (window.tlmGetLang() !== "en" || document.documentElement.getAttribute("data-tlm-lang") !== "en") return;
       clearTimeout(_tlmObsTimer);
       _tlmObsTimer = setTimeout(function() {
         applyUiDict("en");
