@@ -1514,7 +1514,7 @@ document.addEventListener('click', (e) => {
         btn.type = 'button';
         btn.className = 'tlm-video-expand-btn';
         btn.innerHTML = '⤢ အကြီးချဲ့';
-        btn.style.cssText = 'position:absolute;top:10px;right:10px;z-index:12;padding:5px 10px;border-radius:999px;border:1px solid rgba(242,204,122,0.55);background:rgba(6,18,44,0.82);color:#f2cc7a;font-size:11px;font-weight:700;cursor:pointer;backdrop-filter:blur(4px);';
+        btn.style.cssText = 'position:absolute;bottom:14px;right:14px;z-index:30;padding:6px 13px;border-radius:999px;border:1px solid rgba(242,204,122,0.55);background:rgba(6,18,44,0.82);color:#f2cc7a;font-size:11px;font-weight:700;cursor:pointer;backdrop-filter:blur(4px);';
         btn.addEventListener('click', (e) => {
           e.preventDefault();
           e.stopPropagation();
@@ -1662,5 +1662,53 @@ document.addEventListener('click', (e) => {
       tries++;
       if (setupCategoryShareBar() || tries > 20) clearInterval(iv);
     }, 250);
+  });
+})();
+
+// === TLM HIDE DUPLICATE VIDEO EXPAND BTN (20261219v2) ===
+(function () {
+  function cleanDuplicateVideoButtons() {
+    const modal = document.getElementById('productDetailModal');
+    if (!modal) return;
+    // Hide any legacy button/link below the video that says expand/fullscreen
+    modal.querySelectorAll('button, a, div').forEach((el) => {
+      if (el.classList.contains('tlm-video-expand-btn')) return;
+      if (el.closest('#tlmVideoLightbox, .tlm-g-thumbs, #detailMediaThumbs, #tlmDrawer')) return;
+      if (el.children.length > 2) return;
+      const t = (el.textContent || '').trim();
+      if (
+        t.length > 0 && t.length <= 28 &&
+        (t.includes('ချဲ့ကြည့်') || t.includes('အကြီးချဲ့') || t.includes('Full screen') || t.includes('Fullscreen'))
+      ) {
+        el.classList.add('tlm-legacy-expand-hidden');
+        el.style.setProperty('display', 'none', 'important');
+      }
+    });
+
+    // If our button sits inside a clipped inner wrapper, re-anchor it to the nearest non-clipped stage
+    modal.querySelectorAll('.tlm-video-expand-btn').forEach((btn) => {
+      btn.style.top = 'auto';
+      btn.style.bottom = '14px';
+      btn.style.right = '14px';
+      btn.style.zIndex = '30';
+    });
+  }
+
+  document.addEventListener('click', (e) => {
+    if (e.target.closest('.product-card, [onclick*="openProductDetail"], #detailMediaThumbs *, .tlm-g-thumbs *')) {
+      setTimeout(cleanDuplicateVideoButtons, 140);
+      setTimeout(cleanDuplicateVideoButtons, 480);
+    }
+  });
+
+  document.addEventListener('DOMContentLoaded', () => {
+    const modal = document.getElementById('productDetailModal');
+    if (modal && typeof MutationObserver !== 'undefined') {
+      new MutationObserver(() => {
+        if (modal.classList.contains('active') || modal.style.display === 'flex' || modal.style.display === 'block') {
+          setTimeout(cleanDuplicateVideoButtons, 90);
+        }
+      }).observe(modal, { attributes: true, attributeFilter: ['class', 'style'], childList: true, subtree: true });
+    }
   });
 })();
