@@ -10345,6 +10345,8 @@ history.back = function() {
   else document.addEventListener("DOMContentLoaded", startObserve);
 
   window.addEventListener("popstate", function(e) {
+    // Disabled - using main modal history handler instead
+    return;
     if ((document.getElementById('tlmLuxLightbox') && document.getElementById('tlmLuxLightbox').classList.contains('open')) || (Date.now() - (window.__tlmLastLbClose || 0) < 600)) return;
     const visibleNow = Array.from(document.querySelectorAll(MODAL_SELECTOR)).filter(isShown);
     let top = null;
