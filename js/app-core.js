@@ -2505,12 +2505,14 @@ function renderRecommendedProducts(currentProduct) {
   // အမျိုးအစားတူပြီး လက်ရှိပစ္စည်းမဟုတ်သော အခြားပစ္စည်းများကို ရှာဖွေခြင်း
   const related = (products || []).filter(p => p.id !== currentProduct.id && p.category === currentProduct.category);
 
+  const cross = document.getElementById('detailCrossSellBox');
   if (related.length === 0) {
     container.style.display = 'none';
     return;
   }
 
   container.style.display = 'block';
+  if (cross) cross.style.display = 'none';
   list.innerHTML = related.slice(0, 6).map(item => {
     const thumb = (Array.isArray(item.images) && item.images[0]) || item.image || 'logo.png';
     const priceFormatted = Number(item.price || 0).toLocaleString() + ' MMK';
@@ -2729,15 +2731,18 @@ if (socBox) {
       { name: 'Facebook', icon: 'fa-facebook', bg: '#1877F2', link: p.facebook || p.fb || p.pFbLink || p.fbLink }
     ];
 
+    const galleryHasVideo = (Array.isArray(p.videos) && p.videos.some(v => String(v || '').trim()))
+      || !!(p.video && String(p.video).trim());
     let socialButtonsHtml = '';
     socialLinks.forEach(item => {
-      if (item.link && String(item.link).trim() !== '') {
-        socialButtonsHtml += `
-          <a href="${String(item.link).trim()}" target="_blank" rel="noopener noreferrer" style="flex:1; min-width:70px; display:inline-flex; align-items:center; justify-content:center; gap:5px; padding:6px 10px; background:${item.bg}; color:#fff; border-radius:6px; font-size:11px; text-decoration:none; font-weight:600;">
+      if (!(item.link && String(item.link).trim())) return;
+      // The gallery Video thumb already plays this clip. A second full-width YouTube bar duplicates it.
+      if (item.name === 'YouTube' && galleryHasVideo) return;
+      socialButtonsHtml += `
+          <a class="tlm-social-chip" href="${String(item.link).trim()}" target="_blank" rel="noopener noreferrer" style="flex:0 1 auto; display:inline-flex; align-items:center; justify-content:center; gap:5px; padding:6px 12px; background:${item.bg}; color:#fff; border-radius:999px; font-size:11px; text-decoration:none; font-weight:600;">
             <i class="fab ${item.icon}"></i> ${item.name}
           </a>
         `;
-      }
     });
 
     const socialSectionHtml = socialButtonsHtml ? `
@@ -2776,7 +2781,28 @@ if (socBox) {
     `;
   }
 
-      document.getElementById('detailDescription').textContent = p.description || 'အချက်အလက် မရှိသေးပါ';
+      const descEl = document.getElementById('detailDescription');
+      if (descEl) {
+        const rawDesc = String(p.description || '').trim();
+        descEl.textContent = rawDesc;
+        const descHead = document.getElementById('detailDescriptionHeading')
+          || (descEl.previousElementSibling && descEl.previousElementSibling.tagName === 'H4' ? descEl.previousElementSibling : null);
+        descEl.style.display = rawDesc ? '' : 'none';
+        if (descHead) descHead.style.display = rawDesc ? '' : 'none';
+        let descFallback = document.getElementById('tlmDescFallback');
+        if (!rawDesc) {
+          if (!descFallback) {
+            descFallback = document.createElement('p');
+            descFallback.id = 'tlmDescFallback';
+            descFallback.className = 'tlm-desc-fallback';
+            descFallback.textContent = 'ဤပစ္စည်းအတွက် ဖော်ပြချက် မထည့်ရသေးပါ။ အသေးစိတ်ကို Chat မှ မေးနိုင်ပါသည်။';
+            descEl.insertAdjacentElement('afterend', descFallback);
+          }
+          descFallback.style.display = '';
+        } else if (descFallback) {
+          descFallback.style.display = 'none';
+        }
+      }
       
       let imgList = [];
       if (Array.isArray(p.images) && p.images.length > 0) {
@@ -2939,6 +2965,27 @@ if (socBox) {
       
     // Smart Product Recommendations တွက်ချက်ပြသခြင်း
   renderRecommendedProducts(p);
+  (function syncRelatedEmpty() {
+    const pane = document.getElementById('tlmPaneRelated');
+    if (!pane) return;
+    const rec = document.getElementById('detailRecommendedContainer');
+    const crossNow = document.getElementById('detailCrossSellBox');
+    const recOn = !!(rec && rec.style.display !== 'none' && rec.querySelectorAll('#detailRecommendedList > *').length);
+    const crossOn = !!(crossNow && crossNow.style.display !== 'none' && crossNow.children.length);
+    let emptyNote = document.getElementById('tlmRelatedEmpty');
+    if (!recOn && !crossOn) {
+      if (!emptyNote) {
+        emptyNote = document.createElement('p');
+        emptyNote.id = 'tlmRelatedEmpty';
+        emptyNote.className = 'tlm-desc-fallback';
+        emptyNote.textContent = 'ဆက်စပ်ပစ္စည်း မရှိသေးပါ။';
+        pane.appendChild(emptyNote);
+      }
+      emptyNote.style.display = '';
+    } else if (emptyNote) {
+      emptyNote.style.display = 'none';
+    }
+  })();
   openModal('productDetailModal');
   if (typeof window.__tlmAfterProductOpen === 'function') {
     window.__tlmAfterProductOpen(__tlmPrevDetailId, id, __tlmDetailWasOpen);

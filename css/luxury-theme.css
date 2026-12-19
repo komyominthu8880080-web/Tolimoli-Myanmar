@@ -16,7 +16,7 @@ html, body {
   padding: 0;
   background: radial-gradient(circle at top, #0d2659 0%, var(--tlm-navy) 48%, var(--tlm-navy-deep) 100%);
   color: var(--tlm-text);
-  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Padauk", "Myanmar Text", sans-serif;
+  font-family: "Poppins", "TLM Myanmar", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   scroll-behavior: smooth;
   -webkit-font-smoothing: antialiased;
 }
@@ -140,7 +140,7 @@ body.tlm-privacy-blur .gallery-main-stage video { filter: blur(16px); transition
 .tlm-drawer-head { display: flex; align-items: center; justify-content: space-between; padding-bottom: 12px; border-bottom: 1px solid var(--tlm-gold-soft); margin-bottom: 14px; }
 .tlm-drawer-title { font-size: 13px; font-weight: 700; letter-spacing: 1.4px; color: var(--tlm-gold); }
 .tlm-drawer-group { margin-bottom: 16px; }
-.tlm-drawer-group-label { font-size: 11px; color: var(--tlm-muted); margin-bottom: 8px; padding-left: 4px; letter-spacing: 0.4px; }
+.tlm-drawer-group-label { font-size: 11px; color: var(--tlm-muted); margin-bottom: 8px; padding-left: 4px; letter-spacing: normal; line-height: 1.55; text-transform: none; }
 .tlm-drawer-item {
   width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 10px;
   padding: 11px 12px; margin-bottom: 6px; border-radius: 12px;
@@ -928,4 +928,214 @@ button:active, .tlm-drawer-item:active, .story-cat-item:active, .tlm-nav-item:ac
   opacity: 1 !important;
   visibility: visible !important;
   pointer-events: auto !important;
+}
+
+/* === TLM CUSTOMER UI AUDIT (20261219ui1) ===
+   letter-spacing detaches Myanmar stacked vowels (ေ ါ ် ံ).
+   html is lang=my, so tracking is opt-in for Latin labels only.
+   Inputs keep their own tracking (OTP / codes). */
+html[lang="my"] body :not(.tlm-latin-track):not(input):not(textarea) {
+  letter-spacing: normal !important;
+}
+.tlm-menu-ico {
+  display: block;
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+}
+
+/* Catalog clears the floating bottom pill */
+#productGrid,
+main.products-grid {
+  padding-bottom: calc(148px + env(safe-area-inset-bottom, 0px)) !important;
+}
+
+/* Product detail: one scroll (photo included) + a close bar and footer that never cover content */
+#productDetailModal .modal-content {
+  display: flex !important;
+  flex-direction: column !important;
+  overflow: hidden !important;
+  max-height: min(92vh, 920px) !important;
+  padding: 0 !important;
+}
+#productDetailModal .tlm-detail-close-bar {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  min-height: 42px;
+  padding: 6px 8px;
+  background: #120d22;
+  border-bottom: 1px solid rgba(242, 204, 122, 0.22);
+  z-index: 5;
+}
+#productDetailModal .tlm-detail-close-bar .modal-close {
+  position: static !important;
+  top: auto !important;
+  right: auto !important;
+  transform: none !important;
+}
+#productDetailModal .tlm-detail-scroller {
+  flex: 1 1 auto !important;
+  min-height: 0 !important;
+  overflow-x: hidden !important;
+  overflow-y: auto !important;
+  -webkit-overflow-scrolling: touch !important;
+  overscroll-behavior: contain;
+  padding: 10px 12px 20px !important;
+}
+#productDetailModal .detail-sticky-top {
+  position: relative !important;
+  top: auto !important;
+  flex: none !important;
+}
+#productDetailModal .detail-scrollable-body {
+  overflow: visible !important;
+  max-height: none !important;
+  height: auto !important;
+  flex: none !important;
+  min-height: 0 !important;
+  padding-bottom: 8px !important;
+}
+#productDetailModal #detailMediaContainer {
+  min-height: 0 !important;
+  max-height: none !important;
+  height: auto !important;
+}
+#productDetailModal #detailMediaContainer img {
+  max-height: min(28vh, 240px) !important;
+  width: auto !important;
+  max-width: 100% !important;
+  object-fit: contain !important;
+}
+#tlmDetailStickyFooter.tlm-detail-sticky-footer {
+  position: relative !important;
+  bottom: auto !important;
+  flex: 0 0 auto !important;
+  margin: 0 !important;
+  z-index: 6 !important;
+}
+.tlm-desc-fallback {
+  margin: 4px 0 8px;
+  font-size: 0.78rem;
+  line-height: 1.55;
+  color: rgba(232, 224, 206, 0.78);
+}
+#tlmPaneRelated #detailRecommendedContainer {
+  margin-top: 4px !important;
+  padding-top: 4px !important;
+  border-top: none !important;
+}
+#detailSocialLinks .tlm-social-chip {
+  flex: 0 1 auto !important;
+  width: auto !important;
+  max-width: 100%;
+}
+
+/* Cart / checkout: header holds the close button; footer sits under the scroll area */
+#cartModal .modal-content.tlm-cart-flex-ready,
+#checkoutModal .modal-content.tlm-cart-flex-ready {
+  padding: 0 !important;
+}
+.tlm-cart-modal-head {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 12px 12px 10px 14px;
+  background: #120d22;
+  border-bottom: 1px solid rgba(242, 204, 122, 0.28);
+  z-index: 5;
+}
+.tlm-cart-modal-head h3 {
+  margin: 0 !important;
+  min-width: 0;
+  line-height: 1.4;
+}
+#cartModal .tlm-cart-modal-head .modal-close,
+#checkoutModal .tlm-cart-modal-head .modal-close {
+  position: static !important;
+  top: auto !important;
+  right: auto !important;
+  transform: none !important;
+  flex-shrink: 0;
+}
+#cartModal .tlm-cart-scroll-body,
+#checkoutModal .tlm-cart-scroll-body {
+  padding: 12px 14px 36px !important;
+}
+#cartModal .modal-content.tlm-cart-flex-ready > #checkoutStickyFooterBar.tlm-cart-pinned-footer,
+#checkoutModal .modal-content.tlm-cart-flex-ready > .tlm-cart-pinned-footer,
+#cartModal #checkoutStickyFooterBar.tlm-cart-pinned-footer {
+  position: relative !important;
+  bottom: auto !important;
+  left: auto !important;
+  right: auto !important;
+  margin: 0 !important;
+  flex-shrink: 0 !important;
+  z-index: 4 !important;
+}
+.tlm-cart-empty {
+  text-align: center;
+  padding: 28px 12px 8px;
+}
+.tlm-cart-empty .ico {
+  font-size: 34px;
+  line-height: 1;
+  margin-bottom: 6px;
+}
+.tlm-cart-empty p {
+  margin: 0 0 14px;
+  color: #e8e0ce;
+  font-size: 0.92rem;
+  line-height: 1.55;
+}
+.tlm-cart-empty .btn-gold {
+  width: auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 10px 18px;
+}
+#cartModal.tlm-cart-is-empty #tlmPromoToggleBtn,
+#cartModal.tlm-cart-is-empty #checkoutFormSection,
+#cartModal.tlm-cart-is-empty #checkoutStickyFooterBar,
+#cartModal.tlm-cart-is-empty .discreet-packaging-box,
+#cartModal.tlm-cart-is-empty #tlmCouponRow,
+#cartModal.tlm-cart-is-empty #couponNotice,
+#cartModal.tlm-cart-is-empty #tlmTopMilestoneSlot,
+#cartModal.tlm-cart-is-empty #focProgressBarContainer,
+#cartModal.tlm-cart-is-empty #cartReservationBanner,
+#cartModal.tlm-cart-is-empty #checkoutFocContainer {
+  display: none !important;
+}
+#cartModal.tlm-cart-is-empty #cartItemsList {
+  max-height: none !important;
+  overflow: visible !important;
+}
+
+/* Fixed header must keep the catalog below it. A later reset had zeroed this. */
+body {
+  padding-top: calc(70px + env(safe-area-inset-top, 0px)) !important;
+}
+
+/* Abandoned-cart reminder sits above the floating nav, not on top of it. */
+#tmAbandonedCartBar {
+  bottom: calc(88px + env(safe-area-inset-bottom, 0px)) !important;
+  max-width: min(440px, calc(100% - 96px));
+  z-index: 1160 !important;
+}
+
+/* Long Myanmar category names wrap under their own circle. */
+.story-cat-item {
+  width: 78px !important;
+  min-width: 78px !important;
+}
+.story-cat-label {
+  display: block;
+  max-width: 76px;
+  text-align: center;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
 }

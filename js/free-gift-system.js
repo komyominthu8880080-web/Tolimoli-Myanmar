@@ -43,7 +43,7 @@
         background: linear-gradient(145deg, rgba(24, 28, 52, 0.96), rgba(13, 16, 32, 0.98));
         border: 1px solid rgba(251, 191, 36, 0.38);
         box-shadow: 0 10px 26px rgba(0, 0, 0, 0.38);
-        font-family: 'Pyidaungsu', 'Noto Sans Myanmar', sans-serif;
+        font-family: "Poppins", "TLM Myanmar", sans-serif;
         letter-spacing: normal !important;
       }
       .tlm-gift-grid {
