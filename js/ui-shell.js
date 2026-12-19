@@ -1664,3 +1664,47 @@ document.addEventListener('click', (e) => {
     }, 250);
   });
 })();
+
+// === TLM LAYERED BACK GUARD (20261219v9) ===
+(function () {
+  function isVisibleModal(el) {
+    if (!el) return false;
+    const st = getComputedStyle(el);
+    return el.classList.contains('active') || el.classList.contains('open') || (st.display !== 'none' && st.visibility !== 'hidden');
+  }
+
+  window.addEventListener('popstate', function (e) {
+    // 1. Close custom fullscreen video lightbox first
+    const vlb = document.getElementById('tlmVideoLightbox');
+    if (vlb && vlb.style.display === 'flex') {
+      vlb.style.display = 'none';
+      const body = document.getElementById('tlmVideoLbBody');
+      if (body) body.innerHTML = '';
+      e.stopImmediatePropagation();
+      return;
+    }
+
+    // 2. Close liveChatModal before productDetailModal
+    const chat = document.getElementById('liveChatModal');
+    if (isVisibleModal(chat)) {
+      if (typeof window.closeModal === 'function') {
+        window.closeModal('liveChatModal');
+      } else {
+        chat.classList.remove('active', 'open');
+        chat.style.display = 'none';
+      }
+      e.stopImmediatePropagation();
+      return;
+    }
+  }, true);
+
+  // Push history entry when opening chat modal from anywhere
+  document.addEventListener('click', function (e) {
+    if (e.target.closest('[onclick*="liveChatModal"], .chat-btn, #detailChatBtn')) {
+      try { history.pushState({ tlmLayer: 'liveChat' }, ''); } catch (err) {}
+    }
+    if (e.target.closest('.tlm-video-expand-btn, .tlm-zoom-hint')) {
+      try { history.pushState({ tlmLayer: 'videoLightbox' }, ''); } catch (err) {}
+    }
+  }, true);
+})();

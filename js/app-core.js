@@ -2800,8 +2800,8 @@ if (socBox) {
           vidUrl = vidUrl.replace(/#vertical/gi, '').trim();
 
           const wrapStyle = isVertical
-            ? 'position:relative; width:auto; height:100%; max-width:100%; aspect-ratio:9/16; max-height:215px; margin:0 auto; background:#000; border-radius:10px; overflow:hidden; border:1px solid rgba(242,204,122,0.45); box-shadow:0 6px 18px rgba(0,0,0,0.45);'
-            : 'position:relative; width:100%; max-width:100%; aspect-ratio:16/9; max-height:215px; margin:0 auto; background:#000; border-radius:10px; overflow:hidden; border:1px solid rgba(242,204,122,0.35);';
+            ? 'position:relative; width:auto; height:100%; max-width:100%; aspect-ratio:9/16; max-height:clamp(260px, 44vh, 340px); min-width:190px; margin:0 auto; background:#000; border-radius:12px; overflow:hidden; border:1px solid rgba(242,204,122,0.45); box-shadow:0 6px 18px rgba(0,0,0,0.45);'
+            : 'position:relative; width:100%; max-width:100%; aspect-ratio:16/9; max-height:clamp(220px, 38vh, 300px); margin:0 auto; background:#000; border-radius:10px; overflow:hidden; border:1px solid rgba(242,204,122,0.35);';
 
           let playerHtml = '';
           if (vidUrl.includes('mediadelivery.net')) {
@@ -8372,21 +8372,29 @@ applySoundToggleUI(isAudioMuted);
     let threadId = localStorage.getItem('tm_tg_topic_' + sessionId);
 
     if (!threadId) {
-      const topicRes = await fetch('/api/telegram-webhook', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          action: 'createForumTopic',
-          sessionName: `👤 Guest #${gNum}`
-        })
-      });
-      const topicData = await topicRes.json();
-      if (topicData.ok && topicData.result) {
-        threadId = topicData.result.message_thread_id;
-        localStorage.setItem('tm_tg_topic_' + sessionId, threadId);
-        if (typeof fbDb !== 'undefined') {
-          fbDb.ref(`support_chats/${sessionId}/telegramThreadId`).set(threadId);
+      try {
+        const topicRes = await fetch('/api/telegram-webhook', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            action: 'createForumTopic',
+            sessionName: `👤 Guest #${gNum}`
+          })
+        });
+        if (topicRes.ok) {
+          const topicData = await topicRes.json();
+          if (topicData.ok && topicData.result) {
+            threadId = topicData.result.message_thread_id;
+            localStorage.setItem('tm_tg_topic_' + sessionId, threadId);
+            if (typeof fbDb !== 'undefined') {
+              fbDb.ref(`support_chats/${sessionId}/telegramThreadId`).set(threadId);
+            }
+          }
+        } else {
+          console.warn('Telegram createForumTopic HTTP:', topicRes.status);
         }
+      } catch (topicErr) {
+        console.warn('Telegram createForumTopic skipped:', topicErr);
       }
     }
 
@@ -8396,7 +8404,7 @@ applySoundToggleUI(isAudioMuted);
         `📝 <b>စာသား:</b> ${text || (mediaUrl ? '📷 ဓာတ်ပုံ / မီဒီယာ' : '(မီဒီယာဖိုင်)')}\n` +
         (mediaUrl && !isBase64Img ? `📎 <b>ဖိုင်:</b> <a href="${mediaUrl}">မီဒီယာကြည့်ရန် နှိပ်ပါ</a>\n` : '');
 
-      const tgRes = await fetch('/api/telegram-webhook', {
+    const tgRes = await fetch('/api/telegram-webhook', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
@@ -8407,6 +8415,10 @@ applySoundToggleUI(isAudioMuted);
         topicId: threadId || null
       })
     });
+    if (!tgRes.ok) {
+      console.warn('Telegram sendLiveChat HTTP:', tgRes.status);
+      return mediaUrl || '';
+    }
     const tgData = await tgRes.json();
     return tgData.streamUrl || mediaUrl || '';
   } catch (err) {
