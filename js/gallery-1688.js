@@ -118,7 +118,7 @@
     var zoomBtn = document.createElement("button");
     zoomBtn.type = "button";
     zoomBtn.className = "tlm-zoom-hint";
-    zoomBtn.innerHTML = (slides[idx].type === "video" ? '<i class="fas fa-expand"></i> Fullscreen' : '<i class="fas fa-search-plus"></i> Zoom');
+    zoomBtn.innerHTML = (slides[idx].type === "video" ? '<span>⤢</span><span>အကြီးချဲ့</span>' : '<span>🔍</span><span>အကြီးချဲ့</span>');
     zoomBtn.onclick = function(e) { e.stopPropagation(); openLightbox(slides[idx]); };
     stage.appendChild(zoomBtn);
 

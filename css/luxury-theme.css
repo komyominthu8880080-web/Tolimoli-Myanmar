@@ -797,107 +797,60 @@ button:active, .tlm-drawer-item:active, .story-cat-item:active, .tlm-nav-item:ac
   flex-shrink: 0 !important;
 }
 
-/* === TLM CLEAN VIDEO EXPAND BTN (20261219v2) === */
-.tlm-video-expand-btn {
-  position: absolute !important;
-  top: auto !important;
-  bottom: 14px !important;
-  right: 14px !important;
-  z-index: 30 !important;
-  display: inline-flex !important;
-  align-items: center !important;
-  gap: 5px !important;
-  padding: 6px 13px !important;
-  border-radius: 999px !important;
-  border: 1px solid rgba(242, 204, 122, 0.7) !important;
-  background: rgba(6, 18, 44, 0.88) !important;
-  color: #f2cc7a !important;
-  font-size: 11.5px !important;
-  font-weight: 700 !important;
-  letter-spacing: 0.2px !important;
-  cursor: pointer !important;
-  backdrop-filter: blur(8px) !important;
-  -webkit-backdrop-filter: blur(8px) !important;
-  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45) !important;
-  transition: transform 0.15s ease, background 0.15s ease !important;
-  white-space: nowrap !important;
-  line-height: 1.2 !important;
-}
-.tlm-video-expand-btn:hover {
-  background: rgba(242, 204, 122, 0.95) !important;
-  color: #0b1329 !important;
-  transform: scale(1.04) !important;
-}
-/* Hide any legacy duplicate expand button left below video inside modal */
-#productDetailModal button:not(.tlm-video-expand-btn).tlm-legacy-expand-hidden,
-#productDetailModal a.tlm-legacy-expand-hidden,
-#productDetailModal div.tlm-legacy-expand-hidden {
-  display: none !important;
-}
-
-/* === TLM LUXURY VIDEO STAGE POLISH (20261219v4) === */
-#productDetailModal .tlm-g-stage,
-#productDetailModal #detailMediaStage,
-#productDetailModal .detail-media-wrap,
-#productDetailModal .gallery-main {
+/* === TLM FINAL 1688 STAGE (20261219v6) === */
+#detailMediaContainer {
   position: relative !important;
   overflow: hidden !important;
   border-radius: 14px !important;
-  background: radial-gradient(circle at 50% 35%, #16284f 0%, #071229 75%) !important;
 }
-
-/* Crisp bottom-left Expand button with safe Burmese line-height */
-#productDetailModal .tlm-video-expand-btn {
+/* Hide extra injected expand buttons so only native .tlm-zoom-hint appears */
+#detailMediaContainer .tlm-video-expand-btn {
+  display: none !important;
+}
+/* Bottom-left: sleek Luxury Expand button */
+#detailMediaContainer .tlm-zoom-hint {
   position: absolute !important;
   top: auto !important;
   right: auto !important;
-  bottom: 14px !important;
-  left: 14px !important;
+  bottom: 12px !important;
+  left: 12px !important;
   z-index: 40 !important;
   display: inline-flex !important;
   align-items: center !important;
   justify-content: center !important;
-  gap: 6px !important;
-  padding: 6px 14px !important;
-  min-height: 32px !important;
+  gap: 5px !important;
+  min-height: 30px !important;
+  padding: 5px 13px !important;
   border-radius: 999px !important;
-  border: 1px solid rgba(242, 204, 122, 0.75) !important;
-  background: rgba(6, 18, 44, 0.9) !important;
+  border: 1px solid rgba(242, 204, 122, 0.72) !important;
+  background: rgba(6, 18, 44, 0.88) !important;
   color: #f2cc7a !important;
   font-family: inherit !important;
-  font-size: 12px !important;
+  font-size: 11.5px !important;
   font-weight: 700 !important;
-  line-height: 1.55 !important;
-  letter-spacing: 0.1px !important;
+  line-height: 1.5 !important;
   cursor: pointer !important;
-  backdrop-filter: blur(10px) !important;
-  -webkit-backdrop-filter: blur(10px) !important;
-  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.5) !important;
+  backdrop-filter: blur(8px) !important;
+  -webkit-backdrop-filter: blur(8px) !important;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45) !important;
   white-space: nowrap !important;
-  overflow: visible !important;
-  transition: transform 0.15s ease, background 0.15s ease !important;
 }
-#productDetailModal .tlm-video-expand-btn:hover {
+#detailMediaContainer .tlm-zoom-hint:hover {
   background: linear-gradient(135deg, #f2cc7a, #d4a94d) !important;
   color: #0b1329 !important;
-  transform: translateY(-1px) !important;
 }
-
-/* Lift 2/2 counter badge cleanly inside bottom-right corner */
-#productDetailModal .tlm-g-counter,
-#productDetailModal .media-counter,
-#productDetailModal .gallery-counter,
-#productDetailModal #detailMediaCounter,
-#productDetailModal [class*="counter"] {
+/* Bottom-right: crisp 2/2 counter badge */
+#detailMediaContainer .tlm-1688-counter {
   position: absolute !important;
-  bottom: 14px !important;
-  right: 14px !important;
   top: auto !important;
+  left: auto !important;
+  bottom: 12px !important;
+  right: 12px !important;
   z-index: 38 !important;
   display: inline-flex !important;
   align-items: center !important;
   justify-content: center !important;
-  min-height: 28px !important;
+  min-height: 26px !important;
   padding: 3px 11px !important;
   border-radius: 999px !important;
   border: 1px solid rgba(242, 204, 122, 0.45) !important;
@@ -909,69 +862,5 @@ button:active, .tlm-drawer-item:active, .story-cat-item:active, .tlm-nav-item:ac
   backdrop-filter: blur(8px) !important;
   -webkit-backdrop-filter: blur(8px) !important;
   box-shadow: 0 6px 16px rgba(0, 0, 0, 0.4) !important;
-}
-
-/* === TLM STAGE EXACT FIX (20261219v5) === */
-#productDetailModal .tlm-stage-vid-wrap {
-  position: relative !important;
-  overflow: hidden !important;
-}
-#productDetailModal .tlm-stage-vid-wrap .tlm-video-expand-btn {
-  display: none !important;
-}
-#productDetailModal .tlm-video-expand-btn {
-  position: absolute !important;
-  top: auto !important;
-  right: auto !important;
-  bottom: 14px !important;
-  left: 14px !important;
-  z-index: 50 !important;
-  display: inline-flex !important;
-  align-items: center !important;
-  justify-content: center !important;
-  gap: 6px !important;
-  padding: 6px 14px !important;
-  min-height: 32px !important;
-  border-radius: 999px !important;
-  border: 1px solid rgba(242, 204, 122, 0.78) !important;
-  background: rgba(6, 18, 44, 0.92) !important;
-  color: #f2cc7a !important;
-  font-family: inherit !important;
-  font-size: 12px !important;
-  font-weight: 700 !important;
-  line-height: 1.55 !important;
-  cursor: pointer !important;
-  backdrop-filter: blur(10px) !important;
-  -webkit-backdrop-filter: blur(10px) !important;
-  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.5) !important;
-  white-space: nowrap !important;
-  overflow: visible !important;
-}
-#productDetailModal .tlm-video-expand-btn:hover {
-  background: linear-gradient(135deg, #f2cc7a, #d4a94d) !important;
-  color: #0b1329 !important;
-}
-#productDetailModal .tlm-counter-fixed {
-  position: absolute !important;
-  top: auto !important;
-  left: auto !important;
-  bottom: 14px !important;
-  right: 14px !important;
-  z-index: 48 !important;
-  display: inline-flex !important;
-  align-items: center !important;
-  justify-content: center !important;
-  min-height: 28px !important;
-  padding: 3px 12px !important;
-  border-radius: 999px !important;
-  border: 1px solid rgba(242, 204, 122, 0.48) !important;
-  background: rgba(6, 18, 44, 0.88) !important;
-  color: #f8f5ec !important;
-  font-size: 11.5px !important;
-  font-weight: 700 !important;
-  line-height: 1.3 !important;
-  backdrop-filter: blur(8px) !important;
-  -webkit-backdrop-filter: blur(8px) !important;
-  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.45) !important;
   pointer-events: none !important;
 }
