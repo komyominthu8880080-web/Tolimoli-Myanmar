@@ -1438,3 +1438,85 @@ document.addEventListener('click', (e) => {
     setTimeout(addCategoryCopyBtn, 600);
   });
 })();
+
+// === TLM COPY CAT LINK FIX (20261219y) ===
+(function () {
+  function copyTextSafe(text) {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      return navigator.clipboard.writeText(text).catch(() => fallbackCopy(text));
+    }
+    return fallbackCopy(text);
+  }
+  function fallbackCopy(text) {
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    ta.style.position = 'fixed';
+    ta.style.opacity = '0';
+    document.body.appendChild(ta);
+    ta.select();
+    try { document.execCommand('copy'); } catch (e) {}
+    ta.remove();
+  }
+
+  function ensureCopyCatBtn() {
+    if (document.getElementById('tlmCopyCatLinkBtn')) return true;
+
+    // 1. Try finding the element containing "အမျိုးအစားများ" or "Categories"
+    let heading = null;
+    const all = document.querySelectorAll('h1,h2,h3,h4,h5,div,span,label,p,b,strong');
+    for (const el of all) {
+      if (el.closest('#adminModal, #tlmDrawer, .modal-content')) continue;
+      const t = (el.textContent || '').trim();
+      if (t.length > 0 && t.length <= 28 && (t.includes('အမျိုးအစားများ') || t.includes('Categories'))) {
+        // Pick the deepest matching element
+        const hasChildMatch = Array.from(el.children).some((ch) => {
+          const ct = (ch.textContent || '').trim();
+          return ct.includes('အမျိုးအစားများ') || ct.includes('Categories');
+        });
+        if (!hasChildMatch) {
+          heading = el;
+          break;
+        }
+      }
+    }
+
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.id = 'tlmCopyCatLinkBtn';
+    btn.innerHTML = '🔗 လင့်ခ်ကူးရန်';
+    btn.style.cssText = 'display:inline-flex;align-items:center;gap:4px;margin-left:10px;padding:3px 10px;border-radius:999px;border:1px solid rgba(242,204,122,0.55);background:rgba(15,29,60,0.92);color:#f2cc7a;font-size:11px;font-weight:700;cursor:pointer;vertical-align:middle;line-height:1.4;white-space:nowrap;';
+    btn.addEventListener('click', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      copyTextSafe(window.location.href);
+      if (typeof window.tlmShowToast === 'function') {
+        window.tlmShowToast('Category လင့်ခ် Copy ကူးပြီးပါပြီ');
+      }
+      btn.innerHTML = '✓ ကူးပြီး';
+      setTimeout(() => { btn.innerHTML = '🔗 လင့်ခ်ကူးရန်'; }, 1600);
+    });
+
+    if (heading) {
+      heading.insertAdjacentElement('afterend', btn);
+      return true;
+    }
+
+    // 2. Fallback: insert right above the category story bar
+    const catBar = document.querySelector('.story-cat-list, .story-categories, #categoryBar, .cat-story-bar');
+    if (catBar && catBar.parentElement) {
+      const wrap = document.createElement('div');
+      wrap.style.cssText = 'display:flex;align-items:center;justify-content:flex-end;padding:0 8px 6px;';
+      wrap.appendChild(btn);
+      catBar.parentElement.insertBefore(wrap, catBar);
+      return true;
+    }
+    return false;
+  }
+
+  let tries = 0;
+  const iv = setInterval(() => {
+    tries++;
+    if (ensureCopyCatBtn() || tries > 20) clearInterval(iv);
+  }, 300);
+  document.addEventListener('DOMContentLoaded', ensureCopyCatBtn);
+})();
