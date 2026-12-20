@@ -486,6 +486,228 @@ async function runFlow(page, label) {
   assert.ok(live.hit, label + ': new admin township did not appear');
   assert.ok(live.notice.includes('LIVE-NOTICE-CHECK'), label + ': customer notice did not follow admin data');
 
+  const pickedCard = await page.evaluate(() => {
+    const royal = deliveryConfig.companies.find((c) => String(c.name).includes('Royal Express'));
+    const town = (royal.townDetails || []).find((t) => t && t.name) || { name: 'မန္တလေး', fee: royal.fee };
+    const search = document.getElementById('tlmTownshipSearch');
+    search.value = town.name;
+    search.dispatchEvent(new Event('input', { bubbles: true }));
+    const hit = [...document.querySelectorAll('#tlmTownshipResults .tlm-town-option')].find((el) => el.textContent.includes(town.name));
+    if (hit) hit.click();
+    const card = document.getElementById('tlmDeliLiveSummary');
+    const clearBtn = card.querySelector('.tlm-deli-clear');
+    const list = document.getElementById('tlmTownshipResults');
+    const clearBox = clearBtn.getBoundingClientRect();
+    const fee = Number(town.fee != null ? town.fee : royal.fee) || 0;
+    return {
+      town: town.name,
+      feeText: fee.toLocaleString() + ' Ks',
+      totalText: (30000 + fee).toLocaleString() + ' MMK',
+      summary: card.textContent,
+      collapsed: list.hidden || getComputedStyle(list).display === 'none',
+      clearText: clearBtn.textContent,
+      clearW: clearBox.width,
+      clearH: clearBox.height,
+      clearBg: getComputedStyle(clearBtn).backgroundColor,
+      clearSpacing: getComputedStyle(clearBtn).letterSpacing,
+      feeLine: document.getElementById('cartDeliveryFeeText').textContent,
+      total: document.getElementById('cartTotalPrice').textContent,
+      sticky: document.getElementById('stickyCartTotalPrice').textContent,
+      savedTown: localStorage.getItem('tm_saved_township'),
+      savedService: localStorage.getItem('tm_saved_deliservice')
+    };
+  });
+  assert.ok(pickedCard.collapsed, label + ': township list stayed open after selection');
+  assert.strictEqual(pickedCard.clearText, 'ဖျက်မည်', label + ': clear button label');
+  assert.ok(pickedCard.clearH >= 32 && pickedCard.clearW >= 56, label + ': clear button is too small');
+  assert.ok(/212,\s*175,\s*55/.test(pickedCard.clearBg), label + ': clear button is not gold');
+  assert.ok(pickedCard.clearSpacing === 'normal' || pickedCard.clearSpacing === '0px', label + ': clear button letter-spacing');
+  assert.ok(pickedCard.summary.includes(pickedCard.town), label + ': selected card town');
+  assert.ok(pickedCard.summary.includes('Royal Express'), label + ': selected card company');
+  assert.ok(pickedCard.summary.includes(pickedCard.feeText), label + ': selected card fee');
+  assert.ok(pickedCard.summary.includes('COD ရရှိသည်'), label + ': selected card COD');
+  assert.ok(pickedCard.feeLine.includes(pickedCard.feeText.replace(' Ks', '')) || pickedCard.feeLine.includes(String(pickedCard.feeText)), label + ': delivery fee line');
+  assert.ok(pickedCard.total.includes(pickedCard.totalText.replace(' MMK', '')) || pickedCard.total.includes(pickedCard.totalText), label + ': total missing delivery fee');
+  assert.ok(pickedCard.sticky.includes(pickedCard.totalText.replace(' MMK', '')), label + ': sticky total missing delivery fee');
+  assert.strictEqual(pickedCard.savedTown, pickedCard.town, label + ': township was not saved');
+  assert.ok(pickedCard.savedService.includes('Royal Express'), label + ': delivery service was not saved');
+
+  if (label === 'mobile') {
+    await page.evaluate(() => {
+      const card = document.getElementById('tlmDeliLiveSummary');
+      const scroll = document.querySelector('#cartModal .tlm-cart-scroll-body');
+      if (card && scroll) {
+        const top = card.getBoundingClientRect().top - scroll.getBoundingClientRect().top + scroll.scrollTop - 12;
+        scroll.scrollTop = Math.max(0, top);
+      }
+    });
+    await shoot(page, 'deli-selected-card-mobile.png');
+  }
+
+  const kept = await page.evaluate(() => {
+    const before = {
+      town: window._tlmSelectedDeli && window._tlmSelectedDeli.town,
+      fee: document.getElementById('cartDeliveryFeeText').textContent,
+      total: document.getElementById('cartTotalPrice').textContent
+    };
+    const tab = [...document.querySelectorAll('.tlm-deli-tab')].find((el) => el.textContent.includes('ရန်ကုန်မြို့တွင်း'));
+    tab.click();
+    return {
+      before,
+      town: window._tlmSelectedDeli && window._tlmSelectedDeli.town,
+      fee: document.getElementById('cartDeliveryFeeText').textContent,
+      total: document.getElementById('cartTotalPrice').textContent,
+      savedTown: localStorage.getItem('tm_saved_township')
+    };
+  });
+  assert.strictEqual(kept.town, kept.before.town, label + ': company tab cleared the township');
+  assert.strictEqual(kept.fee, kept.before.fee, label + ': company tab cleared the delivery fee');
+  assert.strictEqual(kept.total, kept.before.total, label + ': company tab changed the total');
+  assert.strictEqual(kept.savedTown, pickedCard.town, label + ': company tab cleared the saved township');
+
+  const cleared = await page.evaluate(() => {
+    document.querySelector('#tlmDeliLiveSummary .tlm-deli-clear').click();
+    const list = document.getElementById('tlmTownshipResults');
+    return {
+      summaryHidden: document.getElementById('tlmDeliLiveSummary').hidden,
+      collapsed: list.hidden || getComputedStyle(list).display === 'none',
+      options: document.querySelectorAll('#tlmTownshipResults .tlm-town-option').length,
+      fee: document.getElementById('cartDeliveryFeeText').textContent,
+      total: document.getElementById('cartTotalPrice').textContent,
+      sticky: document.getElementById('stickyCartTotalPrice').textContent,
+      savedTown: localStorage.getItem('tm_saved_township'),
+      savedService: localStorage.getItem('tm_saved_deliservice'),
+      selected: window._tlmSelectedDeli,
+      town: (document.getElementById('custTownshipInput') || {}).value || ''
+    };
+  });
+  assert.strictEqual(cleared.summaryHidden, true, label + ': selected card stayed after clear');
+  assert.strictEqual(cleared.collapsed, false, label + ': township list stayed collapsed after clear');
+  assert.ok(cleared.options > 0, label + ': township list did not return');
+  assert.ok(!/6,000/.test(cleared.fee), label + ': delivery fee stayed after clear');
+  assert.ok(cleared.total.includes('30,000'), label + ': total still includes the delivery fee');
+  assert.ok(cleared.sticky.includes('30,000'), label + ': sticky total still includes the delivery fee');
+  assert.strictEqual(cleared.savedTown, null, label + ': saved township came back');
+  assert.strictEqual(cleared.savedService, null, label + ': saved service came back');
+  assert.strictEqual(cleared.selected, null, label + ': selection object stayed');
+  assert.strictEqual(cleared.town, '', label + ': hidden township input stayed');
+
+  if (label === 'mobile') {
+    await page.evaluate(() => {
+      const fee = document.getElementById('cartDeliveryFeeText');
+      const scroll = document.querySelector('#cartModal .tlm-cart-scroll-body');
+      if (fee && scroll) {
+        const top = fee.getBoundingClientRect().top - scroll.getBoundingClientRect().top + scroll.scrollTop - 80;
+        scroll.scrollTop = Math.max(0, top);
+      }
+    });
+    await shoot(page, 'deli-cleared-fee-mobile.png');
+  }
+
+  const typedClear = await page.evaluate(() => {
+    const royal = deliveryConfig.companies.find((c) => String(c.name).includes('Royal Express'));
+    const town = (royal.townDetails || []).find((t) => t && t.name);
+    const search = document.getElementById('tlmTownshipSearch');
+    search.value = town.name;
+    search.dispatchEvent(new Event('input', { bubbles: true }));
+    const hit = [...document.querySelectorAll('#tlmTownshipResults .tlm-town-option')].find((el) => el.textContent.includes(town.name));
+    if (hit) hit.click();
+    const withFee = document.getElementById('cartTotalPrice').textContent;
+    search.value = '';
+    search.dispatchEvent(new Event('input', { bubbles: true }));
+    return {
+      withFee,
+      total: document.getElementById('cartTotalPrice').textContent,
+      savedTown: localStorage.getItem('tm_saved_township'),
+      selected: window._tlmSelectedDeli
+    };
+  });
+  assert.ok(/6,000|36,000/.test(typedClear.withFee), label + ': reselected township did not add a fee');
+  assert.ok(typedClear.total.includes('30,000'), label + ': emptying the search box left the delivery fee');
+  assert.strictEqual(typedClear.savedTown, null, label + ': emptying the search box left the saved township');
+  assert.strictEqual(typedClear.selected, null, label + ': emptying the search box left the selection');
+
+  const partial = await page.evaluate(() => {
+    const search = document.getElementById('tlmTownshipSearch');
+    search.value = 'မန္တ';
+    search.dispatchEvent(new Event('input', { bubbles: true }));
+    const summary = document.getElementById('tlmDeliLiveSummary');
+    return {
+      hit: [...document.querySelectorAll('#tlmTownshipResults .tlm-town-option')].some((el) => el.textContent.includes('မန္တလေး')),
+      unknown: summary.classList.contains('is-unknown'),
+      hidden: summary.hidden,
+      total: document.getElementById('cartTotalPrice').textContent
+    };
+  });
+  assert.ok(partial.hit, label + ': partial township search hid the match');
+  assert.strictEqual(partial.unknown, false, label + ': partial search used the unlisted fallback');
+  assert.strictEqual(partial.hidden, true, label + ': partial search showed a fallback card');
+  assert.ok(partial.total.includes('30,000'), label + ': partial search added a delivery fee');
+
+  const fallback = await page.evaluate(() => {
+    const bus = deliveryConfig.companies.find((c) => String(c.name).includes('ကားဂိတ်ချ'));
+    bus.fee = 2700;
+    const search = document.getElementById('tlmTownshipSearch');
+    search.value = 'ထူးထူးစမ်းကွက်၉၉';
+    search.dispatchEvent(new Event('input', { bubbles: true }));
+    const card = document.getElementById('tlmDeliLiveSummary');
+    const cod = document.getElementById('payMethod_cod');
+    const list = document.getElementById('tlmTownshipResults');
+    return {
+      summary: card.textContent,
+      unknown: card.classList.contains('is-unknown'),
+      collapsed: list.hidden || getComputedStyle(list).display === 'none',
+      codDisplay: cod.style.display,
+      fee: document.getElementById('cartDeliveryFeeText').textContent,
+      total: document.getElementById('cartTotalPrice').textContent,
+      sticky: document.getElementById('stickyCartTotalPrice').textContent,
+      savedTown: localStorage.getItem('tm_saved_township'),
+      clear: !!card.querySelector('.tlm-deli-clear')
+    };
+  });
+  assert.strictEqual(fallback.unknown, true, label + ': unlisted city did not use the fallback card');
+  assert.ok(fallback.summary.includes('ထူးထူးစမ်းကွက်၉၉'), label + ': fallback card town');
+  assert.ok(fallback.summary.includes('မတွေ့ပါ'), label + ': fallback notice');
+  assert.ok(fallback.summary.includes('ကားဂိတ်ချ'), label + ': fallback bus-gate wording');
+  assert.ok(fallback.summary.includes('Prepaid') || fallback.summary.includes('COD မရပါ'), label + ': fallback did not disable COD');
+  assert.ok(fallback.summary.includes('2,700 Ks'), label + ': fallback fee was not the admin bus fee');
+  assert.strictEqual(fallback.collapsed, true, label + ': unlisted search left the township list open');
+  assert.strictEqual(fallback.codDisplay, 'none', label + ': COD stayed available for bus-gate fallback');
+  assert.ok(fallback.fee.includes('2,700'), label + ': fee line missed the bus-gate fee');
+  assert.ok(fallback.total.includes('32,700'), label + ': total missed the bus-gate fee');
+  assert.ok(fallback.sticky.includes('32,700'), label + ': sticky total missed the bus-gate fee');
+  assert.strictEqual(fallback.savedTown, 'ထူးထူးစမ်းကွက်၉၉', label + ': fallback township was not saved');
+  assert.strictEqual(fallback.clear, true, label + ': fallback card has no clear button');
+
+  if (label === 'mobile') {
+    await page.evaluate(() => {
+      const card = document.getElementById('tlmDeliLiveSummary');
+      const scroll = document.querySelector('#cartModal .tlm-cart-scroll-body');
+      if (card && scroll) {
+        const top = card.getBoundingClientRect().top - scroll.getBoundingClientRect().top + scroll.scrollTop - 12;
+        scroll.scrollTop = Math.max(0, top);
+      }
+    });
+    await shoot(page, 'deli-unlisted-fallback-mobile.png');
+  }
+
+  const fallbackCleared = await page.evaluate(() => {
+    document.querySelector('#tlmDeliLiveSummary .tlm-deli-clear').click();
+    const cod = document.getElementById('payMethod_cod');
+    return {
+      hidden: document.getElementById('tlmDeliLiveSummary').hidden,
+      codDisplay: cod.style.display,
+      total: document.getElementById('cartTotalPrice').textContent,
+      savedTown: localStorage.getItem('tm_saved_township'),
+      savedService: localStorage.getItem('tm_saved_deliservice')
+    };
+  });
+  assert.strictEqual(fallbackCleared.hidden, true, label + ': fallback card stayed after clear');
+  assert.notStrictEqual(fallbackCleared.codDisplay, 'none', label + ': clear did not restore COD');
+  assert.ok(fallbackCleared.total.includes('30,000'), label + ': clear left the bus-gate fee in the total');
+  assert.strictEqual(fallbackCleared.savedTown, null, label + ': clear left the fallback township saved');
+  assert.strictEqual(fallbackCleared.savedService, null, label + ': clear left the fallback service saved');
+
   await page.evaluate(() => { if (typeof closeModal === 'function') closeModal('cartModal'); });
 }
 
