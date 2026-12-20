@@ -46,7 +46,7 @@ async function getActiveServerPin(env, fbBase) {
   return envPin;
 }
 
-async function verifyAdminAuth(headerValue, serverPin) {
+export async function verifyAdminAuth(headerValue, serverPin) {
   if (!headerValue || !serverPin) return false;
   const val = String(headerValue).trim();
   if (val === String(serverPin).trim()) return true;
