@@ -66,6 +66,6 @@
 
 /m810-print/
   Cache-Control: no-store
-  Content-Security-Policy: default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'
+  Content-Security-Policy: default-src 'none'; script-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'
   Referrer-Policy: no-referrer
   X-Robots-Tag: noindex, nofollow

@@ -32,7 +32,10 @@
           const reply=r.ok?await r.json():{};
           if(!current())return;
           if(typeof reply.ticket!=='string'||!/^[A-Za-z0-9_-]{56,234}$/.test(reply.ticket))throw Error();
-          link.href=HOST+'/m810-print/#'+reply.ticket;
+          const standalone=typeof window.matchMedia==='function'&&
+            window.matchMedia('(display-mode: standalone), (display-mode: fullscreen), (display-mode: minimal-ui)').matches;
+          const intent=standalone&&typeof window.tlmM810AppIntent==='function'?window.tlmM810AppIntent(reply.ticket):'';
+          link.href=intent||HOST+'/m810-print/#'+reply.ticket;
           link.hidden=false;
           status.textContent='M810 app ဖွင့်ပြီး Waybill ကို အရင်စစ်ပါ။';
         } catch {
