@@ -5,6 +5,19 @@
   let active=0;
   window.tlmDailyM810Order=function (orderId) {
     const generation=++active;
+    const iosPanel=document.getElementById('tlmIosM810Panel');
+    const iosLink=document.getElementById('tlmIosM810Link');
+    if(iosPanel)iosPanel.hidden=true;
+    if(iosLink)iosLink.removeAttribute('href');
+    if(location.origin===HOST && /iPhone|iPad|iPod/i.test(navigator.userAgent) &&
+        !/Android/i.test(navigator.userAgent) && iosPanel && iosLink &&
+        typeof orderId==='string' && /^ORD-\d{8}-[A-Za-z0-9_-]{1,32}$/.test(orderId)) {
+      const session=typeof window.getAdminToken==='function'?window.getAdminToken():'';
+      if(typeof session==='string' && /^auth_\d{13}_[a-f0-9]{64}$/.test(session)) {
+        iosLink.href='shortcuts://run-shortcut?name=Tolimoli%20M810';
+        iosPanel.hidden=false;
+      }
+    }
     const panel=document.getElementById('tlmDailyM810Panel');
     const prepare=document.getElementById('tlmDailyM810Prepare');
     const link=document.getElementById('tlmDailyM810Link');
