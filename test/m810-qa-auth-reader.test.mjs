@@ -27,7 +27,7 @@ test('reads only two known rows, no credential or extra field returned',async()=
  const token=mkToken(); const reads=[];
  const r=await readQaOrders({request:mk({token}),env},(u,o)=>{
   const url=new URL(u);assert.equal(url.origin,db);assert.equal(url.searchParams.get('auth'),token);
-  assert.equal(o.method,'GET');assert.equal(o.redirect,'error');
+  assert.equal(o.method,'GET');assert.equal(o.redirect,'manual');assert.equal(o.cache,'no-store');
   reads.push(url.pathname);const id=url.pathname.split('/').at(-1).replace('.json','');
   return Response.json(sample(id));
  });
@@ -39,4 +39,9 @@ test('reads only two known rows, no credential or extra field returned',async()=
 test('refuses non-fixture data without exposing it',async()=>{
  const r=await readQaOrders({request:mk(),env},u=>{let id=new URL(u).pathname.split('/').at(-1).replace('.json','');return Response.json({...sample(id),customer:'not-fixture'});});
  assert.equal(r.status,502);assert(!JSON.stringify(await r.json()).includes('not-fixture'));
+});
+
+test('redirects fail closed without following the location',async()=>{
+ const res=await readQaOrders({request:mk(),env},()=>new Response(null,{status:302,headers:{Location:'https://example.com/'}}));
+ assert.equal(res.status,502);
 });
