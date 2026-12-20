@@ -25,8 +25,10 @@
         if(!current()||prepare.disabled)return;
         prepare.disabled=true; link.hidden=true; link.removeAttribute('href');
         const oldLabel=status.textContent='M810 ဖွင့်ရန် ပြင်ဆင်နေပါတယ်…';
+        let code='M810-NETWORK';
         try {
           const r=await call('POST',{'x-m810-action':'prepare','x-admin-token':token,'x-m810-order':orderId});
+          code='M810-'+r.status;
           const reply=r.ok?await r.json():{};
           if(!current())return;
           if(typeof reply.ticket!=='string'||!/^[A-Za-z0-9_-]{56,234}$/.test(reply.ticket))throw Error();
@@ -34,7 +36,9 @@
           link.hidden=false;
           status.textContent='M810 app ဖွင့်ပြီး Waybill ကို အရင်စစ်ပါ။';
         } catch {
-          if(current()&&status.textContent===oldLabel)status.textContent='M810 link မရသေးပါ။ မူလ Waybill / Share / Save ကို ဆက်သုံးနိုင်ပါတယ်။';
+          if(current()&&status.textContent===oldLabel)status.textContent=code==='M810-401'
+            ? 'Admin အကောင့် ပြန်ဝင်ပြီး စမ်းပါ။ (M810-401)'
+            : 'M810 link မရသေးပါ ('+code+')။ မူလ Waybill / Share / Save ကို ဆက်သုံးနိုင်ပါတယ်။';
         } finally { if(current())prepare.disabled=false; }
       };
     }).catch(()=>{});

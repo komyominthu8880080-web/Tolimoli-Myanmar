@@ -50,9 +50,11 @@ test('Prepare is authenticated, same-origin, bodyless; it never reads an order',
    {...prepHead,'sec-fetch-site':'same-site'},{...prepHead,'x-m810-order':'../shop_orders'}]){
    assert.equal((await h.app({method:'POST',h:headers})).status,404);
  }
- assert.equal((await h.app({method:'POST',h:prepHead,body:'{}'})).status,404);assert.deepEqual(h.calls,[]);
- assert.equal((await h.app({method:'POST',h:prepHead,verify:()=>false})).status,404);
- const a=await h.prep(),b=await h.prep();
+ assert.equal((await h.app({method:'POST',h:{...prepHead,'content-length':'2'},body:'{}'})).status,404);assert.deepEqual(h.calls,[]);
+ assert.equal((await h.app({method:'POST',h:prepHead,verify:()=>false})).status,401);
+ const a=await h.prep({h:{...prepHead,'content-length':'0'},body:''});
+ const h2={...prepHead}; delete h2['sec-fetch-site'];
+ const b=await h.prep({h:h2});
  assert.notEqual(a,b);assert(!a.includes(id));assert.deepEqual(h.calls,Array(3).fill('/shop_admin_pin.json'));
 });
 test('Only the exact handoff plus enrolled Android can read and re-read one minimized order',async()=>{
