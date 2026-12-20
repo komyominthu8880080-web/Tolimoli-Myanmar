@@ -1,0 +1,56 @@
+<!doctype html><html lang="my"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+
+<title>Tolimoli M810 Online QA</title><link rel="stylesheet" href="/online-qa/style.css"></head><body><main class="active" id="adminModal">
+<div class="tag">ONLINE TEST QA · စမ်းသပ်အော်ဒါသီးသန့်</div>
+<h1>Tolimoli M810 Online QA</h1>
+<p id="help">စမ်းသပ်အော်ဒါတစ်ခု ရွေးပါ။</p>
+<form id="testLogin" novalidate>
+<label>Test email<input id="email" type="email" autocomplete="off" maxlength="254" required></label>
+<label>Test password<input id="password" type="password" autocomplete="off" maxlength="128" required></label>
+<button id="signIn" type="submit">Test Login</button>
+</form>
+<button type="button" id="signOut" hidden>Test Logout</button>
+<div class="choices">
+<button type="button" data-order="QA-DEMO-01" aria-pressed="false">01 · COD</button>
+<button type="button" data-order="QA-DEMO-02" aria-pressed="false">02 · Prepaid</button></div>
+<section id="adminOrderDetailModal" aria-label="စမ်းသပ်အော်ဒါ အသေးစိတ်">
+<div id="printableInvoiceCard" style="background:#ffffff; color:#000000; padding:12px; border-radius:6px; font-family:'Courier New', monospace; font-size:11px; margin-bottom:10px;">
+        <div style="text-align:center; border-bottom:1px dashed #000; padding-bottom:4px; margin-bottom:4px;">
+          
+          <h2 style="margin:0; font-size:14px; font-weight:bold;">TOLIMOLI STORE</h2>
+          
+        </div>
+        <div style="margin-bottom:4px; line-height:1.3; font-size:10.5px;">
+          <div>အော်ဒါအမှတ်: <b id="invOrderId"></b></div>
+          <div>ရက်စွဲ/အချိန်: <span id="invDateTime"></span></div>
+          <div>ဝယ်သူ: <b id="invCustName"></b> (<span id="invCustPhone"></span>)</div>
+          <div>လိပ်စာ: <span id="invCustAddress"></span></div>
+          <div id="invSpecialNoteRow" style="color:#b45309; font-weight:bold;"></div>
+          <div>ငွေပေးချေမှု: <b id="invPaymentMethod"></b></div>
+        </div>
+        <table style="width:100%; border-collapse:collapse; border-top:1px dashed #000; border-bottom:1px dashed #000; margin:4px 0; font-size:10px;">
+          <thead>
+            <tr style="text-align:left; border-bottom:1px solid #ddd;">
+              <th style="padding:2px 0;">ပစ္စည်း (SKU)</th>
+              <th style="text-align:center;">ခုရေ</th>
+              <th style="text-align:right;">သင့်ငွေ</th>
+            </tr>
+          </thead>
+          <tbody id="invItemsBody"></tbody>
+        </table>
+        <div style="line-height:1.3; font-size:10.5px; text-align:right;">
+          <div>ပစ္စည်းကျသင့်ငွေ: <span id="invSubTotal"></span> Ks</div>
+          <div>လျှော့ဈေး: <span id="invDiscount"></span> Ks</div>
+          <div>ပို့ဆောင်ခ (<span id="invDeliName"></span>): <b id="invDeliFee"></b> Ks</div>
+          <div style="font-size:12px; font-weight:bold; border-top:1px dashed #000; padding-top:3px; margin-top:3px;">
+            စုစုပေါင်း: <span id="invGrandTotal"></span> Ks
+          </div>
+        </div>
+      </div>
+
+<button type="button" id="clearOrder">အော်ဒါပိတ်မည်</button>
+<fieldset aria-hidden="true"><select id="dtlOrderStatusSelect"><option>အော်ဒါလက်ခံရရှိ (Pending)</option></select>
+<input id="dtlBusLine"><input id="dtlStationPhone"><input id="dtlStationAddress"><input id="dtlVoucherNo"><input type="file" id="dtlVoucherFile" disabled>
+<div id="dtlVoucherPreviewArea"></div></fieldset>
+</section></main><script defer src="/online-qa/app.js"></script></body></html>

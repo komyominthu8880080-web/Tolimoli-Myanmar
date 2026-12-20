@@ -1,0 +1,9 @@
+:root{color-scheme:dark}*{box-sizing:border-box}body{margin:0;padding:16px;background:#121826;color:#f8fafc;font:16px system-ui,sans-serif}
+main{max-width:470px;margin:auto}h1{font-size:22px;margin:8px 0;color:#f4cc69}p{line-height:1.65;margin:8px 0 12px}
+.tag{color:#9cd8e8;font-size:13px}.choices{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}.choices button{flex:1}
+button,input{border:1px solid #64748b;border-radius:9px;min-height:44px;background:#28374b;color:white;padding:9px 12px;font:inherit}
+label,input{display:block;width:100%;margin-bottom:8px}button:disabled{opacity:.5}
+button[aria-pressed=true]{background:#175f57;border-color:#84cfb9}#adminOrderDetailModal{display:none;flex-direction:column;gap:8px;padding-top:12px}
+#printableInvoiceCard{width:100%;font-family:system-ui,sans-serif!important}
+#printableInvoiceCard div,#printableInvoiceCard table{font-size:13px!important;line-height:1.6!important}
+#clearOrder{align-self:flex-end}fieldset{display:none}

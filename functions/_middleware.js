@@ -26,15 +26,30 @@ export async function onRequest({request, env, next}) {
     env.APP_ENV !== 'preview' || !testDb.test(env.FIREBASE_DB_URL || '')) {
     return deny(503,'M810 synthetic preview disabled');
   }
+  if (url.pathname === '/online-qa/config' && url.search === '' && request.method === 'GET') {
+    const apiKey=env.M810_QA_WEB_API_KEY;
+    if (env.FIREBASE_DB_URL!=='https://tolimoli-myanmar-test-default-rtdb.asia-southeast1.firebasedatabase.app' ||
+        typeof apiKey!=='string' || !/^AIza[\w-]{35}$/u.test(apiKey)) return deny(503,'Test sign-in config not set');
+    const headers=lockdown(new Headers({'Content-Type':'application/json; charset=utf-8'}));
+    return new Response(JSON.stringify({apiKey,projectId:'tolimoli-myanmar-test'}),{headers});
+  }
+  if (/^\/online-qa\/order\//u.test(url.pathname)) return readQaOrders({request,env});
   if (url.pathname === '/qa-firebase-orders') return readQaOrders({request,env});
   if (url.pathname === '/qa-firebase-check') return verifyFirebasePreview({request, env});
-  if (!files.has(url.pathname)) return deny(404,'Not available in M810 synthetic preview');
+  const isOnline=['/online-qa/','/online-qa/index.html','/online-qa/app.js','/online-qa/style.css'].includes(url.pathname);
+  if (isOnline && url.search) return deny(404,'Not available');
+  if (!isOnline && !files.has(url.pathname)) return deny(404,'Not available in M810 synthetic preview');
   if (request.method !== 'GET' && request.method !== 'HEAD') {
     return deny(405,'Read-only synthetic preview', {'Allow':'GET, HEAD'});
   }
   const response = await next();
+  if (isOnline && response.ok && response.status!==200) return deny(404,'Not available');
   const headers = lockdown(new Headers(response.headers));
   if (url.pathname.endsWith('.mjs') && response.ok) headers.set('Content-Type','text/javascript; charset=utf-8');
-  headers.set('X-Tolimoli-Preview','m810-synthetic-no-data');
+  if (isOnline) {
+    headers.set('Content-Security-Policy', "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; connect-src 'self' https://identitytoolkit.googleapis.com; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'");
+    headers.set('X-M810-Online-QA','v1');
+  }
+  headers.set('X-Tolimoli-Preview',isOnline?'m810-synthetic-test-auth':'m810-synthetic-no-data');
   return new Response(response.body, {status:response.status, statusText:response.statusText, headers});
 }
