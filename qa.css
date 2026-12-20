@@ -1,0 +1,5 @@
+:root{font:16px system-ui,sans-serif;background:#0f172a;color:#f1f5f9;color-scheme:dark}
+main{max-width:40rem;margin:2rem auto;padding:0 1rem}
+h1{font-size:1.5rem;color:#fcd978}
+section{border:1px solid #64748b;background:#1e293b;padding:1rem;border-radius:.8rem}
+button,select{box-sizing:border-box;display:block;width:100%;font:inherit;padding:.7rem;margin:.65rem 0;border-radius:.45rem}
