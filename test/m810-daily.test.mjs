@@ -143,3 +143,48 @@ test('Turning off standard mode denies status, preparation, and already-issued t
  assert.equal((await h.app({env:other,h:auth(ticket)})).status,404);
  assert.deepEqual(h.calls,[]);
 });
+
+test('Standard accepts at most three approved Androids; roster changes expire outstanding links', async()=>{
+ const h=harness();
+ const second='c'.repeat(43), third='d'.repeat(43), outside='f'.repeat(43);
+ const hash=value=>createHash('sha256').update(value).digest('hex');
+ const standard={...env,M810_DAILY_MODE:'standard'};
+ const two={...standard,M810_DAILY_EXTRA_DEVICE_SHA256:hash(second)};
+ const three={...two,M810_DAILY_EXTRA_DEVICE_SHA256:[hash(second),hash(third)].join(',')};
+ const single=await h.prep({env:standard});
+ const pair=await h.prep({env:two});
+ const all=await h.prep({env:three});
+ const read=(config,ticket,proof)=>h.app({env:config,h:auth(ticket,{'x-m810-device':proof})});
+ h.calls.length=0;
+ for(const args of [[two,single,device],[two,pair,third],[three,all,outside],[three,pair,second],
+   [standard,pair,second],[standard,pair,device]]) assert.equal((await read(...args)).status,404);
+ assert.deepEqual(h.calls,[]);
+ for(const who of [device,second]) assert.equal((await read(two,pair,who)).status,200);
+ for(const who of [device,second,third]) assert.equal((await read(three,all,who)).status,200);
+ const reordered={...three,M810_DAILY_EXTRA_DEVICE_SHA256:[hash(third),hash(second)].join(',')};
+ assert.equal((await read(reordered,all,second)).status,200);
+ const revoked={...standard,M810_DAILY_EXTRA_DEVICE_SHA256:hash(third)};
+ const fresh=await h.prep({env:revoked});
+ h.calls.length=0;
+ assert.equal((await read(revoked,fresh,second)).status,404);
+ assert.equal((await read(revoked,all,third)).status,404);
+ assert.deepEqual(h.calls,[]);
+ assert.equal((await read(revoked,fresh,device)).status,200);
+ assert.equal((await read(revoked,fresh,third)).status,200);
+});
+test('Malformed fleet config closes Standard; Trial ignores all extra devices',async()=>{
+ const h=harness();
+ const hash=value=>createHash('sha256').update(value).digest('hex');
+ const second='c'.repeat(43);
+ const standard={...env,M810_DAILY_MODE:'standard'};
+ for(const value of ['*',' '+hash(second),hash(second)+',',hash(device),[hash('c'),hash('d'),hash('f')].join(','),null]){
+   assert.equal((await h.app({env:{...standard,M810_DAILY_EXTRA_DEVICE_SHA256:value}})).status,404);
+ }
+ assert.deepEqual(h.calls,[]);
+ const trial={...env,M810_DAILY_EXTRA_DEVICE_SHA256:hash(second)};
+ const ticket=await h.prep({env:trial});
+ h.calls.length=0;
+ assert.equal((await h.app({env:trial,h:auth(ticket,{'x-m810-device':second})})).status,404);
+ assert.deepEqual(h.calls,[]);
+ assert.equal((await h.app({env:trial,h:auth(ticket)})).status,200);
+});
