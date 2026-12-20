@@ -14,7 +14,9 @@ const row={id:'ORDER-TEST-01', total:71234,customer:'စမ်းသပ်သူ
 const headers={'x-m810-order':row.id,'x-m810-device':device,
  'x-admin-token':'auth_1797775200000_'+'b'.repeat(64)};
 const paths=[];
-const fixture=async target=>{
+const fixture=async (target, options)=>{
+ assert.equal(options.redirect,'manual');
+ assert.equal(options.cache,'no-store');
  assert.equal(target.origin,C.M810_PILOT_DB_URL);
  paths.push(target.pathname);
  return Response.json(target.pathname==='/shop_admin_pin.json'?'mock-pin':row);
@@ -55,5 +57,27 @@ test('Known prepaid and settled COD never collect; invalid/cancelled or stale ID
  }
  for(const edited of [{status:'Cancelled'},{total:null},{id:'WRONG'},{phone:'0900****999'},{payment:'UNKNOWN'}]) {
    assert.equal(projectPrintable({...row,...edited},row.id),null);
+ }
+});
+
+test('Older Workers accept manual redirect mode; neither Firebase read follows any redirect',async()=>{
+ for(const stage of ['pin','order']){
+  const calls=[];
+  const response=await pilotRead({env:C,request:new Request(LIVE+'/api/m810-pilot',{headers})},{
+   now:()=>zero,verifyAdmin:async()=>true,
+   fetcher:async (target,opts)=>{
+     if(opts.redirect==='error') throw new TypeError('Unsupported redirect mode');
+     assert.equal(opts.redirect,'manual');
+     assert.equal(opts.method,'GET');
+     assert.equal(opts.cache,'no-store');
+     assert.equal(target.origin,C.M810_PILOT_DB_URL);
+     calls.push(target.pathname);
+     if(stage==='pin'||calls.length===2)return new Response(null,{status:302,headers:{Location:'https://example.invalid/'}});
+     return Response.json('mock-pin');
+   }
+  });
+  assert.equal(response.status,503);
+  assert.deepEqual(calls,stage==='pin'?['/shop_admin_pin.json']:['/shop_admin_pin.json','/shop_orders/ORDER-TEST-01.json']);
+  assert.deepEqual(await response.json(),{error:'Pilot temporarily unavailable'});
  }
 });
