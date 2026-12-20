@@ -90,8 +90,75 @@ function openModal(id){document.getElementById(id).classList.add('active');}
   }
 
 
+const exportPanel=document.getElementById('qaExportPanel');
+const exportImage=document.getElementById('qaExportImage');
+const exportButton=document.getElementById('qaExport');
+const shareButton=document.getElementById('qaShare');
+const download=document.getElementById('qaDownload');
+const actionStatus=document.getElementById('qaWaybillStatus');
+let exportUrl, exportFile, exporting=false;
+function sayWaybill(message) {
+    actionStatus.textContent=message;
+    actionStatus.hidden=!message;
+}
+function clearExport() {
+    exportPanel.hidden=true;
+    shareButton.hidden=true;
+    exportImage.removeAttribute('src');
+    download.removeAttribute('href');
+    if(exportUrl)URL.revokeObjectURL(exportUrl);
+    exportUrl=undefined;
+    exportFile=undefined;
+    sayWaybill('');
+}
+document.getElementById('qaPrint').addEventListener('click',event=>{
+    if(!event.isTrusted || !window.getAdminToken() || !currentActiveOrderForDetail ||
+       !detail.classList.contains('active')) return;
+    if(document.documentElement.dataset.m810Native!=='preview-v3') {
+        sayWaybill('M810 ဖြင့်ထုတ်ရန် Tolimoli Android Preview app မှာ ဖွင့်ပါ။ ပုံသိမ်းရန် Share / Save ကို သုံးပါ။');
+        return;
+    }
+    location.assign('/online-qa/native-print');
+});
+exportButton.addEventListener('click',async event=>{
+    if(!event.isTrusted || exporting || !window.getAdminToken() || !currentActiveOrderForDetail) return;
+    clearExport();
+    exporting=true;
+    exportButton.disabled=true;
+    let expected=-1;
+    try {
+        const id=selected;
+        const ok=await window.refreshSelectedQaOrder();
+        if(!ok || selected!==id || !currentActiveOrderForDetail) return;
+        expected=requestVersion;
+        const order=currentActiveOrderForDetail;
+        const {renderWaybillRaster}=await import('/js/m810-waybill-raster.mjs');
+        const canvas=await renderWaybillRaster(order,{widthDots:512,maxHeightDots:672});
+        const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/png'));
+        if(!blob)throw Error('PNG unavailable');
+        if(expected!==requestVersion || order!==currentActiveOrderForDetail || !window.getAdminToken()) return;
+        exportFile=new File([blob],id+'-TEST-waybill.png',{type:'image/png'});
+        exportUrl=URL.createObjectURL(exportFile);
+        exportImage.src=exportUrl;
+        download.href=exportUrl;
+        download.download=exportFile.name;
+        exportPanel.hidden=false;
+        shareButton.hidden=!(navigator.canShare?.({files:[exportFile]}));
+    } catch {
+        if(expected===requestVersion) sayWaybill('ပုံမသိမ်းနိုင်ပါ။ အော်ဒါကို ပြန်ဖွင့်ပြီး ထပ်စမ်းပါ။');
+    } finally {
+        exporting=false;
+        exportButton.disabled=false;
+    }
+});
+shareButton.addEventListener('click',async event=>{
+    if(!event.isTrusted || !exportFile || !window.getAdminToken() || !navigator.canShare?.({files:[exportFile]}))return;
+    try { await navigator.share({files:[exportFile]}); }
+    catch(error) { if(error?.name!=='AbortError')sayWaybill('Share မရပါ။ ပုံသိမ်းမည် ကို သုံးပါ။'); }
+});
 function closeOrder() {
     requestVersion++;
+    clearExport();
     selected=undefined;
     orders=[];
     currentActiveOrderForDetail=null;

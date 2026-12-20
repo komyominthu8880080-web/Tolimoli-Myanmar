@@ -47,8 +47,8 @@ export async function onRequest({request, env, next}) {
   const headers = lockdown(new Headers(response.headers));
   if (url.pathname.endsWith('.mjs') && response.ok) headers.set('Content-Type','text/javascript; charset=utf-8');
   if (isOnline) {
-    headers.set('Content-Security-Policy', "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; connect-src 'self' https://identitytoolkit.googleapis.com; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'");
-    headers.set('X-M810-Online-QA','v1');
+    headers.set('Content-Security-Policy', "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src blob:; connect-src 'self' https://identitytoolkit.googleapis.com; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'");
+    headers.set('X-M810-Online-QA','v2-dashboard-controls');
   }
   headers.set('X-Tolimoli-Preview',isOnline?'m810-synthetic-test-auth':'m810-synthetic-no-data');
   return new Response(response.body, {status:response.status, statusText:response.statusText, headers});

@@ -7,3 +7,10 @@ button[aria-pressed=true]{background:#175f57;border-color:#84cfb9}#adminOrderDet
 #printableInvoiceCard{width:100%;font-family:system-ui,sans-serif!important}
 #printableInvoiceCard div,#printableInvoiceCard table{font-size:13px!important;line-height:1.6!important}
 #clearOrder{align-self:flex-end}fieldset{display:none}
+
+.waybill-actions{display:flex;flex-wrap:wrap;gap:8px}
+.waybill-actions button,.waybill-actions a{flex:1 1 140px;text-align:center;min-height:44px}
+#qaPrint{background:#efb44e;color:#1b160d;border-color:#efb44e;font-weight:650}
+#qaWaybillStatus{font-size:14px;color:#c8e2f1}
+#qaExportImage{display:block;width:min(100%,360px);margin:8px auto}
+#qaDownload{padding:9px 12px;border-radius:9px;background:#28374b;color:white;border:1px solid #64748b}

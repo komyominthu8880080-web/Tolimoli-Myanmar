@@ -49,6 +49,19 @@
         </div>
       </div>
 
+<div class="waybill-actions" aria-label="စမ်းသပ် Waybill">
+  <button type="button" id="qaExport">Share / Save</button>
+  <button type="button" id="qaPrint">M810 ဖြင့်ထုတ်မည်</button>
+</div>
+<p id="qaWaybillStatus" role="status" hidden></p>
+<div id="qaExportPanel" hidden>
+  <p>စမ်းသပ် Waybill ပုံ</p>
+  <img id="qaExportImage" alt="စမ်းသပ် Waybill">
+  <div class="waybill-actions">
+    <button type="button" id="qaShare" hidden>Share</button>
+    <a id="qaDownload" download>ပုံသိမ်းမည်</a>
+  </div>
+</div>
 <button type="button" id="clearOrder">အော်ဒါပိတ်မည်</button>
 <fieldset aria-hidden="true"><select id="dtlOrderStatusSelect"><option>အော်ဒါလက်ခံရရှိ (Pending)</option></select>
 <input id="dtlBusLine"><input id="dtlStationPhone"><input id="dtlStationAddress"><input id="dtlVoucherNo"><input type="file" id="dtlVoucherFile" disabled>
