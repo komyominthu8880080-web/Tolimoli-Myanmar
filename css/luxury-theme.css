@@ -1493,6 +1493,67 @@ body {
   color: #fff;
   margin-bottom: 2px;
 }
+.tlm-deli-selected-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 4px;
+}
+.tlm-deli-selected-top .who {
+  min-width: 0;
+  flex: 1 1 auto;
+  margin-bottom: 0;
+}
+.tlm-deli-summary .who .co {
+  display: block;
+  margin-top: 1px;
+  color: #f2cc7a;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: normal;
+}
+.tlm-deli-clear {
+  flex: 0 0 auto;
+  border: 0;
+  border-radius: 8px;
+  background: #d4af37;
+  color: #1a1408;
+  font-weight: 800;
+  font-size: 13px;
+  line-height: 1.35;
+  letter-spacing: normal;
+  padding: 8px 12px;
+  min-height: 36px;
+  cursor: pointer;
+}
+.tlm-taxi-alt {
+  display: block;
+  width: 100%;
+  box-sizing: border-box;
+  margin-top: 6px;
+  padding: 7px 8px;
+  border-radius: 8px;
+  border: 1px solid rgba(56, 189, 248, 0.45);
+  background: rgba(56, 189, 248, 0.08);
+  color: #e0f2fe;
+  font-size: 12px;
+  line-height: 1.35;
+  letter-spacing: normal;
+  text-align: left;
+  cursor: pointer;
+}
+#tlmTownshipResults[hidden] {
+  display: none !important;
+}
+.tlm-town-search::-webkit-search-cancel-button,
+.tlm-town-search::-webkit-search-decoration {
+  -webkit-appearance: none;
+  appearance: none;
+  display: none;
+  width: 0;
+  height: 0;
+}
 .tlm-deli-summary .cod-line.is-on { color: #6ee7b7; }
 .tlm-deli-summary .cod-line.is-off { color: #fcd34d; }
 .tlm-deli-summary .notice {

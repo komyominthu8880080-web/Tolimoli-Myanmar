@@ -312,6 +312,10 @@ function selectQuickTownship(townName) {
 }
 
 function clearTownshipInput() {
+  if (typeof window.tlmClearDeliSelection === 'function') {
+    window.tlmClearDeliSelection();
+    return;
+  }
   const input = document.getElementById('custTownshipInput');
   if (input) input.value = '';
   localStorage.removeItem('tm_saved_township');

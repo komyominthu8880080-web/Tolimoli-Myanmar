@@ -10,6 +10,8 @@
 
   let activeCompanyId = '';
   let searchQuery = '';
+  let listCollapsed = false;
+  let applyingSelection = false;
 
   function esc(value) {
     return String(value == null ? '' : value)
@@ -136,6 +138,59 @@
     return comp.id === 'bus' || /ကားဂိတ်/.test(comp.name || '');
   }
 
+  function normName(value) {
+    return String(value || '')
+      .toLowerCase()
+      .replace(/\([^)]*\)/g, '')
+      .replace(/မြို့နယ်|မြို့/g, '')
+      .replace(/\s+/g, '')
+      .trim();
+  }
+
+  function looksLikeYangon(value) {
+    return /စမ်းချောင်း|လှိုင်|ကမာရွတ်|ဗဟန်း|ဒဂုံ|တာမွေ|အင်းစိန်|မရမ်းကုန်း|ကျောက်တံတား|ပန်းဘဲတန်း|လသာ|လမ်းမတော်|ဗိုလ်တထောင်|ပုဇွန်တောင်|အလုံ|ကြည့်မြင်တိုင်|ရန်ကင်း|မင်္ဂလာတောင်ညွန့်|သင်္ဃန်းကျွန်း|တောင်ဥက္ကလာ|မြောက်ဥက္ကလာ|ဒဂုံမြို့သစ်|သာကေတ|ဒေါပုံ|လှိုင်သာယာ|ရွှေပြည်သာ|မင်္ဂလာဒုံ|ထောက်ကြန့်|မှော်ဘီ|တိုက်ကြီး|သန်လျင်|ကျောက်တန်း|ခရမ်း|သုံးခွ|yangon|ygn|ရန်ကုန်/i.test(String(value || ''));
+  }
+
+  function configuredFee(comp) {
+    const raw = (comp && comp.raw) || {};
+    if (raw.fee !== undefined && raw.fee !== null && String(raw.fee).trim() !== '') {
+      const n = Number(raw.fee);
+      return isNaN(n) ? 0 : n;
+    }
+    const n = Number(comp && comp.minFee);
+    return isNaN(n) ? 0 : n;
+  }
+
+  function unknownNotice(name) {
+    return '“' + name + '” ကို အိမ်အရောက်ငွေချေ (COD) မြို့စာရင်းတွင် မတွေ့ပါ — ကားဂိတ်ချ / ငွေကြိုလွှဲ စနစ်ဖြင့် ပို့ဆောင်ပါမည်။';
+  }
+
+  function townMatchesQuery(town, comp, query) {
+    const raw = String(query || '').trim().toLowerCase();
+    if (!raw) return true;
+    const q = normName(query);
+    const name = String(town.name || '').toLowerCase();
+    const n = normName(town.name);
+    const compName = String((comp && comp.name) || '').toLowerCase();
+    if (name.indexOf(raw) !== -1 || compName.indexOf(raw) !== -1) return true;
+    if (q && n && n.indexOf(q) !== -1) return true;
+    if (q && n && n.length >= 2 && q.indexOf(n) !== -1) return true;
+    return false;
+  }
+
+  function hasTownMatch(query) {
+    const raw = String(query || '').trim();
+    if (!raw) return false;
+    return companies().some(function (comp) {
+      return comp.towns.some(function (town) { return townMatchesQuery(town, comp, raw); });
+    });
+  }
+
+  function hideLegacyDeliCards() {
+    const box = document.getElementById('dynamicDeliOptionsContainer');
+    if (box) box.style.setProperty('display', 'none', 'important');
+  }
+
   function renderTabs() {
     const host = document.getElementById('tlmDeliCompanyTabs');
     if (!host) return;
@@ -166,11 +221,21 @@
         '<span class="badge ' + codClass + '">' + esc(comp.badge) + '</span>';
       btn.addEventListener('click', function () {
         activeCompanyId = comp.id;
-        searchQuery = '';
-        const search = document.getElementById('tlmTownshipSearch');
-        if (search) search.value = '';
+        // Switching company only changes which list is browsed.
+        // It must leave the chosen township, fee, and saved restore data alone.
+        if (!selected()) {
+          searchQuery = '';
+          listCollapsed = false;
+          const search = document.getElementById('tlmTownshipSearch');
+          if (search && search.value) {
+            applyingSelection = true;
+            search.value = '';
+            applyingSelection = false;
+          }
+        }
         renderTabs();
         renderTowns();
+        renderSummary();
       });
       host.appendChild(btn);
     });
@@ -179,7 +244,8 @@
   function renderTowns() {
     const host = document.getElementById('tlmTownshipResults');
     if (!host) return;
-    const q = searchQuery.trim().toLowerCase();
+    const collapsed = !!(listCollapsed && selected());
+    const q = collapsed ? '' : searchQuery.trim().toLowerCase();
     const list = companies();
     let rows = [];
     if (!q) {
@@ -188,12 +254,12 @@
     } else {
       list.forEach(function (comp) {
         comp.towns.forEach(function (town) {
-          const hay = (town.name + ' ' + comp.name).toLowerCase();
-          if (hay.indexOf(q) !== -1) rows.push({ comp: comp, town: town });
+          if (townMatchesQuery(town, comp, q)) rows.push({ comp: comp, town: town });
         });
       });
     }
     host.innerHTML = '';
+    host.hidden = collapsed;
     if (!rows.length) {
       const empty = document.createElement('div');
       empty.className = 'tlm-town-empty';
@@ -235,22 +301,110 @@
     if (!sel) {
       box.hidden = true;
       box.innerHTML = '';
+      box.classList.remove('is-prepaid', 'is-unknown');
       return;
     }
     box.hidden = false;
     box.classList.toggle('is-prepaid', sel.cod === false);
+    box.classList.toggle('is-unknown', !!sel.unknown);
     const codLine = sel.cod === false
       ? '<div class="cod-line is-off">ကြိုတင်ငွေလွှဲ (Prepaid) သီးသန့် — COD မရပါ</div>'
       : '<div class="cod-line is-on">COD ရရှိသည် — ပစ္စည်းရောက်မှ ငွေချေနိုင်ပါသည်</div>';
     const notice = sel.notice
       ? '<div class="notice"><b>အသိပေးချက်:</b> ' + esc(sel.notice) + '</div>'
       : '';
-    const feeNow = (typeof currentDeliveryFee !== 'undefined') ? Number(currentDeliveryFee) || 0 : Number(sel.fee) || 0;
+    const feeNow = sel.isTaxi
+      ? 0
+      : ((typeof currentDeliveryFee !== 'undefined') ? Number(currentDeliveryFee) || 0 : Number(sel.fee) || 0);
+    const feeLabel = sel.isTaxi ? 'Taxi ခ ကျသင့်ငွေအတိုင်း' : money(feeNow);
+    let taxiRow = '';
+    if (sel.isTaxi && sel.baseCompanyId) {
+      taxiRow = '<button type="button" class="tlm-taxi-alt" data-act="base">ပုံမှန် Deli ပြန်ရွေးမည်</button>';
+    } else if (!sel.isTaxi && !sel.isBus && !sel.unknown && looksLikeYangon(sel.town)) {
+      taxiRow = '<button type="button" class="tlm-taxi-alt" data-act="taxi">Taxi / အမြန်ပို့ (Yangon Express)</button>';
+    }
     box.innerHTML =
-      '<div class="who">' + esc(sel.company) + ' · ' + esc(sel.town) + '</div>' +
-      '<div>ပို့ဆောင်ခ: <b>' + esc(money(feeNow)) + '</b></div>' +
+      '<div class="tlm-deli-selected-top">' +
+        '<div class="who">' + esc(sel.town) + '<span class="co">' + esc(sel.company) + '</span></div>' +
+        '<button type="button" class="tlm-deli-clear">ဖျက်မည်</button>' +
+      '</div>' +
+      '<div>ပို့ဆောင်ခ: <b>' + esc(feeLabel) + '</b></div>' +
       '<div>ပုံမှန်ကြာချိန်: <b>' + esc(sel.duration || '—') + '</b></div>' +
-      codLine + notice;
+      codLine + notice + taxiRow;
+    const clearBtn = box.querySelector('.tlm-deli-clear');
+    if (clearBtn) {
+      clearBtn.addEventListener('click', function (e) {
+        e.preventDefault();
+        e.stopPropagation();
+        window.tlmClearDeliSelection();
+      });
+    }
+    const taxiBtn = box.querySelector('.tlm-taxi-alt');
+    if (taxiBtn) {
+      taxiBtn.addEventListener('click', function (e) {
+        e.preventDefault();
+        if (taxiBtn.getAttribute('data-act') === 'base') chooseBaseDeli();
+        else chooseTaxi();
+      });
+    }
+  }
+
+  function rememberChoice(townName, opt) {
+    try {
+      localStorage.setItem('tm_saved_township', townName);
+      localStorage.setItem('tm_saved_deliservice', opt.name || '');
+    } catch (err) {}
+  }
+
+  function applyChoice(comp, townName, opt, extra) {
+    extra = extra || {};
+    const fields = extra.fields || {};
+    window.currentAvailableDeliList = [opt];
+    window._tlmSelectedDeli = {
+      companyId: opt.id,
+      company: opt.name,
+      town: townName,
+      fee: Number(opt.fee) || 0,
+      duration: opt.duration || '',
+      cod: opt.cod !== false && !opt.isTaxi,
+      notice: opt.notice || '',
+      isBus: !!opt.isBus,
+      isTaxi: !!opt.isTaxi,
+      unknown: !!extra.unknown,
+      baseCompanyId: fields.baseCompanyId || (comp && comp.id) || opt.id,
+      baseCompany: fields.baseCompany || (comp && comp.name) || opt.name,
+      baseFee: fields.baseFee != null ? fields.baseFee : (Number(opt.fee) || 0),
+      baseDuration: fields.baseDuration || opt.duration || '',
+      baseNotice: fields.baseNotice != null ? fields.baseNotice : (opt.notice || ''),
+      baseCod: fields.baseCod != null ? fields.baseCod : (opt.cod !== false && !opt.isTaxi)
+    };
+    if (comp && comp.id && !opt.isTaxi) activeCompanyId = comp.id;
+    const input = document.getElementById('custTownshipInput');
+    if (input) input.value = townName;
+    if (typeof currentSelectedTownship !== 'undefined') currentSelectedTownship = townName;
+    rememberChoice(townName, opt);
+    try {
+      if (typeof selectDeliSmartCard === 'function') selectDeliSmartCard(0);
+    } catch (err) {}
+    setError('tlmErrTown', '');
+    const alertEl = document.getElementById('townshipRequiredAlert');
+    if (alertEl) alertEl.style.display = 'none';
+    hideLegacyDeliCards();
+    listCollapsed = true;
+    const search = document.getElementById('tlmTownshipSearch');
+    if (!extra.keepSearch) {
+      applyingSelection = true;
+      searchQuery = townName;
+      if (search) search.value = townName;
+      applyingSelection = false;
+    } else if (search) {
+      searchQuery = search.value || townName;
+    }
+    renderTabs();
+    renderTowns();
+    renderSummary();
+    syncCod();
+    fillRecap();
   }
 
   function selectTown(companyId, townName) {
@@ -258,7 +412,6 @@
     if (!comp) return;
     const town = comp.towns.find(function (t) { return t.name === townName; });
     if (!town) return;
-    activeCompanyId = comp.id;
     const cod = town.cod !== false && comp.raw && comp.raw.isCod !== false && comp.raw.cod !== false;
     const opt = {
       id: comp.id,
@@ -267,42 +420,269 @@
       duration: town.duration || comp.days || '',
       cod: cod,
       isBus: isBusCompany(comp),
+      isTaxi: false,
       notice: comp.notice || ''
     };
-    window.currentAvailableDeliList = [opt];
-    window._tlmSelectedDeli = {
-      companyId: comp.id,
-      company: comp.name,
-      town: town.name,
-      fee: opt.fee,
-      duration: opt.duration,
-      cod: cod,
-      notice: comp.notice || '',
-      isBus: opt.isBus
+    applyChoice(comp, town.name, opt);
+  }
+
+  function selectFallback(rawValue) {
+    const name = String(rawValue || '').trim();
+    if (normName(name).length < 2) return false;
+    if (looksLikeYangon(name)) return false;
+    if (hasTownMatch(name)) return false;
+    const comp = companies().find(isBusCompany);
+    if (!comp) return false;
+    const sel = selected();
+    if (sel && sel.unknown && normName(sel.town) === normName(name)) {
+      listCollapsed = true;
+      renderTowns();
+      renderSummary();
+      return true;
+    }
+    const fee = configuredFee(comp);
+    const opt = {
+      id: comp.id,
+      name: comp.name,
+      fee: fee,
+      duration: comp.days || (comp.raw && comp.raw.days) || '',
+      cod: false,
+      isBus: true,
+      isTaxi: false,
+      notice: unknownNotice(name)
     };
-    const input = document.getElementById('custTownshipInput');
-    if (input) input.value = town.name;
-    if (typeof currentSelectedTownship !== 'undefined') currentSelectedTownship = town.name;
+    applyChoice(comp, name, opt, { keepSearch: true, unknown: true });
+    return true;
+  }
+
+  function chooseTaxi() {
+    const sel = selected();
+    if (!sel || sel.isTaxi || !looksLikeYangon(sel.town)) return;
+    const opt = {
+      id: 'yangon_taxi_express',
+      name: 'Taxi / အမြန်ပို့ (Yangon Express)',
+      fee: 0,
+      duration: '၁ – ၂ နာရီအတွင်း အမြန်ပို့ဆောင်ပေးပါသည်',
+      cod: false,
+      isBus: false,
+      isTaxi: true,
+      notice: 'Taxi ခကို ပစ္စည်းရောက်ချိန် ရှင်းပေးရပါမည် (ပစ္စည်းဖိုး ငွေကြိုလွှဲသီးသန့်)'
+    };
+    applyChoice(null, sel.town, opt, {
+      keepSearch: true,
+      fields: {
+        baseCompanyId: sel.baseCompanyId || sel.companyId,
+        baseCompany: sel.baseCompany || sel.company,
+        baseFee: sel.baseFee != null ? sel.baseFee : sel.fee,
+        baseDuration: sel.baseDuration || sel.duration,
+        baseNotice: sel.baseNotice != null ? sel.baseNotice : (sel.notice || ''),
+        baseCod: sel.baseCod != null ? sel.baseCod : sel.cod !== false
+      }
+    });
+  }
+
+  function chooseBaseDeli() {
+    const sel = selected();
+    if (!sel || !sel.baseCompanyId) return;
+    selectTown(sel.baseCompanyId, sel.town);
+  }
+
+  function resetCodCard() {
+    const codCard = document.getElementById('payMethod_cod');
+    if (!codCard) return;
+    codCard.style.opacity = '';
+    codCard.style.pointerEvents = '';
+    codCard.style.removeProperty('opacity');
+    codCard.style.removeProperty('pointer-events');
+    codCard.style.removeProperty('filter');
+    codCard.style.removeProperty('cursor');
+    codCard.style.display = '';
+    codCard.removeAttribute('aria-disabled');
+  }
+
+  window.tlmClearDeliSelection = function (opts) {
+    opts = opts || {};
+    window._tlmSelectedDeli = null;
+    window.currentAvailableDeliList = [];
+    window._isTaxiDeliverySelected = false;
+    window._rawSelectedDeliFee = 0;
+    window.currentDeliveryService = '';
+    window.currentDeliveryFee = 0;
     try {
-      if (typeof selectDeliSmartCard === 'function') selectDeliSmartCard(0);
+      if (typeof currentDeliveryService !== 'undefined') currentDeliveryService = '';
+      if (typeof currentDeliveryFee !== 'undefined') currentDeliveryFee = 0;
+      if (typeof currentSelectedTownship !== 'undefined') currentSelectedTownship = '';
+      if (typeof currentEstimatedDays !== 'undefined') currentEstimatedDays = '';
     } catch (err) {}
-    setError('tlmErrTown', '');
-    const alertEl = document.getElementById('townshipRequiredAlert');
-    if (alertEl) alertEl.style.display = 'none';
+    const input = document.getElementById('custTownshipInput');
+    if (input) input.value = '';
+    const search = document.getElementById('tlmTownshipSearch');
+    applyingSelection = true;
+    searchQuery = '';
+    if (search) search.value = '';
+    applyingSelection = false;
+    listCollapsed = false;
+    try {
+      localStorage.removeItem('tm_saved_township');
+      localStorage.removeItem('tm_saved_deliservice');
+      ['tlm_township', 'tlm_delivery_fee', 'selectedTownship', 'deliveryFee', 'currentDeliveryFee'].forEach(function (key) {
+        localStorage.removeItem(key);
+      });
+    } catch (err) {}
+    const bus = document.getElementById('customerBusGateSection');
+    if (bus) bus.style.display = 'none';
+    const preview = document.getElementById('busGatePreviewCard');
+    if (preview) preview.style.display = 'none';
+    hideLegacyDeliCards();
+    resetCodCard();
+    if (typeof updateCheckoutGrandTotal === 'function') updateCheckoutGrandTotal(0);
+    if (typeof window.syncAllCheckoutDisplays === 'function') window.syncAllCheckoutDisplays();
     renderTabs();
     renderTowns();
     renderSummary();
     syncCod();
     fillRecap();
+    if (!opts.fromSearch && search && typeof search.focus === 'function') search.focus();
+  };
+
+  function adoptExistingSelection() {
+    const input = document.getElementById('custTownshipInput');
+    const townName = String((input && input.value) || '').trim();
+    if (!townName || selected()) return;
+    const search = document.getElementById('tlmTownshipSearch');
+    const typed = String((search && search.value) || '').trim();
+    if (typed && normName(typed) !== normName(townName)) return;
+    const service = String(
+      window.currentDeliveryService ||
+      (typeof currentDeliveryService !== 'undefined' ? currentDeliveryService : '') ||
+      ''
+    ).trim();
+    const list = companies();
+    let found = null;
+    list.forEach(function (comp) {
+      if (found) return;
+      comp.towns.forEach(function (town) {
+        if (!found && normName(town.name) === normName(townName)) found = { comp: comp, town: town };
+      });
+    });
+    if (/Taxi|အမြန်ပို့/.test(service)) {
+      window._tlmSelectedDeli = {
+        companyId: 'yangon_taxi_express',
+        company: service,
+        town: townName,
+        fee: 0,
+        duration: '၁ – ၂ နာရီအတွင်း အမြန်ပို့ဆောင်ပေးပါသည်',
+        cod: false,
+        notice: 'Taxi ခကို ပစ္စည်းရောက်ချိန် ရှင်းပေးရပါမည် (ပစ္စည်းဖိုး ငွေကြိုလွှဲသီးသန့်)',
+        isBus: false,
+        isTaxi: true,
+        unknown: false,
+        baseCompanyId: found ? found.comp.id : '',
+        baseCompany: found ? found.comp.name : '',
+        baseFee: found ? (Number(found.town.fee) || 0) : 0,
+        baseDuration: found ? (found.town.duration || found.comp.days || '') : '',
+        baseNotice: found ? (found.comp.notice || '') : '',
+        baseCod: true
+      };
+      listCollapsed = true;
+      return;
+    }
+    if (found && (!service || service === found.comp.name)) {
+      const cod = found.town.cod !== false && found.comp.raw && found.comp.raw.isCod !== false && found.comp.raw.cod !== false;
+      window._tlmSelectedDeli = {
+        companyId: found.comp.id,
+        company: found.comp.name,
+        town: found.town.name,
+        fee: Number(found.town.fee) || 0,
+        duration: found.town.duration || found.comp.days || '',
+        cod: cod,
+        notice: found.comp.notice || '',
+        isBus: isBusCompany(found.comp),
+        isTaxi: false,
+        unknown: false,
+        baseCompanyId: found.comp.id,
+        baseCompany: found.comp.name,
+        baseFee: Number(found.town.fee) || 0,
+        baseDuration: found.town.duration || found.comp.days || '',
+        baseNotice: found.comp.notice || '',
+        baseCod: cod
+      };
+      activeCompanyId = found.comp.id;
+      listCollapsed = true;
+      if (search && !search.value) {
+        applyingSelection = true;
+        search.value = found.town.name;
+        searchQuery = found.town.name;
+        applyingSelection = false;
+      }
+      return;
+    }
+    const bus = list.find(isBusCompany);
+    if (bus && !found && !looksLikeYangon(townName) && normName(townName).length >= 2) {
+      window._tlmSelectedDeli = {
+        companyId: bus.id,
+        company: bus.name,
+        town: townName,
+        fee: configuredFee(bus),
+        duration: bus.days || '',
+        cod: false,
+        notice: unknownNotice(townName),
+        isBus: true,
+        isTaxi: false,
+        unknown: true,
+        baseCompanyId: bus.id,
+        baseCompany: bus.name,
+        baseFee: configuredFee(bus),
+        baseDuration: bus.days || '',
+        baseNotice: unknownNotice(townName),
+        baseCod: false
+      };
+      activeCompanyId = bus.id;
+      listCollapsed = true;
+    }
   }
 
   window.tlmRefreshGroupedDeli = function () {
     const search = document.getElementById('tlmTownshipSearch');
-    if (search && search.value !== searchQuery) searchQuery = search.value;
+    if (!applyingSelection && search && search.value !== searchQuery) searchQuery = search.value;
+    hideLegacyDeliCards();
+    adoptExistingSelection();
     renderTabs();
     renderTowns();
     renderSummary();
   };
+
+  function onSearchEdit() {
+    if (applyingSelection) return;
+    const search = document.getElementById('tlmTownshipSearch');
+    const value = search ? String(search.value || '') : '';
+    searchQuery = value;
+    if (!value.trim()) {
+      const town = String((document.getElementById('custTownshipInput') || {}).value || '').trim();
+      if (selected() || town) window.tlmClearDeliSelection({ fromSearch: true });
+      else {
+        listCollapsed = false;
+        renderTowns();
+        renderSummary();
+      }
+      return;
+    }
+    const sel = selected();
+    if (sel && normName(value) === normName(sel.town)) {
+      listCollapsed = true;
+      renderTowns();
+      renderSummary();
+      return;
+    }
+    if (hasTownMatch(value)) {
+      listCollapsed = false;
+      renderTowns();
+      return;
+    }
+    if (selectFallback(value)) return;
+    listCollapsed = false;
+    renderTowns();
+  }
 
   function amounts() {
     if (typeof getCheckoutAmounts === 'function') return getCheckoutAmounts();
@@ -691,10 +1071,32 @@
     const search = document.getElementById('tlmTownshipSearch');
     if (!search || search.__tlmBound) return;
     search.__tlmBound = true;
-    search.addEventListener('input', function () {
-      searchQuery = search.value || '';
-      renderTowns();
-    });
+    search.addEventListener('input', onSearchEdit);
+    search.addEventListener('search', onSearchEdit);
+  }
+
+  function hookTownshipSelect() {
+    if (typeof window.handleTownshipSelect !== 'function' || window.handleTownshipSelect.__tlmGroupedHide) return;
+    const orig = window.handleTownshipSelect;
+    const wrapped = function () {
+      const result = orig.apply(this, arguments);
+      try {
+        hideLegacyDeliCards();
+        const town = String((document.getElementById('custTownshipInput') || {}).value || '').trim();
+        if (!town) {
+          window._tlmSelectedDeli = null;
+          listCollapsed = false;
+        } else {
+          adoptExistingSelection();
+        }
+        renderTabs();
+        renderTowns();
+        renderSummary();
+      } catch (err) {}
+      return result;
+    };
+    wrapped.__tlmGroupedHide = true;
+    window.handleTownshipSelect = wrapped;
   }
 
   function watchCartList() {
@@ -725,6 +1127,7 @@
     hookDatalist();
     hookOpen();
     hookPayment();
+    hookTownshipSelect();
     bindSearch();
     watchCartList();
     window.tlmRefreshGroupedDeli();
@@ -742,6 +1145,7 @@
     hookDatalist();
     hookOpen();
     hookPayment();
+    hookTownshipSelect();
     setTimeout(window.tlmParkCheckoutChrome, 500);
   });
 })();
