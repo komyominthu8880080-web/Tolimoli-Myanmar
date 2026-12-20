@@ -115,3 +115,31 @@ test('Dashboard on Android keeps the control hidden until enabled, prepares only
  sandbox.window.tlmDailyM810Order(id);
  assert.equal(requests.length,2);
 });
+
+test('Standard mode is explicit, works after the old trial expires, and requires fresh admin credentials',async()=>{
+ const h=harness(), config={...env,M810_DAILY_MODE:'standard',M810_DAILY_EXPIRES_AT:date(-1)};
+ assert.equal((await h.app({env:{...config,M810_DAILY_MODE:'unknown'}})).status,404);
+ assert.equal((await h.app({env:{...config,M810_DAILY_MODE:'trial'}})).status,404);
+ assert.equal((await h.app({env:config})).status,200);
+ assert.deepEqual(h.calls,[]);
+ const standard=await h.prep({env:config}), prior=await h.prep();
+ h.calls.length=0;
+ const expiry=()=>now0+9*60*60*1000;
+ assert.equal((await h.app({env:config,h:auth(prior)})).status,404);
+ assert.equal((await h.app({env:config,h:auth(standard),now:expiry})).status,404);
+ assert.equal((await h.app({env:config,h:prepHead,method:'POST',now:expiry})).status,401);
+ assert.deepEqual(h.calls,[]);
+ assert.equal((await h.app({env:config,h:auth(standard)})).status,200);
+});
+test('Turning off standard mode denies status, preparation, and already-issued tickets before Firebase',async()=>{
+ const h=harness(),config={...env,M810_DAILY_MODE:'standard'};
+ const ticket=await h.prep({env:config});
+ h.calls.length=0;
+ const closed={...config,M810_DAILY_ENABLED:'0'};
+ for(const opt of [{},{h:auth(ticket)},{h:prepHead,method:'POST'}])
+  assert.equal((await h.app({...opt,env:closed})).status,404);
+ assert.deepEqual(h.calls,[]);
+ const other={...config,M810_DAILY_DEVICE_SHA256:createHash('sha256').update('b'.repeat(43)).digest('hex')};
+ assert.equal((await h.app({env:other,h:auth(ticket)})).status,404);
+ assert.deepEqual(h.calls,[]);
+});
