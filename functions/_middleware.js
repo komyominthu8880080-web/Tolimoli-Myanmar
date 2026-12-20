@@ -1,3 +1,4 @@
+import { verifyFirebasePreview } from '../lib/m810-firebase-check.mjs';
 const previewHost = /^(?:[0-9a-f]{8}|qa-m810-preview)\.tolimoli-myanmar\.pages\.dev$/u;
 const testDb = /^https:\/\/[a-z0-9-]+-test-default-rtdb\.[a-z0-9-]+\.firebasedatabase\.app\/?$/u;
 const files = new Set(['/', '/index.html', '/qa.css', '/js/qa-fixture.mjs',
@@ -24,6 +25,7 @@ export async function onRequest({request, env, next}) {
     env.APP_ENV !== 'preview' || !testDb.test(env.FIREBASE_DB_URL || '')) {
     return deny(503,'M810 synthetic preview disabled');
   }
+  if (url.pathname === '/qa-firebase-check') return verifyFirebasePreview({request, env});
   if (!files.has(url.pathname)) return deny(404,'Not available in M810 synthetic preview');
   if (request.method !== 'GET' && request.method !== 'HEAD') {
     return deny(405,'Read-only synthetic preview', {'Allow':'GET, HEAD'});
