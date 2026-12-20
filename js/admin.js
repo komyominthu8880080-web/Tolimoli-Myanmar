@@ -754,6 +754,7 @@ function confirmStockAdjustment() {
       const o = orders.find(x => x.id === orderId);
       if (!o) return;
       currentActiveOrderForDetail = o;
+      if (typeof window.tlmDailyM810Order === 'function') window.tlmDailyM810Order(o.id);
 
       document.getElementById('dtlOrderStatusSelect').value = o.status || 'အော်ဒါလက်ခံရရှိ (Pending)';
       handleOrderStatusChangePreview(o.status || 'အော်ဒါလက်ခံရရှိ (Pending)');
