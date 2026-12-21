@@ -63,10 +63,12 @@ function openDashboard(session){
   rows=session.orders; events=session.events; revision=session.revision; role=session.role;
   el('role-title').textContent=role==='owner'?'ပိုင်ရှင် အကောင့် အတည်ပြုပြီး':'ထုပ်ပိုးဝန်ထမ်း အကောင့် အတည်ပြုပြီး';
   el('audit-section').hidden=role!=='owner';
+  el('stock-qa').hidden=role!=='owner';
   el('action-status').textContent='';render();
   el('workspace').classList.add('wide');el('login-title').hidden=true;el('login-note').hidden=true;
 }
 function closeDashboard(){
+  stockData=null;stockAttempt=null;el('stock-qa').hidden=true;el('stock-results').replaceChildren();el('stock-status').textContent='';
   rows=[];events=[];sessionToken=null;revision=0;role=null;
   for(const id of ['metrics','orders','audit'])el(id).replaceChildren();
   el('action-status').textContent='';el('workspace').classList.remove('wide');el('login-title').hidden=false;el('login-note').hidden=false;
@@ -117,3 +119,57 @@ function render(){
   el('audit-empty').hidden=events.length>0;el('action-status').tabIndex=-1;
   el('audit').replaceChildren(...[...events].reverse().map(e=>node('li',new Date(e.at).toLocaleTimeString()+' · '+(e.actor==='staff'?'စမ်းသပ်ထုပ်ပိုးဝန်ထမ်း':'စမ်းသပ်ပိုင်ရှင်')+' · '+e.id+' · '+snapshot(e.before)+' → '+snapshot(e.after))));
 }
+let stockData=null,stockAttempt=null,stockBusy=false;
+const stockNames={'QA-LOTION':'Lotion','QA-SOAP':'Soap','QA-BOX':'လက်ဆောင်'};
+function paintStock(){
+  el('stock-load').disabled=stockBusy;
+  el('stock-order').disabled=stockBusy||!stockData;
+  el('stock-scenario').disabled=stockBusy||!!stockAttempt;
+  if(!stockData)return;
+  const summary=node('ul',null);
+  for(const row of stockData.stock){
+    const li=node('li',(stockNames[row.product_id]||row.product_id)+(row.variant_id?' ('+row.variant_id+')':'')+' — '+row.qty+' ခု');
+    for(const delta of [-1,1]){
+      const b=node('button',delta===1?'+1':'−1','secondary');
+      b.type='button';b.disabled=stockBusy||(delta<0&&row.qty===0);
+      b.setAttribute('aria-label',(stockNames[row.product_id]||row.product_id)+' '+(row.variant_id||'')+' '+b.textContent);
+      b.addEventListener('click',()=>stockCall({type:'adjust',id:'QA-STK-'+crypto.randomUUID(),productId:row.product_id,variantId:row.variant_id,version:row.version,delta}));
+      li.append(' ',b);
+    }
+    summary.append(li);
+  }
+  const orders=node('ul',null);
+  for(const row of stockData.orders){
+    const li=node('li',row.id.slice(0,15)+' · '+(row.status==='cancelled'?'ပယ်ဖျက်ပြီး':'စမ်းသပ်အော်ဒါ'));
+    if(row.status==='pending'){
+      const b=node('button','ပယ်ဖျက်ပြီး Stock ပြန်ထည့်မည်','secondary');b.type='button';b.disabled=stockBusy;
+      b.addEventListener('click',()=>stockCall({type:'cancel',id:row.id,version:row.version}));li.append(' ',b);
+    }
+    orders.append(li);
+  }
+  el('stock-results').replaceChildren(summary,orders);
+}
+async function stockCall(action){
+  if(stockBusy||role!=='owner'||!sessionToken)return;
+  const token=sessionToken;stockBusy=true;paintStock();el('stock-status').textContent='စစ်နေပါတယ်…';
+  if(action.type==='checkout')stockAttempt=action;
+  try{
+    const r=await fetch('/qa-stock',{method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify(action),cache:'no-store',redirect:'error'});
+    const d=await r.json();if(token!==sessionToken)return;
+    if(!r.ok){
+      if(action.type==='checkout'&&r.status<500)stockAttempt=null;
+      el('stock-status').textContent=({
+        stock_unavailable:'လက်ကျန်မလုံလောက်ပါ။ အော်ဒါမသိမ်းပါ။',catalog_changed:'စာရင်းပြောင်းသွားပါတယ်။ လက်ကျန် ပြန်ကြည့်ပါ။',
+        stock_changed:'လက်ကျန် ပြောင်းသွားပါတယ်။ လက်ကျန် ပြန်ကြည့်ပါ။',owner_required:'ပိုင်ရှင်အကောင့်နဲ့ ဝင်ပါ။',
+        stock_preview_not_configured:'Test Stock သီးသန့်သိုလှောင်မှု မချိတ်ရသေးပါ။'
+      })[d.code]||'အတည်မပြုနိုင်ပါ။ လက်ကျန်ပြန်စစ်ပါ။';
+      return;
+    }
+    stockData=d;if(action.type==='checkout')stockAttempt=null;
+    el('stock-status').textContent=action.type==='view'?'Test လက်ကျန် စစ်ပြီးပါပြီ။':'Test မှတ်တမ်း သိမ်းပြီးပါပြီ။';
+  }catch{
+    if(token===sessionToken)el('stock-status').textContent=stockAttempt?'အတည်မပြုနိုင်ပါ။ အော်ဒါခလုတ်ကို ပြန်နှိပ်ရင် အော်ဒါနံပါတ်တူနဲ့ စစ်ပေးပါမယ်။':'အတည်မပြုနိုင်ပါ။ လက်ကျန် ပြန်ကြည့်ပါ။';
+  }finally{stockBusy=false;if(token===sessionToken)paintStock();}
+}
+el('stock-load').addEventListener('click',()=>stockCall({type:'view'}));
+el('stock-order').addEventListener('click',()=>stockData&&stockCall(stockAttempt||{type:'checkout',id:'QA-STK-'+crypto.randomUUID(),revision:stockData.catalogRevision,scenario:el('stock-scenario').value}));
