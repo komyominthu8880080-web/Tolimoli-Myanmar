@@ -2,7 +2,7 @@
 const form=document.getElementById('login'), pass=document.getElementById('password'),
   owner=document.getElementById('owner'), status=document.getElementById('status');
 const say=message=>{status.textContent=message;};
-let cfg=null, sessionToken=null, revision=0, saving=false;
+let cfg=null, sessionToken=null, revision=0, saving=false, role=null;
 (async()=>{
   try{
     const response=await fetch('/qa-config',{cache:'no-store',redirect:'error'});
@@ -40,7 +40,7 @@ form.addEventListener('submit',async event=>{
     const session=check.ok?await check.json():null;
     if(!session?.ok){
       if(check.status===503){say('QA-09: Test မှတ်တမ်း သိုလှောင်မှု မရသေးပါ။');return;}
-      say([401,403].includes(check.status)?'QA-03: Preview က ပိုင်ရှင်သုံးခွင့်ကို အတည်မပြုနိုင်ပါ။':'QA-07: Preview က အကောင့်ကို အတည်ပြုမပေးနိုင်သေးပါ။');
+      say([401,403].includes(check.status)?'QA-03: Preview က ဒီအကောင့်ရဲ့ သုံးခွင့်ကို အတည်မပြုနိုင်ပါ။':'QA-07: Preview က အကောင့်ကို အတည်ပြုမပေးနိုင်သေးပါ။');
       return;
     }
     openDashboard(session); sessionToken=idToken; form.hidden=true;owner.hidden=false;say('');
@@ -59,13 +59,15 @@ function node(tag,content,cls){
 }
 function snapshot(row){return states[row.status]+' / '+codStates[row.cod]}
 function openDashboard(session){
-  if(session.role!=='owner'||session.mode!=='test-only'||!Array.isArray(session.orders)||!Array.isArray(session.events)||!Number.isInteger(session.revision))throw Error();
-  rows=session.orders; events=session.events; revision=session.revision;
+  if(!['owner','staff'].includes(session.role)||session.mode!=='test-only'||!Array.isArray(session.orders)||!Array.isArray(session.events)||!Number.isInteger(session.revision))throw Error();
+  rows=session.orders; events=session.events; revision=session.revision; role=session.role;
+  el('role-title').textContent=role==='owner'?'ပိုင်ရှင် အကောင့် အတည်ပြုပြီး':'ထုပ်ပိုးဝန်ထမ်း အကောင့် အတည်ပြုပြီး';
+  el('audit-section').hidden=role!=='owner';
   el('action-status').textContent='';render();
   el('workspace').classList.add('wide');el('login-title').hidden=true;el('login-note').hidden=true;
 }
 function closeDashboard(){
-  rows=[];events=[];sessionToken=null;revision=0;
+  rows=[];events=[];sessionToken=null;revision=0;role=null;
   for(const id of ['metrics','orders','audit'])el(id).replaceChildren();
   el('action-status').textContent='';el('workspace').classList.remove('wide');el('login-title').hidden=false;el('login-note').hidden=false;
 }
@@ -76,6 +78,9 @@ async function change(id,type){
   try{
     const options={method:'POST',headers:{Authorization:'Bearer '+sessionToken,'Content-Type':'application/json'},cache:'no-store',redirect:'error'};
     const reply=await fetch('/qa-action',{...options,body:JSON.stringify({id,type,revision})});
+    if(reply.status===403&&(await reply.json().catch(()=>null))?.reason==='role-denied'){
+      status.textContent='ဒီလုပ်ဆောင်ချက်အတွက် သုံးခွင့်မရှိပါ။';return;
+    }
     if(reply.status===401||reply.status===403){
       closeDashboard();owner.hidden=true;form.hidden=false;say('Test Login ပြန်ဝင်ပေးပါ။');return;
     }
@@ -99,14 +104,16 @@ async function change(id,type){
 function render(){
   const due=rows.filter(x=>x.status==='delivered'&&x.payment==='cod'&&x.cod==='unsettled');
   const entries=[['ထုပ်ပိုးရန်',rows.filter(x=>x.status==='pending').length],['ထုပ်ပြီး၊ ပို့ရန်',rows.filter(x=>x.status==='packed').length],['ပို့ပြီး၊ COD စာရင်းပိတ်ရန်',money(due.reduce((n,x)=>n+x.amount,0))]];
-  el('metrics').replaceChildren(...entries.map(([label,amount])=>{const div=node('div',null,'metric');div.append(node('strong',amount),node('span',label));return div}));
+  el('metrics').replaceChildren(...(role==='staff'?entries.slice(0,1):entries).map(([label,amount])=>{const div=node('div',null,'metric');div.append(node('strong',amount),node('span',label));return div}));
+  el('orders-empty').hidden=rows.length!==0;
   el('orders').replaceChildren(...rows.map(row=>{
     const card=node('article',null,'order');card.dataset.order=row.id;
-    card.append(node('h3',row.id),node('p',snapshot(row)),node('p',money(row.amount)));
+    card.append(node('h3',row.id),node('p',role==='staff'?states[row.status]:snapshot(row)));
+    if(role==='owner')card.append(node('p',money(row.amount)));
     const action=row.status==='pending'?['pack','ထုပ်ပိုးပြီး သတ်မှတ်မည်']:row.status==='packed'?['deliver','ပို့ပြီး သတ်မှတ်မည်']:row.payment==='cod'&&row.cod==='unsettled'?['settle','COD စာရင်းပိတ်မည်']:null;
     if(action){const b=node('button',action[1]);b.type='button';b.disabled=saving;b.addEventListener('click',()=>change(row.id,action[0]));card.append(b);}
     return card;
   }));
   el('audit-empty').hidden=events.length>0;el('action-status').tabIndex=-1;
-  el('audit').replaceChildren(...[...events].reverse().map(e=>node('li',new Date(e.at).toLocaleTimeString()+' · စမ်းသပ်ပိုင်ရှင် · '+e.id+' · '+snapshot(e.before)+' → '+snapshot(e.after))));
+  el('audit').replaceChildren(...[...events].reverse().map(e=>node('li',new Date(e.at).toLocaleTimeString()+' · '+(e.actor==='staff'?'စမ်းသပ်ထုပ်ပိုးဝန်ထမ်း':'စမ်းသပ်ပိုင်ရှင်')+' · '+e.id+' · '+snapshot(e.before)+' → '+snapshot(e.after))));
 }
