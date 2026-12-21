@@ -23,12 +23,12 @@ test('cart button retains inputs on a lost reply, then confirms identical retry 
    if(url.endsWith('/qa-config'))return Response.json({ok:true,projectId:'tolimoli-myanmar-test',apiKey:'AIza'+'A'.repeat(35)});
    assert.equal(url,'/qa-stock');const action=JSON.parse(opts.body);history.push(action);
    const {status,...body}=await post(action);
-   if(action.type==='cart_checkout'&&fail){fail=false;throw Error('response lost after write');}
+   if(action.type==='receipt_checkout'&&fail){fail=false;throw Error('response lost after write');}
    delivered=body;return Response.json(body,{status});
  }};
  runInNewContext(source+"\nrole='owner';sessionToken='fixture';",context);
  await el('stock-load').click();
- el('stock-qty-pack').value='1';el('stock-qty-rose').value='1';el('stock-cart-gift').checked=true;
+ el('stock-cart-payment').value='cod';el('stock-qty-pack').value='1';el('stock-qty-rose').value='1';el('stock-cart-gift').checked=true;
  el('stock-cart-submit').click();
  await wait(()=>el('stock-status').textContent.includes('အတည်မပြုနိုင်ပါ'));
  assert.equal(el('stock-cart-fields').disabled,true);assert.equal(el('stock-order').disabled,true);

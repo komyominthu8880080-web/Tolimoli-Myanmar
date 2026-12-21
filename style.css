@@ -18,3 +18,6 @@ button{background:#f2cc7a;color:#24172a;cursor:pointer}button:disabled{opacity:.
 #stock-cart-fields input[type=number]{width:100%;max-width:8rem;box-sizing:border-box}
 #stock-cart-fields label:last-child{grid-column:1 / -1}
 #stock-cart-fields input[type=checkbox]{width:auto}
+#stock-recovery{margin:1rem 0}
+#stock-recovery input{width:100%;box-sizing:border-box}
+#stock-receipt{overflow-wrap:anywhere}

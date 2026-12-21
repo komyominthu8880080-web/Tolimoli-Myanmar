@@ -30,10 +30,17 @@
 <label>Lotion (rose) <input id="stock-qty-rose" type="number" min="0" max="99" step="1" value="0" inputmode="numeric"></label>
 <label>Lotion (plain) <input id="stock-qty-plain" type="number" min="0" max="99" step="1" value="0" inputmode="numeric"></label>
 <label>Soap <input id="stock-qty-soap" type="number" min="0" max="99" step="1" value="0" inputmode="numeric"></label>
+<label>ငွေပေးချေမှု <select id="stock-cart-payment"><option value="cod">COD</option><option value="prepaid">ငွေကြိုလွှဲ (စမ်းသပ်)</option></select></label>
 <label><input id="stock-cart-gift" type="checkbox"> လက်ဆောင် ထည့်မည် (၂၀,၀၀၀ ကျပ်မှ)</label>
 </fieldset>
 <button id="stock-cart-submit" type="button" disabled>ခြင်းတောင်းမှ အော်ဒါအတု တင်မည်</button>
 </details>
+<div id="stock-recovery">
+<label for="stock-recovery-id">စမ်းသပ်အော်ဒါနံပါတ်</label>
+<input id="stock-recovery-id" maxlength="72" spellcheck="false" autocomplete="off">
+<button id="stock-recover" class="secondary" type="button">အော်ဒါအခြေအနေ ပြန်စစ်မည်</button>
+<p id="stock-receipt" role="status" aria-live="polite"></p>
+</div>
 <div id="stock-results"></div><p id="stock-status" role="status" aria-live="polite"></p></section>
 <p id="action-status" role="status" aria-live="polite"></p></section>
 </main></body></html>
