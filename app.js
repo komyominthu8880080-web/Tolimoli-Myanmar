@@ -63,12 +63,13 @@ function openDashboard(session){
   rows=session.orders; events=session.events; revision=session.revision; role=session.role;
   el('role-title').textContent=role==='owner'?'ပိုင်ရှင် အကောင့် အတည်ပြုပြီး':'ထုပ်ပိုးဝန်ထမ်း အကောင့် အတည်ပြုပြီး';
   el('audit-section').hidden=role!=='owner';
-  el('stock-qa').hidden=role!=='owner';
+  el('stock-qa').hidden=role!=='owner';el('release-qa').hidden=role!=='owner';
   stockEpoch++;checkoutAck=null;checkoutReady=false;if(role==='owner')void readCheckoutJournal();
   el('action-status').textContent='';render();
   el('workspace').classList.add('wide');el('login-title').hidden=true;el('login-note').hidden=true;
 }
 function closeDashboard(){
+  el('release-qa').hidden=true;el('release-status').textContent='';
   stockEpoch++;checkoutReady=false;checkoutRecord=null;checkoutAck=null;stockData=null;el('stock-qa').hidden=true;el('stock-results').replaceChildren();el('stock-status').textContent='';el('stock-receipt').textContent='';el('stock-recovery-id').value='';
   rows=[];events=[];sessionToken=null;revision=0;role=null;
   for(const id of ['metrics','orders','audit'])el(id).replaceChildren();
@@ -256,3 +257,24 @@ el('stock-cart-submit').addEventListener('click',()=>{
  void guardedCheckout('checkout',good?{payment:el('stock-cart-payment').value||'cod',revision:stockData.catalogRevision,items,gift:el('stock-cart-gift').checked}:null);
 });
 el('stock-recover').addEventListener('click',()=>guardedCheckout('recover',el('stock-recovery-id').value.trim()));
+
+el('release-test').addEventListener('click',async()=>{
+ const button=el('release-test');if(button.disabled||role!=='owner'||!sessionToken)return;
+ const token=sessionToken,epoch=stockEpoch;button.disabled=true;el('release-status').textContent='Hosted Test စစ်နေပါတယ်…';
+ try{
+  const stages=['init','checkout','packing','return','sheet','reconcile'];
+  for(const [i,stage] of stages.entries()){
+   if(epoch!==stockEpoch||sessionToken!==token)return;
+   el('release-status').textContent='Hosted Test '+(i+1)+' / '+stages.length+' စစ်နေပါတယ်…';
+   const reply=await fetch('/qa-release',{method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify({stage}),cache:'no-store',redirect:'error'});
+   const data=await reply.json();
+   if(epoch!==stockEpoch)return;
+   if(!reply.ok||data.ok!==true||data.stage!==stage){
+    el('release-status').textContent='Hosted Test အဆင့် '+(i+1)+' ကို အတည်မပြုနိုင်သေးပါ။ '+(typeof data.code==='string'?data.code:'');
+    return;
+   }
+  }
+  el('release-status').textContent='Hosted Test စစ်ချက် ၆ ခုလုံး အောင်ပါတယ်။ Test Stock လက်ကျန်လည်း မူလအတိုင်းပါ။';
+ }catch{if(epoch===stockEpoch)el('release-status').textContent='Hosted Test ချိတ်မရသေးပါ။';}
+ finally{button.disabled=false;}
+});
