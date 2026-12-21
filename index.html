@@ -1,19 +1,27 @@
 <!doctype html>
 <html lang="my">
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Tolimoli · M810 Preview</title>
-<link rel="stylesheet" href="/qa.css">
-<main class="active" id="adminModal">
-<h1>Tolimoli · M810 Preview</h1>
-<p>စမ်းသပ်အော်ဒါသီးသန့်။ Live ဆိုင်၊ Firebase နဲ့ မချိတ်ပါ။</p>
-<label for="fixtureOrder">စမ်းသပ်အော်ဒါ ရွေးပါ</label>
-<select id="fixtureOrder"><option value="cod">QA-DEMO-01 · COD</option><option value="prepaid">QA-DEMO-02 · Prepaid</option></select>
-<section id="adminOrderDetailModal" class="active" aria-label="စမ်းသပ်အော်ဒါ အသေးစိတ်">
-<p id="displayOrder"></p><p id="displayPayment"></p>
-<p>Android Preview app အောက်ခြေက M810 Print ခလုတ်ဖြင့် စမ်းပါ။</p>
-<button id="closeDetail" type="button">အော်ဒါအသေးစိတ် ပိတ်/ဖွင့်မည်</button>
-</section>
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow"><title>Tolimoli Myanmar · × ခလုတ် Preview</title>
+<link rel="stylesheet" href="preview.css"><link rel="stylesheet" href="close-controls.css"><script src="preview.js" defer></script></head>
+<body><main class="page">
+<p class="mark">TOLIMOLI MYANMAR <span>DESIGN PREVIEW</span></p>
+<h1>× ခလုတ် ပုံစံအသစ်</h1>
+<p class="intro">အောက်က နမူနာတစ်ခုကို ရွေးပြီး မူလပုံစံနဲ့ ပုံစံအသစ်ကို စမ်းနှိပ်ကြည့်ပါ။</p>
+<fieldset><legend>စမ်းကြည့်မယ့် နမူနာ</legend>
+<label><input type="radio" name="demo" value="cart" checked> ခြင်းတောင်း</label>
+<label><input type="radio" name="demo" value="wishlist"> စိတ်ကြိုက်စာရင်း</label>
+<label><input type="radio" name="demo" value="menu"> မီနူး</label>
+</fieldset>
+<div class="grid">
+<section class="card"><span class="caption">BEFORE</span><h2>မူလပုံစံ</h2><p>အဝိုင်းသေး၊ အဖြူရောင် ×</p><button class="open" type="button" data-look="old">မူလပုံစံ စမ်းဖွင့်မည်</button></section>
+<section class="card new"><span class="caption">NEW DESIGN</span><h2>ပုံစံအသစ်</h2><p>ထောင့်ဝိုင်း၊ ရွှေရောင် ×၊ ဖုန်းမှာ နှိပ်ရလွယ်တဲ့ ခလုတ်</p><button class="open" type="button" data-look="new">ပုံစံအသစ် စမ်းဖွင့်မည်</button></section>
+</div>
+<p class="foot">ပုံစံစမ်းဖို့သာ ဖြစ်ပါတယ်။ အော်ဒါ၊ Admin login နဲ့ Live Website ကို မချိတ်ထားပါဘူး။</p>
 </main>
-<script type="module" src="/js/qa-fixture.mjs"></script>
-</html>
+<dialog aria-labelledby="demo-title">
+<div class="dialog-body">
+<button class="dialog-close" type="button" aria-label="ပိတ်မည်">
+<svg class="tlm-close-glyph" aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m6 6 12 12M18 6 6 18"/></svg>
+</button>
+<p class="caption" id="demo-look"></p><h2 id="demo-title"></h2><p id="demo-description"></p>
+</div></dialog></body></html>

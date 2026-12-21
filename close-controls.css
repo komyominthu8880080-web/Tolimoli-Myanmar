@@ -1,0 +1,69 @@
+/* Tolimoli close controls; retain each overlay's positioning and click handler. */
+button:is(.modal-close, .tlm-close-control) {
+  box-sizing: border-box;
+  width: 40px !important;
+  height: 40px !important;
+  flex: 0 0 auto;
+  padding: 0 !important;
+  display: inline-flex !important;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid #8e7654 !important;
+  border-radius: 13px !important;
+  background: #2a2039 !important;
+  color: #ffe8b0 !important;
+  box-shadow: 0 2px 8px rgb(6 4 13 / 24%);
+  font-size: 16px !important;
+  line-height: 1;
+  cursor: pointer;
+  backdrop-filter: none !important;
+  transform: none !important;
+  transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease !important;
+}
+button:is(.modal-close, .tlm-close-control) .tlm-close-glyph {
+  width: 18px;
+  height: 18px;
+  pointer-events: none;
+}
+@media (hover: hover) {
+  button:is(.modal-close, .tlm-close-control):hover {
+    background: #f2cc7a !important;
+    border-color: #f2cc7a !important;
+    color: #211629 !important;
+  }
+}
+button:is(.modal-close, .tlm-close-control):is(:hover, :active) { transform: none !important; }
+button:is(.modal-close, .tlm-close-control):active {
+  background: #deb868 !important;
+  border-color: #deb868 !important;
+  color: #211629 !important;
+}
+button:is(.modal-close, .tlm-close-control):focus-visible {
+  outline: 2px solid #ffe8b0;
+  outline-offset: 2px;
+}
+/* Bare modals keep their absolutely positioned close button; protect nearby titles. */
+.modal-content:has(> .modal-close) > :is(h2,h3):first-of-type {
+  padding-inline-end: 38px;
+}
+@media (pointer: coarse) {
+  button:is(.modal-close, .tlm-close-control) {
+    width: 44px !important;
+    height: 44px !important;
+  }
+  .modal-content:has(> .modal-close) > :is(h2,h3):first-of-type {
+    padding-inline-end: 42px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  button:is(.modal-close, .tlm-close-control) { transition: none !important; }
+}
+@media (forced-colors: active) {
+  button:is(.modal-close, .tlm-close-control) {
+    background: ButtonFace !important;
+    border-color: ButtonText !important;
+    color: ButtonText !important;
+    box-shadow: none;
+  }
+  button:is(.modal-close, .tlm-close-control):focus-visible { outline-color: Highlight; }
+}
