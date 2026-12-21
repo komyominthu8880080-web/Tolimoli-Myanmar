@@ -49,6 +49,7 @@
   <meta name="theme-color" content="#061636">
   <link rel="stylesheet" href="css/luxury-ux.css?v=20261219a">
   <link rel="stylesheet" href="css/luxury-theme.css?v=20261220deli1">
+  <link rel="stylesheet" href="/css/close-controls.css?v=1">
 </head>
 <body>
   <!-- Offline Network Banner -->
@@ -133,7 +134,7 @@
   <aside id="tlmMenuDrawer" role="dialog" aria-label="Menu and Settings">
     <div class="tlm-drawer-head">
       <div class="tlm-drawer-title tlm-latin-track">MENU &amp; SETTINGS</div>
-      <button type="button" class="tlm-icon-btn" onclick="tlmCloseMenuDrawer()" aria-label="Close Menu">×</button>
+      <button type="button" class="tlm-icon-btn tlm-close-control" onclick="tlmCloseMenuDrawer()" aria-label="Close Menu"><svg class="tlm-close-glyph" aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
     </div>
 
     <div class="tlm-drawer-group">
@@ -212,7 +213,7 @@
   <!-- POLICY & TRUST MODAL -->
   <div class="modal-overlay" id="policyInfoModal">
     <div class="modal-content" style="max-width:460px; padding:18px;">
-      <button class="modal-close" onclick="closeModal('policyInfoModal')"><i class="fas fa-times"></i></button>
+      <button type="button" class="modal-close" onclick="closeModal('policyInfoModal')" aria-label="ပိတ်မည်"><svg class="tlm-close-glyph" aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
       <h3 id="policyModalTitle" style="color:var(--gold); font-size:1rem; margin-bottom:10px;"></h3>
       <div id="policyModalBody" style="font-size:0.8rem; color:#e2e8f0; line-height:1.65; white-space:pre-line;"></div>
       <button type="button" class="btn-gold" onclick="closeModal('policyInfoModal')" style="margin-top:14px;">နားလည်ပါပြီ</button>
@@ -222,7 +223,7 @@
   <!-- CATEGORY REORDER MODAL -->
   <div class="modal-overlay" id="categoryReorderModal" style="z-index: 10008;">
     <div class="modal-content" style="max-width: 440px; padding: 16px;">
-      <button class="modal-close" onclick="closeModal('categoryReorderModal')"><i class="fas fa-times"></i></button>
+      <button type="button" class="modal-close" onclick="closeModal('categoryReorderModal')" aria-label="ပိတ်မည်"><svg class="tlm-close-glyph" aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
       <div style="display:flex; align-items:center; gap:8px; margin-bottom:6px;">
         <i class="fas fa-arrows-alt" style="color:var(--gold); font-size:1.1rem;"></i>
         <h3 style="color:var(--gold); font-size:1rem; margin:0;">Category များ အစဉ်လိုက် စီစဉ်ခြင်း</h3>
@@ -240,7 +241,7 @@
   <!-- 1. PRODUCT DETAIL MODAL -->
   <div class="modal-overlay" id="productDetailModal">
     <div class="modal-content">
-      <button class="modal-close" onclick="closeModal('productDetailModal')"><i class="fas fa-times"></i></button>
+      <button type="button" class="modal-close" onclick="closeModal('productDetailModal')" aria-label="ပိတ်မည်"><svg class="tlm-close-glyph" aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
 
       <!-- FLOATING QUICK BUY / STICKY BAR -->
       <div id="detailStickyBar" style="display: none; position: absolute; bottom: 0; left: 0; right: 0; background: rgba(15, 23, 42, 0.95); backdrop-filter: blur(8px); border-top: 1px solid rgba(99, 102, 241, 0.3); padding: 8px 12px; z-index: 9999; box-shadow: 0 -4px 15px rgba(0,0,0,0.5); border-bottom-left-radius: 12px; border-bottom-right-radius: 12px;">
@@ -394,7 +395,7 @@
         <span class="tlm-step-sep" aria-hidden="true">→</span>
         <span class="tlm-step" data-step="2">၂။ ငွေပေးချေမှု</span>
       </div>
-      <button class="modal-close" onclick="closeModal('cartModal')"><i class="fas fa-times"></i></button>
+      <button type="button" class="modal-close" onclick="closeModal('cartModal')" aria-label="ပိတ်မည်"><svg class="tlm-close-glyph" aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
       <h3 style="color:var(--gold); font-size:1rem; margin-bottom:8px;"><i class="fas fa-shopping-cart"></i> သင်၏ ခြင်းတောင်း</h3>
       
       <div id="tlmTopMilestoneSlot" style="display:none;"></div>
@@ -467,7 +468,10 @@
         <div class="form-group" id="tlmGroupedDeli" style="margin-bottom:6px;">
           <label><i class="fas fa-truck" style="color:#f59e0b;"></i> ပို့ဆောင်ရေး ကုမ္ပဏီနှင့် မြို့နယ် *</label>
           <div id="tlmDeliCompanyTabs" class="tlm-deli-tabs" role="tablist"></div>
-          <input type="search" id="tlmTownshipSearch" class="tlm-town-search" placeholder="မြို့နယ် / ကားဂိတ် ရှာရန်..." autocomplete="off" enterkeyhint="search">
+          <div class="tlm-town-search-wrap">
+            <input type="search" id="tlmTownshipSearch" class="tlm-town-search" placeholder="မြို့နယ် / ကားဂိတ် ရှာရန်..." autocomplete="off" enterkeyhint="search">
+            <button type="button" id="tlmTownshipSearchClear" class="tlm-close-control" aria-label="မြို့နယ် ရွေးထားတာ ရှင်းမည်" hidden><svg class="tlm-close-glyph" aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
+          </div>
           <div id="tlmTownshipResults" class="tlm-town-list" role="listbox"></div>
           <div id="tlmDeliLiveSummary" class="tlm-deli-summary" hidden></div>
           <small class="tlm-field-error" id="tlmErrTown" hidden></small>
@@ -674,7 +678,7 @@
   <!-- ADVANCED ORDER EDIT MODAL -->
   <div class="modal-overlay" id="orderEditModal" style="z-index: 10007;">
     <div class="modal-content" style="max-width:440px; padding:16px;">
-      <button class="modal-close" onclick="closeModal('orderEditModal')"><i class="fas fa-times"></i></button>
+      <button type="button" class="modal-close" onclick="closeModal('orderEditModal')" aria-label="ပိတ်မည်"><svg class="tlm-close-glyph" aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
       <h3 style="color:var(--gold); font-size:1rem; margin-bottom:8px;"><i class="fas fa-edit"></i> အော်ဒါ အချက်အလက် ပြင်ဆင်ရန်</h3>
       <div id="editOrderSubHeader" style="font-size:0.75rem; color:#38bdf8; margin-bottom:8px;"></div>
       
@@ -708,7 +712,7 @@
   <!-- WISHLIST MODAL -->
   <div class="modal-overlay" id="wishlistModal">
     <div class="modal-content" style="max-height:85vh; padding:15px;">
-      <button class="modal-close" onclick="closeModal('wishlistModal')"><i class="fas fa-times"></i></button>
+      <button type="button" class="modal-close" onclick="closeModal('wishlistModal')" aria-label="ပိတ်မည်"><svg class="tlm-close-glyph" aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
       <h3 style="color:#f43f5e; font-size:1rem; margin-bottom:8px;"><i class="fas fa-heart"></i> သင်နှစ်သက်သော ပစ္စည်းများ (Wishlist)</h3>
       <p style="font-size:0.7rem; color:var(--text-muted); margin-bottom:10px;">အကောင့်ဖွင့်စရာမလိုဘဲ သင့်ဖုန်းထဲတွင်သာ လျှို့ဝှက်စွာ သိမ်းဆည်းထားပါသည်</p>
       <div id="wishlistItemsList" style="max-height:55vh; overflow-y:auto;"></div>
@@ -718,7 +722,7 @@
   <!-- NEWS & ANNOUNCEMENT MODAL -->
   <div class="modal-overlay" id="newsModal">
     <div class="modal-content" style="max-width:420px; padding:16px;">
-      <button class="modal-close" onclick="closeModal('newsModal')"><i class="fas fa-times"></i></button>
+      <button type="button" class="modal-close" onclick="closeModal('newsModal')" aria-label="ပိတ်မည်"><svg class="tlm-close-glyph" aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
       <div style="text-align:center; margin-bottom:10px;">
         <span style="font-size:32px;">📢</span>
         <h3 id="newsModalTitle" style="color:var(--gold); font-size:1.05rem; margin-top:4px;">ဆိုင်သတင်းနှင့် အသိပေးချက်များ</h3>
@@ -734,7 +738,7 @@
   <!-- 4. STOCK ADJUSTMENT MODAL -->
   <div class="modal-overlay" id="stockAdjustmentModal" style="z-index: 99999 !important;">
     <div class="modal-content" style="max-width:420px;">
-      <button class="modal-close" onclick="closeModal('stockAdjustmentModal'); openModal('adminModal');"><i class="fas fa-times"></i></button>
+      <button type="button" class="modal-close" onclick="closeModal('stockAdjustmentModal'); openModal('adminModal');" aria-label="ပိတ်မည်"><svg class="tlm-close-glyph" aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
       <h3 style="color:var(--gold); font-size:1rem; margin-bottom:8px;"><i class="fas fa-cogs"></i> Stock ချိန်ညှိခြင်းနှင့် ပျက်စီးစာရင်း</h3>
       <div id="adjProductInfo" style="font-size:0.8rem; color:#38bdf8; margin-bottom:8px;"></div>
       <div id="adjColorSummaryBadges" style="display:none; flex-wrap:wrap; gap:5px; margin-bottom:10px;"></div>
@@ -781,7 +785,7 @@
   <!-- 5. ORDER TRACKING MODAL -->
   <div class="modal-overlay" id="orderTrackModal">
     <div class="modal-content" style="max-width:460px;">
-      <button class="modal-close" onclick="closeModal('orderTrackModal')"><i class="fas fa-times"></i></button>
+      <button type="button" class="modal-close" onclick="closeModal('orderTrackModal')" aria-label="ပိတ်မည်"><svg class="tlm-close-glyph" aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
       <h3 style="color:var(--gold); font-size:1rem; margin-bottom:10px;"><i class="fas fa-truck"></i> အော်ဒါနှင့် ဘောင်ချာ စစ်ဆေးရန်</h3>
       <div class="form-group">
         <div style="display:flex; gap:6px;">
@@ -803,7 +807,7 @@
   <!-- 6. CUSTOMER HISTORY MODAL -->
   <div class="modal-overlay" id="custHistoryModal" style="z-index: 999999;">
     <div class="modal-content" style="max-width:560px;">
-      <button class="modal-close" onclick="closeModal('custHistoryModal')"><i class="fas fa-times"></i></button>
+      <button type="button" class="modal-close" onclick="closeModal('custHistoryModal')" aria-label="ပိတ်မည်"><svg class="tlm-close-glyph" aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
       <h3 style="color:#38bdf8; font-size:1rem; margin-bottom:6px;"><i class="fas fa-history"></i> ဝယ်ယူမှုမှတ်တမ်း အသေးစိတ်</h3>
       <div id="custHistoryHeader" style="font-size:0.8rem; color:var(--text-muted); margin-bottom:10px; border-bottom:1px solid #334155; padding-bottom:4px;"></div>
       <div id="custHistoryList" style="max-height:60vh; overflow-y:auto;"></div>
@@ -813,7 +817,7 @@
   <!-- 7. ADMIN ORDER DETAIL & ROYAL COD WORKFLOW MODAL -->
   <div class="modal-overlay" id="adminOrderDetailModal" style="z-index: 9999999 !important; position: fixed !important;">
     <div class="modal-content" style="max-width:460px;">
-      <button class="modal-close" onclick="if(window.tlmDailyM810Order)window.tlmDailyM810Order(null);closeModal('adminOrderDetailModal')"><i class="fas fa-times"></i></button>
+      <button type="button" class="modal-close" onclick="if(window.tlmDailyM810Order)window.tlmDailyM810Order(null);closeModal('adminOrderDetailModal')" aria-label="ပိတ်မည်"><svg class="tlm-close-glyph" aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
       <h3 style="color:var(--gold); font-size:15px; margin-bottom:10px;"><i class="fas fa-file-invoice"></i> အော်ဒါအသေးစိတ်နှင့် COD စာရင်းကိုင်</h3>
 
       <div id="printableInvoiceCard" style="background:#ffffff; color:#000000; padding:12px; border-radius:6px; font-family:'Courier New', monospace; font-size:11px; margin-bottom:10px;">
@@ -951,7 +955,7 @@
   <!-- 8. ADMIN CENTRAL DASHBOARD MODAL -->
   <div class="modal-overlay" id="adminModal">
     <div class="modal-content admin-modal-content">
-      <button class="modal-close" onclick="closeModal('adminModal')"><i class="fas fa-times"></i></button>
+      <button type="button" class="modal-close" onclick="closeModal('adminModal')" aria-label="ပိတ်မည်"><svg class="tlm-close-glyph" aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
       <div style="display:flex; align-items:center; gap:8px; margin-bottom:10px;">
         <i class="fas fa-user-shield" style="font-size:1.3rem; color:var(--gold);"></i>
         <h3 style="color:var(--gold); font-size:1.05rem;">Tolimoli Management Suite</h3>
@@ -2125,7 +2129,7 @@
   <!-- 9. CUSTOM LUXURY ADMIN PIN PAD MODAL -->
   <div class="modal-overlay" id="customAdminPinModal" style="z-index: 10009;">
     <div class="modal-content" style="max-width:320px; text-align:center; padding:20px 16px;">
-      <button class="modal-close" onclick="closeModal('customAdminPinModal')"><i class="fas fa-times"></i></button>
+      <button type="button" class="modal-close" onclick="closeModal('customAdminPinModal')" aria-label="ပိတ်မည်"><svg class="tlm-close-glyph" aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
       <div style="font-size:1.8rem; color:var(--gold); margin-bottom:4px;">👑</div>
       <h3 style="color:var(--gold); font-size:1.05rem; margin-bottom:2px;">Admin Management</h3>
       <p style="font-size:0.72rem; color:var(--text-muted); margin-bottom:6px;">လုံခြုံရေး PIN နံပါတ် ၄ လုံး ရိုက်ထည့်ပါ</p>
@@ -2155,7 +2159,7 @@
   <!-- 10. SPIN-THE-WHEEL / LUCKY DRAW MODAL -->
   <div class="modal-overlay" id="spinWheelModal" style="z-index: 10008;">
     <div class="modal-content" style="max-width:360px; text-align:center; padding:18px 14px;">
-      <button class="modal-close" onclick="closeModal('spinWheelModal')"><i class="fas fa-times"></i></button>
+      <button type="button" class="modal-close" onclick="closeModal('spinWheelModal')" aria-label="ပိတ်မည်"><svg class="tlm-close-glyph" aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
       <h3 style="color:var(--gold); font-size:1.1rem; margin-bottom:2px;">🎡 Tolimoli Lucky Wheel</h3>
       <p style="font-size:0.73rem; color:var(--text-muted); margin-bottom:10px;">ဖုန်းနံပါတ်ဖြည့်ပြီး အထူးလျှော့ဈေးများ ကံစမ်းရယူပါ!</p>
       <div class="wheel-outer-wrap">
@@ -2178,7 +2182,7 @@
   <!-- IN-APP MEDIA & YOUTUBE LIGHTBOX VIEWER -->
   <div class="modal-overlay" id="inAppMediaModal" style="z-index: 2147483646; background: rgba(0,0,0,0.92);">
     <div class="modal-content" style="max-width: 500px; padding: 12px; background: #0b1329; border: 1px solid var(--gold); text-align: center; position: relative;">
-      <button class="modal-close" onclick="closeInAppMediaViewer()"><i class="fas fa-times"></i></button>
+      <button type="button" class="modal-close" onclick="closeInAppMediaViewer()" aria-label="ပိတ်မည်"><svg class="tlm-close-glyph" aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
       <div id="inAppMediaTitle" style="color: var(--gold); font-size: 0.82rem; font-weight: bold; margin-bottom: 8px; text-align: left;"><i class="fas fa-play-circle"></i> In-App Media Viewer</div>
       <div id="inAppMediaContainer" style="width: 100%; min-height: 220px; display: flex; align-items: center; justify-content: center; background: #000; border-radius: 8px; overflow: hidden;"></div>
       <div style="margin-top: 8px; display: flex; justify-content: flex-end;">
@@ -2190,7 +2194,7 @@
   <!-- 11. ANONYMOUS LIVE CHAT & DISCREET FAQ BOT MODAL -->
   <div class="modal-overlay" id="liveChatModal" style="z-index: 10008;">
     <div class="modal-content" style="max-width:400px; height:84vh; display:flex; flex-direction:column; padding:14px;">
-      <button class="modal-close" onclick="closeModal('liveChatModal')"><i class="fas fa-times"></i></button>
+      <button type="button" class="modal-close" onclick="closeModal('liveChatModal')" aria-label="ပိတ်မည်"><svg class="tlm-close-glyph" aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
       <div style="display:flex; align-items:center; justify-content:space-between; border-bottom:1px solid rgba(255,255,255,0.1); padding-bottom:8px; margin-bottom:6px;">
         <div style="display:flex; align-items:center; gap:8px;">
           <div style="width:34px; height:34px; border-radius:50%; background:#10b981; display:flex; align-items:center; justify-content:center; color:#fff; font-size:1rem;"><i class="fas fa-user-shield"></i></div>
@@ -2226,7 +2230,7 @@
   <!-- 12. COMMUNITY & DISCUSSION BOARD MODAL -->
   <div class="modal-overlay" id="communityModal" style="z-index: 10008;">
     <div class="modal-content" style="max-width:480px; max-height:88vh; padding:16px;">
-      <button class="modal-close" onclick="closeModal('communityModal')"><i class="fas fa-times"></i></button>
+      <button type="button" class="modal-close" onclick="closeModal('communityModal')" aria-label="ပိတ်မည်"><svg class="tlm-close-glyph" aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
       <div style="display:flex; align-items:center; gap:8px; margin-bottom:4px;">
         <i class="fas fa-users" style="color:var(--gold); font-size:1.15rem;"></i>
         <h3 style="color:var(--gold); font-size:1.05rem; margin:0;">Tolimoli Community Forum</h3>
@@ -2251,7 +2255,7 @@
   <!-- 13. VIP MYSTERY BOX MODAL -->
   <div class="modal-overlay" id="mysteryBoxModal" style="z-index: 10008;">
     <div class="modal-content" style="max-width:390px; text-align:center; padding:18px 14px;">
-      <button class="modal-close" onclick="closeModal('mysteryBoxModal')"><i class="fas fa-times"></i></button>
+      <button type="button" class="modal-close" onclick="closeModal('mysteryBoxModal')" aria-label="ပိတ်မည်"><svg class="tlm-close-glyph" aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
       <div style="font-size:2.2rem; margin-bottom:4px;">🎁</div>
       <h3 style="color:var(--gold); font-size:1.1rem; margin-bottom:2px;">VIP Mystery Box</h3>
       <p style="font-size:0.75rem; color:#cbd5e1; margin-bottom:10px;">မည်သည့်ပစ္စည်းပါဝင်သည်ကို မဖွင့်မချင်း မသိနိုင်သော စိတ်လှုပ်ရှားဖွယ် လျှို့ဝှက်လက်ဆောင်သေတ္တာ!</p>
@@ -2264,7 +2268,7 @@
     <div class="cat-sheet-content">
       <div class="cat-sheet-header">
         <div class="cat-sheet-title"><i class="fas fa-th-large"></i> အမျိုးအစားအားလုံး ရွေးချယ်ရန်</div>
-        <button class="cat-sheet-close" onclick="closeCategorySheet()">✕</button>
+        <button type="button" class="cat-sheet-close tlm-close-control" onclick="closeCategorySheet()" aria-label="ပိတ်မည်"><svg class="tlm-close-glyph" aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
       </div>
       <div class="cat-grid-list" id="catSheetGridContainer"></div>
     </div>
@@ -2272,7 +2276,7 @@
 
   <!-- Fullscreen Swipeable Image Lightbox -->
   <div id="imageLightboxModal">
-    <button class="lightbox-btn-close" onclick="closeImageLightbox()">✕</button>
+    <button type="button" class="lightbox-btn-close tlm-close-control" onclick="closeImageLightbox()" aria-label="ပိတ်မည်"><svg class="tlm-close-glyph" aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
     <button class="lightbox-nav-btn lightbox-nav-prev" onclick="lightboxPrevImage()">❮</button>
     <button class="lightbox-nav-btn lightbox-nav-next" onclick="lightboxNextImage()">❯</button>
     <div class="lightbox-img-wrap" id="lightboxTouchArea">
@@ -2329,7 +2333,7 @@
     <div class="tlm-knowledge-sheet">
       <div class="tlm-knowledge-head">
         <h3>သတင်းနှင့် ဗဟုသုတ</h3>
-        <button type="button" class="tlm-knowledge-close" onclick="closeKnowledgeListModal()" aria-label="ပိတ်မည်">×</button>
+        <button type="button" class="tlm-knowledge-close tlm-close-control" onclick="closeKnowledgeListModal()" aria-label="ပိတ်မည်"><svg class="tlm-close-glyph" aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
       </div>
       <input type="search" id="articleSearchInput" oninput="filterStorefrontArticles()" placeholder="ဖတ်ရှုလိုသော ဆောင်းပါး ရှာရန်..." autocomplete="off">
       <div id="storefrontArticleContainer"></div>
@@ -2418,7 +2422,7 @@
     <div class="tlm-inquiry-card" role="dialog" aria-label="ဆိုင်ရှင်ထံ မေးမြန်းရန်">
       <div class="tlm-inquiry-head">
         <h4>💬 ဆိုင်ရှင်ထံ မေးမြန်းရန်</h4>
-        <button type="button" class="tlm-icon-btn" onclick="tlmCloseChatInquiry()" aria-label="Close">×</button>
+        <button type="button" class="tlm-icon-btn tlm-close-control" onclick="tlmCloseChatInquiry()" aria-label="Close"><svg class="tlm-close-glyph" aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
       </div>
       <div class="tlm-inquiry-prod">
         <div class="t-title" id="tlmInqTitle">-</div>
@@ -2444,7 +2448,7 @@
     <div class="tlm-rcpt-card" role="dialog" aria-label="Order Voucher">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
         <h4 style="margin:0;color:#f2cc7a;font-size:15px;">✅ အော်ဒါ အတည်ပြုဘောင်ချာ</h4>
-        <button type="button" class="tlm-icon-btn" onclick="document.getElementById('tlmReceiptModal').classList.remove('open');">×</button>
+        <button type="button" class="tlm-icon-btn tlm-close-control" onclick="document.getElementById('tlmReceiptModal').classList.remove('open');" aria-label="ပိတ်မည်"><svg class="tlm-close-glyph" aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
       </div>
       <div class="tlm-rcpt-row"><span>Order ID</span><b id="tlmRcptId" style="color:#f2cc7a;">-</b></div>
       <div id="tlmRcptItems" style="margin:8px 0;"></div>
@@ -2459,6 +2463,6 @@
   </div>
 
   <script src="js/customer-nav.js?v=20261219ux2"></script>
-  <script src="js/checkout-steps.js?v=20261220deli1"></script>
+  <script src="js/checkout-steps.js?v=20261221townclear1"></script>
 </body>
 </html>

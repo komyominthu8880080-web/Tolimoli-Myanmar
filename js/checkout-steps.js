@@ -294,7 +294,15 @@
     }
   }
 
+  function syncTownshipClear() {
+    const search = document.getElementById('tlmTownshipSearch');
+    const clear = document.getElementById('tlmTownshipSearchClear');
+    const town = document.getElementById('custTownshipInput');
+    if (clear) clear.hidden = !(selected() || (search && search.value) || (town && town.value));
+  }
+
   function renderSummary() {
+    syncTownshipClear();
     const box = document.getElementById('tlmDeliLiveSummary');
     const sel = selected();
     if (!box) return;
@@ -657,6 +665,7 @@
     const search = document.getElementById('tlmTownshipSearch');
     const value = search ? String(search.value || '') : '';
     searchQuery = value;
+    syncTownshipClear();
     if (!value.trim()) {
       const town = String((document.getElementById('custTownshipInput') || {}).value || '').trim();
       if (selected() || town) window.tlmClearDeliSelection({ fromSearch: true });
@@ -1073,6 +1082,11 @@
     search.__tlmBound = true;
     search.addEventListener('input', onSearchEdit);
     search.addEventListener('search', onSearchEdit);
+    const clear = document.getElementById('tlmTownshipSearchClear');
+    if (clear) clear.addEventListener('click', function () {
+      window.tlmClearDeliSelection();
+    });
+    syncTownshipClear();
   }
 
   function hookTownshipSelect() {
