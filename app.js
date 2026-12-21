@@ -120,10 +120,15 @@ function render(){
   el('audit').replaceChildren(...[...events].reverse().map(e=>node('li',new Date(e.at).toLocaleTimeString()+' · '+(e.actor==='staff'?'စမ်းသပ်ထုပ်ပိုးဝန်ထမ်း':'စမ်းသပ်ပိုင်ရှင်')+' · '+e.id+' · '+snapshot(e.before)+' → '+snapshot(e.after))));
 }
 let stockData=null,stockAttempt=null,stockBusy=false;
+const checkoutAction=a=>a.type==='checkout'||a.type==='cart_checkout';
+const cartLines=[['pack','QA-PACK',''],['rose','QA-LOTION','rose'],['plain','QA-LOTION','plain'],['soap','QA-SOAP','']];
+const cartInputs=()=>cartLines.map(([key])=>el('stock-qty-'+key));
 const stockNames={'QA-LOTION':'Lotion','QA-SOAP':'Soap','QA-BOX':'လက်ဆောင်'};
 function paintStock(){
   el('stock-load').disabled=stockBusy;
-  el('stock-order').disabled=stockBusy||!stockData;
+  el('stock-order').disabled=stockBusy||!stockData||stockAttempt?.type==='cart_checkout';
+  el('stock-cart-submit').disabled=stockBusy||!stockData||stockAttempt?.type==='checkout';
+  el('stock-cart-fields').disabled=stockBusy||!!stockAttempt;
   el('stock-scenario').disabled=stockBusy||!!stockAttempt;
   if(!stockData)return;
   const summary=node('ul',null);
@@ -152,20 +157,26 @@ function paintStock(){
 async function stockCall(action){
   if(stockBusy||role!=='owner'||!sessionToken)return;
   const token=sessionToken;stockBusy=true;paintStock();el('stock-status').textContent='စစ်နေပါတယ်…';
-  if(action.type==='checkout')stockAttempt=action;
+  if(checkoutAction(action))stockAttempt=action;
+  paintStock();
   try{
     const r=await fetch('/qa-stock',{method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify(action),cache:'no-store',redirect:'error'});
     const d=await r.json();if(token!==sessionToken)return;
     if(!r.ok){
-      if(action.type==='checkout'&&r.status<500)stockAttempt=null;
+      if(checkoutAction(action)&&[400,409].includes(r.status)&&['invalid_checkout','invalid_item','invalid_variant','invalid_gift','catalog_changed','stock_unavailable','request_id_reused','invalid_scenario'].includes(d.code))stockAttempt=null;
       el('stock-status').textContent=({
         stock_unavailable:'လက်ကျန်မလုံလောက်ပါ။ အော်ဒါမသိမ်းပါ။',catalog_changed:'စာရင်းပြောင်းသွားပါတယ်။ လက်ကျန် ပြန်ကြည့်ပါ။',
+        invalid_gift:'လက်ဆောင်အတွက် ပစ္စည်းတန်ဖိုး ၂၀,၀၀၀ ကျပ် ပြည့်ရပါမယ်။',
         stock_changed:'လက်ကျန် ပြောင်းသွားပါတယ်။ လက်ကျန် ပြန်ကြည့်ပါ။',owner_required:'ပိုင်ရှင်အကောင့်နဲ့ ဝင်ပါ။',
         stock_preview_not_configured:'Test Stock သီးသန့်သိုလှောင်မှု မချိတ်ရသေးပါ။'
       })[d.code]||'အတည်မပြုနိုင်ပါ။ လက်ကျန်ပြန်စစ်ပါ။';
       return;
     }
-    stockData=d;if(action.type==='checkout')stockAttempt=null;
+    if(d.ok!==true||!Array.isArray(d.stock)||!Array.isArray(d.orders)||(checkoutAction(action)&&d.receiptId!==action.id))throw Error('unconfirmed');
+    stockData=d;if(checkoutAction(action)){
+      stockAttempt=null;
+      if(action.type==='cart_checkout'){for(const input of cartInputs())input.value='0';el('stock-cart-gift').checked=false;}
+    }
     el('stock-status').textContent=action.type==='view'?'Test လက်ကျန် စစ်ပြီးပါပြီ။':'Test မှတ်တမ်း သိမ်းပြီးပါပြီ။';
   }catch{
     if(token===sessionToken)el('stock-status').textContent=stockAttempt?'အတည်မပြုနိုင်ပါ။ အော်ဒါခလုတ်ကို ပြန်နှိပ်ရင် အော်ဒါနံပါတ်တူနဲ့ စစ်ပေးပါမယ်။':'အတည်မပြုနိုင်ပါ။ လက်ကျန် ပြန်ကြည့်ပါ။';
@@ -173,3 +184,14 @@ async function stockCall(action){
 }
 el('stock-load').addEventListener('click',()=>stockCall({type:'view'}));
 el('stock-order').addEventListener('click',()=>stockData&&stockCall(stockAttempt||{type:'checkout',id:'QA-STK-'+crypto.randomUUID(),revision:stockData.catalogRevision,scenario:el('stock-scenario').value}));
+
+el('stock-cart-submit').addEventListener('click',()=>{
+ if(!stockData||stockBusy||role!=='owner')return;
+ if(stockAttempt){if(stockAttempt.type==='cart_checkout')void stockCall(stockAttempt);return;}
+ const inputs=cartInputs(),qty=inputs.map(input=>input.valueAsNumber);
+ if(qty.some(n=>!Number.isInteger(n)||n<0||n>99)||!qty.some(n=>n>0)){
+   el('stock-status').textContent='ပစ္စည်းအရေအတွက် ၁ မှ ၉၉ အတွင်း ရွေးပါ။';return;
+ }
+ const items=cartLines.map(([,id,color],i)=>({id,color,qty:qty[i]})).filter(it=>it.qty>0);
+ void stockCall({type:'cart_checkout',id:'QA-STK-'+crypto.randomUUID(),revision:stockData.catalogRevision,items,gift:el('stock-cart-gift').checked});
+});

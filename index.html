@@ -23,6 +23,17 @@
 <label for="stock-scenario">စမ်းသပ်အော်ဒါ</label>
 <select id="stock-scenario"><option value="bundle">အတွဲပစ္စည်း</option><option value="gift">ပစ္စည်း + လက်ဆောင်</option><option value="both">အတွဲ + သီးသန့်ပစ္စည်း + လက်ဆောင်</option></select>
 <button id="stock-order" type="button" disabled>အော်ဒါအတု တင်မည်</button>
+<details id="stock-cart"><summary>စမ်းသပ်ခြင်းတောင်း</summary>
+<p>ပစ္စည်းအရေအတွက် ရွေးပြီး Checkout စမ်းနိုင်ပါတယ်။ အော်ဒါအစစ် မတင်ပါဘူး။</p>
+<fieldset id="stock-cart-fields"><legend>စမ်းသပ်ပစ္စည်းများ</legend>
+<label>အတွဲ <input id="stock-qty-pack" type="number" min="0" max="99" step="1" value="0" inputmode="numeric"></label>
+<label>Lotion (rose) <input id="stock-qty-rose" type="number" min="0" max="99" step="1" value="0" inputmode="numeric"></label>
+<label>Lotion (plain) <input id="stock-qty-plain" type="number" min="0" max="99" step="1" value="0" inputmode="numeric"></label>
+<label>Soap <input id="stock-qty-soap" type="number" min="0" max="99" step="1" value="0" inputmode="numeric"></label>
+<label><input id="stock-cart-gift" type="checkbox"> လက်ဆောင် ထည့်မည် (၂၀,၀၀၀ ကျပ်မှ)</label>
+</fieldset>
+<button id="stock-cart-submit" type="button" disabled>ခြင်းတောင်းမှ အော်ဒါအတု တင်မည်</button>
+</details>
 <div id="stock-results"></div><p id="stock-status" role="status" aria-live="polite"></p></section>
 <p id="action-status" role="status" aria-live="polite"></p></section>
 </main></body></html>
