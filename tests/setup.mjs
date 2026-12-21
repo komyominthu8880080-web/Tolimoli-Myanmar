@@ -24,8 +24,8 @@ export function setup(){
   const uid=[owner,staff].find(x=>u===token(x));assert.ok(uid);
   return Response.json({users:[{localId:uid}]});
  };
- const post=async(action,{uid=owner,url=origin,environment=env,route='/qa-stock'}={})=>{
-  const request=new Request(url+route,{method:'POST',headers:{Origin:url,'Content-Type':'application/json',...(uid?{Authorization:'Bearer '+token(uid)}:{})},body:JSON.stringify(action)});
+ const post=async(action,{uid=owner,url=origin,environment=env,route='/qa-stock',protocol='9'}={})=>{
+  const request=new Request(url+route,{method:'POST',headers:{Origin:url,'Content-Type':'application/json',...(protocol?{'X-TLM-Checkout-Protocol':protocol}:{}),...(uid?{Authorization:'Bearer '+token(uid)}:{})},body:JSON.stringify(action)});
   const res=await handleOwnerQa({request,env:environment,next:()=>assert.fail('unexpected route')},{clock:()=>second,transport});
   return {status:res.status,...await res.json()};
  };

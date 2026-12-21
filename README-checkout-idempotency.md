@@ -1,0 +1,9 @@
+# QA-only checkout idempotency fix
+
+Both existing preview checkout buttons reserve one durable synthetic order intent before making any request. Matching lookup or same-key retry recover that intent; a pending ID cannot be overwritten by another cart or a manually edited lookup. A different tab cannot create a fresh intent from an old cart after another tab has completed; it first must explicitly recover/acknowledge the current receipt. The receipt ID doubles as D1's existing unique order and receipt key. This does not add a migration or change the storefront, the production branch, or CSS.
+
+The checkout journal stores only a synthetic cart and reference in origin-local storage. It is not cleared on logout; no credentials or customer data are kept. Current owner verification still applies on every request. Browser Web Locks serialize tabs in the same profile and origin. Unsupported locks, denied/corrupt storage, or a write that cannot be verified prevent a new checkout. A same-tab witness can recover a reference if shared storage goes away. Clearing all site data or using distinct browsers/devices is outside the browser-journal guarantee. D1 still deduplicates all requests using the same order ID.
+
+Older Preview pages cannot submit stock checkout mutations until reloaded. A legacy recovery ID in the same tab is imported as lookup-only and not replaced. A 404 by itself is not proof of failure; if the original draft is available, only its exact ID/payload can be re-sent. Prepaid still does not mean payment is verified.
+
+Regression: `node --test tests/*.test.mjs` with Node 22.13 or later. The test UI harness runs the real app JavaScript against shared browser storage/lock simulations and the real Preview HTTP handling using in-memory SQLite. No production data or account is used.
