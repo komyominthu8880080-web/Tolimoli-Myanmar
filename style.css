@@ -1,0 +1,6 @@
+:root{color-scheme:dark;font:16px/1.7 system-ui,sans-serif;background:#171023;color:#f1e7f9}
+main{width:min(100% - 32px,530px);margin:clamp(26px,7vw,84px) auto;padding:22px;background:#251b34;border:1px solid #856d4b;border-radius:16px}
+h1,h2,.eyebrow{color:#ffe2ac}.eyebrow{letter-spacing:.08em;font-weight:800;font-size:.85rem}
+input,button{font:inherit;padding:8px 12px;border-radius:8px;border:1px solid #8b7659;min-height:44px}input{display:block;width:100%;margin:.25rem 0 1rem;background:#171023;color:#fff}
+button{background:#f2cc7a;color:#24172a;cursor:pointer}button:disabled{opacity:.6}#status{color:#ffe2ac}[hidden]{display:none!important}
+:focus-visible{outline:2px solid #ffe2ac;outline-offset:3px}

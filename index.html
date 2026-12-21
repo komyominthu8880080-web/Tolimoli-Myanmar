@@ -1,19 +1,14 @@
 <!doctype html>
-<html lang="my">
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Tolimoli · M810 Preview</title>
-<link rel="stylesheet" href="/qa.css">
-<main class="active" id="adminModal">
-<h1>Tolimoli · M810 Preview</h1>
-<p>စမ်းသပ်အော်ဒါသီးသန့်။ Live ဆိုင်၊ Firebase နဲ့ မချိတ်ပါ။</p>
-<label for="fixtureOrder">စမ်းသပ်အော်ဒါ ရွေးပါ</label>
-<select id="fixtureOrder"><option value="cod">QA-DEMO-01 · COD</option><option value="prepaid">QA-DEMO-02 · Prepaid</option></select>
-<section id="adminOrderDetailModal" class="active" aria-label="စမ်းသပ်အော်ဒါ အသေးစိတ်">
-<p id="displayOrder"></p><p id="displayPayment"></p>
-<p>Android Preview app အောက်ခြေက M810 Print ခလုတ်ဖြင့် စမ်းပါ။</p>
-<button id="closeDetail" type="button">အော်ဒါအသေးစိတ် ပိတ်/ဖွင့်မည်</button>
-</section>
-</main>
-<script type="module" src="/js/qa-fixture.mjs"></script>
-</html>
+<html lang="my"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tolimoli Admin · Test Login</title><link rel="stylesheet" href="/style.css"><script defer src="/app.js"></script></head>
+<body><main>
+<p class="eyebrow">TOLIMOLI MYANMAR · TEST ONLY</p><h1>Admin စမ်းသပ် Login</h1>
+<p>ဒီစာမျက်နှာက Test Firebase အတွက်ပါ။ Live Admin PIN၊ အော်ဒါနဲ့ Stock အစစ်ကို မချိတ်ထားပါဘူး။ ဒီစမ်းသပ်အကောင့်ရဲ့ password ပဲ သုံးပါ။</p>
+<p id="status" role="status" aria-live="polite">စမ်းသပ်အကောင့် အဆင်သင့်ဖြစ်မဖြစ် ကြည့်နေပါတယ်…</p>
+<form id="login" hidden>
+<label for="email">Test account email</label><input id="email" type="email" autocomplete="username" required maxlength="254">
+<label for="password">Test account password</label><input id="password" type="password" autocomplete="current-password" required maxlength="128">
+<button type="submit">စမ်းသပ် ဝင်မည်</button>
+</form>
+<section id="owner" hidden><h2>ပိုင်ရှင် အကောင့် အတည်ပြုပြီး</h2><p>ဤစမ်းသပ်မှုက ပိုင်ရှင်သာ ဝင်ခွင့်ရတာကို စစ်တာပါ။ Live စနစ် မပြောင်းပါ။</p><button id="logout" type="button">ထွက်မည်</button></section>
+</main></body></html>
