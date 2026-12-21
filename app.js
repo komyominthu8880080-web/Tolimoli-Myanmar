@@ -2,7 +2,7 @@
 const form=document.getElementById('login'), pass=document.getElementById('password'),
   owner=document.getElementById('owner'), status=document.getElementById('status');
 const say=message=>{status.textContent=message;};
-let cfg=null;
+let cfg=null, sessionToken=null, revision=0, saving=false;
 (async()=>{
   try{
     const response=await fetch('/qa-config',{cache:'no-store',redirect:'error'});
@@ -39,10 +39,11 @@ form.addEventListener('submit',async event=>{
     const check=await fetch('/qa-session',{method:'POST',headers:{Authorization:'Bearer '+idToken},cache:'no-store',redirect:'error'});
     const session=check.ok?await check.json():null;
     if(!session?.ok){
+      if(check.status===503){say('QA-09: Test မှတ်တမ်း သိုလှောင်မှု မရသေးပါ။');return;}
       say([401,403].includes(check.status)?'QA-03: Preview က ပိုင်ရှင်သုံးခွင့်ကို အတည်မပြုနိုင်ပါ။':'QA-07: Preview က အကောင့်ကို အတည်ပြုမပေးနိုင်သေးပါ။');
       return;
     }
-    openDashboard(session); form.hidden=true;owner.hidden=false;say('');
+    openDashboard(session); sessionToken=idToken; form.hidden=true;owner.hidden=false;say('');
   }catch{say('QA-08: Login ချိတ်ဆက်မှု မပြီးသေးပါ။');}
   finally{button.disabled=false;}
 });
@@ -58,29 +59,42 @@ function node(tag,content,cls){
 }
 function snapshot(row){return states[row.status]+' / '+codStates[row.cod]}
 function openDashboard(session){
-  if(session.role!=='owner'||session.mode!=='test-only'||!Array.isArray(session.orders))throw Error();
-  rows=session.orders.map(row=>({...row})); events=[];
+  if(session.role!=='owner'||session.mode!=='test-only'||!Array.isArray(session.orders)||!Array.isArray(session.events)||!Number.isInteger(session.revision))throw Error();
+  rows=session.orders; events=session.events; revision=session.revision;
   el('action-status').textContent='';render();
   el('workspace').classList.add('wide');el('login-title').hidden=true;el('login-note').hidden=true;
 }
 function closeDashboard(){
-  rows=[];events=[];
+  rows=[];events=[];sessionToken=null;revision=0;
   for(const id of ['metrics','orders','audit'])el(id).replaceChildren();
   el('action-status').textContent='';el('workspace').classList.remove('wide');el('login-title').hidden=false;el('login-note').hidden=false;
 }
-function change(id,action){
-  if(owner.hidden)return;
-  const row=rows.find(x=>x.id===id);if(!row)return;
-  const before=snapshot(row);
-  if(action==='pack'&&row.status==='pending')row.status='packed';
-  else if(action==='deliver'&&row.status==='packed')row.status='delivered';
-  else if(action==='settle'&&row.status==='delivered'&&row.payment==='cod'&&row.cod==='unsettled')row.cod='settled';
-  else return;
-  events.unshift({id,before,after:snapshot(row),time:new Date().toLocaleTimeString()});
-  render();
-  const next=el('orders').querySelector('[data-order="'+id+'"] button');
-  if(next)next.focus();else el('action-status').focus();
-  el('action-status').textContent=id+' · '+snapshot(row);
+async function change(id,type){
+  if(owner.hidden||saving||!sessionToken)return;
+  saving=true;render();el('logout').disabled=true;
+  const status=el('action-status');status.textContent='Test မှတ်တမ်း သိမ်းနေပါတယ်…';
+  try{
+    const options={method:'POST',headers:{Authorization:'Bearer '+sessionToken,'Content-Type':'application/json'},cache:'no-store',redirect:'error'};
+    const reply=await fetch('/qa-action',{...options,body:JSON.stringify({id,type,revision})});
+    if(reply.status===401||reply.status===403){
+      closeDashboard();owner.hidden=true;form.hidden=false;say('Test Login ပြန်ဝင်ပေးပါ။');return;
+    }
+    if(reply.status===409){
+      const latest=await fetch('/qa-session',options);
+      if(!latest.ok)throw Error();
+      openDashboard(await latest.json());
+      status.textContent='နောက်ဆုံးမှတ်တမ်းကို ပြန်ဖတ်ပြီးပါပြီ။ လိုအပ်ရင် ပြန်နှိပ်ပါ။';return;
+    }
+    if(!reply.ok)throw Error();
+    openDashboard(await reply.json());
+    status.textContent=id+' · Test မှတ်တမ်း သိမ်းပြီးပါပြီ။';
+  }catch{status.textContent='သိမ်းပြီးကြောင်း အတည်မပြုနိုင်ပါ။ ပြန်ဝင်ပြီး နောက်ဆုံးမှတ်တမ်းကို စစ်ပါ။';}
+  finally{
+    saving=false;el('logout').disabled=false;
+    if(!owner.hidden){
+      render();const next=el('orders').querySelector('[data-order="'+id+'"] button');if(next)next.focus();else status.focus();
+    }
+  }
 }
 function render(){
   const due=rows.filter(x=>x.status==='delivered'&&x.payment==='cod'&&x.cod==='unsettled');
@@ -90,9 +104,9 @@ function render(){
     const card=node('article',null,'order');card.dataset.order=row.id;
     card.append(node('h3',row.id),node('p',snapshot(row)),node('p',money(row.amount)));
     const action=row.status==='pending'?['pack','ထုပ်ပိုးပြီး သတ်မှတ်မည်']:row.status==='packed'?['deliver','ပို့ပြီး သတ်မှတ်မည်']:row.payment==='cod'&&row.cod==='unsettled'?['settle','COD စာရင်းပိတ်မည်']:null;
-    if(action){const b=node('button',action[1]);b.type='button';b.addEventListener('click',()=>change(row.id,action[0]));card.append(b);}
+    if(action){const b=node('button',action[1]);b.type='button';b.disabled=saving;b.addEventListener('click',()=>change(row.id,action[0]));card.append(b);}
     return card;
   }));
   el('audit-empty').hidden=events.length>0;el('action-status').tabIndex=-1;
-  el('audit').replaceChildren(...events.map(e=>node('li',e.time+' · စမ်းသပ်ပိုင်ရှင် · '+e.id+' · '+e.before+' → '+e.after)));
+  el('audit').replaceChildren(...[...events].reverse().map(e=>node('li',new Date(e.at).toLocaleTimeString()+' · စမ်းသပ်ပိုင်ရှင် · '+e.id+' · '+snapshot(e.before)+' → '+snapshot(e.after))));
 }
