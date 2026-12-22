@@ -1,0 +1,56 @@
+import {releaseCheckoutQa} from '../lib/service.mjs';
+export const HOST='tolimoli-stock-test-20261222.pages.dev';
+const ORIGIN='https://'+HOST, PROJECT='tolimoli-myanmar-test';
+const SCOPE='tolimoli-stock-test-20261222-dedicated-v1';
+const UID=/^[A-Za-z0-9_-]{8,128}$/u, KEY=/^AIza[\w-]{35}$/u;
+const publicPaths=new Set(['/','/index.html','/app.mjs','/modules/stock-ui.mjs','/modules/ui-bridge.mjs','/styles.css']);
+const csp="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https://identitytoolkit.googleapis.com; frame-ancestors 'none'; base-uri 'none'; form-action 'none'; object-src 'none'";
+const hardened=prior=>{const h=new Headers(prior);for(const [k,v] of Object.entries({'Content-Security-Policy':csp,'Cache-Control':'no-store','X-Content-Type-Options':'nosniff','X-Robots-Tag':'noindex, nofollow','Referrer-Policy':'no-referrer','X-Tolimoli-Stock-Test':'dedicated-v1'}))h.set(k,v);return h;};
+const out=(status,body)=>Response.json(body,{status,headers:hardened()});
+const configOK=env=>env.APP_ENV==='stock-test'&&env.STOCK_TEST_SCOPE===SCOPE&&!env.FIREBASE_DB_URL&&!env.FIREBASE_DB_SECRET&&KEY.test(env.STOCK_TEST_FIREBASE_WEB_API_KEY||'')&&UID.test(env.STOCK_TEST_OWNER_UID||'')&&typeof env.TLM_STOCK_V2_QA_DB?.prepare==='function';
+function routingClaims(authorization,now){
+ if(typeof authorization!=='string'||authorization.length>8000||!/^Bearer [\w-]+\.[\w-]+\.[\w-]+$/u.test(authorization))return null;
+ try{
+  const jwt=authorization.slice(7),c=JSON.parse(atob(jwt.split('.')[1].replace(/-/g,'+').replace(/_/g,'/')));
+  if(c.aud!==PROJECT||c.iss!=='https://securetoken.google.com/'+PROJECT||!UID.test(c.sub||'')||
+     !Number.isFinite(c.exp)||c.exp<=now||!Number.isFinite(c.auth_time)||c.auth_time>now+60||now-c.auth_time>3600)return null;
+  return {jwt,claims:c};
+ }catch{return null;}
+}
+export async function hostedStock({request,env,next},{transport=fetch,clock=Date.now}={}){
+ const u=new URL(request.url);
+ if(u.origin!==ORIGIN||u.search)return out(404,{success:false,code:'test_host_only'});
+ if(publicPaths.has(u.pathname)&&['GET','HEAD'].includes(request.method)){
+  const r=await next();return new Response(r.body,{status:r.status,headers:hardened(r.headers)});
+ }
+ if(!configOK(env))return out(503,{success:false,code:'dedicated_test_not_configured'});
+ const db=env.TLM_STOCK_V2_QA_DB;
+ try{
+  const m=await db.prepare('SELECT marker FROM isolated_host_scope LIMIT 2').all();
+  if(m.results.length!==1||m.results[0].marker!==SCOPE)return out(503,{success:false,code:'dedicated_test_db_required'});
+ }catch{return out(503,{success:false,code:'dedicated_test_db_required'});}
+ if(u.pathname==='/qa-config'&&request.method==='GET')return out(200,{success:true,projectId:PROJECT,apiKey:env.STOCK_TEST_FIREBASE_WEB_API_KEY});
+ if(u.pathname!=='/api/release-checkout'||request.method!=='POST')return out(410,{success:false,code:'legacy_writer_disabled'});
+ const site=request.headers.get('sec-fetch-site');
+ if(request.headers.get('origin')!==ORIGIN||(site&&site!=='same-origin'))return out(403,{success:false,code:'wrong_origin'});
+ const r=routingClaims(request.headers.get('authorization'),Math.floor(clock()/1000));
+ if(!r)return out(401,{success:false,code:'test_identity_required'});
+ const role=r.claims.sub===env.STOCK_TEST_OWNER_UID?'owner':
+  UID.test(env.STOCK_TEST_PACKING_UID||'')&&r.claims.sub===env.STOCK_TEST_PACKING_UID?'packing':
+  UID.test(env.STOCK_TEST_SHOPPER_UID||'')&&r.claims.sub===env.STOCK_TEST_SHOPPER_UID?'shopper':null;
+ if(!role)return out(403,{success:false,code:'test_identity_required'});
+ // Routing JWT fields only reject. Firebase account lookup, not decoded claims,
+ // authenticates the token. Never forward it to any other provider.
+ try{
+  const endpoint=new URL('https://identitytoolkit.googleapis.com/v1/accounts:lookup');endpoint.searchParams.set('key',env.STOCK_TEST_FIREBASE_WEB_API_KEY);
+  const verified=await transport(endpoint.href,{method:'POST',redirect:'manual',cache:'no-store',headers:{'Content-Type':'application/json'},body:JSON.stringify({idToken:r.jwt}),signal:AbortSignal.timeout(4500)});
+  if(verified.status!==200)return out(401,{success:false,code:'test_identity_required'});
+  const result=await verified.json(),user=Array.isArray(result.users)&&result.users.length===1?result.users[0]:null;
+  if(!user||user.localId!==r.claims.sub||user.disabled===true||(user.validSince!=null&&(!Number.isFinite(Number(user.validSince))||Number(user.validSince)>r.claims.auth_time)))return out(401,{success:false,code:'test_identity_required'});
+ }catch{return out(503,{success:false,code:'test_identity_unavailable'});}
+ const headers=new Headers(request.headers);headers.set('Origin','https://tolimoli-release.test.invalid');
+ const internal=new Request('https://tolimoli-release.test.invalid/api/orders',{method:'POST',headers,body:request.body,duplex:'half'});
+ const response=await releaseCheckoutQa({request:internal,env:{APP_ENV:'test',TLM_RELEASE_QA_MODE:'checkout-release-rehearsal',TLM_RELEASE_QA_DB:db},verifyTestActor:async()=>({environment:'checkout-release-rehearsal',role,uid:r.claims.sub}),clock});
+ return new Response(response.body,{status:response.status,headers:hardened(response.headers)});
+}
+export const onRequest=context=>hostedStock(context);

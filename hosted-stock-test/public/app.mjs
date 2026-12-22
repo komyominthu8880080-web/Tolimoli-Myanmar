@@ -1,0 +1,59 @@
+import {createStockTestUi} from '/modules/stock-ui.mjs';
+import {createReleaseTestUi,TEST_ORIGIN} from '/modules/ui-bridge.mjs';
+if(location.origin!=='https://tolimoli-stock-test-20261222.pages.dev')throw Error('dedicated test host required');
+const $=id=>document.getElementById(id);
+let token=sessionStorage.getItem('tlm-stock-test-token')||'';
+const id=()=> 'QA-STK-'+crypto.randomUUID(), productId='QA-LOTION', variantId='rose';
+const send=async p=>{
+ const r=await fetch('/api/release-checkout',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+token,...(p.id?{'Idempotency-Key':p.id}:{})},body:JSON.stringify(p)});
+ return {status:r.status,...await r.json()};
+};
+let version, sheetId;
+const report=(r)=>{ $('result').textContent=r.ok===true||r.success===true?'PASS': 'BLOCKED: '+(r.reason||r.code||r.status); return r; };
+async function refresh(){
+ const o=await send({type:'count_readiness'});if(!o.success)return report(o);
+ const row=o.rows.find(r=>r.product_id===productId&&r.variant_id===variantId);
+ version=row.version;$('available').textContent=row.available;$('reserved').textContent=row.reserved_not_dispatched;
+ $('adjProductInfo').textContent='Test lotion · rose · '+row.available;
+ return o;
+}
+const stockUI=createStockTestUi({origin:TEST_ORIGIN,storage:localStorage,locks:navigator.locks,send,newId:id,onConfirmed:r=>{version=r.version;$('available').textContent=r.qty;}});
+const checkoutUI=createReleaseTestUi({origin:TEST_ORIGIN,storage:localStorage,locks:navigator.locks,send,newId:id,onQuote:()=>true,onReceipt:r=>{$('orderId').value=r.orderId;sessionStorage.setItem('orderId',r.orderId);}});
+$('orderId').value=sessionStorage.getItem('orderId')||'';
+$('confirmStock').onclick=async()=>{const r=await stockUI.confirmModal({doc:document,productId,variantId,displayedVersion:version});report(r);};
+$('adjColorSelect').innerHTML='<option value="rose">Rose</option>';
+$('refresh').onclick=async()=>report(await refresh());
+$('recoverStock').onclick=async()=>report(await stockUI.recoverPending());
+$('place').onclick=async()=>report(await checkoutUI.checkout({catalogRevision:1,items:[{id:productId,color:variantId,qty:Number($('orderQty').value)}],payment:'COD',deliveryServiceId:'QA-YANGON'}));
+$('recoverOrder').onclick=async()=>report(await checkoutUI.recover());
+const orderAction=async(type)=>{const r=await send({type,id:$('orderId').value,version:Number($('orderVersion').value)});if(r.success)$('orderVersion').value=Number($('orderVersion').value)+1;report(r);};
+$('pack').onclick=()=>orderAction('pack');$('dispatch').onclick=()=>orderAction('dispatch');$('cancel').onclick=()=>orderAction('cancel');
+$('intake').onclick=async()=>{const r=await send({type:'return_intake',id:id(),orderId:$('orderId').value,version:Number($('orderVersion').value),rows:[{productId,variantId,sellable:Number($('sellable').value),damaged:Number($('damaged').value)}]});if(r.success)$('orderVersion').value=r.version;report(r);};
+$('previewCount').onclick=async()=>{if($('count').value.trim()==='')return report({reason:'count_required'});sheetId='QA-STK-XLS-'+crypto.randomUUID();const r=await send({type:'stock_sheet_preview',id:sheetId,rows:[{productId,variantId,counted:Number($('count').value),version}]});$('preview').textContent=JSON.stringify(r.changes||r.code);$('confirmCount').disabled=!r.success;report(r);};
+$('confirmCount').onclick=async()=>{const r=await send({type:'stock_sheet_confirm',id:sheetId});report(r);if(r.success){$('confirmCount').disabled=true;await refresh();}};
+$('ledger').onclick=async()=>{const r=await send({type:'stock_ledger',productId,variantId});$('logs').textContent=JSON.stringify(r.movements||r.code,null,2);report(r);};
+
+$('quickReason').onchange=()=>{$('adjActionReason').value=$('quickReason').value;};
+function loggedOut(message='Test Firebase အကောင့်ဖြင့် ဝင်ပါ။'){
+ token='';sessionStorage.removeItem('tlm-stock-test-token');$('workspace').hidden=true;$('login').hidden=false;$('loginStatus').textContent=message;
+}
+async function enter(){
+ $('workspace').hidden=false;
+ const r=await refresh();
+ if(!r?.success){loggedOut('Test account အတည်ပြုမရပါ');return;}
+ $('login').hidden=true;
+}
+$('signIn').onclick=async()=>{
+ const email=$('email').value.trim(),password=$('password').value;$('password').value='';
+ if(!email||!password){$('loginStatus').textContent='Email / Password ထည့်ပါ';return;}
+ try{
+  const config=await (await fetch('/qa-config',{cache:'no-store'})).json();
+  if(!config.success||config.projectId!=='tolimoli-myanmar-test')throw Error('test not configured');
+  const response=await fetch('https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key='+encodeURIComponent(config.apiKey),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email,password,returnSecureToken:true})});
+  const result=await response.json();
+  if(!response.ok||typeof result.idToken!=='string')throw Error('Test sign in failed');
+  token=result.idToken;sessionStorage.setItem('tlm-stock-test-token',token);await enter();
+ }catch{loggedOut('Test account / Test configuration ပြန်စစ်ပါ');}
+};
+$('signOut').onclick=()=>loggedOut();
+if(token)await enter();else loggedOut();
