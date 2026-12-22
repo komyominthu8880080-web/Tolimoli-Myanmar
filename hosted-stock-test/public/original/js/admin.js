@@ -637,7 +637,7 @@ function confirmStockAdjustment() {
 
       let codPendingTot = 0, codSettledTot = 0, codReturnedTot = 0;
       const testReturnSummary=typeof window!=='undefined'&&window.location.origin==='https://tolimoli-stock-test-20261222.pages.dev';
-      let returnReviewCount=0;
+      let returnReviewCount=0, historicalReviewCount=0, unshippedCodCount=0;
 
       const filteredOrders = orders.filter(o => {
         if (!o) return false;
@@ -707,7 +707,10 @@ function confirmStockAdjustment() {
             const phoneDigits = String(o.phone || '').replace(/[^0-9]/g, '');
             const custNoteObj = adminCustNotesMap[phoneDigits] || {};
 
-            if(testReturnSummary && o.returnFinancialReview===true){
+            if(testReturnSummary&&o.legacyReviewPending===true){
+              historicalReviewCount++;
+              // Unreviewed historical amounts are neither verified cash due nor new revenue.
+            }else if(testReturnSummary && o.returnFinancialReview===true){
               returnReviewCount++;
               // Actual COD cash already collected remains recorded; an
               // unresolved return is not a verified new amount to collect.
@@ -718,6 +721,8 @@ function confirmStockAdjustment() {
               codReturnedTot += tot;
             } else if (String(o.status).includes('COD Settled') || String(o.status).includes('ငွေစာရင်းရှင်းပြီး')) {
               codSettledTot += tot;
+            } else if(testReturnSummary&&!/ပို့ဆောင်ရေးသို့ လွှဲပြောင်းပြီး|ဝယ်သူ ပစ္စည်းလက်ခံရရှိပြီး|dispatched|delivered/iu.test(String(o.status||''))){
+              unshippedCodCount++;
             } else {
               codPendingTot += tot;
             }
@@ -742,6 +747,7 @@ function confirmStockAdjustment() {
                 </div>
                 ${custNoteObj.note ? `<div style="font-size:0.72rem; color:#fde68a; margin:2px 0 2px 24px;">📝 Admin မှတ်ချက်: ${esc(custNoteObj.note)}</div>` : ''}
                 ${o.specialNote ? `<div style="font-size:0.75rem; color:#f59e0b; margin:2px 0 2px 24px;">🚩 မှတ်ချက်: ${esc(o.specialNote)}</div>` : ''}
+                ${testReturnSummary&&o.legacyReviewPending?'<div style="font-size:0.75rem;color:#f59e0b;margin:2px 0 2px 24px;">အရောင်းဟောင်း · ပိုင်ရှင်စစ်ရန် (Pending မပြောင်းပါ)</div>':''}
                 ${testReturnSummary&&o.returnStatus?`<div style="font-size:0.75rem;color:#f59e0b;margin:2px 0 2px 24px;">Return: အကောင်း ${Number(o.returnSellable||0)} ခု၊ ပျက်စီး ${Number(o.returnDamaged||0)} ခု ${o.returnFinancialReview?' · ငွေစာရင်း သီးခြားစစ်ရန်':''}</div>`:''}
                 ${o.cancelRemark ? `<div style="font-size:0.75rem; color:#ef4444; margin:2px 0 2px 24px;">⚠️ Cancel အကြောင်းရင်း: ${esc(o.cancelRemark)}</div>` : ''}
                 <div style="font-size:0.75rem; color:#ddd; margin:2px 0 4px 24px;">📦 ${esc(itemsTxt)}</div>
@@ -770,6 +776,8 @@ function confirmStockAdjustment() {
         const el=document.getElementById('summaryCodPending');
         if(el)el.title=returnReviewCount+' Return အော်ဒါ ငွေစာရင်း သီးခြားစစ်ရန်';
         if(returnReviewCount)el.innerText+=' · Return စစ်ရန် '+returnReviewCount+' ခု';
+        if(historicalReviewCount)el.innerText+=' · အဟောင်းစစ်ရန် '+historicalReviewCount+' ခု';
+        if(unshippedCodCount)el.innerText+=' · မပို့ရသေး '+unshippedCodCount+' ခု';
       }
     }
 

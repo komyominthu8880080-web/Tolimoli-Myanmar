@@ -46,11 +46,14 @@ export async function boundedRead({db,actor,command:c}){
  try{
   if(c.type==='orders_page'){
    if(actor.role!=='owner')return fail(403,'owner_required');
-   const r=await db.prepare('SELECT id,body FROM bo_orders WHERE id>? ORDER BY id LIMIT ?').bind(after,limit+1).all();
+   const r=await db.prepare('SELECT id,body,historical FROM bo_orders WHERE id>? ORDER BY id LIMIT ?').bind(after,limit+1).all();
    const page=r.results.slice(0,limit);let overlays=new Map();
    const schema=await db.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name='bo_legacy_state'").first();
    if(schema&&page.length){const states=await db.prepare('SELECT id,state FROM bo_legacy_state WHERE id IN(SELECT value FROM json_each(?))').bind(JSON.stringify(page.map(x=>x.id))).all();overlays=new Map(states.results.map(x=>[x.id,JSON.parse(x.state)]));}
-   const rows=page.map(x=>projectLegacyOrder(JSON.parse(x.body),overlays.get(x.id)));return {ok:true,status:200,rows,next:r.results.length>limit?page.at(-1).id:null};
+   const rows=page.map(x=>{const body=JSON.parse(x.body),state=overlays.get(x.id),view=projectLegacyOrder(body,state);
+    // No overlay means the owner has not classified a historical Pending.
+    // Preserve its exact legacy status and mark review separately for reporting.
+    return x.historical===1?{...view,historicalRecord:true,legacyReviewPending:!state&&(!/cod settled|ငွေစာရင်းရှင်းပြီး|returned|cancelled|ပစ္စည်းငြင်းပယ်/iu.test(String(body.status??'')))}:view;});return {ok:true,status:200,rows,next:r.results.length>limit?page.at(-1).id:null};
   }
   if(!['catalog_page','admin_catalog_page'].includes(c.type))return fail(400,'invalid_read');
   if(c.type==='admin_catalog_page'&&actor.role!=='owner')return fail(403,'owner_required');
