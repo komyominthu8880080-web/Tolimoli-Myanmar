@@ -7,7 +7,8 @@
  for(const key of ['admin_auth_token','tlm_admin_token'])sessionStorage.removeItem(key);
  const token=()=>sessionStorage.getItem('tlm-stock-test-token')||'';
  const rpc=async(path,body)=>{const t=token();if(!t)return {ok:false};const res=await fetch(path,{method:'POST',redirect:'error',cache:'no-store',headers:{'Content-Type':'application/json',Authorization:'Bearer '+t},body:JSON.stringify(body)});return res.json();};
- const ready=rpc('/qa-original-role',{type:'role'}).catch(()=>({ok:false}));
+ window.tlmGuestTestState=token()?Promise.resolve({ok:false}):fetch('/api/guest-session',{method:'POST',credentials:'same-origin',cache:'no-store',redirect:'error',headers:{'Content-Type':'application/json'},body:'{"type":"status"}'}).then(r=>r.json()).catch(()=>({ok:false}));
+ const ready=token()?rpc('/qa-original-role',{type:'role'}).catch(()=>({ok:false})):window.tlmGuestTestState.then(r=>r.ok?{ok:true,role:'guest',initialized:true}:{ok:false});
  window.tlmLegacyTestIdentityProvider=async()=>{const r=await ready;return r.ok&&r.initialized?token():null;};
  // All outbound network except same-origin is denied by the document CSP.
  // Prevent social/external navigation and payment deeplinks from this rehearsal.
@@ -30,7 +31,7 @@
   const role=await ready;
   if(!role.ok){info.textContent+='Test အကောင့်ဝင်ရန်လိုပါသည်';return;}
   info.textContent+=' · '+role.role;
-  if(role.role==='shopper'&&role.initialized){
+  if(['shopper','guest'].includes(role.role)&&role.initialized){
    await window.tlmLegacyBoundedReady;
    const checkout=window.tlmLegacyCheckoutUi;
    let confirmedId=null;
@@ -76,6 +77,7 @@
   }
   if(role.role==='owner'&&!role.initialized)button('Test စတင်မည်',async()=>{const result=await rpc('/qa-original-setup',{type:'setup'});if(result.ok)location.reload();else info.textContent+=' · Test setup မအောင်မြင်ပါ';});
   if(role.role==='owner'&&role.initialized){
+   button('Guest Test စတင်မည်',async()=>{const r=await rpc('/qa-guest-enable',{type:'open'});if(!r.ok){info.textContent='TEST ONLY · '+(r.code||'Guest setup မအောင်မြင်ပါ');return;}sessionStorage.removeItem('tlm-stock-test-token');location.reload();});
    button('Telegram Test Group ရှာမည်',async()=>{
     const r=await rpc('/qa-telegram-notify',{type:'discover'});info.textContent=r.ok?'TEST ONLY · Group ID: '+r.groupId:'TEST ONLY · '+(r.code||'Test group မတွေ့ပါ');
    });

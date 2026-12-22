@@ -1,4 +1,5 @@
 import {runDedicatedTelegramTest} from '../lib/original/telegram-dedicated-test.mjs';
+import {hostedGuestCommand, enableHostedGuest} from '../lib/original/guest-test-entry.mjs';
 import {originalCommand} from '../lib/original/entry.mjs';
 import {pendingLifecycle} from '../lib/pending/lifecycle.mjs';
 import {integrationLifecycle} from '../lib/integration/lifecycle.mjs';
@@ -40,7 +41,11 @@ export async function hostedStock({request,env,next},{transport=fetch,telegramTr
  if(!configOK(env))return out(503,{success:false,code:'dedicated_test_not_configured'});
  const db=env.TLM_STOCK_V2_QA_DB;
  if(u.pathname==='/qa-config'&&request.method==='GET')return out(200,{success:true,projectId:PROJECT,apiKey:env.STOCK_TEST_FIREBASE_WEB_API_KEY});
- if(!['/api/release-checkout','/qa-bootstrap','/qa-bounded-benchmark','/qa-bounded-admin','/qa-integration-lifecycle','/qa-pending-lifecycle','/qa-original-setup','/qa-original-role','/api/stock-v2-command','/qa-telegram-notify'].includes(u.pathname)||request.method!=='POST')return out(410,{success:false,code:'legacy_writer_disabled'});
+ if(['/api/guest-session','/api/guest-checkout'].includes(u.pathname)){
+  if(request.method!=='POST'||request.headers.get('origin')!==ORIGIN||request.headers.get('content-type')!=='application/json'||(request.headers.get('sec-fetch-site')&&request.headers.get('sec-fetch-site')!=='same-origin'))return out(403,{ok:false,code:'wrong_origin'});
+  const response=await hostedGuestCommand({request,env,db,now:clock()});return new Response(response.body,{status:response.status,headers:hardened(response.headers)});
+ }
+ if(!['/api/release-checkout','/qa-bootstrap','/qa-bounded-benchmark','/qa-bounded-admin','/qa-integration-lifecycle','/qa-pending-lifecycle','/qa-original-setup','/qa-original-role','/api/stock-v2-command','/qa-telegram-notify','/qa-guest-enable'].includes(u.pathname)||request.method!=='POST')return out(410,{success:false,code:'legacy_writer_disabled'});
  if(u.pathname==='/api/release-checkout'){
  try{
   const m=await db.prepare('SELECT marker FROM isolated_host_scope LIMIT 2').all();
@@ -64,6 +69,9 @@ export async function hostedStock({request,env,next},{transport=fetch,telegramTr
   const result=await verified.json(),user=Array.isArray(result.users)&&result.users.length===1?result.users[0]:null;
   if(!user||user.localId!==r.claims.sub||user.disabled===true||(user.validSince!=null&&(!Number.isFinite(Number(user.validSince))||Number(user.validSince)>r.claims.auth_time)))return out(401,{success:false,code:'test_identity_required'});
  }catch{return out(503,{success:false,code:'test_identity_unavailable'});}
+ if(u.pathname==='/qa-guest-enable'){
+  const response=await enableHostedGuest({request,env,db,actor:{role,uid:r.claims.sub},now:clock()});return new Response(response.body,{status:response.status,headers:hardened(response.headers)});
+ }
  if(u.pathname==='/qa-telegram-notify'){
   const notification=await runDedicatedTelegramTest({request,env,db,actor:{role,uid:r.claims.sub},transport:telegramTransport,now:clock()});return out(notification.status,notification);
  }
