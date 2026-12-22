@@ -20,15 +20,15 @@ function harness(marker='tolimoli-stock-qa-v1'){
   },
   async batch(entries){
    queries++;batches++;sql.exec('BEGIN');
-   try{const result=entries.map(({q,a})=>({success:true,meta:sql.prepare(q).run(...a)}));sql.exec('COMMIT');return result;}
+   try{const result=entries.map(({q,a})=>(/^SELECT\b/i.test(q)?{success:true,results:sql.prepare(q).all(...a)}:{success:true,meta:sql.prepare(q).run(...a)}));sql.exec('COMMIT');return result;}
    catch(e){sql.exec('ROLLBACK');throw e;}
   }
  };
  const env={APP_ENV:'preview',FIREBASE_DB_URL:'https://tolimoli-myanmar-test-default-rtdb.asia-southeast1.firebasedatabase.app',TLM_ADMIN_QA_OWNER_UID:owner,TLM_ADMIN_QA_STAFF_UID:staff,TLM_STOCK_QA_DB:db,M810_QA_WEB_API_KEY:'AIza'+'a'.repeat(35)};
- async function req(stage,uid=owner,url=origin,fields={}){
+ async function req(stage,uid=owner,url=origin,fields={},path='/qa-release'){
   const headers={'Content-Type':'application/json',Origin:url};
   if(uid)headers.Authorization='Bearer '+token(uid);
-  const r=await handleOwnerQa({request:new Request(url+'/qa-release',{method:'POST',headers,body:JSON.stringify({stage,...fields})}),env,next:()=>assert.fail('no fallthrough')},{clock:()=>now,transport:(target,init)=>{
+  const r=await handleOwnerQa({request:new Request(url+path,{method:'POST',headers,body:JSON.stringify({stage,...fields})}),env,next:()=>assert.fail('no fallthrough')},{clock:()=>now,transport:(target,init)=>{
    assert.equal(new URL(target).hostname,'identitytoolkit.googleapis.com');
    assert.equal(JSON.parse(init.body).idToken,token(uid));return Response.json({users:[{localId:uid}]});
   }});
@@ -254,4 +254,27 @@ test('owner-hosted single-writer proof observes one checkout, packing, cancellat
  assert.equal(f.sql.prepare('SELECT qty FROM return_stock').get().qty,777);
  assert.equal((await f.req('writer_confirm',staff)).status,403);
  assert.equal((await f.req('writer_init',owner,'https://www.tolimolimyanmar.com')).status,404);
+});
+
+test('Firebase shaped snapshot migrates into isolated D1, retry cannot deduct twice, rollback includes the post-cutover order',async()=>{
+ const {firebaseTestSnapshot:source}=await import('../lib/hosted-release/firebase-roundtrip.mjs');
+ const f=harness(),p='/qa-migrate';
+ const actions=(stage,fields={},uid=owner,url=origin)=>f.req(stage,uid,url,fields,p);
+ assert.equal((await actions('import',{source},staff)).status,403);
+ assert.equal((await actions('import',{source},owner,'https://www.tolimolimyanmar.com')).status,404);
+ assert.equal((await actions('import',{source:{...source,snapshot_cutoff:3}})).status,409);
+ assert.equal((await actions('import',{source})).orders,3);
+ assert.equal((await actions('rollback')).status,409);
+ assert.equal((await actions('checkout')).replayed,false);
+ assert.equal((await actions('checkout')).replayed,true);
+ assert.equal((await actions('import',{source})).orders,4);
+ const result=await actions('rollback');
+ assert.equal(result.status,200);
+ assert.deepEqual(result.snapshot,{
+  ...source,snapshot_cutoff:5,orders:{...source.orders,'QA-POST-CUTOVER-COD':{total_ks:15000,status:'pending'}},
+  stock:{'QA-LOTION':{qty:22,version:5}}
+ });
+ assert.equal(f.sql.prepare('SELECT qty FROM return_stock').get().qty,777);
+ f.sql.exec("UPDATE mqa2_wallet SET balance_ks=1999");
+ assert.equal((await actions('rollback')).status,409);
 });

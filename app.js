@@ -468,7 +468,7 @@ el('writer-test').addEventListener('click',async()=>{
  try{
   status.textContent='Staging လမ်းဟောင်းတွေ ပိတ်ထားမထား စစ်နေပါတယ်…';
   const blocked=await Promise.all(legacy.map(name=>fetch('/api/'+name,{method:'HEAD',redirect:'error',cache:'no-store'})));
-  if(blocked.some(r=>r.status!==404||r.headers.get('X-Tolimoli-Preview')!=='admin-owner-qa-v15-writer-proof'))throw Error('legacy_route_not_confirmed');
+  if(blocked.some(r=>r.status!==404||r.headers.get('X-Tolimoli-Preview')!=='admin-owner-qa-v16-firebase-roundtrip'))throw Error('legacy_route_not_confirmed');
   for(const [i,stage] of stages.entries()){
    if(!stillActive())return;
    status.textContent='Staging စမ်းသပ်မှု '+(i+1)+' / '+stages.length+' စစ်နေပါတယ်…';
@@ -483,5 +483,35 @@ el('writer-test').addEventListener('click',async()=>{
   }
   status.textContent='Staging ၆/၆ အောင်ပါတယ်။ လမ်းဟောင်း ၇ ခု ပိတ်ထားပြီး အော်ဒါအတု ၁ ခုသာ ရှိပါတယ်။ Stock 63 ခုနဲ့ Test Wallet 2,000 Ks မူလအတိုင်းပါ။';
  }catch(e){if(stillActive())status.textContent='Staging စမ်းသပ်မှု အတည်မပြုနိုင်သေးပါ။ '+(/^[a-z_]+$/.test(e?.message||'')?e.message:'writer_test_not_confirmed');}
+ finally{button.disabled=false;}
+});
+
+el('migration-run').addEventListener('click',async()=>{
+ const token=sessionToken,epoch=stockEpoch,button=el('migration-run'),status=el('migration-status'),out=el('migration-output');
+ if(location.origin!=='https://qa-admin-owner.tolimoli-myanmar.pages.dev'||!token||button.disabled)return;
+ const active=()=>sessionToken===token&&stockEpoch===epoch;
+ button.disabled=true;out.value='';
+ try{
+  const raw=el('migration-source').value;
+  if(raw.length>3500)throw Error('snapshot_too_large');
+  const source=JSON.parse(raw);
+  async function call(stage,extra={}){
+   if(!active())throw Error('session_changed');
+   const r=await fetch('/qa-migrate',{method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},
+    body:JSON.stringify({stage,...extra}),cache:'no-store',redirect:'error'});
+   const v=await r.json();
+   if(!active()||!r.ok||v.ok!==true||v.stage!==stage)throw Error(typeof v.code==='string'?v.code:'not_confirmed');
+   return v;
+  }
+  status.textContent='D1 Test ထဲ စာရင်းပြောင်းနေပါတယ်…';
+  await call('import',{source});
+  await call('checkout');
+  if(!(await call('checkout')).replayed)throw Error('duplicate_not_confirmed');
+  const {snapshot}=await call('rollback');
+  if(Object.keys(snapshot.orders).length!==4||snapshot.snapshot_cutoff!==5||snapshot.stock['QA-LOTION'].qty!==22||
+     snapshot.wallet.balance_ks!==2000||Object.keys(snapshot.coupon_uses).length!==1)throw Error('rollback_reconciliation_failed');
+  out.value=JSON.stringify(snapshot,null,2);
+  status.textContent='D1 Test စာရင်းကိုက်ပါတယ်။ အော်ဒါ ၄ ခု၊ Stock ၂၂ ခု၊ Test Wallet ၂,၀၀၀ Ks၊ ကူပွန် ၁ ကြိမ်။ Firebase ပြန်တင်ရန် JSON ရပါပြီ။';
+ }catch(e){if(active())status.textContent='D1 Test အတည်မပြုနိုင်သေးပါ။ '+(/^[a-z_]+$/.test(e?.message||'')?e.message:'not_confirmed');}
  finally{button.disabled=false;}
 });

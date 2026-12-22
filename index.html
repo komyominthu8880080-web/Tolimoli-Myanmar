@@ -47,7 +47,14 @@
 <div id="full-frame-mount" hidden></div>
 <h3>Staging ရေးလမ်းတစ်ခုတည်း စစ်ဆေးမှု</h3>
 <button id="writer-test" type="button">Staging ရေးလမ်း စစ်မည်</button>
-<p id="writer-status" role="status" aria-live="polite"></p></section>
+<p id="writer-status" role="status" aria-live="polite"></p>
+<h3>Firebase နှင့် D1 စာရင်းပြောင်း စမ်းသပ်မှု</h3>
+<label for="migration-source">Firebase Test snapshot (JSON)</label>
+<textarea id="migration-source" rows="4"></textarea>
+<button id="migration-run" type="button">D1 စာရင်းပြောင်း စစ်မည်</button>
+<p id="migration-status" role="status" aria-live="polite"></p>
+<label for="migration-output">Firebase Test သို့ ပြန်တင်ရန် snapshot (JSON)</label>
+<textarea id="migration-output" rows="5" readonly></textarea></section>
 <section id="stock-qa" hidden><h2>Stock စမ်းသပ်မှု</h2>
 <p class="notice">ဒီအပိုင်းက အော်ဒါအတုနဲ့ပဲ စမ်းတာပါ။ လုပ်ငန်းသုံး Stock ကို မထိပါ။</p>
 <button id="stock-load" type="button">Test လက်ကျန်ကြည့်မည်</button>
