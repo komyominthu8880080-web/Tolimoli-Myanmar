@@ -239,3 +239,19 @@ test('full storefront is a sandbox with no network and privileged synthetic comm
  assert.equal(f.sql.prepare('SELECT count(*) n FROM cqa_checkout_receipts').get().n,0);
  assert.equal(f.sql.prepare('SELECT count(*) n FROM dqa_checkout_receipts').get().n,1);
 });
+
+test('owner-hosted single-writer proof observes one checkout, packing, cancellation, debit, refund and coupon',async()=>{
+ const f=harness();
+ const stages=['writer_init','writer_quote','writer_place','writer_pack','writer_cancel','writer_confirm'];
+ for(let n=0;n<2;n++)for(const stage of stages){
+  const before=f.queries();
+  const r=await f.req(stage,owner,origin,stage==='writer_place'?{expectedTotal:36670}:{});
+  assert.equal(r.status,200,JSON.stringify(r));
+  assert.ok(f.queries()-before<45);
+  if(stage==='writer_confirm')assert.deepEqual(r,{ok:true,stage,status:200,orders:1,stockUnits:63,balance:2000,debits:1,refunds:1,coupons:1});
+ }
+ assert.equal(f.batches(),1);
+ assert.equal(f.sql.prepare('SELECT qty FROM return_stock').get().qty,777);
+ assert.equal((await f.req('writer_confirm',staff)).status,403);
+ assert.equal((await f.req('writer_init',owner,'https://www.tolimolimyanmar.com')).status,404);
+});

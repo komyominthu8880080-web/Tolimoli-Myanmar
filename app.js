@@ -456,3 +456,32 @@ el('benefits-test').addEventListener('click',async()=>{
   }catch{notice.textContent='ဆိုင် Test အော်ဒါ ပယ်ဖျက်မှု အတည်မပြုနိုင်သေးပါ။';}
  };
 }
+
+el('writer-test').addEventListener('click',async()=>{
+ const button=el('writer-test'), status=el('writer-status'),token=sessionToken,epoch=stockEpoch;
+ const stageOrigin='https://qa-admin-owner.tolimoli-myanmar.pages.dev';
+ if(location.origin!==stageOrigin||!token||button.disabled)return;
+ const stillActive=()=>sessionToken===token&&stockEpoch===epoch;
+ button.disabled=true;
+ const legacy=['orders','products','members','admin-db','telegram-webhook','sms','upload'];
+ const stages=['writer_init','writer_quote','writer_place','writer_pack','writer_cancel','writer_confirm'];
+ try{
+  status.textContent='Staging လမ်းဟောင်းတွေ ပိတ်ထားမထား စစ်နေပါတယ်…';
+  const blocked=await Promise.all(legacy.map(name=>fetch('/api/'+name,{method:'HEAD',redirect:'error',cache:'no-store'})));
+  if(blocked.some(r=>r.status!==404||r.headers.get('X-Tolimoli-Preview')!=='admin-owner-qa-v15-writer-proof'))throw Error('legacy_route_not_confirmed');
+  for(const [i,stage] of stages.entries()){
+   if(!stillActive())return;
+   status.textContent='Staging စမ်းသပ်မှု '+(i+1)+' / '+stages.length+' စစ်နေပါတယ်…';
+   const r=await fetch('/qa-release',{method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},
+    body:JSON.stringify(stage==='writer_place'?{stage,expectedTotal:36670}:{stage}),cache:'no-store',redirect:'error'});
+   const v=await r.json();
+   if(!stillActive())return;
+   if(r.status!==200||v.ok!==true||v.stage!==stage)throw Error(typeof v.code==='string'?v.code:'writer_test_not_confirmed');
+   if(['writer_quote','writer_place'].includes(stage)&&v.total!==36670)throw Error('writer_total_not_confirmed');
+   if(stage==='writer_confirm'&&(v.orders!==1||v.stockUnits!==63||v.balance!==2000||v.debits!==1||v.refunds!==1||v.coupons!==1))
+    throw Error('writer_reconciliation_failed');
+  }
+  status.textContent='Staging ၆/၆ အောင်ပါတယ်။ လမ်းဟောင်း ၇ ခု ပိတ်ထားပြီး အော်ဒါအတု ၁ ခုသာ ရှိပါတယ်။ Stock 63 ခုနဲ့ Test Wallet 2,000 Ks မူလအတိုင်းပါ။';
+ }catch(e){if(stillActive())status.textContent='Staging စမ်းသပ်မှု အတည်မပြုနိုင်သေးပါ။ '+(/^[a-z_]+$/.test(e?.message||'')?e.message:'writer_test_not_confirmed');}
+ finally{button.disabled=false;}
+});
