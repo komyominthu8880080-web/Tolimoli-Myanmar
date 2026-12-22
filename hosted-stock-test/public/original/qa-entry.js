@@ -22,6 +22,29 @@
   const role=await ready;
   if(!role.ok){info.textContent+='Test အကောင့်ဝင်ရန်လိုပါသည်';return;}
   info.textContent+=' · '+role.role;
+  if(role.role==='owner'&&role.initialized){
+   await window.tlmLegacyBoundedReady;
+   const bridge=window.tlmLegacyAdminUi;
+   if(bridge){
+    const notice=msg=>{info.textContent='TEST ONLY · '+msg;};
+    const settle=async(result)=>{
+     if(!result.ok){notice('Stock မသိမ်းရသေးပါ: '+(result.reason||'save_unconfirmed'));return result;}
+     // A confirmed write is not repeated when the following read fails.
+     // Explicitly tell the owner it saved and require a refresh instead.
+     const catalog=await window.tlmLegacyBoundedReadUi.loadCatalog({admin:true}).catch(()=>null);
+     if(!catalog?.ok){notice('Stock သိမ်းပြီးပါပြီ။ စာရင်းပြန်စစ်ရန် Refresh လုပ်ပါ');return result;}
+     products=catalog.rows;
+     if(typeof renderAdminProducts==='function')renderAdminProducts();
+     if(typeof renderCatalog==='function')renderCatalog();
+     if(typeof closeModal==='function')closeModal('stockAdjustmentModal');
+     notice('Stock အတည်ပြု သိမ်းပြီးပါပြီ။ စာရင်းအသစ် ပြထားပါသည်။');
+     return result;
+    };
+    window.tlmLegacyAdminUi=Object.freeze({...bridge,
+      confirmStockAdjustment:async args=>settle(await bridge.confirmStockAdjustment(args)),
+      recoverPending:async()=>settle(await bridge.recoverPending())});
+   }
+  }
   if(role.role==='owner'&&!role.initialized)button('Test စတင်မည်',async()=>{const result=await rpc('/qa-original-setup',{type:'setup'});if(result.ok)location.reload();else info.textContent+=' · Test setup မအောင်မြင်ပါ';});
   if(role.role==='owner'&&role.initialized)button('Admin Test Dashboard',async()=>{
     const r=await rpc('/qa-original-role',{type:'role'});if(!r.ok||r.role!=='owner'||!r.initialized)return;
