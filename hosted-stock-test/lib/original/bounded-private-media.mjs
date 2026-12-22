@@ -46,7 +46,10 @@ export async function boundedPrivateMedia({db,store,actor,command:c,now=Date.now
    return ok({id:c.id,mime:old.mime,data:encode64(b)});
   }
   if(c.type!=='chat_media_send'||!exact(c,['type','id','threadId','mime','data','text'])||typeof c.text!=='string'||c.text.length>2000||c.text.trim()!==c.text)return no(400,'invalid_media');
+  const storeMax=store.maxBytesByMime?.[c.mime];
+  if(Number.isSafeInteger(storeMax)&&typeof c.data==='string'&&(c.data.length*3/4-(c.data.endsWith('==')?2:c.data.endsWith('=')?1:0))>storeMax)return no(413,'free_media_file_limit');
   let bytes;try{bytes=decode64(c.data,c.mime);}catch{return no(400,'invalid_media');}
+  if(Number.isSafeInteger(storeMax)&&bytes.length>storeMax)return no(413,'free_media_file_limit');
   const digest=await digestBytes(bytes),messageText=c.text||'📎';
   const replay=async row=>{
    const m=await db.prepare('SELECT text,sender FROM bo_chat_messages WHERE id=?').bind(c.id).first();
@@ -63,5 +66,5 @@ export async function boundedPrivateMedia({db,store,actor,command:c,now=Date.now
   let inserted=false;try{await db.batch(rows);inserted=true;}catch{}
   const committed=await db.prepare('SELECT * FROM bo_chat_media WHERE id=?').bind(c.id).first();if(!committed)return no(503,'media_send_unconfirmed_retry_same_id');
   const r=await replay(committed);return {...r,replayed:!inserted};
- }catch{return no(503,'private_media_unconfirmed');}
+ }catch(e){return no(503,e?.message==='free_media_capacity'?'free_media_capacity':'private_media_unconfirmed');}
 }

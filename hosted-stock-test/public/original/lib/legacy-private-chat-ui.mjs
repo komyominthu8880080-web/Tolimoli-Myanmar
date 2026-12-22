@@ -25,7 +25,7 @@ export function createLegacyPrivateChatUi({origin,storage,locks,send,newId}){
   });
  }
  async function postOwn(text){const r=await own();return r.ok?post(r.threadId,text):r;}
- const mediaTypes={'image/png':4*1024*1024,'image/jpeg':4*1024*1024,'image/webp':4*1024*1024,'video/mp4':12*1024*1024,'video/webm':12*1024*1024};
+ const mediaTypes={'image/png':2*1024*1024,'image/jpeg':2*1024*1024,'image/webp':2*1024*1024,'video/mp4':4*1024*1024,'video/webm':4*1024*1024};
  const base64=bytes=>{let str='';for(let i=0;i<bytes.length;i+=8192)str+=String.fromCharCode(...bytes.subarray(i,i+8192));return btoa(str);};
  async function postMedia(threadId,file,text=''){
   if(!file||!mediaTypes[file.type]||!file.size||file.size>mediaTypes[file.type]||typeof text!=='string'||text.trim().length>2000)return {ok:false,code:'invalid_media'};
