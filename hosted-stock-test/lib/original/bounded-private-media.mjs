@@ -16,7 +16,7 @@ function signatures(m,b){
  return false;
 }
 export function encode64(b){let s='';for(let i=0;i<b.length;i+=8192)s+=String.fromCharCode(...b.subarray(i,i+8192));return btoa(s);}
-function decode64(str,mime){
+export function decode64(str,mime){
  const max=limits[mime];if(!max||typeof str!=='string'||str.length>Math.ceil(max/3)*4||str.length%4||!/^[A-Za-z0-9+/]+={0,2}$/.test(str))throw Error('invalid_media');
  const raw=atob(str),b=Uint8Array.from(raw,x=>x.charCodeAt(0));
  if(!b.length||b.length>max||!signatures(mime,b)||encode64(b)!==str)throw Error('invalid_media');

@@ -76,6 +76,37 @@
    }
   }
   if(role.role==='owner'&&!role.initialized)button('Test စတင်မည်',async()=>{const result=await rpc('/qa-original-setup',{type:'setup'});if(result.ok)location.reload();else info.textContent+=' · Test setup မအောင်မြင်ပါ';});
+  if(role.role==='guest'&&role.initialized){
+   // Explicit synthetic prepaid rehearsal, with no actual bank or wallet destination.
+   // Stable per-session ID means a lost response or repeated click cannot double-order.
+   let running=false;
+   const guestRpc=async(path,body)=>{const r=await fetch(path,{method:'POST',credentials:'same-origin',redirect:'error',cache:'no-store',headers:{'Content-Type':'application/json',...(body.id?{'Idempotency-Key':body.id}:{})},body:JSON.stringify(body)});return r.json();};
+   button('TEST ONLY · Prepaid Slip စစ်မည်',async()=>{
+    if(running)return;running=true;
+    try{
+     const g=await guestRpc('/api/guest-session',{type:'status'});if(!g.ok||!/^QA_GUEST_[a-f0-9]{32}$/.test(g.sessionTag))throw Error('guest_session_required');
+     const id='QA-SLIP-ORDER-'+g.sessionTag.slice(9),slipId='QA-SLIP-FILE-'+g.sessionTag.slice(9);
+     if(g.pendingId&&g.pendingId!==id)throw Error('prior_guest_receipt_acknowledgement_required');
+     let order=await guestRpc('/api/guest-checkout',{type:'lookup',id});
+     if(!order.ok)order=await guestRpc('/api/guest-checkout',{type:'checkout',id,cart:[{id:'QA_ORIGINAL_PRODUCT',color:'',qty:1}],pricing:{shipping:{carrierId:'qa_deli',township:'ရန်ကုန်'},memberCode:null,useWallet:false,pointsUsed:0,payment:'KBZPay',couponCode:null,giftId:null},expectedTotal:63000,contact:{customer:'Synthetic receipt test',phone:'09000000000',address:'TEST ONLY DO NOT SHIP',specialNote:''}});
+     if(!order.ok||order.orderId!==id)throw Error('test_order_unconfirmed');
+     const data='iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aDBsAAAAASUVORK5CYII=';
+     const saved=await guestRpc('/api/payment-slip',{type:'slip_send',orderId:id,id:slipId,mime:'image/png',data});
+     if(!saved.ok||saved.paymentConfirmedByUpload!==false)throw Error('test_slip_unconfirmed');
+     const restored=await guestRpc('/api/payment-slip',{type:'slip_read',orderId:id,id:slipId});
+     if(!restored.ok||restored.data!==data)throw Error('test_slip_restore_unconfirmed');
+     const ack=await guestRpc('/api/guest-checkout',{type:'ack',id});if(!ack.ok)throw Error('test_receipt_ack_unconfirmed');
+     info.textContent='TEST ONLY · Prepaid Slip သိမ်းပြီး ပြန်ဖတ်နိုင်ပါပြီ · '+id+' · 63,000 Ks · ငွေမချေရသေးပါ';
+    }catch(e){info.textContent='TEST ONLY · '+String(e.message||'test_slip_unconfirmed');}finally{running=false;}
+   });
+  }
+  if(role.role==='shopper'&&role.initialized){
+   const code=document.createElement('input');code.type='password';code.autocomplete='off';code.placeholder='Test Member invite code';code.setAttribute('aria-label','Test Member invite code');bar.append(code);
+   button('Test Member ချိတ်မည်',async()=>{const r=await rpc('/api/member-enrollment',{type:'claim',code:code.value.trim()});code.value='';info.textContent=r.ok?'TEST ONLY · Member အတည်ပြုပြီးပါပြီ':'TEST ONLY · '+(r.code||'member_unconfirmed');});
+  }
+  if(role.role==='owner'&&role.initialized){
+   button('TEST Member Invite ထုတ်မည်',async()=>{if(!confirm('TEST ONLY: သီးသန့် Test shopper အကောင့်အတွက် ပိုင်ရှင်စစ်ဆေးပြီးဖြစ်ပါသလား?'))return;const r=await rpc('/api/member-enrollment',{type:'issue',identityReviewed:true});if(!r.ok){info.textContent='TEST ONLY · '+(r.code||'member_unconfirmed');return;}const input=document.createElement('input');input.readOnly=true;input.value=r.code;input.setAttribute('aria-label','One-time Test Member invite code');bar.append(input);info.textContent='TEST ONLY · တစ်ကြိမ်သုံး Invite ကို Test shopper အတွက်သာ သုံးပါ';});
+  }
   if(role.role==='owner'&&role.initialized){
    button('Guest Test စတင်မည်',async()=>{const r=await rpc('/qa-guest-enable',{type:'open'});if(!r.ok){info.textContent='TEST ONLY · '+(r.code||'Guest setup မအောင်မြင်ပါ');return;}sessionStorage.removeItem('tlm-stock-test-token');location.reload();});
    button('Telegram Test Group ရှာမည်',async()=>{

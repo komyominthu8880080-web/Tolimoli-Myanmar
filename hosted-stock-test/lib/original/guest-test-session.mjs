@@ -23,6 +23,7 @@ async function cookieIdentity(req,db,now){
  const s=await db.prepare('SELECT uid,active,expires_ms,pending_id,last_ack_id FROM bo_release_guest WHERE token_hash=?').bind(digest).first();
  return s?.active===1&&s.expires_ms>now?{row:s}:{invalid:true};
 }
+export async function verifiedHostedGuest(request,db,now){if(request.headers.has('authorization'))return null;const v=await cookieIdentity(request,db,now);return v.row?{uid:v.row.uid,role:'shopper',guest:true}:null;}
 const state=s=>({ok:true,sessionTag:s.uid,pendingId:s.pending_id??null});
 export async function releaseGuestSession({request,db,now,allowOpen=false}){
  if(request.headers.has('authorization'))return no(403,'guest_only');

@@ -4,7 +4,7 @@ import {digestBytes,encode64} from './bounded-private-media.mjs';
 export const FREE_MEDIA_MARKER='tolimoli-free-private-media-test-v1';
 const CHUNK=384*1024,MAX=4*1024*1024;
 const keyRegex=/^private-chat\/QA-CHAT-[a-f0-9]{64}\/QA-[A-Za-z0-9_-]{8,100}\/[a-f0-9]{64}$/u;
-const validKey=key=>typeof key==='string'&&keyRegex.test(key);
+const validKey=key=>typeof key==='string'&& (keyRegex.test(key)||/^private-payment\/QA-[A-Za-z0-9_-]{1,115}\/QA-[A-Za-z0-9_-]{8,100}\/[a-f0-9]{64}$/u.test(key));
 export async function createFreeD1PrivateMedia({db,businessDb,clock=Date.now}){
  if(!db?.prepare||!db?.batch||db===businessDb)return null;
  const scope=await db.prepare('SELECT marker FROM fm_scope LIMIT 2').all();

@@ -1,3 +1,4 @@
+import {hostedMemberBinding} from './hosted-member-invite.mjs';
 import schema from './schema.mjs';
 import {boundedTestApi} from './bounded-test-api.mjs';
 import {LEGACY_TEST_SCOPE} from './legacy-atomic.mjs';
@@ -35,8 +36,9 @@ export async function originalCommand({request,env,db,actor,now}){
   // does not close text chat or checkout.
   const target=await privateStore();
   const store={maxBytesByMime:target?.maxBytesByMime,async put(k,b){if(!target)throw Error('free_media_write_unconfirmed');return target.put(k,b);},async get(k){if(target){const b=await target.get(k);if(b)return b;}const r=await db.prepare('SELECT data FROM bo_test_private_objects WHERE key=?').bind(k).first();return r?Uint8Array.from(atob(r.data),x=>x.charCodeAt(0)):null;}};
+  const memberBinding=actor.uid===env.STOCK_TEST_SHOPPER_UID?await hostedMemberBinding(db,actor):{};
   const headers=new Headers(request.headers);headers.set('Origin',FENCE_TEST_ORIGIN);
   const internal=new Request(FENCE_TEST_ORIGIN+'/api/stock-v2-command',{method:'POST',headers,body:request.body,duplex:'half'});
-  return boundedTestApi({request:internal,env:{APP_ENV:'test',TLM_STOCK_FENCE_MODE:'legacy-fence-rehearsal'},binding:{mode:'isolated-test',db,privateMedia:store,verifyTestActor:async()=>({...actor,scope:LEGACY_TEST_SCOPE,...(actor.role==='shopper'?{memberCode:'QA_ORIGINAL_MEMBER',memberOwnershipVerified:true}:{})})},now});
+  return boundedTestApi({request:internal,env:{APP_ENV:'test',TLM_STOCK_FENCE_MODE:'legacy-fence-rehearsal'},binding:{mode:'isolated-test',db,privateMedia:store,verifyTestActor:async()=>({...actor,scope:LEGACY_TEST_SCOPE,...memberBinding})},now});
  }catch{return json(503,{ok:false,code:'original_test_unconfirmed'});}
 }

@@ -4,7 +4,7 @@
 import {releaseGuestSession} from './guest-test-session.mjs';
 const HOST='https://tolimoli-stock-test-20261222.pages.dev',scope='tolimoli-stock-test-20261222-dedicated-v1',database='f2613dde-8420-423c-afdb-843c2016b5fa',snapshot='c'.repeat(64);
 const no=(status,code)=>Response.json({ok:false,code},{status,headers:{'Cache-Control':'no-store'}});
-async function scoped({request,env,db}){
+export async function scoped({request,env,db}){
  if(new URL(request.url).origin!==HOST||request.method!=='POST'||request.headers.get('origin')!==HOST||env.APP_ENV!=='stock-test'||env.STOCK_TEST_SCOPE!==scope||env.STOCK_TEST_DATABASE_ID!==database||env.FIREBASE_DB_URL||env.FIREBASE_DB_SECRET)return false;
  const m=await db.prepare('SELECT marker FROM isolated_host_scope LIMIT 2').all();if(m.results.length!==1||m.results[0].marker!==scope)return false;
  const o=await db.prepare('SELECT source_sha FROM bo_opening_receipt LIMIT 2').all();return o.results.length===1&&o.results[0].source_sha===snapshot;
