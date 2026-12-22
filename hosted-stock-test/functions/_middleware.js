@@ -1,3 +1,4 @@
+import {runDedicatedTelegramTest} from '../lib/original/telegram-dedicated-test.mjs';
 import {originalCommand} from '../lib/original/entry.mjs';
 import {pendingLifecycle} from '../lib/pending/lifecycle.mjs';
 import {integrationLifecycle} from '../lib/integration/lifecycle.mjs';
@@ -25,7 +26,7 @@ function routingClaims(authorization,now){
   return {jwt,claims:c};
  }catch{return null;}
 }
-export async function hostedStock({request,env,next},{transport=fetch,clock=Date.now}={}){
+export async function hostedStock({request,env,next},{transport=fetch,telegramTransport=fetch,clock=Date.now}={}){
  const u=new URL(request.url);
  if(u.origin!==ORIGIN)return out(404,{success:false,code:'test_host_only'});
  if(originalPaths.test(u.pathname)&&['GET','HEAD'].includes(request.method)&&(!u.search||/^\?v=[A-Za-z0-9_-]+$/.test(u.search))){
@@ -39,7 +40,7 @@ export async function hostedStock({request,env,next},{transport=fetch,clock=Date
  if(!configOK(env))return out(503,{success:false,code:'dedicated_test_not_configured'});
  const db=env.TLM_STOCK_V2_QA_DB;
  if(u.pathname==='/qa-config'&&request.method==='GET')return out(200,{success:true,projectId:PROJECT,apiKey:env.STOCK_TEST_FIREBASE_WEB_API_KEY});
- if(!['/api/release-checkout','/qa-bootstrap','/qa-bounded-benchmark','/qa-bounded-admin','/qa-integration-lifecycle','/qa-pending-lifecycle','/qa-original-setup','/qa-original-role','/api/stock-v2-command'].includes(u.pathname)||request.method!=='POST')return out(410,{success:false,code:'legacy_writer_disabled'});
+ if(!['/api/release-checkout','/qa-bootstrap','/qa-bounded-benchmark','/qa-bounded-admin','/qa-integration-lifecycle','/qa-pending-lifecycle','/qa-original-setup','/qa-original-role','/api/stock-v2-command','/qa-telegram-notify'].includes(u.pathname)||request.method!=='POST')return out(410,{success:false,code:'legacy_writer_disabled'});
  if(u.pathname==='/api/release-checkout'){
  try{
   const m=await db.prepare('SELECT marker FROM isolated_host_scope LIMIT 2').all();
@@ -63,6 +64,9 @@ export async function hostedStock({request,env,next},{transport=fetch,clock=Date
   const result=await verified.json(),user=Array.isArray(result.users)&&result.users.length===1?result.users[0]:null;
   if(!user||user.localId!==r.claims.sub||user.disabled===true||(user.validSince!=null&&(!Number.isFinite(Number(user.validSince))||Number(user.validSince)>r.claims.auth_time)))return out(401,{success:false,code:'test_identity_required'});
  }catch{return out(503,{success:false,code:'test_identity_unavailable'});}
+ if(u.pathname==='/qa-telegram-notify'){
+  const notification=await runDedicatedTelegramTest({request,env,db,actor:{role,uid:r.claims.sub},transport:telegramTransport,now:clock()});return out(notification.status,notification);
+ }
  if(['/qa-original-setup','/qa-original-role','/api/stock-v2-command'].includes(u.pathname)){
   const actualRole=role==='packing'?'shopper':role;
   const response=await originalCommand({request,env,db,actor:{role:actualRole,uid:r.claims.sub},now:clock()});return new Response(response.body,{status:response.status,headers:hardened(response.headers)});

@@ -75,6 +75,21 @@
    }
   }
   if(role.role==='owner'&&!role.initialized)button('Test စတင်မည်',async()=>{const result=await rpc('/qa-original-setup',{type:'setup'});if(result.ok)location.reload();else info.textContent+=' · Test setup မအောင်မြင်ပါ';});
+  if(role.role==='owner'&&role.initialized){
+   button('Telegram Test Group ရှာမည်',async()=>{
+    const r=await rpc('/qa-telegram-notify',{type:'discover'});info.textContent=r.ok?'TEST ONLY · Group ID: '+r.groupId:'TEST ONLY · '+(r.code||'Test group မတွေ့ပါ');
+   });
+   button('Telegram Test အကောင့်စစ်မည်',async()=>{
+    const r=await rpc('/qa-telegram-notify',{type:'verify'});info.textContent=r.ok?'TEST ONLY · Telegram Test bot/group အတည်ပြုပြီး':'TEST ONLY · '+(r.code||'Telegram connection မအောင်မြင်ပါ');
+   });
+   for(const kind of ['order','chat'])button('Telegram Test '+kind+' ပို့မည်',async()=>{
+    const events=await rpc('/qa-telegram-notify',{type:'events'});
+    const eventId=events[kind==='order'?'orders':'chats']?.[0];
+    if(!events.ok||!eventId){info.textContent='TEST ONLY · '+(events.code||'Test event မရှိပါ');return;}
+    const r=await rpc('/qa-telegram-notify',{type:'notify',eventKind:kind,eventId});
+    info.textContent=r.ok?'TEST ONLY · Telegram '+kind+' အတည်ပြုပြီး'+(r.replayed?' (တစ်ကြိမ်သာ)':''):'TEST ONLY · '+(r.code||'Telegram မအောင်မြင်ပါ');
+   });
+  }
   if(role.role==='owner'&&role.initialized)button('Admin Test Dashboard',async()=>{
     const r=await rpc('/qa-original-role',{type:'role'});if(!r.ok||r.role!=='owner'||!r.initialized)return;
     await window.tlmLegacyBoundedReady;
