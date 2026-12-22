@@ -19,14 +19,43 @@
   const button=(name,fn)=>{const b=document.createElement('button');b.textContent=name;b.style.cssText='margin:4px;padding:6px;background:white;color:black;border:0;border-radius:4px';b.onclick=fn;bar.append(b);};
   button('Test login',()=>location.assign('/'));button('ထွက်မည်',()=>{sessionStorage.removeItem('tlm-stock-test-token');location.assign('/')});
   document.body.prepend(bar);
+  // Synthetic-only checkout: never display an actual payment destination,
+  // open a social delivery route, or accept a real payment slip in this preview.
+  const testCss=document.createElement('style');
+  testCss.textContent='#payMethod_kpay,#payMethod_wave,#payMethod_banking,#paymentQrContainer,#slipUploadSection,#tlmCartViberBtn,#tlmCartTelegramBtn{display:none!important}';
+  document.head.append(testCss);
+  document.addEventListener('click',e=>{
+   if(e.target.closest?.('#tlmCartViberBtn,#tlmCartTelegramBtn,#payMethod_kpay,#payMethod_wave,#payMethod_banking')){e.preventDefault();e.stopImmediatePropagation();}
+  },true);
   const role=await ready;
   if(!role.ok){info.textContent+='Test အကောင့်ဝင်ရန်လိုပါသည်';return;}
   info.textContent+=' · '+role.role;
+  if(role.role==='shopper'&&role.initialized){
+   await window.tlmLegacyBoundedReady;
+   const checkout=window.tlmLegacyCheckoutUi;
+   let confirmedId=null;
+   if(checkout){
+    const present=result=>{
+     if(result.ok){confirmedId=result.orderId;info.textContent='TEST ONLY · Order သိမ်းပြီးပါပြီ: '+result.orderId+' · '+result.total+' Ks';}
+     else info.textContent='TEST ONLY · '+(result.reason||'order_not_confirmed');
+     const b=document.getElementById('btnSubmitOrder');
+     if(b){b.disabled=false;b.textContent='အော်ဒါ တင်လိုက်မည်';}
+     return result;
+    };
+    window.tlmLegacyCheckoutUi=Object.freeze({...checkout,checkoutFromStorefront:async args=>present(await checkout.checkoutFromStorefront(args))});
+    button('Test အော်ဒါ ပြန်စစ်မည်',async()=>present(await checkout.recover()));
+    button('Test receipt အတည်ပြုပြီး ခြင်းရှင်းမည်',async()=>{
+     if(!confirmedId){info.textContent='TEST ONLY · အော်ဒါ အရင်ပြန်စစ်ပါ';return;}
+     const r=await checkout.acknowledgeReceipt(confirmedId);if(!r.ok){present(r);return;}
+     confirmedId=null;cart=[];if(typeof saveCart==='function')saveCart();if(typeof updateCartBadge==='function')updateCartBadge();if(typeof renderCartUI==='function')renderCartUI();info.textContent='TEST ONLY · Receipt အတည်ပြုပြီးပါပြီ';
+    });
+   }
+  }
   if(role.role==='owner'&&role.initialized){
    await window.tlmLegacyBoundedReady;
    const bridge=window.tlmLegacyAdminUi;
    if(bridge){
-    const notice=msg=>{info.textContent='TEST ONLY · '+msg;};
+    const notice=msg=>{info.textContent='TEST ONLY · '+msg;const status=document.getElementById('qa-admin-status');if(status)status.textContent=info.textContent;};
     const settle=async(result)=>{
      if(!result.ok){notice('Stock မသိမ်းရသေးပါ: '+(result.reason||'save_unconfirmed'));return result;}
      // A confirmed write is not repeated when the following read fails.
@@ -54,7 +83,32 @@
     if(!catalog.ok)return;products=catalog.rows;
     const history=await window.fetchAdminOrdersWithPin();
     if(!history.ok)return;
-    window.openModal('adminModal');if(typeof renderAdminProducts==='function')renderAdminProducts();if(typeof renderAdminOrders==='function')renderAdminOrders();
+    bar.style.zIndex='1';window.openModal('adminModal');if(typeof renderAdminProducts==='function')renderAdminProducts();if(typeof renderAdminOrders==='function')renderAdminOrders();
+    // Legacy performance wrappers can leave the initially opened product tab
+    // visible because important display overrides survive the normal switch.
+    const admin=document.getElementById('adminModal');
+    if(!document.getElementById('qa-admin-status')){
+     const status=document.createElement('div');status.id='qa-admin-status';status.setAttribute('role','status');status.style.cssText='padding:8px;color:#ffe7a4;background:#702d15;text-align:center';status.textContent='TEST ONLY · စမ်းသပ် Admin';
+     (admin.querySelector('.modal-content')||admin).prepend(status);
+    }
+    if(!admin.dataset.qaTabsBound){
+     admin.dataset.qaTabsBound='1';
+     admin.addEventListener('click',async e=>{
+      const nav=e.target.closest?.('button.admin-nav-btn');if(!nav)return;
+      const m=/switchAdminTab\('([A-Za-z0-9_]+)'/.exec(nav.getAttribute('onclick')||'');if(!m)return;
+      const selected=admin.querySelector('#'+m[1]+'.admin-tab');if(!selected)return;
+      e.preventDefault();e.stopImmediatePropagation();
+      const who=await rpc('/qa-original-role',{type:'role'});if(!who.ok||who.role!=='owner')return;
+      for(const t of admin.querySelectorAll('.admin-tab')){t.classList.toggle('active',t===selected);t.style.setProperty('display',t===selected?'block':'none','important');}
+      for(const b of admin.querySelectorAll('.admin-nav-btn'))b.classList.toggle('active',b===nav);
+      if(m[1]==='ordersTab'){await window.fetchAdminOrdersWithPin();if(typeof renderAdminOrders==='function')renderAdminOrders();}
+      else if(m[1]==='productsTab'&&typeof renderAdminProducts==='function')renderAdminProducts();
+      else if(m[1]==='customersTab'&&typeof renderAdminCustomers==='function')renderAdminCustomers();
+      else if(m[1]==='liveChatAdminTab'&&typeof renderAdminChatSessionsList==='function')renderAdminChatSessionsList();
+      else if(m[1]==='stockTab'&&typeof renderStockTable==='function')renderStockTable();
+      else if(m[1]==='analyticsTab'&&typeof renderAnalytics==='function')renderAnalytics();
+     },true);
+    }
   });
  });
 })();
