@@ -560,7 +560,7 @@ document.addEventListener('click', (e) => {
 // === TLM PAYMENT COPY + CHECKOUT AUTOSAVE ===
 (function () {
   function attachPaymentCopyButtons() {
-    const num = '09768124433';
+    const num = '09000000000';
     document.querySelectorAll('#checkoutModal *, #cartModal *').forEach((el) => {
       if (el.children.length === 0 && el.textContent.trim() === num && !el.dataset.tlmCopyAdded) {
         el.dataset.tlmCopyAdded = '1';

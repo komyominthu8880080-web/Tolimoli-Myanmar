@@ -56,12 +56,16 @@
   };
   try{await contentPublic();}catch{}
   if(role.ok&&role.role==='owner'&&role.initialized){
-   const key='tlm-qa-content-pending-v1',cache={article:[],news:[],quick_reply:[],faq:[],keyword:[]};
+   const key='tlm-qa-content-pending-v1',cache={article:[],news:[],quick_reply:[],faq:[],keyword:[],qr_config:[]};
    const field=id=>document.getElementById(id)?.value.trim()||'';
    const bodyOf=(kind,r)=>Object.fromEntries(Object.entries(r).filter(([k])=>!['id','version','status'].includes(k)));
-   const sayContent=m=>{info.textContent='TEST ONLY · '+m;};
+   const sayContent=m=>{info.textContent='TEST ONLY · '+m;const status=document.getElementById('qaQrStatus');if(status)status.textContent=info.textContent;};
    const adminContent=async()=>{
     for(const k of Object.keys(cache))cache[k]=await contentList(k,true);
+    const buttonQr=document.querySelector('button[onclick="saveChatQrAccountsConfig()"]');
+    if(buttonQr&&!document.getElementById('qaQrStatus')){const status=document.createElement('p');status.id='qaQrStatus';status.setAttribute('role','status');buttonQr.after(status);const refresh=document.createElement('button');refresh.type='button';refresh.textContent='QR Test စာရင်းပြန်ဖတ်မည်';refresh.onclick=()=>adminContent().then(()=>sayContent('Content စာရင်း ပြန်ဖတ်ပြီး')).catch(()=>sayContent('content_list_unconfirmed'));status.after(refresh);const recover=document.createElement('button');recover.type='button';recover.textContent='QR Test သိမ်းပြီးမှု ပြန်စစ်မည်';recover.onclick=()=>write(null,null,null,null,true);refresh.after(recover);}
+    const qr=cache.qr_config[0]||{kpayName:'TEST ONLY - DO NOT PAY',kpayPhone:'09000000000',waveName:'TEST ONLY - DO NOT PAY',wavePhone:'09000000000'};
+    for(const [id,v] of Object.entries({cfgChatKpayName:qr.kpayName,cfgChatKpayPhone:qr.kpayPhone,cfgChatWaveName:qr.waveName,cfgChatWavePhone:qr.wavePhone})){const x=document.getElementById(id);if(x)x.value=v;}
     window.__tlmSetTestArticles?.(cache.article.filter(x=>x.status!=='archived'));
     if(typeof renderAdminArticleList==='function')renderAdminArticleList();
     if(typeof renderLinkedProductArticles==='function')renderLinkedProductArticles();
@@ -82,7 +86,7 @@
     try{return await navigator.locks.request('tlm-qa-content-write',async()=>{
      let pending=JSON.parse(localStorage.getItem(key)||'null');
      if(pending&&!recover){sayContent('ယခင် သိမ်းဆည်းမှု အရင်ပြန်စစ်ပါ');return;}
-     if(!pending&&!recover){pending={type:'save',kind,id:'QA-CONTENT-OP-'+crypto.randomUUID(),itemId:row?.id||'QA-CONTENT-'+crypto.randomUUID(),expectedVersion:row?.version??-1,status,body};localStorage.setItem(key,JSON.stringify(pending));if(localStorage.getItem(key)!==JSON.stringify(pending))throw Error('content_journal_unconfirmed');}
+     if(!pending&&!recover){pending={type:'save',kind,id:'QA-CONTENT-OP-'+crypto.randomUUID(),itemId:kind==='qr_config'?'QA-QR-CONFIG':(row?.id||'QA-CONTENT-'+crypto.randomUUID()),expectedVersion:row?.version??-1,status,body};localStorage.setItem(key,JSON.stringify(pending));if(localStorage.getItem(key)!==JSON.stringify(pending))throw Error('content_journal_unconfirmed');}
      if(!pending){sayContent('ပြန်စစ်ရန် မှတ်တမ်းမရှိပါ');return;}
      const r=await contentFetch('/api/content-admin',pending);if(!r.ok||r.id!==pending.itemId){if(r.code==='content_request_invalid')localStorage.removeItem(key);sayContent(r.code||'content_save_unconfirmed');return;}
      localStorage.removeItem(key);sayContent('Content အတည်ပြု သိမ်းပြီးပါပြီ');await adminContent();return r;
@@ -100,7 +104,10 @@
    window.saveAdminQuickReplyFromTab=async()=>{const r=await write('quick_reply',null,'published',{title:field('newAdminQuickTitle'),text:field('newAdminQuickText')});if(r?.ok)for(const id of ['newAdminQuickTitle','newAdminQuickText'])document.getElementById(id).value='';};
    // The legacy admin script loads lazily. Reinstall these scoped handlers
    // after opening Admin, so its cached localStorage writer cannot replace them.
-   window.tlmApplyHostedBotControls=()=>{window.addNewFaqChipConfig=async()=>{const r=await write('faq',null,'published',{title:field('newFaqBtnTitle'),answer:field('newFaqAnswer')});if(r?.ok)for(const id of ['newFaqBtnTitle','newFaqAnswer'])document.getElementById(id).value='';};window.addNewKeywordReplyRule=async()=>{const r=await write('keyword',null,'published',{key:field('newKeywordRuleKey'),answer:field('newKeywordRuleAns')});if(r?.ok)for(const id of ['newKeywordRuleKey','newKeywordRuleAns'])document.getElementById(id).value='';};window.renderAdminBotConfigUI=()=>adminContent().catch(()=>sayContent('content_list_unconfirmed'));};
+   window.tlmApplyHostedBotControls=()=>{
+    window.saveChatQrAccountsConfig=()=>write('qr_config',cache.qr_config[0]||null,'published',{kpayName:field('cfgChatKpayName'),kpayPhone:field('cfgChatKpayPhone'),waveName:field('cfgChatWaveName'),wavePhone:field('cfgChatWavePhone')});
+    window.sendSmartQrCard=(_session,bank)=>{if(!['kpay','wave'].includes(bank))return;const input=document.getElementById('adminChatReplyInput');if(input){input.value='TEST ONLY · '+(bank==='kpay'?'KBZPay':'WavePay')+' · DO NOT PAY';input.dispatchEvent(new Event('input',{bubbles:true}));sayContent('TEST QR စာသားသာဖြည့်ပြီး၊ မပို့ရသေးပါ');}};
+    window.addNewFaqChipConfig=async()=>{const r=await write('faq',null,'published',{title:field('newFaqBtnTitle'),answer:field('newFaqAnswer')});if(r?.ok)for(const id of ['newFaqBtnTitle','newFaqAnswer'])document.getElementById(id).value='';};window.addNewKeywordReplyRule=async()=>{const r=await write('keyword',null,'published',{key:field('newKeywordRuleKey'),answer:field('newKeywordRuleAns')});if(r?.ok)for(const id of ['newKeywordRuleKey','newKeywordRuleAns'])document.getElementById(id).value='';};window.renderAdminBotConfigUI=()=>adminContent().catch(()=>sayContent('content_list_unconfirmed'));};
    window.tlmApplyHostedBotControls();
    window.renderAdminNewsList=()=>adminContent().catch(()=>sayContent('content_list_unconfirmed'));
    window.tlmRefreshHostedContent=adminContent;await adminContent().catch(()=>{});

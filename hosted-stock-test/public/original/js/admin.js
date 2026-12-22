@@ -1129,7 +1129,7 @@ function printOrderWaybill(orderId) {
 
         <div class="footer">
           ကျေးဇူးတင်ပါသည် • Tolimoli Myanmar<br>
-          အရေးပေါ်ဖုန်း: 09768124433
+          အရေးပေါ်ဖုန်း: 09000000000
         </div>
       <footer id="seoBrandDirectory" style="max-width:1100px; margin:24px auto 90px; padding:16px 14px; border-top:1px solid rgba(212,175,55,0.2); color:#94a3b8; font-size:12px; line-height:1.7;">
         </body>
@@ -2754,11 +2754,11 @@ function onSearchCompanyTown(cIdx, query) {
       botConfig.tgToken = document.getElementById('cfgTgBotToken').value.trim();
       botConfig.tgChatId = document.getElementById('cfgTgChatId').value.trim();
       botConfig.imgbbKey = document.getElementById('cfgImgbbApiKey').value.trim();
-      botConfig.ownerPhone = document.getElementById('cfgOwnerPhone').value.trim() || '09768124433';
-      botConfig.kpayPhone = document.getElementById('cfgKpayPhone').value.trim() || '09768124433';
-      botConfig.kpayName = document.getElementById('cfgKpayName').value.trim() || 'Ma Win Win Myint';
-      botConfig.wavePhone = document.getElementById('cfgWavePhone').value.trim() || '09768124433';
-      botConfig.waveName = document.getElementById('cfgWaveName').value.trim() || 'Nu Nu Htwe';
+      botConfig.ownerPhone = document.getElementById('cfgOwnerPhone').value.trim() || '09000000000';
+      botConfig.kpayPhone = document.getElementById('cfgKpayPhone').value.trim() || '09000000000';
+      botConfig.kpayName = document.getElementById('cfgKpayName').value.trim() || 'TEST ONLY - DO NOT PAY';
+      botConfig.wavePhone = document.getElementById('cfgWavePhone').value.trim() || '09000000000';
+      botConfig.waveName = document.getElementById('cfgWaveName').value.trim() || 'TEST ONLY - DO NOT PAY';
       botConfig.promoText = document.getElementById('cfgPromoText').value.trim();
       botConfig.promoEnable = document.getElementById('cfgPromoEnable').checked;
       botConfig.minOrderAmount = Number(document.getElementById('cfgMinOrderAmount')?.value) || 0;

@@ -8,8 +8,9 @@ const key=s=>typeof s==='string'&&/^QA-[A-Za-z0-9_-]{1,115}$/u.test(s);
 const text=(s,max)=>typeof s==='string'&&s.length<=max&&!/[<>&"'\\\u0000-\u001f]/u.test(s);
 const safeRich=s=>typeof s==='string'&&s.length<=20000&&!/[\\\u0000-\u0008\u000b\u000c\u000e-\u001f]/u.test(s)&&!/[<>]/u.test(s.replace(/<\/?(?:p|b|strong|i|em|ul|ol|li|h2|h3|blockquote)>|<br\s*\/?>/giu,''));
 const image=s=>s===''||s==='/original/logo.webp';
-const kinds=new Set(['article','news','quick_reply','faq','keyword']);
+const kinds=new Set(['article','news','quick_reply','faq','keyword','qr_config']);
 function validate(kind,c){
+ if(kind==='qr_config')return exact(c,['kpayName','kpayPhone','waveName','wavePhone'])&&[c.kpayName,c.waveName].every(x=>typeof x==='string'&&/^TEST ONLY - DO NOT PAY(?: [A-Z]{1,12})?$/u.test(x))&&c.kpayPhone==='09000000000'&&c.wavePhone==='09000000000';
  if(kind==='article')return exact(c,['title','type','category','relatedProduct','coverImage','directVideo','summary','content','socialLinks','isPinned'])&&text(c.title,160)&&!!c.title.trim()&&text(c.type,80)&&text(c.category,80)&&text(c.relatedProduct,120)&&image(c.coverImage)&&c.directVideo===''&&text(c.summary,500)&&safeRich(c.content)&&Array.isArray(c.socialLinks)&&c.socialLinks.length===0&&typeof c.isPinned==='boolean';
  if(kind==='news')return exact(c,['title','desc','image','link'])&&text(c.title,160)&&!!c.title.trim()&&text(c.desc,500)&&image(c.image)&&c.link==='';
  if(kind==='faq')return exact(c,['title','answer'])&&text(c.title,120)&&!!c.title.trim()&&text(c.answer,2000)&&!!c.answer.trim();
@@ -40,6 +41,7 @@ botSchema.push(
  "CREATE TRIGGER IF NOT EXISTS bo_bot_answer_no_update BEFORE UPDATE ON bo_bot_answers BEGIN SELECT RAISE(ABORT,'immutable_bot_answer'); END",
  "CREATE TRIGGER IF NOT EXISTS bo_bot_answer_no_delete BEFORE DELETE ON bo_bot_answers BEGIN SELECT RAISE(ABORT,'immutable_bot_answer'); END"
 );
+const qrSchema=schema.map(q=>q.replaceAll('bo_content_','bo_qr_').replace("'article','news','quick_reply'","'qr_config'"));
 const botKinds=new Set(['faq','keyword']);
 export async function hostedContent({request,env,db,actor=null,now}){
  try{
@@ -49,9 +51,9 @@ export async function hostedContent({request,env,db,actor=null,now}){
   const reader=request.body?.getReader(),decoder=new TextDecoder('utf-8',{fatal:true});let txt='',size=0;if(!reader)return no(400,'content_request_invalid');
   for(;;){const v=await reader.read();if(v.done)break;size+=v.value.byteLength;if(size>64000){await reader.cancel();return no(413,'content_request_limit');}txt+=decoder.decode(v.value,{stream:true});}txt+=decoder.decode();
   const c=JSON.parse(txt);if(!kinds.has(c?.kind))return no(400,'content_request_invalid');
-  if(!owner&&c.kind==='quick_reply')return no(403,'content_owner_required');
-  const bot=botKinds.has(c.kind),items=bot?'bo_bot_items':'bo_content_items',events=bot?'bo_bot_events':'bo_content_events';
-  if(owner)await db.batch((bot?botSchema:schema).map(q=>db.prepare(q)));
+  if(!owner&&['quick_reply','qr_config'].includes(c.kind))return no(403,'content_owner_required');
+  const bot=botKinds.has(c.kind),qr=c.kind==='qr_config',items=qr?'bo_qr_items':bot?'bo_bot_items':'bo_content_items',events=qr?'bo_qr_events':bot?'bo_bot_events':'bo_content_events';
+  if(owner)await db.batch((qr?qrSchema:bot?botSchema:schema).map(q=>db.prepare(q)));
   if(!owner&&c.kind==='keyword'){
    if(c.type!=='match'||!exact(c,['type','kind','text'])||typeof c.text!=='string'||c.text.length>500||!c.text.trim())return no(403,'content_owner_required');
    if(!await db.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name='bo_bot_items'").first())return yes({answer:null});
@@ -70,6 +72,7 @@ export async function hostedContent({request,env,db,actor=null,now}){
    return yes({rows,next:list.length>c.limit?rows.at(-1).id:null});
   }
   if(!owner||c.type!=='save'||!exact(c,['type','kind','id','itemId','expectedVersion','status','body'])||!key(c.id)||!key(c.itemId)||request.headers.get('idempotency-key')!==c.id||!Number.isInteger(c.expectedVersion)||c.expectedVersion< -1||!['draft','published','archived'].includes(c.status)||c.status==='archived'&&c.expectedVersion===-1||!validate(c.kind,c.body))return no(400,'content_request_invalid');
+  if(qr&&(c.itemId!=='QA-QR-CONFIG'||c.status!=='published'))return no(400,'content_request_invalid');
   const body=JSON.stringify(c.body),same=r=>r?.uid===actor.uid&&r.kind===c.kind&&r.item_id===c.itemId&&r.expected_version===c.expectedVersion&&r.status===c.status&&r.body===body;
   const prior=await db.prepare(`SELECT * FROM ${events} WHERE id=?`).bind(c.id).first();if(prior)return same(prior)?yes({id:c.itemId,version:c.expectedVersion+1,replayed:true}):no(409,'content_request_id_reused');
   if(c.status==='archived'){const current=await db.prepare(`SELECT body FROM ${items} WHERE kind=? AND id=? AND version=?`).bind(c.kind,c.itemId,c.expectedVersion).first();if(!current||current.body!==body)return no(409,'content_archive_requires_current_body');}

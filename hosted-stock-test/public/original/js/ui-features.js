@@ -232,20 +232,20 @@ function renderDynamicPaymentQR(paymentType, totalAmount) {
   let badgeColor = '';
   let title = '';
   let accName = '';
-  const phone = '09768124433';
+  const phone = '09000000000';
 
   // KBZPay / kpay စစ်ဆေးခြင်း
   if (type.includes('kbz') || type.includes('kpay')) {
     title = 'KBZPay ဖြင့် ငွေပေးချေရန်';
     badgeColor = '#10529e';
-    accName = 'Ma Win Win Myint';
+    accName = 'TEST ONLY - DO NOT PAY';
     qrPayload = `kpay://transfer?phone=${phone}&amount=${totalAmount}&name=${encodeURIComponent(accName)}`;
   } 
   // WavePay / wave စစ်ဆေးခြင်း
   else if (type.includes('wave')) {
     title = 'WavePay ဖြင့် ငွေပေးချေရန်';
     badgeColor = '#ffd000';
-    accName = 'Nu Nu Htwe';
+    accName = 'TEST ONLY - DO NOT PAY';
     qrPayload = `wavepay://transfer?phone=${phone}&amount=${totalAmount}&name=${encodeURIComponent(accName)}`;
   } else {
     // Banking သို့မဟုတ် COD ဖြစ်ပါက QR ရှင်းလင်းထားမည်
@@ -1135,37 +1135,37 @@ function checkUrlForArticle() {
 const PAYMENT_ACCOUNTS = {
   kpay: {
     title: "KBZPay",
-    name: "Ma Win Win Myint",
-    account: "09768124433",
-    qr: "/kpay-qr.webp?v=2",
+    name: "TEST ONLY - DO NOT PAY",
+    account: "09000000000",
+    qr: "/original/logo.webp",
     theme: "#0284c7"
   },
   wave: {
     title: "WavePay",
-    name: "Nu Nu Htwe",
-    account: "09768124433",
-    qr: "/wave-qr.webp?v=2",
+    name: "TEST ONLY - DO NOT PAY",
+    account: "09000000000",
+    qr: "/original/logo.webp",
     theme: "#eab308"
   },
   cbpay: {
     title: "CB Pay",
-    name: "U MYO MIN THU",
-    account: "09421334455",
-    qr: "/cbpay-qr.webp?v=2",
+    name: "TEST ONLY - DO NOT PAY",
+    account: "09000000000",
+    qr: "/original/logo.webp",
     theme: "#0284c7"
   },
   ayapay: {
     title: "AYA Pay",
-    name: "MYO MIN THU",
-    account: "09421334455",
-    qr: "/ayapay-qr.webp?v=2",
+    name: "TEST ONLY - DO NOT PAY",
+    account: "09000000000",
+    qr: "/original/logo.webp",
     theme: "#ef4444"
   },
   uabpay: {
     title: "UAB Pay",
-    name: "Myo Min Thu",
-    account: "09444744493",
-    qr: "/uabpay-qr.webp?v=2",
+    name: "TEST ONLY - DO NOT PAY",
+    account: "09000000000",
+    qr: "/original/logo.webp",
     theme: "#8b5cf6"
   }
 };
@@ -2158,7 +2158,7 @@ async function forceOpenAdminDashboard() {
           fbDb.ref(`support_chats/${sid}`).update({ awaySentForTs: d.lastUpdate });
           fbDb.ref(`support_chats/${sid}/messages`).push({
             sender: 'admin',
-            text: '⏳ လူကြီးမင်း၏ မေးမြန်းမှုကို Admin မှ မကြာမီ ပြန်လည်ဖြေကြားပေးပါမည်။ အရေးကြီးပါက ဖုန်း/Viber/Telegram (09768124433) သို့လည်း တိုက်ရိုက်ဆက်သွယ်နိုင်ပါသည်ခင်ဗျာ။',
+            text: '⏳ လူကြီးမင်း၏ မေးမြန်းမှုကို Admin မှ မကြာမီ ပြန်လည်ဖြေကြားပေးပါမည်။ အရေးကြီးပါက ဖုန်း/Viber/Telegram (09000000000) သို့လည်း တိုက်ရိုက်ဆက်သွယ်နိုင်ပါသည်ခင်ဗျာ။',
             timeStr: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
             timestamp: Date.now()
           });
@@ -2465,8 +2465,8 @@ async function forceOpenAdminDashboard() {
 
 (function initAdvancedSalesAndRadarSuite() {
   window.chatQrAccountsCache = {
-    kpay: { bank: 'KBZPay', name: 'Ma Win Win Myint', phone: '09768124433', qr: 'kpay-qr.webp' },
-    wave: { bank: 'WavePay', name: 'Nu Nu Htwe', phone: '09768124433', qr: 'wave-qr.webp' }
+    kpay: { bank: 'KBZPay', name: 'TEST ONLY - DO NOT PAY', phone: '09000000000', qr: '/original/logo.webp' },
+    wave: { bank: 'WavePay', name: 'TEST ONLY - DO NOT PAY', phone: '09000000000', qr: '/original/logo.webp' }
   };
   window.adminInboxFilterMode = 'active'; // 'active' or 'done'
   window.addChatProductToRealCart = function(pId, pSku, pName, pPrice, pImg) {
@@ -2722,48 +2722,9 @@ async function forceOpenAdminDashboard() {
     if (confirm('ဤ Quick Reply ကို ဖျက်မှာ သေချာပါသလား?')) fbDb.ref(`chat_quick_replies/${key}`).remove();
   };
 
-  window.saveChatQrAccountsConfig = function() {
-    const kpay = {
-      bank: 'KBZPay',
-      name: (document.getElementById('cfgChatKpayName')?.value || 'Ma Win Win Myint').trim(),
-      phone: (document.getElementById('cfgChatKpayPhone')?.value || '09768124433').trim(),
-      qr: 'kpay-qr.webp'
-    };
-    const wave = {
-      bank: 'WavePay',
-      name: (document.getElementById('cfgChatWaveName')?.value || 'Nu Nu Htwe').trim(),
-      phone: (document.getElementById('cfgChatWavePhone')?.value || '09768124433').trim(),
-      qr: 'wave-qr.webp'
-    };
-    fbDb.ref('chat_qr_accounts').set({ kpay, wave }).then(() => alert('✅ ငွေလွှဲအကောင့်များ သိမ်းဆည်းပြီးပါပြီ!'));
-  };
-
-  // ၂။ QR Card ပို့ရာတွင် စိတ်ကြိုက်ပြင်ထားသော အကောင့် + Copy ခလုတ် သုံးရန် Override လုပ်ခြင်း
-  window.sendSmartQrCard = function(sessionId, bank = 'kpay') {
-    if (typeof fbDb === 'undefined') return;
-    const info = bank === 'wave' ? window.chatQrAccountsCache.wave : window.chatQrAccountsCache.kpay;
-    fbDb.ref(`support_chats/${sessionId}/messages`).push({
-      sender: 'admin',
-      text: `${info.bank} ငွေလွှဲအကောင့်`,
-      mediaUrl: info.qr,
-      mediaType: 'qr_card',
-      cardData: info,
-      timeStr: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-      timestamp: Date.now()
-    });
-    fbDb.ref(`support_chats/${sessionId}`).update({ lastMessage: `💳 ${info.bank} QR ကတ် ပို့လိုက်သည်`, lastSender: 'admin', lastUpdate: Date.now() });
-    fbDb.ref(`support_chats/${sessionId}/telegramThreadId`).once('value').then(snap => {
-      fetch('/api/telegram-webhook', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          action: 'sendLiveChat',
-          topicId: snap.val() || null,
-          messageText: `👑 <b>[Admin မှ ${info.bank} ငွေလွှဲကတ် ပို့လိုက်ပါသည်]</b>\n🏦 <b>${info.bank}</b>\n👤 အမည်: <b>${info.name}</b>\n📞 ဖုန်း: <code>${info.phone}</code>`
-        })
-      }).catch(() => {});
-    });
-  };
+  // The isolated preview never writes a legacy payment destination or sends a QR.
+  window.saveChatQrAccountsConfig = function() { alert('TEST ONLY · Payment config unavailable'); };
+  window.sendSmartQrCard = function() { alert('TEST ONLY · DO NOT PAY'); };
 
   window.copyChatQrPhone = function(btn, phoneNum) {
     navigator.clipboard.writeText(phoneNum).then(() => {

@@ -743,16 +743,16 @@ window.addEventListener('load', function() {
   tgToken: '',     // ဘာမှ မထည့်ရပါ (Backend မှ သုံးမည်)
   tgChatId: '',    // ဘာမှ မထည့်ရပါ (Backend မှ သုံးမည်)
   imgbbKey: '',    // ဘာမှ မထည့်ရပါ (Backend မှ သုံးမည်)
-  ownerPhone: '09768124433',
-  kpayPhone: '09768124433',
-  kpayName: 'Ma Win Win Myint',
-  wavePhone: '09768124433',
-  waveName: 'Nu Nu Htwe',
+  ownerPhone: '09000000000',
+  kpayPhone: '09000000000',
+  kpayName: 'TEST ONLY - DO NOT PAY',
+  wavePhone: '09000000000',
+  waveName: 'TEST ONLY - DO NOT PAY',
   promoText: '🔥 Tolimoli Myanmar မှ ကြိုဆိုပါသည်! ကုန်ပစ္စည်းအသစ်များ ရောက်ရှိပါသည်။',
   promoEnable: true,
   minOrderAmount: 0,
   newsTitle: '📢 ဆိုင်သတင်းနှင့် အသိပေးချက်များ',
-  newsBody: '• ကုန်ပစ္စည်းများအားလုံးကို Cosmetics အမည်ဖြင့် လျှို့ဝှက်ထုပ်ပိုး ပေးပို့ပါသည်။\n• KPay / WavePay ငွေလွှဲရာတွင် ဖုန်းနံပါတ် 09768124433 သို့သာ လွှဲပေးပါရန် မေတ္တာရပ်ခံအပ်ပါသည်။',
+  newsBody: '• ကုန်ပစ္စည်းများအားလုံးကို Cosmetics အမည်ဖြင့် လျှို့ဝှက်ထုပ်ပိုး ပေးပို့ပါသည်။\n• KPay / WavePay ငွေလွှဲရာတွင် ဖုန်းနံပါတ် 09000000000 သို့သာ လွှဲပေးပါရန် မေတ္တာရပ်ခံအပ်ပါသည်။',
   newsEnable: true,
   autoHideOutOfStock: true,
   trustEnable: true
@@ -2310,7 +2310,7 @@ function openAdminPointAdjustModal(phone, custName) {
       const title = document.getElementById('newsModalTitle');
       const body = document.getElementById('newsModalBody');
       if (title) title.innerText = botConfig.newsTitle || 'ဆိုင်သတင်းနှင့် အသိပေးချက်များ';
-      if (body) body.innerText = botConfig.newsBody || '• ကုန်ပစ္စည်းများအားလုံးကို Cosmetics အမည်ဖြင့် လျှို့ဝှက်ထုပ်ပိုး ပေးပို့ပါသည်။\n• KPay / WavePay ငွေလွှဲရာတွင် ဖုန်းနံပါတ် 09768124433 သို့သာ လွှဲပေးပါရန် မေတ္တာရပ်ခံအပ်ပါသည်။';
+      if (body) body.innerText = botConfig.newsBody || '• ကုန်ပစ္စည်းများအားလုံးကို Cosmetics အမည်ဖြင့် လျှို့ဝှက်ထုပ်ပိုး ပေးပို့ပါသည်။\n• KPay / WavePay ငွေလွှဲရာတွင် ဖုန်းနံပါတ် 09000000000 သို့သာ လွှဲပေးပါရန် မေတ္တာရပ်ခံအပ်ပါသည်။';
       openModal('newsModal');
     }
 
@@ -4448,7 +4448,7 @@ window.addEventListener('DOMContentLoaded', () => {
     function showOrderSuccessScreen(o) {
       // (Telegram notification is already dispatched once inside submitOrder)
   
-      const ownerPhone = botConfig.ownerPhone || '09768124433';
+      const ownerPhone = botConfig.ownerPhone || '09000000000';
       const shareText = `Tolimoli Order: ${o.id} | ဝယ်သူ: ${o.customer} (${o.phone}) | စုစုပေါင်း: ${Number(o.total).toLocaleString()} MMK`;
       const encoded = encodeURIComponent(shareText);
 
@@ -6436,11 +6436,11 @@ window.editAdminCustomerNote = function(phoneKey, custName) {
       document.getElementById('cfgTgBotToken').value = botConfig.tgToken || '';
       document.getElementById('cfgTgChatId').value = botConfig.tgChatId || '';
       document.getElementById('cfgImgbbApiKey').value = botConfig.imgbbKey || '';
-      document.getElementById('cfgOwnerPhone').value = botConfig.ownerPhone || '09768124433';
-      document.getElementById('cfgKpayPhone').value = botConfig.kpayPhone || '09768124433';
-      document.getElementById('cfgKpayName').value = botConfig.kpayName || 'Ma Win Win Myint';
-      document.getElementById('cfgWavePhone').value = botConfig.wavePhone || '09768124433';
-      document.getElementById('cfgWaveName').value = botConfig.waveName || 'Nu Nu Htwe';
+      document.getElementById('cfgOwnerPhone').value = botConfig.ownerPhone || '09000000000';
+      document.getElementById('cfgKpayPhone').value = botConfig.kpayPhone || '09000000000';
+      document.getElementById('cfgKpayName').value = botConfig.kpayName || 'TEST ONLY - DO NOT PAY';
+      document.getElementById('cfgWavePhone').value = botConfig.wavePhone || '09000000000';
+      document.getElementById('cfgWaveName').value = botConfig.waveName || 'TEST ONLY - DO NOT PAY';
       document.getElementById('cfgPromoText').value = botConfig.promoText || '';
       document.getElementById('cfgPromoEnable').checked = !!botConfig.promoEnable;
       const minInp = document.getElementById('cfgMinOrderAmount');
@@ -7691,7 +7691,7 @@ async function handleCustomerGateSelection(val) {
     const originalShowOrderSuccess = showOrderSuccessScreen;
     showOrderSuccessScreen = function(o) {
       originalShowOrderSuccess(o);
-      const ownerPhone = botConfig.ownerPhone || '09768124433';
+      const ownerPhone = botConfig.ownerPhone || '09000000000';
       const cleanPhone = ownerPhone.replace(/^0/, '');
       const orderTxt = `Tolimoli Order: ${o.id} | ဝယ်သူ: ${o.customer} (${o.phone}) | စုစုပေါင်း: ${Number(o.total).toLocaleString()} MMK`;
       const encoded = encodeURIComponent(orderTxt);
@@ -8216,7 +8216,7 @@ applySoundToggleUI(isAudioMuted);
 
     var defaultKeywordRules = [
       { id: 'k1', key: 'ဈေး', answer: 'ပစ္စည်းတစ်ခုချင်းစီ၏ ဈေးနှုန်းကို ပစ္စည်းပုံအောက်တွင် အသေးစိတ် ဖော်ပြထားပါသည်ခင်ဗျာ။' },
-      { id: 'k2', key: 'kpay', answer: 'KBZPay နှင့် WavePay နှစ်မျိုးလုံး ရရှိပါသည်ခင်ဗျာ (အကောင့်ဖုန်း: 09768124433)။' },
+      { id: 'k2', key: 'kpay', answer: 'KBZPay နှင့် WavePay နှစ်မျိုးလုံး ရရှိပါသည်ခင်ဗျာ (အကောင့်ဖုန်း: 09000000000)။' },
       { id: 'k3', key: 'deli', answer: 'ရန်ကုန်နှင့် မြို့ကြီးအများစု အိမ်အရောက် ပို့ဆောင်ခ ၃,၀၀၀ ကျပ်မှ ၅,၀၀၀ ကျပ် ဝန်းကျင် ရှိပါသည်ခင်ဗျာ။' }
     ];
     var keywordRulesList = defaultKeywordRules;
