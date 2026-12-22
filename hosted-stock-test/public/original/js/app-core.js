@@ -3712,8 +3712,9 @@ function renderCartUI() {
       if (!list) return;
       if (cart.length === 0) {
         list.innerHTML = '<p style="color:var(--text-muted); text-align:center; padding:12px; font-size:0.8rem;">ခြင်းတောင်းထဲတွင် ပစ္စည်းမရှိသေးပါ</p>';
-        document.getElementById('cartSubTotal').innerText = '0 Ks';
-        document.getElementById('cartTotalPrice').innerText = '0 MMK';
+        const emptySubtotal=document.getElementById('cartSubTotal'),emptyTotal=document.getElementById('cartTotalPrice');
+        if(emptySubtotal)emptySubtotal.innerText = '0 Ks';
+        if(emptyTotal)emptyTotal.innerText = '0 MMK';
   const _stTot = document.getElementById('stickyCartTotalPrice');
   if (_stTot) _stTot.innerText = '0 MMK';
   const _stBadge = document.getElementById('stickyDeliBadge');
@@ -3824,7 +3825,9 @@ function renderCartUI() {
     const badgeFee = document.getElementById('logisticsFeeBreakdownText');
     const badgeEta = document.getElementById('logisticsEtaText');
 
-    if (badge && selectedTownship) {
+    // The original template can have an empty badge until its optional
+    // children are mounted. Never abort cart rendering on a missing badge.
+    if (badge && badgeType && badgeFee && selectedTownship) {
       badge.style.display = 'none';
 
       if (isYgn || isMdy) {
