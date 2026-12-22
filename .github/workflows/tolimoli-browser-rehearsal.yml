@@ -1,0 +1,33 @@
+name: Isolated original website browser rehearsal
+on:
+  push:
+    branches: ['qa/browser-rehearsal-20261222']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Reconstruct candidate in runner only
+        run: |
+          cp .github/rehearsal/tolimoli-candidate.patch.gz "$RUNNER_TEMP/tolimoli-candidate.patch.gz"
+          git fetch --no-tags --depth=1 origin 8220c8f96ddd43c71cf771f93ca20fd5851159aa
+          git checkout --detach FETCH_HEAD
+          gzip -dc "$RUNNER_TEMP/tolimoli-candidate.patch.gz" | git apply --binary
+      - name: Install isolated browser runtime
+        run: |
+          npm install --prefix "$RUNNER_TEMP/tlm-browser" playwright@1.62.1
+          export NODE_PATH="$RUNNER_TEMP/tlm-browser/node_modules"
+          node "$RUNNER_TEMP/tlm-browser/node_modules/playwright/cli.js" install --with-deps chromium
+      - name: Run synthetic candidate browser and regression
+        run: |
+          export NODE_PATH="$RUNNER_TEMP/tlm-browser/node_modules"
+          export CHROMIUM_PATH="$(node -e "console.log(require('playwright').chromium.executablePath())")"
+          export TLM_REAL_BROWSER=1
+          node --test --test-concurrency=2 test/*.test.mjs test/release-checkout-qa/*.test.mjs
