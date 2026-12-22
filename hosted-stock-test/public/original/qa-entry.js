@@ -41,7 +41,11 @@
   const contentPublic=async()=>{
    const a=await contentList('article'),n=await contentList('news');
    window.__tlmSetTestArticles?.(a);
-   if(typeof newsArticles!=='undefined'){newsArticles=n;const ticker=document.getElementById('newsTickerText');if(ticker)ticker.textContent=n[0]?.title||'TEST ONLY';}
+   if(typeof newsArticles!=='undefined'){
+    newsArticles=n;let ticker=document.getElementById('newsTickerText');
+    if(!ticker&&n.length){const promo=document.getElementById('promoBannerBar');if(promo){ticker=document.createElement('div');ticker.id='newsTickerText';ticker.setAttribute('role','status');ticker.style.cssText='text-align:center;padding:5px 10px;color:#f2cc7a;font-size:0.75rem';promo.after(ticker);}}
+    if(ticker){ticker.textContent=n[0]?.title||'';ticker.hidden=!n.length;}
+   }
    if(typeof tlmApplyHeroImage==='function')tlmApplyHeroImage();
    if(typeof renderLinkedProductArticles==='function')renderLinkedProductArticles();
    if(typeof checkUrlForArticle==='function')checkUrlForArticle();
@@ -63,7 +67,7 @@
      for(const row of cache[kind].filter(x=>x.status!=='archived')){
       const div=document.createElement('div');div.style.cssText='padding:8px;border:1px solid #334155;margin:6px 0';const label=document.createElement('span');label.textContent=row.title+' · '+(row.desc||row.text||'');div.append(label);
       const b=document.createElement('button');b.type='button';b.textContent='သိမ်းဆည်းမှတ်တမ်းထဲ ရွှေ့မည်';b.onclick=()=>write(kind,row,'archived',bodyOf(kind,row));div.append(b);
-      if(kind==='quick_reply'){const e=document.createElement('button');e.type='button';e.textContent='ပြင်ရန်';e.onclick=()=>{const title=prompt('ခေါင်းစဉ်',row.title),txt=title&&prompt('စာသား',row.text);if(title&&txt)write(kind,row,row.status,{title,text:txt});};div.append(e);}
+      if(kind==='quick_reply'){const use=document.createElement('button');use.type='button';use.textContent='စာသားထည့်မည်';use.onclick=()=>{const input=document.getElementById('adminChatReplyInput');if(input){input.value=row.text;input.dispatchEvent(new Event('input',{bubbles:true}));sayContent('TEST Quick Reply စာသားဖြည့်ပြီး၊ မပို့ရသေးပါ');}};div.append(use);const e=document.createElement('button');e.type='button';e.textContent='ပြင်ရန်';e.onclick=()=>{const title=prompt('ခေါင်းစဉ်',row.title),txt=title&&prompt('စာသား',row.text);if(title&&txt)write(kind,row,row.status,{title,text:txt});};div.append(e);}
       box.append(div);
      }
     };
