@@ -58,7 +58,10 @@ export async function hostedStock({request,env,next},{transport=fetch,clock=Date
  if(u.pathname==='/qa-pending-lifecycle'){
   if(request.headers.get('content-type')!=='application/json')return out(400,{ok:false,code:'invalid_request'});
   let input;try{const raw=await request.text();if(raw.length>128)throw Error();input=JSON.parse(raw);}catch{return out(400,{ok:false,code:'invalid_request'});}
-  const result=await pendingLifecycle({db,env,actor:{role,uid:r.claims.sub},input,now:clock()});return out(result.status,result.body);
+  // Reuse the already enrolled Test packing identity only inside the synthetic
+  // pending/member/chat rehearsal. Keep its packing role on every other route.
+  const testRole=role==='packing'?'shopper':role;
+  const result=await pendingLifecycle({db,env,actor:{role:testRole,uid:r.claims.sub},input,now:clock()});return out(result.status,result.body);
  }
  if(u.pathname==='/qa-integration-lifecycle'){
   if(request.headers.get('content-type')!=='application/json')return out(400,{ok:false,code:'invalid_request'});
