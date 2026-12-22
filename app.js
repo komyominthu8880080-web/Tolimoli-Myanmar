@@ -468,7 +468,7 @@ el('writer-test').addEventListener('click',async()=>{
  try{
   status.textContent='Staging လမ်းဟောင်းတွေ ပိတ်ထားမထား စစ်နေပါတယ်…';
   const blocked=await Promise.all(legacy.map(name=>fetch('/api/'+name,{method:'HEAD',redirect:'error',cache:'no-store'})));
-  if(blocked.some(r=>r.status!==404||r.headers.get('X-Tolimoli-Preview')!=='admin-owner-qa-v17-cod-waybill'))throw Error('legacy_route_not_confirmed');
+  if(blocked.some(r=>r.status!==404||r.headers.get('X-Tolimoli-Preview')!=='admin-owner-qa-v18-boxed-waybill'))throw Error('legacy_route_not_confirmed');
   for(const [i,stage] of stages.entries()){
    if(!stillActive())return;
    status.textContent='Staging စမ်းသပ်မှု '+(i+1)+' / '+stages.length+' စစ်နေပါတယ်…';

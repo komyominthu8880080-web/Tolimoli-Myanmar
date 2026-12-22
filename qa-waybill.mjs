@@ -69,42 +69,77 @@ function wrap(ctx, text, width) {
   return lines;
 }
 
-export async function renderWaybillRaster(order, { widthDots, maxHeightDots = 2048 }, doc = document) {
-  // Paper width alone is not enough: use the model's documented printable dot width.
-  if (!Number.isInteger(widthDots) || widthDots < 256 || widthDots > 832 ||
-      !Number.isInteger(maxHeightDots) || maxHeightDots < 200 || maxHeightDots > 4096) {
-    throw new Error('Invalid printer dimensions.');
-  }
-  const fields = waybillFields(order);
-  if (fields.some(([, value]) => value.length > 1500)) throw new Error('Waybill text is too long to print.');
-  if (doc.fonts) await doc.fonts.ready;
-  const canvas = doc.createElement('canvas');
-  canvas.width = widthDots;
-  const ctx = canvas.getContext('2d');
-  if (!ctx) throw new Error('Waybill image rendering is unavailable.');
-  const family = '"Noto Sans Myanmar", "Pyidaungsu", "Myanmar Text", "Myanmar Sangam MN", sans-serif';
-  const base = widthDots < 400 ? 21 : 24;
-  const normal = base + 'px ' + family;
-  const heading = 'bold ' + (base + 2) + 'px ' + family;
-  const step = Math.ceil(base * 1.6);
-  const pad = 13;
-  let blocks = [['TOLIMOLI MYANMAR', heading], ['DELIVERY WAYBILL', normal]];
-  blocks = blocks.concat(fields.map(([label, value], i) => [label + ': ' + value, i === fields.length - 1 ? heading : normal]));
-  const lines = blocks.flatMap(([text, font]) => {
-    ctx.font = font;
-    return wrap(ctx, text, widthDots - 2 * pad).map((line) => [line, font]);
-  });
-  const height = 2 * pad + step * lines.length;
-  if (height > maxHeightDots) throw new Error('Waybill does not fit this paper without cutting off information.');
-
-  canvas.height = height;
-  ctx.fillStyle = '#fff';
-  ctx.fillRect(0, 0, widthDots, height);
-  ctx.fillStyle = '#000';
-  ctx.textBaseline = 'alphabetic';
-  lines.forEach(([line, font], i) => {
-    ctx.font = font;
-    ctx.fillText(line, pad, pad + base + i * step);
-  });
-  return canvas;
+// Boxed 80 mm label layout. It scales to the actual printer dot width:
+// margins are symmetric and address/ID rows expand rather than cutting text.
+export async function renderWaybillRaster(order,{widthDots,maxHeightDots=2048},doc=document){
+ if(!Number.isInteger(widthDots)||widthDots<256||widthDots>832||
+    !Number.isInteger(maxHeightDots)||maxHeightDots<200||maxHeightDots>4096)
+   throw Error('Invalid printer dimensions.');
+ const data=Object.fromEntries(waybillFields(order));
+ if(Object.values(data).some(v=>v.length>1500))throw Error('Waybill text is too long to print.');
+ if(doc.fonts)await doc.fonts.ready;
+ const canvas=doc.createElement('canvas');canvas.width=widthDots;
+ const ctx=canvas.getContext('2d');if(!ctx)throw Error('Waybill image rendering is unavailable.');
+ const u=n=>Math.max(1,Math.round(n*widthDots/512));
+ const family='"Noto Sans Myanmar","Pyidaungsu","Myanmar Text",sans-serif';
+ const font=(size,bold=false)=>(bold?'bold ':'')+u(size)+'px '+family;
+ const pad=u(12),left=pad,right=widthDots-pad,xLabel=left+u(14),
+   xValue=left+u(122),xEnd=right-u(14),valueWidth=xEnd-xValue;
+ const top=u(16),bottom=u(20),border=u(3),rule=u(2);
+ const brand='TOLIMOLI MYANMAR',badge='100% DISCREET',badgeWidth=u(145),badgeLeft=xEnd-badgeWidth;
+ const rowTopPad=u(11),rowBottomPad=u(14);
+ function make(label,value,min,size,bold=false,boxed=false){
+  const f=font(size,bold),gap=u(size+7);
+  ctx.font=f;
+  const words=wrap(ctx,value,valueWidth-(boxed?u(22):0));
+  return {label,f,gap,words,boxed,height:Math.max(u(min),rowTopPad+words.length*gap+rowBottomPad)};
+ }
+ const address=[data['လိပ်စာ'],data['မြို့နယ်'],data['ပို့ဆောင်ရေး'],data['ကားဂိတ်'],data['ဂိတ်ဖုန်း'],data.Tracking]
+   .filter(Boolean).join('၊ ');
+ const cells=[
+   make('Name:',data['လက်ခံသူ'],59,24,true),
+   make('Contact:',data['ဖုန်း'],58,23),
+   make('Address:',address,119,22,true),
+   make('Total:',data['ကောက်ခံရန်'],66,23,true,true),
+   make('Product:','Discreet Parcel',53,18),
+   make('Remark:','–',141,18),
+   make('ID:',data['Order ID'],50,17)
+ ];
+ const thank='ဝယ်ယူအားပေးမှုအတွက် ကျေးဇူးတင်ပါတယ်';
+ const footerFont=font(17),footStep=u(25);
+ ctx.font=footerFont;
+ const foot=wrap(ctx,thank,xEnd-xLabel);
+ const headerH=u(55),footH=u(11)+foot.length*footStep+u(11),
+   end=top+headerH+cells.reduce((n,r)=>n+r.height,0)+footH;
+ if(end+bottom>maxHeightDots)throw Error('Waybill does not fit this paper without cutting off information.');
+ canvas.height=end+bottom;
+ ctx.fillStyle='#fff';ctx.fillRect(0,0,widthDots,canvas.height);
+ ctx.fillStyle='#000';ctx.strokeStyle='#000';ctx.textBaseline='alphabetic';
+ ctx.lineWidth=border;ctx.strokeRect(left,top,right-left,end-top);
+ function horizontal(y){
+   ctx.lineWidth=rule;ctx.beginPath();ctx.moveTo(left,y);ctx.lineTo(right,y);ctx.stroke();
+ }
+ function fit(text,max,size,bold){
+  for(let n=size;n>=10;n--){ctx.font=font(n,bold);if(ctx.measureText(text).width<=max)return;}
+  throw Error('Printer width is too narrow for the header.');
+ }
+ fit(brand,badgeLeft-xLabel-u(8),24,true);
+ ctx.fillText(brand,xLabel,top+u(33));
+ ctx.fillStyle='#000';ctx.fillRect(badgeLeft,top+u(13),badgeWidth,u(28));
+ ctx.fillStyle='#fff';fit(badge,badgeWidth-u(16),13,true);
+ ctx.textAlign='center';ctx.fillText(badge,badgeLeft+badgeWidth/2,top+u(31));
+ ctx.textAlign='left';ctx.fillStyle='#000';
+ let y=top+headerH;
+ horizontal(y);
+ for(const [i,r] of cells.entries()){
+  ctx.font=font(17);ctx.fillText(r.label,xLabel,y+u(29));
+  if(r.boxed){ctx.lineWidth=border;ctx.strokeRect(xValue,y+u(7),valueWidth,r.height-u(15));}
+  ctx.font=r.f;
+  r.words.forEach((w,j)=>ctx.fillText(w,xValue+(r.boxed?u(11):0),y+rowTopPad+r.gap-u(5)+j*r.gap));
+  y+=r.height;
+  if(i<cells.length-1)horizontal(y);
+ }
+ ctx.font=footerFont;
+ foot.forEach((w,j)=>ctx.fillText(w,xLabel,y+u(10)+footStep+j*footStep));
+ return canvas;
 }
