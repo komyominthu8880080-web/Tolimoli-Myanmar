@@ -309,3 +309,34 @@ el('wallet-test').addEventListener('click',async()=>{
  }catch(e){if(active())status.textContent='Hosted Wallet ကို အတည်မပြုနိုင်သေးပါ။ '+(/^[a-z_]+$/.test(e?.message||'')?e.message:'not_confirmed');}
  finally{button.disabled=false;}
 });
+
+el('benefits-test').addEventListener('click',async()=>{
+ const button=el('benefits-test');if(button.disabled||role!=='owner'||!sessionToken)return;
+ const token=sessionToken,epoch=stockEpoch,visible=el('benefits-quote'),status=el('benefits-status');
+ button.disabled=true;visible.hidden=true;status.textContent='Hosted VIP + ကူပွန် စစ်နေပါတယ်…';
+ const active=()=>epoch===stockEpoch&&sessionToken===token;
+ const stages=['benefits_init','benefits_quote','benefits_place','benefits_return'];
+ try{
+  let total;
+  for(const [i,stage] of stages.entries()){
+   if(!active())return;
+   status.textContent='Hosted VIP + ကူပွန် '+(i+1)+' / '+stages.length+' စစ်နေပါတယ်…';
+   const reply=await fetch('/qa-release',{method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},
+    body:JSON.stringify(stage==='benefits_place'?{stage,expectedTotal:total}:{stage}),cache:'no-store',redirect:'error'});
+   const data=await reply.json();if(!active())return;
+   if(!reply.ok||data.ok!==true||data.stage!==stage)throw Error(typeof data.code==='string'?data.code:'not_confirmed');
+   if(stage==='benefits_quote'){
+    if(![data.subtotal,data.deliveryFee,data.vipDiscount,data.couponItems,data.walletApplied,data.total].every(n=>Number.isSafeInteger(n)&&n>=0)||
+       data.subtotal+data.deliveryFee-data.vipDiscount-data.couponItems-data.walletApplied!==data.total)throw Error('benefits_quote_changed');
+    total=data.total;
+    visible.textContent='ပစ္စည်း '+data.subtotal.toLocaleString('en-US')+' Ks + ပို့ခ '+data.deliveryFee.toLocaleString('en-US')+
+     ' Ks − VIP '+data.vipDiscount.toLocaleString('en-US')+' Ks − ကူပွန် '+data.couponItems.toLocaleString('en-US')+' Ks − Test Wallet '+data.walletApplied.toLocaleString('en-US')+' Ks = '+total.toLocaleString('en-US')+' Ks';
+    visible.hidden=false;
+   }
+   if(stage==='benefits_place'&&data.total!==total)throw Error('benefits_receipt_not_confirmed');
+   if(stage==='benefits_return'&&(data.balance!==2000||data.stockUnits!==63))throw Error('benefits_reconciliation');
+  }
+  status.textContent='Hosted VIP + ကူပွန် ၄/၄ အောင်ပါတယ်။ အော်ဒါအတု 36,670 Ks၊ ကူပွန် တစ်ကြိမ်၊ Test Wallet 2,000 Ks နဲ့ Stock 63 ခု မူလအတိုင်း ပြန်ရောက်တာ အတည်ပြုပြီးပါပြီ။';
+ }catch(e){if(active())status.textContent='Hosted VIP + ကူပွန် ကို အတည်မပြုနိုင်သေးပါ။ '+(/^[a-z_]+$/.test(e?.message||'')?e.message:'not_confirmed');}
+ finally{button.disabled=false;}
+});

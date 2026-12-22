@@ -14,3 +14,11 @@ an idempotent retry, then cancels and verifies the original 2,000 Ks balance
 and all 63 stock units are restored. Re-running or resuming after a connection
 failure reuses the original receipt. No real checkout, customer wallet,
 payment, production database or existing QA stock rows are used.
+
+## Hosted VIP and coupon test
+The owner-only VIP/coupon button uses new `bqa_` fixture tables in the isolated
+Test database. It confirms 41,000 Ks merchandise + 3,000 Ks delivery − 1,230 Ks
+VIP − 4,100 Ks coupon − 2,000 Ks Wallet = 36,670 Ks, with prepaid marked
+awaiting verification. One receipt/retry uses the coupon once. Cancellation
+restores Test Wallet and Stock; the consumed coupon remains recorded under the
+test policy. The earlier Stock and Hosted Wallet fixture tables are untouched.

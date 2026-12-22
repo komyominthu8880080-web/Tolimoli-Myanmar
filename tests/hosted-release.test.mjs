@@ -118,7 +118,7 @@ test('Wallet button displays the quote, submits that exact amount, and only repo
    const {status,...body}=await cx.f.req(stage,owner,origin,fields);
    return {ok:status===200,json:async()=>body};
   };
-  runInNewContext(js.slice(start),cx);
+  runInNewContext(js.slice(start,js.indexOf("el('benefits-test').addEventListener",start)),cx);
   await cx.ui.click();
   assert.equal(cx.ui['wallet-test'].disabled,false);
   if(stale){
@@ -129,4 +129,34 @@ test('Wallet button displays the quote, submits that exact amount, and only repo
    assert.match(cx.ui['wallet-status'].textContent,/၄\/၄/);
   }
  }
+});
+
+test('Hosted VIP coupon and Wallet replays restore balances without altering earlier QA tables',async()=>{
+ const f=harness();
+ for(const stage of [...stages,'wallet_init','wallet_quote','wallet_place','wallet_return']){
+  assert.equal((await f.req(stage,owner,origin,stage==='wallet_place'?{expectedTotal:42000}:{})).status,200);
+ }
+ const snapshot=prefix=>JSON.stringify(f.sql.prepare('SELECT * FROM '+prefix+'_return_stock ORDER BY product_id,variant_id').all());
+ const old=[snapshot('rqa'),snapshot('wqa')];
+ assert.equal((await f.req('benefits_init',staff)).status,403);
+ assert.equal((await f.req('benefits_init','')).status,401);
+ assert.equal((await f.req('benefits_init',owner,'https://www.tolimolimyanmar.com')).status,404);
+ assert.equal((await f.req('benefits_init',owner,origin,{couponCode:'QA-OTHER'})).status,400);
+ for(let i=0;i<2;i++){
+  assert.equal((await f.req('benefits_init')).status,200);
+  const q=await f.req('benefits_quote');
+  assert.deepEqual(q,{ok:true,stage:'benefits_quote',subtotal:41000,deliveryFee:3000,vipDiscount:1230,couponItems:4100,walletApplied:2000,total:36670,status:200});
+  assert.equal((await f.req('benefits_place',owner,origin,{expectedTotal:36669})).status,409);
+  const calls=f.queries();
+  const r=await f.req('benefits_place',owner,origin,{expectedTotal:q.total});
+  assert.equal(r.total,q.total);assert.equal(r.paymentState,i?'cancelled':'awaiting_verification');
+  assert.ok(f.queries()-calls<45);
+  assert.equal((await f.req('benefits_return')).balance,2000);
+  assert.deepEqual([snapshot('rqa'),snapshot('wqa')],old);
+ }
+ assert.equal(f.batches(),3);
+ assert.equal(f.sql.prepare('SELECT COUNT(*) n FROM bqa_qa_coupon_uses').get().n,1);
+ assert.equal(f.sql.prepare('SELECT COUNT(*) n FROM bqa_checkout_receipts').get().n,1);
+ assert.equal(f.sql.prepare('SELECT COUNT(*) n FROM bqa_qa_wallet_events').get().n,2);
+ assert.equal(f.sql.prepare('SELECT qty FROM return_stock').get().qty,777);
 });
