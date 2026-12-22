@@ -1,3 +1,4 @@
+import {bootstrapStock} from '../lib/bootstrap.mjs';
 import {releaseCheckoutQa} from '../lib/service.mjs';
 export const HOST='tolimoli-stock-test-20261222.pages.dev';
 const ORIGIN='https://'+HOST, PROJECT='tolimoli-myanmar-test';
@@ -25,12 +26,14 @@ export async function hostedStock({request,env,next},{transport=fetch,clock=Date
  }
  if(!configOK(env))return out(503,{success:false,code:'dedicated_test_not_configured'});
  const db=env.TLM_STOCK_V2_QA_DB;
+ if(u.pathname==='/qa-config'&&request.method==='GET')return out(200,{success:true,projectId:PROJECT,apiKey:env.STOCK_TEST_FIREBASE_WEB_API_KEY});
+ if(!['/api/release-checkout','/qa-bootstrap'].includes(u.pathname)||request.method!=='POST')return out(410,{success:false,code:'legacy_writer_disabled'});
+ if(u.pathname==='/api/release-checkout'){
  try{
   const m=await db.prepare('SELECT marker FROM isolated_host_scope LIMIT 2').all();
   if(m.results.length!==1||m.results[0].marker!==SCOPE)return out(503,{success:false,code:'dedicated_test_db_required'});
  }catch{return out(503,{success:false,code:'dedicated_test_db_required'});}
- if(u.pathname==='/qa-config'&&request.method==='GET')return out(200,{success:true,projectId:PROJECT,apiKey:env.STOCK_TEST_FIREBASE_WEB_API_KEY});
- if(u.pathname!=='/api/release-checkout'||request.method!=='POST')return out(410,{success:false,code:'legacy_writer_disabled'});
+ }
  const site=request.headers.get('sec-fetch-site');
  if(request.headers.get('origin')!==ORIGIN||(site&&site!=='same-origin'))return out(403,{success:false,code:'wrong_origin'});
  const r=routingClaims(request.headers.get('authorization'),Math.floor(clock()/1000));
@@ -48,6 +51,12 @@ export async function hostedStock({request,env,next},{transport=fetch,clock=Date
   const result=await verified.json(),user=Array.isArray(result.users)&&result.users.length===1?result.users[0]:null;
   if(!user||user.localId!==r.claims.sub||user.disabled===true||(user.validSince!=null&&(!Number.isFinite(Number(user.validSince))||Number(user.validSince)>r.claims.auth_time)))return out(401,{success:false,code:'test_identity_required'});
  }catch{return out(503,{success:false,code:'test_identity_unavailable'});}
+ if(u.pathname==='/qa-bootstrap'){
+  if(request.headers.get('content-type')!=='application/json')return out(400,{success:false,code:'invalid_request'});
+  let input;try{const raw=await request.text();if(raw.length>64)throw Error();input=JSON.parse(raw);}catch{return out(400,{success:false,code:'invalid_request'});}
+  const result=await bootstrapStock({db,env,actor:{role,uid:r.claims.sub},input});
+  return out(result.status,result.body);
+ }
  const headers=new Headers(request.headers);headers.set('Origin','https://tolimoli-release.test.invalid');
  const internal=new Request('https://tolimoli-release.test.invalid/api/orders',{method:'POST',headers,body:request.body,duplex:'half'});
  const response=await releaseCheckoutQa({request:internal,env:{APP_ENV:'test',TLM_RELEASE_QA_MODE:'checkout-release-rehearsal',TLM_RELEASE_QA_DB:db},verifyTestActor:async()=>({environment:'checkout-release-rehearsal',role,uid:r.claims.sub}),clock});

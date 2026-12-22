@@ -1,0 +1,12 @@
+name = "tolimoli-stock-test-20261222"
+pages_build_output_dir = "./public"
+compatibility_date = "2026-12-22"
+[vars]
+APP_ENV = "stock-test"
+STOCK_TEST_SCOPE = "tolimoli-stock-test-20261222-dedicated-v1"
+STOCK_TEST_DATABASE_ID = "f2613dde-8420-423c-afdb-843c2016b5fa"
+STOCK_TEST_BOOTSTRAP = "allow-once-20261222"
+[[d1_databases]]
+binding = "TLM_STOCK_V2_QA_DB"
+database_name = "tolimoli-stock-v2-test-20261222"
+database_id = "f2613dde-8420-423c-afdb-843c2016b5fa"

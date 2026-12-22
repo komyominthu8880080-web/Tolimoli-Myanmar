@@ -26,3 +26,15 @@ Run local regression hosted-stock-isolation.test.mjs before shipping. After depl
 old host and wrong scope blocked, valid owner sign-in, stock 24 -> 29 -> 27 -> checkout/dispatch ->
 inspected return and explicit 0 -> exact ledger; reload and same-ID retries. Do not ask Blue
 to physically count before production-compatible Admin flow and writer fence are actually ready.
+
+The wrangler.toml in this dedicated folder pins the D1 ID of the new empty
+synthetic database and the exact stock-test scope; no production binding is
+included. Configure the Test Firebase web key and verified Test owner UID
+as encrypted project secrets, not repository files. For this dedicated
+database only, the owner Test login can run "Test Database အစပြုမည်" once.
+The fixed 11 migrations are batched in short atomic transactions; the first
+stage refuses any non-empty database, subsequent stages require the immutable
+scope progress marker, and the final dedicated marker blocks any re-run.
+Arbitrary SQL/body input, wrong DB ID, non-owner, old host and production
+mode are refused. Once initialized, normal API access requires the dedicated
+database marker as well as verified Test Firebase identity.

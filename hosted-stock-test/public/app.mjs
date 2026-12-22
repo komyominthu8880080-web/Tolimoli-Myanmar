@@ -40,7 +40,7 @@ function loggedOut(message='Test Firebase အကောင့်ဖြင့် �
 async function enter(){
  $('workspace').hidden=false;
  const r=await refresh();
- if(!r?.success){loggedOut('Test account အတည်ပြုမရပါ');return;}
+ if(!r?.success){if(r?.code==='dedicated_test_db_required'){ $('login').hidden=true;$('bootstrap').hidden=false;return;} loggedOut('Test account အတည်ပြုမရပါ');return;}
  $('login').hidden=true;
 }
 $('signIn').onclick=async()=>{
@@ -54,6 +54,18 @@ $('signIn').onclick=async()=>{
   if(!response.ok||typeof result.idToken!=='string')throw Error('Test sign in failed');
   token=result.idToken;sessionStorage.setItem('tlm-stock-test-token',token);await enter();
  }catch{loggedOut('Test account / Test configuration ပြန်စစ်ပါ');}
+};
+$('bootstrap').onclick=async()=>{
+ $('bootstrap').disabled=true;
+ try{
+  for(let i=0;i<11;i++){
+   const res=await fetch('/qa-bootstrap',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},body:JSON.stringify({type:'bootstrap'})});
+   const data=await res.json();
+   if(!data.success){if(data.code==='already_bootstrapped'){await refresh();$('bootstrap').hidden=true;return;}return report(data);}
+   $('result').textContent='Test setup '+data.stage+'/'+data.total;
+   if(data.stage===data.total){await refresh();$('bootstrap').hidden=true;return;}
+  }
+ }catch{report({reason:'bootstrap_not_confirmed'});}finally{$('bootstrap').disabled=false;}
 };
 $('signOut').onclick=()=>loggedOut();
 if(token)await enter();else loggedOut();
