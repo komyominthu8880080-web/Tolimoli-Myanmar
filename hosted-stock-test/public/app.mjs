@@ -33,6 +33,23 @@ $('previewCount').onclick=async()=>{if($('count').value.trim()==='')return repor
 $('confirmCount').onclick=async()=>{const r=await send({type:'stock_sheet_confirm',id:sheetId});report(r);if(r.success){$('confirmCount').disabled=true;await refresh();}};
 $('ledger').onclick=async()=>{const r=await send({type:'stock_ledger',productId,variantId});$('logs').textContent=JSON.stringify(r.movements||r.code,null,2);report(r);};
 
+const boundedSend=async p=>{
+ const r=await fetch('/qa-bounded-benchmark',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},body:JSON.stringify(p)});
+ return {status:r.status,...await r.json()};
+};
+$('boundedBenchmark').onclick=async()=>{
+ const button=$('boundedBenchmark');button.disabled=true;
+ const out=$('boundedResult');out.textContent='Test database setup...';
+ try{
+  const setup=await boundedSend({type:'setup'});
+  if(!setup.ok&&setup.code!=='already_initialized'){out.textContent='BLOCKED: '+setup.code;return;}
+  out.textContent='Submitting 12 test orders simultaneously...';
+  const start=performance.now(),responses=await Promise.allSettled(Array.from({length:12},(_,index)=>boundedSend({type:'run',index})));
+  const elapsed=Math.round(performance.now()-start),results=responses.map((r,i)=>r.status==='fulfilled'?{index:i,ok:r.value.ok,replayed:r.value.replayed??false,code:r.value.code??null}:{index:i,ok:false,code:'response_unknown'});
+  const summary=await boundedSend({type:'result'});
+  out.textContent=JSON.stringify({firstAttempt:results.filter(x=>x.ok&&!x.replayed).length,replayed:results.filter(x=>x.ok&&x.replayed).length,elapsedMs:elapsed,...summary,results},null,2);
+ }catch{out.textContent='Test result not confirmed. Same IDs can be checked again.';}finally{button.disabled=false;}
+};
 $('quickReason').onchange=()=>{$('adjActionReason').value=$('quickReason').value;};
 function loggedOut(message='Test Firebase အကောင့်ဖြင့် ဝင်ပါ။'){
  token='';sessionStorage.removeItem('tlm-stock-test-token');$('workspace').hidden=true;$('login').hidden=false;$('loginStatus').textContent=message;
