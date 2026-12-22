@@ -71,12 +71,29 @@ $('integrationLifecycle').onclick=async()=>{
   const result=await send({type:'result'});out.textContent=JSON.stringify({...result,steps},null,2);
  }catch{out.textContent='Test result not confirmed. Replay same steps.';}finally{btn.disabled=false;}
 };
+const sendPending=async p=>{const r=await fetch('/qa-pending-lifecycle',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},body:JSON.stringify(p)});return r.json();};
+$('pendingLifecycle').onclick=async()=>{
+ const btn=$('pendingLifecycle'),out=$('pendingResult');btn.disabled=true;out.textContent='Preparing separate Test namespace...';
+ try{
+ const setup=await sendPending({type:'setup'});if(!setup.ok&&setup.code!=='already_initialized'){out.textContent='BLOCKED: '+setup.code;return;}
+ const steps=[];for(let index=0;index<14;index++){const r=await sendPending({type:'step',index});steps.push(r);out.textContent=JSON.stringify({steps},null,2);if(!r.ok)return;}
+ out.textContent=JSON.stringify({...await sendPending({type:'result'}),steps},null,2);
+ }catch{out.textContent='Test result unconfirmed; replay exact steps.';}finally{btn.disabled=false;}
+};
+for(const [id,type] of [['shopperCheck','shopper-check'],['ownerChatCheck','owner-chat-check']])$(id).onclick=async()=>{try{$('pendingResult').textContent=JSON.stringify(await sendPending({type}),null,2);}catch{$('pendingResult').textContent='Test result unconfirmed';}};
 $('quickReason').onchange=()=>{$('adjActionReason').value=$('quickReason').value;};
 function loggedOut(message='Test Firebase အကောင့်ဖြင့် ဝင်ပါ။'){
  token='';sessionStorage.removeItem('tlm-stock-test-token');$('workspace').hidden=true;$('login').hidden=false;$('loginStatus').textContent=message;
 }
 async function enter(){
+ const who=await sendPending({type:'role'}).catch(()=>null);
  $('workspace').hidden=false;
+ const shopper=who?.ok&&who.role==='shopper';
+ for(const el of $('workspace').children)el.hidden=shopper&&el!==$('workspace').firstElementChild&&el!==$('pendingTestSection');
+ $('pendingLifecycle').hidden=shopper;$('ownerChatCheck').hidden=shopper;$('shopperCheck').hidden=!shopper;
+ $('refresh').hidden=shopper;$('available').parentElement.hidden=shopper;
+ if(shopper){$('login').hidden=true;$('bootstrap').hidden=true;return;}
+
  const r=await refresh();
  if(!r?.success){if(r?.code==='dedicated_test_db_required'){ $('login').hidden=true;$('bootstrap').hidden=false;return;} loggedOut('Test account အတည်ပြုမရပါ');return;}
  $('login').hidden=true;
