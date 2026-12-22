@@ -468,7 +468,7 @@ el('writer-test').addEventListener('click',async()=>{
  try{
   status.textContent='Staging လမ်းဟောင်းတွေ ပိတ်ထားမထား စစ်နေပါတယ်…';
   const blocked=await Promise.all(legacy.map(name=>fetch('/api/'+name,{method:'HEAD',redirect:'error',cache:'no-store'})));
-  if(blocked.some(r=>r.status!==404||r.headers.get('X-Tolimoli-Preview')!=='admin-owner-qa-v18-boxed-waybill'))throw Error('legacy_route_not_confirmed');
+  if(blocked.some(r=>r.status!==404||r.headers.get('X-Tolimoli-Preview')!=='admin-owner-qa-v19-native-handoff'))throw Error('legacy_route_not_confirmed');
   for(const [i,stage] of stages.entries()){
    if(!stillActive())return;
    status.textContent='Staging စမ်းသပ်မှု '+(i+1)+' / '+stages.length+' စစ်နေပါတယ်…';
@@ -545,4 +545,29 @@ el('m810-qa-run').addEventListener('click',async()=>{
   s.textContent='Hosted M810 Test အောင်ပါတယ်။ အော်ဒါ ၁ ခု၊ Stock ၆၂ ခု။ စာရင်းမပိတ်မီ ၁၅,၀၀၀ Ks၊ ပိတ်ပြီး DO NOT COLLECT ဖြစ်ပါတယ်။';
  }catch(e){if(active())s.textContent='Hosted M810 Test အတည်မပြုနိုင်သေးပါ။ '+(/^[a-z_]+$/.test(e?.message||'')?e.message:'waybill_not_confirmed');}
  finally{b.disabled=false;}
+});
+
+el('m810-native-prepare').addEventListener('click',async()=>{
+ const origin='https://qa-admin-owner.tolimoli-myanmar.pages.dev';
+ const token=sessionToken,epoch=stockEpoch;
+ if(location.origin!==origin||!token)return;
+ const button=el('m810-native-prepare'),link=el('m810-native-link'),note=el('m810-native-status');
+ if(button.disabled)return;
+ button.disabled=true;link.hidden=true;link.removeAttribute('href');
+ const active=()=>sessionToken===token&&stockEpoch===epoch;
+ try{
+  const r=await fetch('/qa-release',{method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},
+   body:'{"stage":"m810_native_prepare"}',cache:'no-store',redirect:'error'});
+  const v=await r.json();if(!active())return;
+  if(!r.ok||v.ok!==true||v.stage!=='m810_native_prepare'||!/^[0-9a-f]{48}$/.test(v.ticket)||!Number.isSafeInteger(v.expires))
+   throw Error(v.code==='settled_test_order_required'?'prepare_first':'not_confirmed');
+  const url='intent://handoff/open/'+v.ticket+'#Intent;scheme=tolimoli-m810-qa;package=io.tolimoli.m810staging;end';
+  link.href=url;link.hidden=false;
+  note.textContent='Android Chrome မှာ Test APK ဖွင့်မည် ကို နှိပ်ပါ။ လင့်ခ်ကို ၃ မိနစ်အတွင်း တစ်ကြိမ်သာ သုံးနိုင်ပါတယ်။';
+  link.onclick=e=>{
+   if(!active()||Date.now()>=v.expires){e.preventDefault();link.hidden=true;link.removeAttribute('href');note.textContent='လင့်ခ်အသစ် ပြန်ယူပါ။';}
+  };
+  setTimeout(()=>{if(link.getAttribute('href')===url){link.hidden=true;link.removeAttribute('href');}},180000);
+ }catch(e){if(active())note.textContent=e.message==='prepare_first'?'Hosted M810 Waybill စစ်မည် ကို အရင်နှိပ်ပါ။':'Test APK လင့်ခ် မရသေးပါ။';}
+ finally{button.disabled=false;}
 });

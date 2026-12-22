@@ -34,7 +34,12 @@ function harness(marker='tolimoli-stock-qa-v1'){
   }});
   return {...await r.json(),status:r.status};
  }
- return {req,sql,queries:()=>queries,batches:()=>batches};
+ const native=async(ticket,url=origin,time=now,extra={})=>{
+  const r=await handleOwnerQa({request:new Request(url+'/qa-native-waybill',{method:'POST',
+   headers:{Authorization:'Bearer '+ticket,'Content-Type':'application/json',...extra},body:'{}'}),env,next:()=>assert.fail('no fallthrough')},{clock:()=>time,transport:()=>assert.fail('native read must not use network identity lookup')});
+  return {...await r.json(),status:r.status};
+ };
+ return {req,native,sql,queries:()=>queries,batches:()=>batches};
 }
 test('hosted entrypoint authenticates then runs six bounded steps twice without modifying prior QA inventory',async()=>{
  const f=harness();
@@ -295,4 +300,25 @@ test('Hosted D1 COD checkout produces two minimized waybills and one settlement 
  assert.equal(f.sql.prepare('SELECT qty FROM return_stock').get().qty,777);
  assert.equal((await f.req('m810_before',staff)).status,403);
  assert.equal((await f.req('m810_after',owner,origin,{id:'ORD-UNEXPECTED'})).status,400);
+});
+
+test('native Test link is owner issued, fixed to the settled synthetic order, expires, and only redeems once',async()=>{
+ const f=harness(), stage='m810_native_prepare';
+ assert.equal((await f.req(stage,staff)).status,403);
+ for(const action of ['m810_init','m810_checkout','m810_pack','m810_deliver','m810_settle'])assert.equal((await f.req(action)).status,200);
+ assert.equal((await f.req(stage,owner,origin,{orderId:'ORD-OTHER'})).status,400);
+ const issued=await f.req(stage);assert.equal(issued.status,200);assert.match(issued.ticket,/^[0-9a-f]{48}$/);
+ assert.notEqual(f.sql.prepare('SELECT token_hash FROM hwa_native_handoff').get().token_hash,issued.ticket);
+ const native=(ticket,where=origin,time=now,more={})=>f.native(ticket,where,time,more);
+ assert.equal((await native(issued.ticket,'https://www.tolimolimyanmar.com')).status,404);
+ assert.equal((await native(issued.ticket,origin,now,{Origin:origin})).status,404);
+ let response=await native(issued.ticket);
+ assert.equal(response.status,200);assert.equal(response.order.id,'ORD-20261222-QACLOUD01');assert.equal(response.collection,'DO NOT COLLECT');
+ assert.equal((await native(issued.ticket)).status,404);
+ const expiring=await f.req(stage);
+ assert.equal((await native(expiring.ticket,origin,now+180)).status,404);
+ const one=await f.req(stage);const two=await f.req(stage);
+ assert.equal((await native(one.ticket)).status,404);
+ assert.equal((await native(two.ticket)).status,200);
+ assert.equal(f.sql.prepare('SELECT COUNT(*) n FROM hwa_checkout_receipts').get().n,1);
 });
