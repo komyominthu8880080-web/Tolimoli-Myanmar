@@ -8,10 +8,12 @@ const key=s=>typeof s==='string'&&/^QA-[A-Za-z0-9_-]{1,115}$/u.test(s);
 const text=(s,max)=>typeof s==='string'&&s.length<=max&&!/[<>&"'\\\u0000-\u001f]/u.test(s);
 const safeRich=s=>typeof s==='string'&&s.length<=20000&&!/[\\\u0000-\u0008\u000b\u000c\u000e-\u001f]/u.test(s)&&!/[<>]/u.test(s.replace(/<\/?(?:p|b|strong|i|em|ul|ol|li|h2|h3|blockquote)>|<br\s*\/?>/giu,''));
 const image=s=>s===''||s==='/original/logo.webp';
-const kinds=new Set(['article','news','quick_reply']);
+const kinds=new Set(['article','news','quick_reply','faq','keyword']);
 function validate(kind,c){
  if(kind==='article')return exact(c,['title','type','category','relatedProduct','coverImage','directVideo','summary','content','socialLinks','isPinned'])&&text(c.title,160)&&!!c.title.trim()&&text(c.type,80)&&text(c.category,80)&&text(c.relatedProduct,120)&&image(c.coverImage)&&c.directVideo===''&&text(c.summary,500)&&safeRich(c.content)&&Array.isArray(c.socialLinks)&&c.socialLinks.length===0&&typeof c.isPinned==='boolean';
  if(kind==='news')return exact(c,['title','desc','image','link'])&&text(c.title,160)&&!!c.title.trim()&&text(c.desc,500)&&image(c.image)&&c.link==='';
+ if(kind==='faq')return exact(c,['title','answer'])&&text(c.title,120)&&!!c.title.trim()&&text(c.answer,2000)&&!!c.answer.trim();
+ if(kind==='keyword')return exact(c,['key','answer'])&&text(c.key,120)&&!!c.key.trim()&&text(c.answer,2000)&&!!c.answer.trim();
  return kind==='quick_reply'&&exact(c,['title','text'])&&text(c.title,120)&&!!c.title.trim()&&typeof c.text==='string'&&c.text.length<=2000&&!/[<>\u0000]/u.test(c.text);
 }
 const schema=[
@@ -24,6 +26,21 @@ const schema=[
  "CREATE TRIGGER IF NOT EXISTS bo_content_no_update BEFORE UPDATE ON bo_content_events BEGIN SELECT RAISE(ABORT,'immutable_content_event'); END",
  "CREATE TRIGGER IF NOT EXISTS bo_content_no_delete BEFORE DELETE ON bo_content_events BEGIN SELECT RAISE(ABORT,'immutable_content_event'); END"
 ];
+const botSchema=schema.map(q=>q.replaceAll('bo_content_','bo_bot_').replace("'article','news','quick_reply'","'faq','keyword'"));
+// Separate immutable Bot answers linked to a real private user message.
+// Existing user/admin sender types are unchanged and the reply is saved in
+// the same SQLite transaction as the incoming message; no provider send.
+botSchema.push(
+ "CREATE TABLE IF NOT EXISTS bo_bot_answers(message_id TEXT PRIMARY KEY REFERENCES bo_chat_messages(id),thread_id TEXT NOT NULL REFERENCES bo_chat_threads(id),rule_id TEXT NOT NULL,rule_version INTEGER NOT NULL,answer TEXT NOT NULL CHECK(length(answer) BETWEEN 1 AND 2000),at_ms INTEGER NOT NULL)",
+ `CREATE TRIGGER IF NOT EXISTS bo_bot_answer_apply AFTER INSERT ON bo_chat_messages WHEN NEW.sender='user' BEGIN
+ INSERT INTO bo_bot_answers(message_id,thread_id,rule_id,rule_version,answer,at_ms)
+ SELECT NEW.id,NEW.thread_id,id,version,json_extract(body,'$.answer'),NEW.at_ms FROM bo_bot_items
+ WHERE kind='keyword' AND status='published' AND length(trim(json_extract(body,'$.key')))>0 AND instr(lower(NEW.text),lower(trim(json_extract(body,'$.key'))))>0
+ ORDER BY length(trim(json_extract(body,'$.key'))) DESC,id LIMIT 1; END`,
+ "CREATE TRIGGER IF NOT EXISTS bo_bot_answer_no_update BEFORE UPDATE ON bo_bot_answers BEGIN SELECT RAISE(ABORT,'immutable_bot_answer'); END",
+ "CREATE TRIGGER IF NOT EXISTS bo_bot_answer_no_delete BEFORE DELETE ON bo_bot_answers BEGIN SELECT RAISE(ABORT,'immutable_bot_answer'); END"
+);
+const botKinds=new Set(['faq','keyword']);
 export async function hostedContent({request,env,db,actor=null,now}){
  try{
   if(!await scoped({request,env,db})||request.headers.get('content-type')!=='application/json'||!await db.prepare('SELECT ready FROM bo_release_write_gate').first())return no(503,'content_test_scope_required');
@@ -33,21 +50,31 @@ export async function hostedContent({request,env,db,actor=null,now}){
   for(;;){const v=await reader.read();if(v.done)break;size+=v.value.byteLength;if(size>64000){await reader.cancel();return no(413,'content_request_limit');}txt+=decoder.decode(v.value,{stream:true});}txt+=decoder.decode();
   const c=JSON.parse(txt);if(!kinds.has(c?.kind))return no(400,'content_request_invalid');
   if(!owner&&c.kind==='quick_reply')return no(403,'content_owner_required');
-  if(owner)await db.batch(schema.map(q=>db.prepare(q)));
+  const bot=botKinds.has(c.kind),items=bot?'bo_bot_items':'bo_content_items',events=bot?'bo_bot_events':'bo_content_events';
+  if(owner)await db.batch((bot?botSchema:schema).map(q=>db.prepare(q)));
+  if(!owner&&c.kind==='keyword'){
+   if(c.type!=='match'||!exact(c,['type','kind','text'])||typeof c.text!=='string'||c.text.length>500||!c.text.trim())return no(403,'content_owner_required');
+   if(!await db.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name='bo_bot_items'").first())return yes({answer:null});
+   // Only the matching, published answer is returned. Do not store the text
+   // or disclose full keyword rules. Longest match wins deterministically.
+   const match=await db.prepare("SELECT body FROM bo_bot_items WHERE kind='keyword' AND status='published' AND length(trim(json_extract(body,'$.key')))>0 AND instr(lower(?),lower(trim(json_extract(body,'$.key'))))>0 ORDER BY length(trim(json_extract(body,'$.key'))) DESC,id LIMIT 1").bind(c.text).first();
+   const rule=match?JSON.parse(match.body):null;if(rule&&!validate('keyword',rule))return no(503,'bot_rule_review_required');
+   return yes({answer:rule?.answer??null});
+  }
   if(c.type==='list'){
    if(!exact(c,['type','kind','after','limit'])||typeof c.after!=='string'||c.after!==''&&!key(c.after)||!Number.isInteger(c.limit)||c.limit<1||c.limit>100)return no(400,'content_request_invalid');
-   const table=await db.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name='bo_content_items'").first();
+   const table=await db.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name=?").bind(items).first();
    if(!table)return yes({rows:[],next:null});
-   const q=owner?"SELECT id,version,status,body FROM bo_content_items WHERE kind=? AND id>? ORDER BY id LIMIT ?":"SELECT id,version,status,body FROM bo_content_items WHERE kind=? AND id>? AND status='published' ORDER BY id LIMIT ?";
+   const q=owner?`SELECT id,version,status,body FROM ${items} WHERE kind=? AND id>? ORDER BY id LIMIT ?`:`SELECT id,version,status,body FROM ${items} WHERE kind=? AND id>? AND status='published' ORDER BY id LIMIT ?`;
    const list=(await db.prepare(q).bind(c.kind,c.after,c.limit+1).all()).results,rows=list.slice(0,c.limit).map(r=>{const body=JSON.parse(r.body);if(!validate(c.kind,body))throw Error('content_review_required');return {...body,id:r.id,version:r.version,status:r.status};});
    return yes({rows,next:list.length>c.limit?rows.at(-1).id:null});
   }
   if(!owner||c.type!=='save'||!exact(c,['type','kind','id','itemId','expectedVersion','status','body'])||!key(c.id)||!key(c.itemId)||request.headers.get('idempotency-key')!==c.id||!Number.isInteger(c.expectedVersion)||c.expectedVersion< -1||!['draft','published','archived'].includes(c.status)||c.status==='archived'&&c.expectedVersion===-1||!validate(c.kind,c.body))return no(400,'content_request_invalid');
   const body=JSON.stringify(c.body),same=r=>r?.uid===actor.uid&&r.kind===c.kind&&r.item_id===c.itemId&&r.expected_version===c.expectedVersion&&r.status===c.status&&r.body===body;
-  const prior=await db.prepare('SELECT * FROM bo_content_events WHERE id=?').bind(c.id).first();if(prior)return same(prior)?yes({id:c.itemId,version:c.expectedVersion+1,replayed:true}):no(409,'content_request_id_reused');
-  if(c.status==='archived'){const current=await db.prepare('SELECT body FROM bo_content_items WHERE kind=? AND id=? AND version=?').bind(c.kind,c.itemId,c.expectedVersion).first();if(!current||current.body!==body)return no(409,'content_archive_requires_current_body');}
-  let committed=false;try{const r=await db.prepare('INSERT INTO bo_content_events VALUES(?,?,?,?,?,?,?,?)').bind(c.id,actor.uid,c.kind,c.itemId,c.expectedVersion,c.status,body,now).run();committed=r.success===true;}catch{}
-  const saved=await db.prepare('SELECT * FROM bo_content_events WHERE id=?').bind(c.id).first();if(!same(saved))return no(409,'content_save_unconfirmed_or_stale');
+  const prior=await db.prepare(`SELECT * FROM ${events} WHERE id=?`).bind(c.id).first();if(prior)return same(prior)?yes({id:c.itemId,version:c.expectedVersion+1,replayed:true}):no(409,'content_request_id_reused');
+  if(c.status==='archived'){const current=await db.prepare(`SELECT body FROM ${items} WHERE kind=? AND id=? AND version=?`).bind(c.kind,c.itemId,c.expectedVersion).first();if(!current||current.body!==body)return no(409,'content_archive_requires_current_body');}
+  let committed=false;try{const r=await db.prepare(`INSERT INTO ${events} VALUES(?,?,?,?,?,?,?,?)`).bind(c.id,actor.uid,c.kind,c.itemId,c.expectedVersion,c.status,body,now).run();committed=r.success===true;}catch{}
+  const saved=await db.prepare(`SELECT * FROM ${events} WHERE id=?`).bind(c.id).first();if(!same(saved))return no(409,'content_save_unconfirmed_or_stale');
   return yes({id:c.itemId,version:c.expectedVersion+1,replayed:!committed});
  }catch{return no(503,'content_test_unconfirmed');}
 }

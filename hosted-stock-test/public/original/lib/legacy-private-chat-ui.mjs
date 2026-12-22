@@ -55,6 +55,7 @@ export function createLegacyPrivateChatUi({origin,storage,locks,send,newId}){
     const url=URL.createObjectURL(new Blob([data],{type:r.mime}));objectUrls.get(area).push(url);
     const media=doc.createElement(r.mime.startsWith('video/')?'video':'img');media.src=url;media.style.maxWidth='100%';if(r.mime.startsWith('video/')){media.controls=true;media.preload='metadata';}else media.alt='Private chat image';holder.replaceChildren(media);
    }).catch(()=>{if(viewGeneration.get(area)===generation)holder.textContent='မီဒီယာ ဖတ်၍မရပါ';});}
+ if(m.autoReply&&typeof m.autoReply.text==='string'){const bot=doc.createElement('div');bot.className='chat-msg-bubble';bot.style.cssText='max-width:82%;padding:8px 10px;margin:4px;border-radius:10px;color:inherit;white-space:pre-wrap;overflow-wrap:anywhere;align-self:flex-end';const name=doc.createElement('strong');name.textContent='Auto Reply (TEST ONLY)';const body=doc.createElement('p');body.textContent=m.autoReply.text;bot.append(name,body);area.append(bot);}
 }area.scrollTop=area.scrollHeight;
  }
  return Object.freeze({own,view,list,post,postOwn,postMedia,postOwnMedia,status,render});

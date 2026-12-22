@@ -3,7 +3,7 @@
  const origin='https://tolimoli-stock-test-20261222.pages.dev';
  if(location.origin!==origin||!location.pathname.startsWith('/original/')){location.replace('/');return;}
  // Prevent previous Test sessions' old cached UI data from being reused.
- for(const key of ['tm_orders','tm_products','tm_admin_pin','tlm_member_session','tm_discounts','tm_cart','tm_customer','tm_vip_config','tm_news_articles'])localStorage.removeItem(key);
+ for(const key of ['tm_orders','tm_products','tm_admin_pin','tlm_member_session','tm_discounts','tm_cart','tm_customer','tm_vip_config','tm_news_articles','tm_faq_chips','tm_keyword_rules','tm_community_posts'])localStorage.removeItem(key);
  for(const key of ['admin_auth_token','tlm_admin_token'])sessionStorage.removeItem(key);
  const token=()=>sessionStorage.getItem('tlm-stock-test-token')||'';
  const rpc=async(path,body)=>{const t=token();if(!t)return {ok:false};const res=await fetch(path,{method:'POST',redirect:'error',cache:'no-store',headers:{'Content-Type':'application/json',Authorization:'Bearer '+t},body:JSON.stringify(body)});return res.json();};
@@ -23,7 +23,7 @@
   // Synthetic-only checkout: never display an actual payment destination,
   // open a social delivery route, or accept a real payment slip in this preview.
   const testCss=document.createElement('style');
-  testCss.textContent='#payMethod_kpay,#payMethod_wave,#payMethod_banking,#paymentQrContainer,#slipUploadSection,#tlmCartViberBtn,#tlmCartTelegramBtn{display:none!important}';
+  testCss.textContent='#payMethod_kpay,#payMethod_wave,#payMethod_banking,#paymentQrContainer,#slipUploadSection,#tlmCartViberBtn,#tlmCartTelegramBtn{display:none!important}body:has(#liveChatModal.active) #qa-original-banner,body:has(#communityModal.active) #qa-original-banner{z-index:900!important}';
   document.head.append(testCss);
   document.addEventListener('click',e=>{
    if(e.target.closest?.('#tlmCartViberBtn,#tlmCartTelegramBtn,#payMethod_kpay,#payMethod_wave,#payMethod_banking')){e.preventDefault();e.stopImmediatePropagation();}
@@ -32,14 +32,18 @@
   // Private draft/admin data never reaches a public reader. Existing Article
   // cards and news ticker consume this exact published projection.
   const contentFetch=async(path,c)=>{
-   const t=token();const r=await fetch(path,{method:'POST',cache:'no-store',redirect:'error',credentials:'same-origin',headers:{'Content-Type':'application/json',...(path==='/api/content-admin'&&t?{Authorization:'Bearer '+t}:{}),...(c.id?{'Idempotency-Key':c.id}:{})},body:JSON.stringify(c)});return r.json();
+   const t=token();const r=await fetch(path,{method:'POST',cache:'no-store',redirect:'error',credentials:'same-origin',headers:{'Content-Type':'application/json',...(['/api/content-admin','/api/community-admin','/api/community-submit'].includes(path)&&t?{Authorization:'Bearer '+t}:{}),...(c.id?{'Idempotency-Key':c.id}:{})},body:JSON.stringify(c)});return r.json();
   };
   const contentList=async(kind,privateView=false)=>{
    const r=await contentFetch(privateView?'/api/content-admin':'/api/content-read',{type:'list',kind,after:'',limit:100});
    if(!r.ok||r.next)throw Error('content_list_unconfirmed');return r.rows;
   };
+  if(typeof faqChipsList!=='undefined'){faqChipsList=[];if(typeof renderDynamicFaqChips==='function')renderDynamicFaqChips();}
+  if(typeof keywordRulesList!=='undefined')keywordRulesList=[];window.handleFaqChipClick=()=>{};
   const contentPublic=async()=>{
-   const a=await contentList('article'),n=await contentList('news');
+   const a=await contentList('article'),n=await contentList('news'),faq=await contentList('faq');
+   if(typeof faqChipsList!=='undefined'){faqChipsList=faq;if(typeof renderDynamicFaqChips==='function')renderDynamicFaqChips();}
+   window.handleFaqChipClick=id=>{const row=faqChipsList.find(x=>x.id===id);if(!row)return;const area=document.getElementById('dynamicFaqChipsBar');if(!area)return;let answer=document.getElementById('qaFaqAnswer');if(!answer){answer=document.createElement('p');answer.id='qaFaqAnswer';answer.style.cssText='padding:6px 10px;white-space:pre-wrap;color:#f2cc7a';area.after(answer);}answer.textContent='TEST FAQ · '+row.answer;};
    window.__tlmSetTestArticles?.(a);
    if(typeof newsArticles!=='undefined'){
     newsArticles=n;let ticker=document.getElementById('newsTickerText');
@@ -52,7 +56,7 @@
   };
   try{await contentPublic();}catch{}
   if(role.ok&&role.role==='owner'&&role.initialized){
-   const key='tlm-qa-content-pending-v1',cache={article:[],news:[],quick_reply:[]};
+   const key='tlm-qa-content-pending-v1',cache={article:[],news:[],quick_reply:[],faq:[],keyword:[]};
    const field=id=>document.getElementById(id)?.value.trim()||'';
    const bodyOf=(kind,r)=>Object.fromEntries(Object.entries(r).filter(([k])=>!['id','version','status'].includes(k)));
    const sayContent=m=>{info.textContent='TEST ONLY · '+m;};
@@ -65,13 +69,14 @@
     const render=(id,kind)=>{
      const box=document.getElementById(id);if(!box)return;box.replaceChildren();
      for(const row of cache[kind].filter(x=>x.status!=='archived')){
-      const div=document.createElement('div');div.style.cssText='padding:8px;border:1px solid #334155;margin:6px 0';const label=document.createElement('span');label.textContent=row.title+' · '+(row.desc||row.text||'');div.append(label);
+      const div=document.createElement('div');div.style.cssText='padding:8px;border:1px solid #334155;margin:6px 0';const label=document.createElement('span');label.textContent=(row.title||row.key)+' · '+(row.desc||row.text||row.answer||'');div.append(label);
       const b=document.createElement('button');b.type='button';b.textContent='သိမ်းဆည်းမှတ်တမ်းထဲ ရွှေ့မည်';b.onclick=()=>write(kind,row,'archived',bodyOf(kind,row));div.append(b);
       if(kind==='quick_reply'){const use=document.createElement('button');use.type='button';use.textContent='စာသားထည့်မည်';use.onclick=()=>{const input=document.getElementById('adminChatReplyInput');if(input){input.value=row.text;input.dispatchEvent(new Event('input',{bubbles:true}));sayContent('TEST Quick Reply စာသားဖြည့်ပြီး၊ မပို့ရသေးပါ');}};div.append(use);const e=document.createElement('button');e.type='button';e.textContent='ပြင်ရန်';e.onclick=()=>{const title=prompt('ခေါင်းစဉ်',row.title),txt=title&&prompt('စာသား',row.text);if(title&&txt)write(kind,row,row.status,{title,text:txt});};div.append(e);}
       box.append(div);
      }
     };
-    render('adminNewsArticlesList','news');render('adminSavedQuickRepliesList','quick_reply');
+    render('adminNewsArticlesList','news');render('adminSavedQuickRepliesList','quick_reply');render('adminFaqChipsListContainer','faq');render('adminKeywordRulesListContainer','keyword');
+    if(typeof faqChipsList!=='undefined'){faqChipsList=cache.faq.filter(x=>x.status==='published');if(typeof renderDynamicFaqChips==='function')renderDynamicFaqChips();}
    };
    const write=async(kind,row,status,body,recover=false)=>{
     try{return await navigator.locks.request('tlm-qa-content-write',async()=>{
@@ -93,9 +98,53 @@
    window.deleteArticle=(id)=>{const row=cache.article.find(x=>x.id===id);if(row&&confirm('TEST ONLY: ဆောင်းပါးကို မှတ်တမ်းထဲ ရွှေ့မည်?'))return write('article',row,'archived',bodyOf('article',row));};
    window.addAdminNewsArticle=async()=>{if(document.getElementById('adminNewsImgFileInput')?.files.length)return sayContent('TEST ONLY · ပြင်ပ upload မပြုပါ');const r=await write('news',null,'published',{title:field('adminNewsTitleInput'),desc:field('adminNewsDescInput'),image:field('adminNewsImgUrlInput'),link:field('adminNewsLinkInput')});if(r?.ok)for(const id of ['adminNewsTitleInput','adminNewsDescInput','adminNewsImgUrlInput','adminNewsLinkInput'])document.getElementById(id).value='';};
    window.saveAdminQuickReplyFromTab=async()=>{const r=await write('quick_reply',null,'published',{title:field('newAdminQuickTitle'),text:field('newAdminQuickText')});if(r?.ok)for(const id of ['newAdminQuickTitle','newAdminQuickText'])document.getElementById(id).value='';};
+   // The legacy admin script loads lazily. Reinstall these scoped handlers
+   // after opening Admin, so its cached localStorage writer cannot replace them.
+   window.tlmApplyHostedBotControls=()=>{window.addNewFaqChipConfig=async()=>{const r=await write('faq',null,'published',{title:field('newFaqBtnTitle'),answer:field('newFaqAnswer')});if(r?.ok)for(const id of ['newFaqBtnTitle','newFaqAnswer'])document.getElementById(id).value='';};window.addNewKeywordReplyRule=async()=>{const r=await write('keyword',null,'published',{key:field('newKeywordRuleKey'),answer:field('newKeywordRuleAns')});if(r?.ok)for(const id of ['newKeywordRuleKey','newKeywordRuleAns'])document.getElementById(id).value='';};window.renderAdminBotConfigUI=()=>adminContent().catch(()=>sayContent('content_list_unconfirmed'));};
+   window.tlmApplyHostedBotControls();
    window.renderAdminNewsList=()=>adminContent().catch(()=>sayContent('content_list_unconfirmed'));
-   await adminContent().catch(()=>{});
+   window.tlmRefreshHostedContent=adminContent;await adminContent().catch(()=>{});
   }
+  // Community is a moderated text-only synthetic rehearsal. Existing form
+  // and list containers are reused without the legacy whole-list RTDB writer.
+  let forumRows=[],modRows=[],forumNoticeText='TEST ONLY';
+  const forumList=async(admin=false)=>{const r=await contentFetch(admin?'/api/community-admin':'/api/community-read',{type:'list',after:'',limit:100});if(!r.ok||r.next)throw Error('community_list_unconfirmed');return r.rows;};
+  const forumNotice=m=>{forumNoticeText=info.textContent='TEST ONLY · '+m;const old=document.getElementById('qaCommunityNotice');if(old)old.textContent=info.textContent;};
+  const forumWrite=async(path,command,recover=false)=>{
+   const k='tlm-qa-community-pending-v1';
+   try{return await navigator.locks.request(k,async()=>{
+    let p=JSON.parse(localStorage.getItem(k)||'null');
+    if(p&&!recover){forumNotice('ယခင် Community သိမ်းဆည်းမှု အရင်ပြန်စစ်ပါ');return;}
+    if(!p&&!recover){p={path,command:{...command,id:'QA-COMM-OP-'+crypto.randomUUID(),...(command.type==='create'?{itemId:'QA-COMM-'+crypto.randomUUID()}:{})}};localStorage.setItem(k,JSON.stringify(p));if(localStorage.getItem(k)!==JSON.stringify(p))throw Error('journal_unconfirmed');}
+    if(!p){forumNotice('ပြန်စစ်ရန် မှတ်တမ်းမရှိပါ');return;}
+    const r=await contentFetch(p.path,p.command);if(!r.ok||r.id!==p.command.itemId){if(r.code==='community_request_invalid')localStorage.removeItem(k);forumNotice(r.code||'community_save_unconfirmed');return;}
+    localStorage.removeItem(k);forumNotice(r.status==='pending'?'Community စာသား သိမ်းပြီး · အတည်ပြုရန် စောင့်ဆိုင်းနေသည်':'Community အတည်ပြု သိမ်းပြီးပါပြီ');await refreshForum();return r;
+   });}catch{forumNotice('community_save_unconfirmed');}
+  };
+  const renderForum=(admin=false)=>{
+   const box=document.getElementById(admin?'adminCommunityPostsList':'communityPostsContainer');if(!box)return;
+   const rows=admin?modRows:forumRows;box.replaceChildren();
+   const label=document.createElement('p');label.id=admin?'qaCommunityAdminNotice':'qaCommunityNotice';label.textContent=forumNoticeText;box.append(label);const refresh=document.createElement('button');refresh.type='button';refresh.textContent='Community စာရင်းပြန်ဖတ်မည်';refresh.onclick=()=>refreshForum().catch(()=>forumNotice('community_list_unconfirmed'));box.append(refresh);
+   const render=(row,parent)=>{
+    const card=document.createElement('div');card.style.cssText='padding:8px;border:1px solid #334155;border-radius:8px;margin:5px 0;white-space:pre-wrap;overflow-wrap:anywhere';card.dataset.communityId=row.id;
+    const head=document.createElement('b');head.textContent=row.parent_id?(row.role==='owner'?'Admin':'Anonymous'):(row.title||'');const body=document.createElement('p');body.textContent=row.body;card.append(head,body);
+    if(admin){const status=document.createElement('small');status.textContent=row.status;card.append(status);for(const action of row.status==='pending'?['approved','archived']:row.status==='approved'?['archived']:[]){const b=document.createElement('button');b.type='button';b.textContent=action==='approved'?'Community အတည်ပြုမည်':'မှတ်တမ်းထဲ ရွှေ့မည်';b.onclick=()=>forumWrite('/api/community-admin',{type:'moderate',itemId:row.id,expectedVersion:row.version,status:action});card.append(b);}}
+    if(!row.parent_id&&row.status==='approved'&&role.ok&&['owner','shopper','guest'].includes(role.role)){const input=document.createElement('input');input.placeholder='TEST reply';input.setAttribute('aria-label','TEST community reply');const b=document.createElement('button');b.type='button';b.textContent='Community ပြန်ဖြေမည်';b.onclick=async()=>{if(await forumWrite('/api/community-submit',{type:'create',parentId:row.id,title:'',body:input.value.trim()}))input.value='';};card.append(input,b);}
+    parent.append(card);return card;
+   };
+   for(const row of rows.filter(x=>!x.parent_id&&(admin||x.status==='approved'))){const card=render(row,box);for(const reply of rows.filter(x=>x.parent_id===row.id))render(reply,card);}
+   const count=document.getElementById('commTotalCountLabel');if(count&&!admin)count.textContent=String(rows.filter(x=>!x.parent_id).length)+' ခု';
+  };
+  const refreshForum=async()=>{forumRows=await forumList();renderForum();if(role.ok&&role.role==='owner'){modRows=await forumList(true);renderForum(true);}};
+  const installForum=()=>{
+   window.renderCommunityPostsUI=()=>refreshForum().catch(()=>forumNotice('community_list_unconfirmed'));window.renderAdminCommunityPosts=()=>refreshForum().catch(()=>forumNotice('community_list_unconfirmed'));
+   window.submitCommunityPost=async()=>{if(!role.ok||!['owner','shopper','guest'].includes(role.role))return forumNotice('Community Test login လိုပါသည်');if(document.getElementById('commMediaFileInput')?.files.length)return forumNotice('TEST ONLY · Media upload မပြုပါ');const topic=document.getElementById('commTopicInput'),body=document.getElementById('commBodyInput');if(await forumWrite('/api/community-submit',{type:'create',parentId:null,title:topic.value.trim(),body:body.value.trim()})){topic.value='';body.value='';}};
+   window.toggleAutoApproveCommunity=()=>{const el=document.getElementById('cfgAutoApproveCommunity');if(el)el.checked=false;forumNotice('TEST ONLY · ပိုင်ရှင်စစ်ဆေးပြီးမှ ပြသပါမည်');};
+   const el=document.getElementById('cfgAutoApproveCommunity');if(el){el.checked=false;el.disabled=true;}
+  };
+  window.tlmApplyHostedForumControls=installForum;window.tlmRefreshHostedForum=refreshForum;installForum();
+  if(role.ok&&role.initialized){button('Community Test စာရင်းပြန်ဖတ်မည်',()=>refreshForum().catch(()=>forumNotice('community_list_unconfirmed')));button('Community Test သိမ်းပြီးမှု ပြန်စစ်မည်',()=>forumWrite(null,null,true));}
+  await refreshForum().catch(()=>{});
   if(!role.ok){info.textContent+='Test အကောင့်ဝင်ရန်လိုပါသည်';return;}
   info.textContent+=' · '+role.role;
   if(['shopper','guest'].includes(role.role)&&role.initialized){
@@ -214,7 +263,7 @@
   if(role.role==='owner'&&role.initialized)button('Admin Test Dashboard',async()=>{
     const r=await rpc('/qa-original-role',{type:'role'});if(!r.ok||r.role!=='owner'||!r.initialized)return;
     await window.tlmLegacyBoundedReady;
-    await window.ensureAdminScriptLoaded(true);
+    await window.ensureAdminScriptLoaded(true);window.tlmApplyHostedBotControls?.();window.tlmApplyHostedForumControls?.();
     // Replace legacy RTDB inbox observers with the authenticated private list.
     // The original conversation detail and reply controls reuse the bounded UI.
     let inboxMode='active';
@@ -261,6 +310,8 @@
       else if(m[1]==='liveChatAdminTab'&&typeof renderAdminChatSessionsList==='function')renderAdminChatSessionsList();
       else if(m[1]==='stockTab'&&typeof renderStockTable==='function')renderStockTable();
       else if(m[1]==='analyticsTab'&&typeof renderAnalytics==='function')renderAnalytics();
+      else if(m[1]==='communityTab')await window.tlmRefreshHostedForum?.().catch(()=>{});
+      else if(['articleTab','newsTab','autoReplyTab'].includes(m[1]))await window.tlmRefreshHostedContent?.().catch(()=>{});
      },true);
     }
   });
