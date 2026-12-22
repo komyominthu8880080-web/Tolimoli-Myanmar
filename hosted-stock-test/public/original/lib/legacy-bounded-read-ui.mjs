@@ -14,6 +14,7 @@ export function createLegacyBoundedReadUi({origin,send}){
  };
  const loadCatalog=({admin=false}={})=>all(admin?'admin_catalog_page':'catalog_page');
  const loadOrders=()=>all('orders_page');
+ const loadSupplierValuation=()=>send({type:'supplier_valuation'});
  const loadMemberSelf=async(code)=>{const r=await send({type:'member_self',...(code?{code}:{})});return r.ok&&r.member?{ok:true,member:r.member}:{ok:false,reason:r.code??'member_identity_required'};};
  const loadAdminMembers=async()=>{let after='',rows=[],seen=new Set();for(let i=0;i<100;i++){const r=await send({type:'admin_members_page',after,limit:100});if(!r.ok||!Array.isArray(r.rows))return {ok:false,reason:r.code??'read_unconfirmed'};for(const m of r.rows){if(!m.code||seen.has(m.code))return {ok:false,reason:'duplicate_member_row'};seen.add(m.code);rows.push(m);}if(r.next===null)return {ok:true,rows};if(typeof r.next!=='string'||r.next<=after)return {ok:false,reason:'invalid_read_cursor'};after=r.next;}return {ok:false,reason:'page_limit'};};
  const snapshot=v=>({val:()=>v,exists:()=>v!==null});
@@ -29,5 +30,5 @@ export function createLegacyBoundedReadUi({origin,send}){
   };
   return {once:async(_event,cb)=>{const s=await read();cb?.(s);return s;},on:(_event,cb)=>{read().then(cb).catch(()=>{});return cb;},off:()=>{},child:s=>ref(key+'/'+s),set:denied,update:denied,push:denied,remove:denied,transaction:denied,orderByChild:()=>ref(key),equalTo:()=>ref(key),limitToLast:()=>ref(key)};
  }
- return Object.freeze({loadCatalog,loadOrders,loadMemberSelf,loadAdminMembers,ref});
+ return Object.freeze({loadCatalog,loadOrders,loadSupplierValuation,loadMemberSelf,loadAdminMembers,ref});
 }

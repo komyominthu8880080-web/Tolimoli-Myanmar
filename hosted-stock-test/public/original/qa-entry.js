@@ -23,7 +23,7 @@
   // Synthetic-only checkout: never display an actual payment destination,
   // open a social delivery route, or accept a real payment slip in this preview.
   const testCss=document.createElement('style');
-  testCss.textContent='#payMethod_kpay,#payMethod_wave,#payMethod_banking,#paymentQrContainer,#slipUploadSection,#tlmCartViberBtn,#tlmCartTelegramBtn{display:none!important}body:has(#liveChatModal.active) #qa-original-banner,body:has(#communityModal.active) #qa-original-banner{z-index:900!important}';
+  testCss.textContent='#payMethod_kpay,#payMethod_wave,#payMethod_banking,#paymentQrContainer,#slipUploadSection,#tlmCartViberBtn,#tlmCartTelegramBtn,#tlmProductsSupplierSummaryBox,#tlmStockSupplierSummaryBox,#tlmProductsTabSupplierCard{display:none!important}body:has(#liveChatModal.active) #qa-original-banner,body:has(#communityModal.active) #qa-original-banner{z-index:900!important}';
   document.head.append(testCss);
   document.addEventListener('click',e=>{
    if(e.target.closest?.('#tlmCartViberBtn,#tlmCartTelegramBtn,#payMethod_kpay,#payMethod_wave,#payMethod_banking')){e.preventDefault();e.stopImmediatePropagation();}
@@ -177,6 +177,22 @@
   }
   if(role.role==='owner'&&role.initialized){
    await window.tlmLegacyBoundedReady;
+   let valuationRequest=0;
+   const refreshValuation=async()=>{
+    const generation=++valuationRequest,boxes=[];
+    for(const id of ['productsTab','stockTab']){const tab=document.getElementById(id);if(!tab)continue;let box=document.getElementById('qaSupplierValuation-'+id);if(!box){box=document.createElement('div');box.id='qaSupplierValuation-'+id;box.style.cssText='margin:12px 0;padding:12px;background:#131a2b;border:1px solid #a88a4a;border-radius:12px;color:#ffe7a4';tab.prepend(box);}box.textContent='TEST ONLY · ဆိုင်အလိုက် စာရင်းပြန်ဖတ်နေပါသည်';boxes.push(box);}
+    const result=await window.tlmLegacyBoundedReadUi?.loadSupplierValuation().catch(()=>null);if(generation!==valuationRequest)return;
+    for(const box of boxes){box.replaceChildren();const h=document.createElement('h4');h.textContent='TEST ONLY · ဆိုင်အလိုက် လက်ကျန် / အရင်း / ခန့်မှန်းအမြတ်';box.append(h);const refresh=document.createElement('button');refresh.type='button';refresh.textContent='ဆိုင်စာရင်း ပြန်စစ်မည်';refresh.onclick=refreshValuation;box.append(refresh);
+     if(!result?.ok){const msg=document.createElement('p');msg.textContent='စာရင်းအမှန် မရသေးပါ။ ထပ်စစ်ပါ။';box.append(msg);continue;}
+     const fmt=(n)=>n.toLocaleString('en-US'),rowText=r=>r.items+' မျိုး · '+fmt(r.units)+' ခု · အရင်း '+fmt(r.knownCost)+' Ks'+(r.unknownCostUnits?' (အရင်းမသိ '+fmt(r.unknownCostUnits)+' ခု မပါ)':'')+' · ခန့်မှန်းအမြတ် '+fmt(r.knownProfit)+' Ks'+(r.unknownProfitUnits?' (တွက်မရ '+fmt(r.unknownProfitUnits)+' ခု မပါ)':'');
+     const total=document.createElement('p');total.textContent='စုစုပေါင်း: '+rowText(result.report.total);box.append(total);
+     const controls=document.createElement('div');const filter=(label,key)=>{const b=document.createElement('button');b.type='button';b.textContent=label;b.onclick=()=>window.setSupplierFilter?.(key);controls.append(b);};filter('ဆိုင်အားလုံး','ALL');filter('ဆိုင်မတပ်ရသေး','UNASSIGNED');
+     const allSup=[...new Set(result.report.groups.flatMap(g=>g.labels))];for(const label of allSup)filter(label,label);box.append(controls);
+     for(const group of result.report.groups){const line=document.createElement('p');line.textContent=(group.kind==='unassigned'?'ဆိုင်မတပ်ရသေး':group.kind==='multiple'?'ဆိုင်များတွဲတပ်ထား ('+group.labels.join(' / ')+')':group.labels[0])+': '+rowText(group);box.append(line);}
+     const note=document.createElement('small');note.textContent='ဆိုင်များတွဲတပ်ထားသည့်ပစ္စည်းကို တစ်ကြိမ်တည်းတွက်ထားသည်။ ပျက်စီး/Archive မပါ။';box.append(note);
+    }
+   };
+   window.tlmRefreshSupplierValuation=refreshValuation;
    const bridge=window.tlmLegacyAdminUi;
    if(bridge){
     const notice=msg=>{info.textContent='TEST ONLY · '+msg;const status=document.getElementById('qa-admin-status');if(status)status.textContent=info.textContent;};
@@ -188,6 +204,7 @@
      if(!catalog?.ok){notice('Stock သိမ်းပြီးပါပြီ။ စာရင်းပြန်စစ်ရန် Refresh လုပ်ပါ');return result;}
      products=catalog.rows;
      if(typeof renderAdminProducts==='function')renderAdminProducts();
+     await refreshValuation();
      if(typeof renderCatalog==='function')renderCatalog();
      if(typeof closeModal==='function')closeModal('stockAdjustmentModal');
      notice('Stock အတည်ပြု သိမ်းပြီးပါပြီ။ စာရင်းအသစ် ပြထားပါသည်။');
@@ -301,6 +318,7 @@
      const status=document.createElement('div');status.id='qa-admin-status';status.setAttribute('role','status');status.style.cssText='padding:8px;color:#ffe7a4;background:#702d15;text-align:center';status.textContent='TEST ONLY · စမ်းသပ် Admin';
      (admin.querySelector('.modal-content')||admin).prepend(status);
     }
+    await window.tlmRefreshSupplierValuation?.();
     if(!admin.dataset.qaTabsBound){
      admin.dataset.qaTabsBound='1';
      admin.addEventListener('click',async e=>{
@@ -312,10 +330,10 @@
       for(const t of admin.querySelectorAll('.admin-tab')){t.classList.toggle('active',t===selected);t.style.setProperty('display',t===selected?'block':'none','important');}
       for(const b of admin.querySelectorAll('.admin-nav-btn'))b.classList.toggle('active',b===nav);
       if(m[1]==='ordersTab'){await window.fetchAdminOrdersWithPin();if(typeof renderAdminOrders==='function')renderAdminOrders();}
-      else if(m[1]==='productsTab'&&typeof renderAdminProducts==='function')renderAdminProducts();
+      else if(m[1]==='productsTab'&&typeof renderAdminProducts==='function'){renderAdminProducts();await window.tlmRefreshSupplierValuation?.();}
       else if(m[1]==='customersTab'&&typeof renderAdminCustomers==='function')renderAdminCustomers();
       else if(m[1]==='liveChatAdminTab'&&typeof renderAdminChatSessionsList==='function')renderAdminChatSessionsList();
-      else if(m[1]==='stockTab'&&typeof renderStockTable==='function')renderStockTable();
+      else if(m[1]==='stockTab'&&typeof renderStockTable==='function'){renderStockTable();await window.tlmRefreshSupplierValuation?.();}
       else if(m[1]==='analyticsTab'&&typeof renderAnalytics==='function')renderAnalytics();
       else if(m[1]==='communityTab')await window.tlmRefreshHostedForum?.().catch(()=>{});
       else if(['articleTab','newsTab','autoReplyTab'].includes(m[1]))await window.tlmRefreshHostedContent?.().catch(()=>{});

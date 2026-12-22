@@ -24,7 +24,7 @@ export async function boundedTestApi({request,env,binding,now=Date.now()}){
    if(['chat_send','chat_status'].includes(c.type)&&request.headers.get('idempotency-key')!==c.id)return out(400,{ok:false,code:'idempotency_key_required'});
    const r=await boundedPrivateChat({db:binding.db,actor,command:c,now});return out(r.status,r);
   }
-  if(['catalog_page','admin_catalog_page','orders_page','config_view','member_self','admin_members_page'].includes(c.type)){const r=await boundedRead({db:binding.db,actor,command:c});return out(r.status,r);}
+  if(['catalog_page','admin_catalog_page','supplier_valuation','orders_page','config_view','member_self','admin_members_page'].includes(c.type)){const r=await boundedRead({db:binding.db,actor,command:c});return out(r.status,r);}
   if(c.type==='quote'&&actor.role==='shopper'){
    const q=await readBoundedQuote(binding.db,actor,{...c,id:'QA-QUOTE'},now);return out(200,{ok:true,total:q.prepared.order.total,subtotal:q.prepared.order.subtotal,discount:q.prepared.order.discount,deliveryFee:q.prepared.order.deliveryFee});
   }

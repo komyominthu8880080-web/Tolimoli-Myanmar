@@ -1,9 +1,14 @@
+import {readSupplierValuation} from './supplier-valuation.mjs';
 import {projectLegacyOrder} from './bounded-legacy-orders.mjs';
 import {LEGACY_TEST_SCOPE} from './legacy-atomic.mjs';
 const publicFields=['id','sku','name','name_en','price','originalPrice','category','categories','isPromo','isNonCod','discountReason','description','desc','image','images','video','videos','length','width','girth','weight','youtube','facebook','telegram','tiktok','colors'];
 const fail=(status,code)=>({ok:false,status,code});
 export async function boundedRead({db,actor,command:c}){
  if(actor?.scope!==LEGACY_TEST_SCOPE||!['shopper','owner'].includes(actor.role)||!c)return fail(403,'read_not_authorized');
+ if(c.type==='supplier_valuation'){
+  if(actor.role!=='owner'||Object.keys(c).length!==1)return fail(403,'owner_required');
+  try{return {ok:true,status:200,report:await readSupplierValuation(db)};}catch{return fail(409,'supplier_valuation_review_required');}
+ }
  if(c.type==='member_self'){
   const memberCode=actor.memberCode;
   if(actor.role!=='shopper'||actor.memberOwnershipVerified!==true||typeof memberCode!=='string'||!/^[A-Za-z0-9_-]{1,120}$/.test(memberCode)||['constructor','prototype','__proto__'].includes(memberCode)||Object.keys(c).some(k=>k!=='type'&&k!=='code')||(c.code!==undefined&&c.code!==memberCode))return fail(403,'member_identity_required');
