@@ -278,3 +278,21 @@ test('Firebase shaped snapshot migrates into isolated D1, retry cannot deduct tw
  f.sql.exec("UPDATE mqa2_wallet SET balance_ks=1999");
  assert.equal((await actions('rollback')).status,409);
 });
+
+test('Hosted D1 COD checkout produces two minimized waybills and one settlement without a second stock deduction',async()=>{
+ const f=harness();
+ const ordered=['m810_init','m810_checkout','m810_pack','m810_before','m810_deliver','m810_settle','m810_settle','m810_after'];
+ for(let i=0;i<2;i++)for(const step of ordered){
+  const r=await f.req(step);
+  assert.equal(r.status,200,JSON.stringify(r));
+  if(step==='m810_before'||step==='m810_after'){
+   assert.deepEqual(Object.keys(r.order).sort(),['address','customer','id','payment','phone','status','total']);
+   assert.equal(r.collection,step==='m810_before'?'COD: 15,000 MMK':'DO NOT COLLECT');
+   assert.equal(r.order.total,15000);assert.equal(r.orders,1);assert.equal(r.stock,62);
+  }
+ }
+ assert.equal(f.sql.prepare('SELECT COUNT(*) n FROM hwa_settlements').get().n,1);
+ assert.equal(f.sql.prepare('SELECT qty FROM return_stock').get().qty,777);
+ assert.equal((await f.req('m810_before',staff)).status,403);
+ assert.equal((await f.req('m810_after',owner,origin,{id:'ORD-UNEXPECTED'})).status,400);
+});

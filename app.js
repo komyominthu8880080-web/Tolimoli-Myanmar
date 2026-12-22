@@ -468,7 +468,7 @@ el('writer-test').addEventListener('click',async()=>{
  try{
   status.textContent='Staging လမ်းဟောင်းတွေ ပိတ်ထားမထား စစ်နေပါတယ်…';
   const blocked=await Promise.all(legacy.map(name=>fetch('/api/'+name,{method:'HEAD',redirect:'error',cache:'no-store'})));
-  if(blocked.some(r=>r.status!==404||r.headers.get('X-Tolimoli-Preview')!=='admin-owner-qa-v16-firebase-roundtrip'))throw Error('legacy_route_not_confirmed');
+  if(blocked.some(r=>r.status!==404||r.headers.get('X-Tolimoli-Preview')!=='admin-owner-qa-v17-cod-waybill'))throw Error('legacy_route_not_confirmed');
   for(const [i,stage] of stages.entries()){
    if(!stillActive())return;
    status.textContent='Staging စမ်းသပ်မှု '+(i+1)+' / '+stages.length+' စစ်နေပါတယ်…';
@@ -514,4 +514,35 @@ el('migration-run').addEventListener('click',async()=>{
   status.textContent='D1 Test စာရင်းကိုက်ပါတယ်။ အော်ဒါ ၄ ခု၊ Stock ၂၂ ခု၊ Test Wallet ၂,၀၀၀ Ks၊ ကူပွန် ၁ ကြိမ်။ Firebase ပြန်တင်ရန် JSON ရပါပြီ။';
  }catch(e){if(active())status.textContent='D1 Test အတည်မပြုနိုင်သေးပါ။ '+(/^[a-z_]+$/.test(e?.message||'')?e.message:'not_confirmed');}
  finally{button.disabled=false;}
+});
+
+el('m810-qa-run').addEventListener('click',async()=>{
+ const token=sessionToken,epoch=stockEpoch,b=el('m810-qa-run'),s=el('m810-qa-status'),labels=el('m810-qa-labels');
+ if(location.origin!=='https://qa-admin-owner.tolimoli-myanmar.pages.dev'||!token||b.disabled)return;
+ const active=()=>sessionToken===token&&stockEpoch===epoch;
+ b.disabled=true;labels.replaceChildren();s.textContent='Hosted M810 စမ်းသပ်နေပါတယ်…';
+ try{
+  const {renderWaybillRaster}=await import('/qa-waybill.mjs');
+  for(const stage of ['m810_init','m810_checkout','m810_pack','m810_before','m810_deliver','m810_settle','m810_settle','m810_after']){
+   if(!active())return;
+   const r=await fetch('/qa-release',{method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},
+    body:JSON.stringify({stage}),cache:'no-store',redirect:'error'});
+   const v=await r.json();if(!active())return;
+   if(!r.ok||v.ok!==true||v.stage!==stage)throw Error(typeof v.code==='string'?v.code:'waybill_not_confirmed');
+   if(!['m810_before','m810_after'].includes(stage))continue;
+   const before=stage==='m810_before';
+   if(v.collection!==(before?'COD: 15,000 MMK':'DO NOT COLLECT')||v.orders!==1||v.stock!==62)throw Error('waybill_not_confirmed');
+   const c=await renderWaybillRaster(v.order,{widthDots:576});
+   if(!active())return;
+   const tag=document.createElement('canvas');tag.width=c.width;tag.height=c.height+42;
+   const g=tag.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,tag.width,tag.height);
+   g.fillStyle='#000';g.font='bold 20px sans-serif';g.fillText('TEST ONLY | DO NOT SHIP',13,28);g.drawImage(c,0,42);
+   const a=document.createElement('a');a.href=tag.toDataURL('image/png');a.download=before?'M810-Test-COD-15000.png':'M810-Test-DO-NOT-COLLECT.png';
+   a.textContent=before?'စာရင်းမပိတ်မီ PNG သိမ်းမည်':'စာရင်းပိတ်ပြီး PNG သိမ်းမည်';
+   const img=document.createElement('img');img.src=a.href;img.width=288;img.alt=v.collection;
+   const panel=document.createElement('div');panel.append(img,document.createElement('br'),a);labels.append(panel);
+  }
+  s.textContent='Hosted M810 Test အောင်ပါတယ်။ အော်ဒါ ၁ ခု၊ Stock ၆၂ ခု။ စာရင်းမပိတ်မီ ၁၅,၀၀၀ Ks၊ ပိတ်ပြီး DO NOT COLLECT ဖြစ်ပါတယ်။';
+ }catch(e){if(active())s.textContent='Hosted M810 Test အတည်မပြုနိုင်သေးပါ။ '+(/^[a-z_]+$/.test(e?.message||'')?e.message:'waybill_not_confirmed');}
+ finally{b.disabled=false;}
 });
