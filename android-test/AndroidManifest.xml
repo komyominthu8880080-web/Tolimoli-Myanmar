@@ -1,7 +1,10 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
-    package="io.tolimoli.m810staging" android:versionCode="1" android:versionName="1.0-test">
+    package="io.tolimoli.m810staging" android:versionCode="4" android:versionName="4.0-cod-test">
     <uses-sdk android:minSdkVersion="23" android:targetSdkVersion="34"/>
     <uses-permission android:name="android.permission.INTERNET"/>
+    <uses-permission android:name="android.permission.BLUETOOTH" android:maxSdkVersion="30"/>
+    <uses-permission android:name="android.permission.BLUETOOTH_CONNECT"/>
+    <uses-feature android:name="android.hardware.bluetooth" android:required="false"/>
     <application android:allowBackup="false" android:usesCleartextTraffic="false"
         android:debuggable="false" android:label="Tolimoli M810 TEST" android:theme="@android:style/Theme.Material.Light.NoActionBar">
         <activity android:name=".MainActivity" android:exported="true" android:launchMode="singleTop">

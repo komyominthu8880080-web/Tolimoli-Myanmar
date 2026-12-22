@@ -13,5 +13,13 @@ final class Handoff {
         Matcher match = LINK.matcher(uri);
         return match.matches() ? match.group(1) : null;
     }
+    // Do not accept arbitrary orders or amounts, and never derive payment from the link.
+    static String collection(String id,String status,String payment,int total) {
+        if (!"COD".equals(payment)||total!=15000) return null;
+        if (FIXTURE_ID.equals(id)&&"COD Settled".equals(status)) return "DO NOT COLLECT";
+        if ("ORD-20261222-QACLOUD02".equals(id)&&"ပို့ဆောင်ရေးသို့ လွှဲပြောင်းပြီး".equals(status))
+            return "COD: 15,000 MMK";
+        return null;
+    }
     private Handoff() {}
 }

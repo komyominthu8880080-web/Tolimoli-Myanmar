@@ -322,3 +322,50 @@ test('native Test link is owner issued, fixed to the settled synthetic order, ex
  assert.equal((await native(two.ticket)).status,200);
  assert.equal(f.sql.prepare('SELECT COUNT(*) n FROM hwa_checkout_receipts').get().n,1);
 });
+
+test('native pending COD uses a distinct packed fixture, owner-only grant and verified 15,000 total',async()=>{
+ const f=harness(),prepare='m810_native_cod_prepare';
+ assert.equal((await f.req(prepare)).status,409);
+ assert.equal((await f.req('m810_cod_init',staff)).status,403);
+ assert.equal((await f.req(prepare,staff)).status,403);
+ assert.equal((await f.req('m810_cod_init',owner,'https://www.tolimolimyanmar.com')).status,404);
+ for(const action of ['m810_init','m810_checkout','m810_pack','m810_deliver','m810_settle'])assert.equal((await f.req(action)).status,200);
+ for(let i=0;i<2;i++)for(const action of ['m810_cod_init','m810_cod_checkout','m810_cod_pack']){
+  const before=f.queries(),r=await f.req(action);assert.equal(r.status,200,JSON.stringify(r));assert.ok(f.queries()-before<45);
+ }
+ assert.equal((await f.req(prepare,owner,origin,{amount:1})).status,400);
+ assert.equal(f.sql.prepare('SELECT COUNT(*) n FROM hwb_settlements').get().n,0);
+ const settled=await f.req('m810_native_prepare');
+ const issued=await f.req(prepare);assert.equal(issued.status,200,JSON.stringify(issued));assert.match(issued.ticket,/^[0-9a-f]{48}$/);
+ assert.notEqual(f.sql.prepare('SELECT token_hash FROM hwb_native_handoff').get().token_hash,issued.ticket);
+ assert.equal((await f.native(issued.ticket,'https://www.tolimolimyanmar.com')).status,404);
+ assert.equal((await f.native(settled.ticket)).collection,'DO NOT COLLECT');
+ const result=await f.native(issued.ticket);assert.equal(result.status,200);
+ assert.equal(result.order.id,'ORD-20261222-QACLOUD02');assert.equal(result.collection,'COD: 15,000 MMK');
+ assert.equal(result.order.total,15000);assert.equal(result.testOnly,true);
+ assert.equal((await f.native(issued.ticket)).status,404);
+ const expired=await f.req(prepare);assert.equal((await f.native(expired.ticket,origin,now+180)).status,404);
+ const changed=await f.req(prepare);f.sql.exec("UPDATE hwb_return_orders SET version=2");
+ assert.equal((await f.native(changed.ticket)).status,404);
+ assert.equal(f.sql.prepare('SELECT COUNT(*) n FROM hwb_checkout_receipts').get().n,1);
+ assert.equal(f.sql.prepare('SELECT COUNT(*) n FROM hwa_settlements').get().n,1);
+ assert.equal(f.sql.prepare('SELECT SUM(qty) n FROM hwb_return_stock').get().n,62);
+ assert.equal(f.sql.prepare('SELECT qty FROM return_stock').get().qty,777);
+});
+
+test('COD Test APK button prepares exact pending fixture and opens only the staging app',async()=>{
+ const {readFileSync}=await import('node:fs');const {runInNewContext}=await import('node:vm');
+ const js=readFileSync(new URL('../app.js',import.meta.url),'utf8');
+ const f=harness(),fields={},handlers={},seen=[];
+ const ctx={el:n=>fields[n]??={hidden:true,disabled:false,addEventListener:(event,fn)=>{handlers[n]=fn;},removeAttribute(k){delete this[k];},getAttribute(k){return this[k];}},
+  location:{origin},sessionToken:'fixture',stockEpoch:1,Date:{now:()=>now*1000},setTimeout:()=>{},
+  fetch:async(url,req)=>{assert.equal(url,'/qa-release');assert.equal(req.headers.Authorization,'Bearer fixture');const {stage}=JSON.parse(req.body);seen.push(stage);const {status,...body}=await f.req(stage);return {ok:status===200,json:async()=>body};}};
+ runInNewContext(js.slice(js.indexOf('async function prepareNativeLink')),ctx);
+ await handlers['m810-native-cod-prepare']();
+ assert.deepEqual(seen,['m810_cod_init','m810_cod_checkout','m810_cod_pack','m810_native_cod_prepare']);
+ const link=fields['m810-native-link'];assert.equal(link.hidden,false);
+ assert.match(link.href,/^intent:\/\/handoff\/open\/[0-9a-f]{48}#Intent;scheme=tolimoli-m810-qa;package=io\.tolimoli\.m810staging;end$/);
+ assert.equal((await f.native(link.href.split('/').at(-1).split('#')[0])).collection,'COD: 15,000 MMK');
+ ctx.stockEpoch=2;let prevented=false;link.onclick({preventDefault(){prevented=true;}});
+ assert.equal(prevented,true);assert.equal(link.hidden,true);
+});
