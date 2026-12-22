@@ -48,7 +48,7 @@
     button('Test receipt အတည်ပြုပြီး ခြင်းရှင်းမည်',async()=>{
      if(!confirmedId){info.textContent='TEST ONLY · အော်ဒါ အရင်ပြန်စစ်ပါ';return;}
      const r=await checkout.acknowledgeReceipt(confirmedId);if(!r.ok){present(r);return;}
-     confirmedId=null;cart=[];if(typeof saveCart==='function')saveCart();if(typeof updateCartBadge==='function')updateCartBadge();if(typeof renderCartUI==='function')renderCartUI();info.textContent='TEST ONLY · Receipt အတည်ပြုပြီးပါပြီ';
+     confirmedId=null;cart=[];if(role.role==='shopper'&&typeof window.applyMemberOrReferralCode==='function')await window.applyMemberOrReferralCode();if(typeof saveCart==='function')saveCart();if(typeof updateCartBadge==='function')updateCartBadge();if(typeof renderCartUI==='function')renderCartUI();info.textContent='TEST ONLY · Receipt အတည်ပြုပြီးပါပြီ';
     });
    }
   }
@@ -101,8 +101,27 @@
    });
   }
   if(role.role==='shopper'&&role.initialized){
+   // The isolated bundle deliberately omits the legacy VIP/referral script.
+   // Reuse its existing controls through the authenticated member_self route.
+   let verifiedMember=null;
+   window.getValidatedActiveVipMember=()=>verifiedMember;
+   const refreshMember=async(typed)=>{
+    const status=document.getElementById('tlmCheckoutMemberStatus'),wallet=document.getElementById('tlmCheckoutWalletRow'),amount=document.getElementById('tlmAvailWalletText'),check=document.getElementById('chkUseMemberWallet');
+    const member=await window.tlmLegacyBoundedReadUi?.loadMemberSelf(typed||undefined).catch(()=>null);
+    const m=member?.ok?member.member:null;
+    window.tlmActiveReferral=null;verifiedMember=m?{...m,wallet:Number(m.walletCredit)||0}:null;window.tlmActiveMember=verifiedMember;
+    window.tlmIsVipSystemEnabled=()=>!!window.tlmActiveMember;
+    if(m){window.tlmMemberConfig={...window.tlmMemberConfig,[m.tier.toLowerCase()+'Pct']:m.discountPct};const input=document.getElementById('tlmMemberCodeInput');if(input)input.value=m.code;}
+    if(status)status.textContent=m?m.code+' · '+m.tier+' · '+m.discountPct+'% OFF':'TEST Member အတည်ပြုရန်လိုပါသည်';
+    if(wallet)wallet.style.display=m&&m.walletCredit>0?'block':'none';
+    if(amount)amount.textContent=m?Number(m.walletCredit||0).toLocaleString():'0';
+    if(check&&!m?.walletCredit)check.checked=false;
+    if(typeof renderCartUI==='function')renderCartUI();return m;
+   };
+   window.applyMemberOrReferralCode=()=>refreshMember(document.getElementById('tlmMemberCodeInput')?.value.trim().toUpperCase());
+   await window.tlmLegacyBoundedReady;await refreshMember();
    const code=document.createElement('input');code.type='password';code.autocomplete='off';code.placeholder='Test Member invite code';code.setAttribute('aria-label','Test Member invite code');bar.append(code);
-   button('Test Member ချိတ်မည်',async()=>{const r=await rpc('/api/member-enrollment',{type:'claim',code:code.value.trim()});code.value='';info.textContent=r.ok?'TEST ONLY · Member အတည်ပြုပြီးပါပြီ':'TEST ONLY · '+(r.code||'member_unconfirmed');});
+   button('Test Member ချိတ်မည်',async()=>{const r=await rpc('/api/member-enrollment',{type:'claim',code:code.value.trim()});code.value='';if(r.ok)await refreshMember();info.textContent=r.ok?'TEST ONLY · Member အတည်ပြုပြီးပါပြီ':'TEST ONLY · '+(r.code||'member_unconfirmed');});
   }
   if(role.role==='owner'&&role.initialized){
    const candidate=document.createElement('input');candidate.placeholder='Test shopper Firebase UID';candidate.setAttribute('aria-label','Test shopper Firebase UID');bar.append(candidate);
