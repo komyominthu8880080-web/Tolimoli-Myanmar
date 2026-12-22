@@ -436,7 +436,7 @@ el('benefits-test').addEventListener('click',async()=>{
   token=sessionToken;activeEpoch=stockEpoch;el('full-open').disabled=true;
   try{
    if(!(await full('full_init')).ok)throw Error('init');
-   frame=document.createElement('iframe');frame.src='/qa-storefront/index.html';
+   frame=document.createElement('iframe');frame.src='/qa-storefront/';
    frame.title='Tolimoli ဆိုင်စာမျက်နှာအပြည့် Test';
    frame.setAttribute('sandbox','allow-scripts');
    mount.replaceChildren(frame);mount.hidden=false;

@@ -32,7 +32,7 @@ const path=require('node:path');
      url.pathname.endsWith('.webp')?'image/webp':'text/html';
    if(url.pathname==='/qa-release')seen.push(req.postDataJSON().stage);
    const r=await handleOwnerQa({request:new Request(url.href,{method:req.method(),headers:req.headers(),...(req.method()==='POST'?{body:req.postData()}:{} )}),env,next:()=>{
-    let bytes;try{bytes=readFileSync(path.join(root,url.pathname==='/'?'index.html':url.pathname.slice(1)));}catch{return new Response(null,{status:404});}
+    let bytes;try{bytes=readFileSync(path.join(root,url.pathname==='/'?'index.html':url.pathname==='/qa-storefront/'?'qa-storefront/index.html':url.pathname.slice(1)));}catch{return new Response(null,{status:404});}
     if(url.pathname==='/app.js')bytes=bytes+ `\nopenDashboard({role:'owner',mode:'test-only',orders:[],events:[],revision:0});sessionToken=${JSON.stringify(token)};owner.hidden=false;form.hidden=true;`;
     return new Response(bytes,{headers:{'Content-Type':type}});
    }},{clock:()=>now,transport:()=>Response.json({users:[{localId:uid}]})});

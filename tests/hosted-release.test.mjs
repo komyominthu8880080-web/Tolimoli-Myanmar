@@ -222,7 +222,7 @@ test('hosted Checkout controls display the quote, hide the receipt on first subm
 test('full storefront is a sandbox with no network and privileged synthetic commands are owner-only',async()=>{
  const f=harness();
  const env={APP_ENV:'preview',FIREBASE_DB_URL:'https://tolimoli-myanmar-test-default-rtdb.asia-southeast1.firebasedatabase.app'};
- const asset=await handleOwnerQa({request:new Request(origin+'/qa-storefront/index.html'),env,next:()=>new Response('fixture')});
+ const asset=await handleOwnerQa({request:new Request(origin+'/qa-storefront/'),env,next:()=>new Response('fixture')});
  assert.equal(asset.status,200);
  assert.match(asset.headers.get('content-security-policy'),/connect-src 'none'/);
  assert.match(asset.headers.get('content-security-policy'),/sandbox allow-scripts$/);
