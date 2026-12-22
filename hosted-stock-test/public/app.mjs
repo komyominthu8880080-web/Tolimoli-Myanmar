@@ -62,6 +62,15 @@ $('boundedAdmin').onclick=async()=>{
   const result=await boundedAdminSend({type:'result'});out.textContent=JSON.stringify({steps,...result},null,2);
  }catch{out.textContent='Test response not confirmed; replay exact commands.';}finally{btn.disabled=false;}
 };
+$('integrationLifecycle').onclick=async()=>{
+ const btn=$('integrationLifecycle'),out=$('integrationResult');btn.disabled=true;out.textContent='Preparing separate Test integration schema...';
+ const send=async p=>{const r=await fetch('/qa-integration-lifecycle',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},body:JSON.stringify(p)});return r.json();};
+ try{
+  const setup=await send({type:'setup'});if(!setup.ok&&setup.code!=='already_initialized'){out.textContent='BLOCKED: '+setup.code;return;}
+  const steps=[];for(let index=0;index<15;index++){const r=await send({type:'step',index});steps.push(r);out.textContent=JSON.stringify({steps},null,2);if(!r.ok)return;}
+  const result=await send({type:'result'});out.textContent=JSON.stringify({...result,steps},null,2);
+ }catch{out.textContent='Test result not confirmed. Replay same steps.';}finally{btn.disabled=false;}
+};
 $('quickReason').onchange=()=>{$('adjActionReason').value=$('quickReason').value;};
 function loggedOut(message='Test Firebase အကောင့်ဖြင့် ဝင်ပါ။'){
  token='';sessionStorage.removeItem('tlm-stock-test-token');$('workspace').hidden=true;$('login').hidden=false;$('loginStatus').textContent=message;
