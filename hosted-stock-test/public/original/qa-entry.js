@@ -79,6 +79,24 @@
     const r=await rpc('/qa-original-role',{type:'role'});if(!r.ok||r.role!=='owner'||!r.initialized)return;
     await window.tlmLegacyBoundedReady;
     await window.ensureAdminScriptLoaded(true);
+    // Replace legacy RTDB inbox observers with the authenticated private list.
+    // The original conversation detail and reply controls reuse the bounded UI.
+    let inboxMode='active';
+    const renderPrivateInbox=async()=>{
+      const list=document.getElementById('adminChatSessionsListContainer'),ui=window.tlmLegacyPrivateChatUi;
+      if(!list||!ui)return;
+      const r=await ui.list().catch(()=>null);list.replaceChildren();
+      const status=document.createElement('p');
+      if(!r?.ok){status.textContent='Test Inbox ဖတ်၍မရပါ';list.append(status);return;}
+      _adminChatsCache=Object.fromEntries(r.rows.map(x=>[x.id,{lastUpdate:x.last_update,status:x.status==='closed'?'done':'active',version:x.version}]));
+      const rows=r.rows.filter(x=>inboxMode==='done'?x.status==='closed':x.status==='open');
+      if(!rows.length){status.textContent='စမ်းသပ် စကားဝိုင်း မရှိသေးပါ';list.append(status);return;}
+      for(const row of rows){
+       const b=document.createElement('button');b.type='button';b.style.cssText='display:block;width:100%;padding:8px;margin:4px 0;overflow-wrap:anywhere;white-space:normal;color:#ffe7a4;background:#1e293b;border:1px solid #475569;border-radius:6px;text-align:left';b.textContent=row.id;b.dataset.chatSession=row.id;b.onclick=()=>selectAdminChatSession(row.id);list.append(b);
+      }
+    };
+    window.renderAdminChatSessionsList=renderPrivateInbox;window.fastRenderAdminChatList=renderPrivateInbox;
+    window.setAdminChatFilter=mode=>{inboxMode=mode==='done'?'done':'active';return renderPrivateInbox();};
     const catalog=await window.tlmLegacyBoundedReadUi.loadCatalog({admin:true});
     if(!catalog.ok)return;products=catalog.rows;
     const history=await window.fetchAdminOrdersWithPin();
