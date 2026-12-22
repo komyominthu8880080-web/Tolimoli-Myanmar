@@ -1,3 +1,4 @@
+import {hostedContent} from '../lib/original/content-entry.mjs';
 import {hostedMemberInvite} from '../lib/original/hosted-member-invite.mjs';
 import {hostedPaymentSlip} from '../lib/original/hosted-payment-entry.mjs';
 import {runDedicatedTelegramTest} from '../lib/original/telegram-dedicated-test.mjs';
@@ -32,7 +33,7 @@ function routingClaims(authorization,now){
 export async function hostedStock({request,env,next},{transport=fetch,telegramTransport=fetch,clock=Date.now}={}){
  const u=new URL(request.url);
  if(u.origin!==ORIGIN)return out(404,{success:false,code:'test_host_only'});
- if(originalPaths.test(u.pathname)&&['GET','HEAD'].includes(request.method)&&(!u.search||/^\?v=[A-Za-z0-9_-]+$/.test(u.search))){
+ if(originalPaths.test(u.pathname)&&['GET','HEAD'].includes(request.method)&&(!u.search||/^\?v=[A-Za-z0-9_-]+$/.test(u.search)||(['/original/','/original/index.html'].includes(u.pathname)&&/^\?article=QA-[A-Za-z0-9_-]{1,115}$/.test(u.search)))){
   if(!configOK(env))return out(503,{ok:false,code:'dedicated_test_not_configured'});
   const r=await next(),h=hardened(r.headers);h.set('Content-Security-Policy',originalCsp);return new Response(r.body,{status:r.status,headers:h});
  }
@@ -43,6 +44,10 @@ export async function hostedStock({request,env,next},{transport=fetch,telegramTr
  if(!configOK(env))return out(503,{success:false,code:'dedicated_test_not_configured'});
  const db=env.TLM_STOCK_V2_QA_DB;
  if(u.pathname==='/qa-config'&&request.method==='GET')return out(200,{success:true,projectId:PROJECT,apiKey:env.STOCK_TEST_FIREBASE_WEB_API_KEY});
+ if(u.pathname==='/api/content-read'){
+  if(request.method!=='POST'||request.headers.get('origin')!==ORIGIN||(request.headers.get('sec-fetch-site')&&request.headers.get('sec-fetch-site')!=='same-origin'))return out(403,{ok:false,code:'wrong_origin'});
+  const response=await hostedContent({request,env,db,now:clock()});return new Response(response.body,{status:response.status,headers:hardened(response.headers)});
+ }
  if(u.pathname==='/api/payment-slip'&&!request.headers.has('authorization')){
   if(request.method!=='POST'||request.headers.get('origin')!==ORIGIN||(request.headers.get('sec-fetch-site')&&request.headers.get('sec-fetch-site')!=='same-origin'))return out(403,{ok:false,code:'wrong_origin'});
   const response=await hostedPaymentSlip({request,env,db,now:clock()});return new Response(response.body,{status:response.status,headers:hardened(response.headers)});
@@ -51,7 +56,7 @@ export async function hostedStock({request,env,next},{transport=fetch,telegramTr
   if(request.method!=='POST'||request.headers.get('origin')!==ORIGIN||request.headers.get('content-type')!=='application/json'||(request.headers.get('sec-fetch-site')&&request.headers.get('sec-fetch-site')!=='same-origin'))return out(403,{ok:false,code:'wrong_origin'});
   const response=await hostedGuestCommand({request,env,db,now:clock()});return new Response(response.body,{status:response.status,headers:hardened(response.headers)});
  }
- if(!['/api/release-checkout','/qa-bootstrap','/qa-bounded-benchmark','/qa-bounded-admin','/qa-integration-lifecycle','/qa-pending-lifecycle','/qa-original-setup','/qa-original-role','/api/stock-v2-command','/qa-telegram-notify','/qa-guest-enable','/api/payment-slip','/api/member-enrollment'].includes(u.pathname)||request.method!=='POST')return out(410,{success:false,code:'legacy_writer_disabled'});
+ if(!['/api/release-checkout','/qa-bootstrap','/qa-bounded-benchmark','/qa-bounded-admin','/qa-integration-lifecycle','/qa-pending-lifecycle','/qa-original-setup','/qa-original-role','/api/stock-v2-command','/qa-telegram-notify','/qa-guest-enable','/api/payment-slip','/api/member-enrollment','/api/content-admin'].includes(u.pathname)||request.method!=='POST')return out(410,{success:false,code:'legacy_writer_disabled'});
  if(u.pathname==='/api/release-checkout'){
  try{
   const m=await db.prepare('SELECT marker FROM isolated_host_scope LIMIT 2').all();
@@ -75,6 +80,9 @@ export async function hostedStock({request,env,next},{transport=fetch,telegramTr
   const result=await verified.json(),user=Array.isArray(result.users)&&result.users.length===1?result.users[0]:null;
   if(!user||user.localId!==r.claims.sub||user.disabled===true||(user.validSince!=null&&(!Number.isFinite(Number(user.validSince))||Number(user.validSince)>r.claims.auth_time)))return out(401,{success:false,code:'test_identity_required'});
  }catch{return out(503,{success:false,code:'test_identity_unavailable'});}
+ if(u.pathname==='/api/content-admin'){
+  const response=await hostedContent({request,env,db,actor:{role,uid:r.claims.sub},now:clock()});return new Response(response.body,{status:response.status,headers:hardened(response.headers)});
+ }
  if(u.pathname==='/api/member-enrollment'){
   const response=await hostedMemberInvite({request,env,db,actor:{role,uid:r.claims.sub},now:clock()});return new Response(response.body,{status:response.status,headers:hardened(response.headers)});
  }

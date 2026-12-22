@@ -3,7 +3,7 @@
  const origin='https://tolimoli-stock-test-20261222.pages.dev';
  if(location.origin!==origin||!location.pathname.startsWith('/original/')){location.replace('/');return;}
  // Prevent previous Test sessions' old cached UI data from being reused.
- for(const key of ['tm_orders','tm_products','tm_admin_pin','tlm_member_session','tm_discounts','tm_cart','tm_customer','tm_vip_config'])localStorage.removeItem(key);
+ for(const key of ['tm_orders','tm_products','tm_admin_pin','tlm_member_session','tm_discounts','tm_cart','tm_customer','tm_vip_config','tm_news_articles'])localStorage.removeItem(key);
  for(const key of ['admin_auth_token','tlm_admin_token'])sessionStorage.removeItem(key);
  const token=()=>sessionStorage.getItem('tlm-stock-test-token')||'';
  const rpc=async(path,body)=>{const t=token();if(!t)return {ok:false};const res=await fetch(path,{method:'POST',redirect:'error',cache:'no-store',headers:{'Content-Type':'application/json',Authorization:'Bearer '+t},body:JSON.stringify(body)});return res.json();};
@@ -29,6 +29,69 @@
    if(e.target.closest?.('#tlmCartViberBtn,#tlmCartTelegramBtn,#payMethod_kpay,#payMethod_wave,#payMethod_banking')){e.preventDefault();e.stopImmediatePropagation();}
   },true);
   const role=await ready;
+  // Private draft/admin data never reaches a public reader. Existing Article
+  // cards and news ticker consume this exact published projection.
+  const contentFetch=async(path,c)=>{
+   const t=token();const r=await fetch(path,{method:'POST',cache:'no-store',redirect:'error',credentials:'same-origin',headers:{'Content-Type':'application/json',...(path==='/api/content-admin'&&t?{Authorization:'Bearer '+t}:{}),...(c.id?{'Idempotency-Key':c.id}:{})},body:JSON.stringify(c)});return r.json();
+  };
+  const contentList=async(kind,privateView=false)=>{
+   const r=await contentFetch(privateView?'/api/content-admin':'/api/content-read',{type:'list',kind,after:'',limit:100});
+   if(!r.ok||r.next)throw Error('content_list_unconfirmed');return r.rows;
+  };
+  const contentPublic=async()=>{
+   const a=await contentList('article'),n=await contentList('news');
+   window.__tlmSetTestArticles?.(a);
+   if(typeof newsArticles!=='undefined'){newsArticles=n;const ticker=document.getElementById('newsTickerText');if(ticker)ticker.textContent=n[0]?.title||'TEST ONLY';}
+   if(typeof tlmApplyHeroImage==='function')tlmApplyHeroImage();
+   if(typeof renderLinkedProductArticles==='function')renderLinkedProductArticles();
+   if(typeof checkUrlForArticle==='function')checkUrlForArticle();
+  };
+  try{await contentPublic();}catch{}
+  if(role.ok&&role.role==='owner'&&role.initialized){
+   const key='tlm-qa-content-pending-v1',cache={article:[],news:[],quick_reply:[]};
+   const field=id=>document.getElementById(id)?.value.trim()||'';
+   const bodyOf=(kind,r)=>Object.fromEntries(Object.entries(r).filter(([k])=>!['id','version','status'].includes(k)));
+   const sayContent=m=>{info.textContent='TEST ONLY · '+m;};
+   const adminContent=async()=>{
+    for(const k of Object.keys(cache))cache[k]=await contentList(k,true);
+    window.__tlmSetTestArticles?.(cache.article.filter(x=>x.status!=='archived'));
+    if(typeof renderAdminArticleList==='function')renderAdminArticleList();
+    if(typeof renderLinkedProductArticles==='function')renderLinkedProductArticles();
+    if(typeof newsArticles!=='undefined')newsArticles=cache.news.filter(x=>x.status==='published');
+    const render=(id,kind)=>{
+     const box=document.getElementById(id);if(!box)return;box.replaceChildren();
+     for(const row of cache[kind].filter(x=>x.status!=='archived')){
+      const div=document.createElement('div');div.style.cssText='padding:8px;border:1px solid #334155;margin:6px 0';const label=document.createElement('span');label.textContent=row.title+' · '+(row.desc||row.text||'');div.append(label);
+      const b=document.createElement('button');b.type='button';b.textContent='သိမ်းဆည်းမှတ်တမ်းထဲ ရွှေ့မည်';b.onclick=()=>write(kind,row,'archived',bodyOf(kind,row));div.append(b);
+      if(kind==='quick_reply'){const e=document.createElement('button');e.type='button';e.textContent='ပြင်ရန်';e.onclick=()=>{const title=prompt('ခေါင်းစဉ်',row.title),txt=title&&prompt('စာသား',row.text);if(title&&txt)write(kind,row,row.status,{title,text:txt});};div.append(e);}
+      box.append(div);
+     }
+    };
+    render('adminNewsArticlesList','news');render('adminSavedQuickRepliesList','quick_reply');
+   };
+   const write=async(kind,row,status,body,recover=false)=>{
+    try{return await navigator.locks.request('tlm-qa-content-write',async()=>{
+     let pending=JSON.parse(localStorage.getItem(key)||'null');
+     if(pending&&!recover){sayContent('ယခင် သိမ်းဆည်းမှု အရင်ပြန်စစ်ပါ');return;}
+     if(!pending&&!recover){pending={type:'save',kind,id:'QA-CONTENT-OP-'+crypto.randomUUID(),itemId:row?.id||'QA-CONTENT-'+crypto.randomUUID(),expectedVersion:row?.version??-1,status,body};localStorage.setItem(key,JSON.stringify(pending));if(localStorage.getItem(key)!==JSON.stringify(pending))throw Error('content_journal_unconfirmed');}
+     if(!pending){sayContent('ပြန်စစ်ရန် မှတ်တမ်းမရှိပါ');return;}
+     const r=await contentFetch('/api/content-admin',pending);if(!r.ok||r.id!==pending.itemId){if(r.code==='content_request_invalid')localStorage.removeItem(key);sayContent(r.code||'content_save_unconfirmed');return;}
+     localStorage.removeItem(key);sayContent('Content အတည်ပြု သိမ်းပြီးပါပြီ');await adminContent();return r;
+    });}catch{sayContent('content_save_unconfirmed');}
+   };
+   button('Content Test သိမ်းပြီးမှု ပြန်စစ်မည်',()=>write(null,null,null,null,true));
+   button('Content Test စာရင်းပြန်ဖတ်မည်',()=>adminContent().then(()=>sayContent('Content စာရင်း ပြန်ဖတ်ပြီး')).catch(()=>sayContent('content_list_unconfirmed')));
+   window.saveArticle=async()=>{const id=field('editArticleId'),row=id?cache.article.find(x=>x.id===id):null;if(id&&!row)return sayContent('article_version_required');
+    const body={title:field('artTitle'),type:field('artType')||'Article',category:field('artCategory')||'Knowledge',relatedProduct:field('artRelatedProduct'),coverImage:field('artCover'),directVideo:field('artDirectVideo'),summary:field('artSummary'),content:field('artContent'),socialLinks:typeof getArticleLinksData==='function'?getArticleLinksData().filter(x=>x.url):[],isPinned:!!document.getElementById('articleIsPinned')?.checked};
+    const r=await write('article',row,field('artStatus')||'draft',body);if(r?.ok&&typeof resetArticleForm==='function')resetArticleForm();
+   };
+   window.toggleArticleStatus=(id)=>{const row=cache.article.find(x=>x.id===id);if(row)return write('article',row,row.status==='draft'?'published':'draft',bodyOf('article',row));};
+   window.deleteArticle=(id)=>{const row=cache.article.find(x=>x.id===id);if(row&&confirm('TEST ONLY: ဆောင်းပါးကို မှတ်တမ်းထဲ ရွှေ့မည်?'))return write('article',row,'archived',bodyOf('article',row));};
+   window.addAdminNewsArticle=async()=>{if(document.getElementById('adminNewsImgFileInput')?.files.length)return sayContent('TEST ONLY · ပြင်ပ upload မပြုပါ');const r=await write('news',null,'published',{title:field('adminNewsTitleInput'),desc:field('adminNewsDescInput'),image:field('adminNewsImgUrlInput'),link:field('adminNewsLinkInput')});if(r?.ok)for(const id of ['adminNewsTitleInput','adminNewsDescInput','adminNewsImgUrlInput','adminNewsLinkInput'])document.getElementById(id).value='';};
+   window.saveAdminQuickReplyFromTab=async()=>{const r=await write('quick_reply',null,'published',{title:field('newAdminQuickTitle'),text:field('newAdminQuickText')});if(r?.ok)for(const id of ['newAdminQuickTitle','newAdminQuickText'])document.getElementById(id).value='';};
+   window.renderAdminNewsList=()=>adminContent().catch(()=>sayContent('content_list_unconfirmed'));
+   await adminContent().catch(()=>{});
+  }
   if(!role.ok){info.textContent+='Test အကောင့်ဝင်ရန်လိုပါသည်';return;}
   info.textContent+=' · '+role.role;
   if(['shopper','guest'].includes(role.role)&&role.initialized){
