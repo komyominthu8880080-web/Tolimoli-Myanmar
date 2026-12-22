@@ -402,3 +402,57 @@ el('benefits-test').addEventListener('click',async()=>{
   status.textContent='Test အော်ဒါ ပယ်ဖျက်ပြီး။ Test Wallet 2,000 Ks နဲ့ Stock 63 ခု မူလအတိုင်း ပြန်ရောက်ပါပြီ။';
  });
 }
+
+{
+ const mount=el('full-frame-mount'),notice=el('full-status');
+ let frame=null,activeEpoch=-1,token=null;
+ async function full(stage,extra={}){
+  if(role!=='owner'||stockEpoch!==activeEpoch||!token||token!==sessionToken)throw Error('owner_session_changed');
+  const r=await fetch('/qa-release',{method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},
+   body:JSON.stringify({stage,...extra}),cache:'no-store',redirect:'error'});
+  const out=await r.json();
+  if(token!==sessionToken||stockEpoch!==activeEpoch)throw Error('owner_session_changed');
+  return {...out,http:r.status};
+ }
+ addEventListener('message',async e=>{
+  if(!frame||e.source!==frame.contentWindow||e.origin!=='null'||activeEpoch!==stockEpoch||role!=='owner')return;
+  const d=e.data;
+  if(!d||d.kind!=='tlm-full-test'||!Number.isSafeInteger(d.nonce)||d.nonce<1||
+     !['browser_quote','browser_place','browser_lookup'].includes(d.stage)||
+     Object.keys(d).sort().join(',')!==(d.stage==='browser_place'?'expectedTotal,kind,nonce,stage':'kind,nonce,stage'))return;
+  if(d.stage==='browser_place'&&d.expectedTotal!==36670)return;
+  const target=e.source;
+  try{
+   const result=await full(d.stage.replace('browser_','full_'),d.stage==='browser_place'?{expectedTotal:d.expectedTotal}:{});
+   if(frame?.contentWindow===target&&activeEpoch===stockEpoch)target.postMessage({kind:'tlm-full-result',nonce:d.nonce,result},'*');
+  }catch{if(frame?.contentWindow===target&&activeEpoch===stockEpoch)target.postMessage({kind:'tlm-full-result',nonce:d.nonce,result:{ok:false,http:503}},'*');}
+ });
+ el('logout').addEventListener('click',()=>{
+  mount.replaceChildren();mount.hidden=true;frame=null;token=null;
+  el('full-pack').disabled=true;el('full-cancel').disabled=true;
+ });
+ el('full-open').onclick=async()=>{
+  if(role!=='owner'||!sessionToken)return;
+  token=sessionToken;activeEpoch=stockEpoch;el('full-open').disabled=true;
+  try{
+   if(!(await full('full_init')).ok)throw Error('init');
+   frame=document.createElement('iframe');frame.src='/qa-storefront/index.html';
+   frame.title='Tolimoli ဆိုင်စာမျက်နှာအပြည့် Test';
+   frame.setAttribute('sandbox','allow-scripts');
+   mount.replaceChildren(frame);mount.hidden=false;
+   el('full-pack').disabled=false;el('full-cancel').disabled=false;
+   notice.textContent='ဆိုင် Test စာမျက်နှာ ဖွင့်ပြီးပါပြီ။';
+  }catch{notice.textContent='ဆိုင် Test စာမျက်နှာ ဖွင့်မရသေးပါ။';}
+  finally{el('full-open').disabled=false;}
+ };
+ el('full-pack').onclick=async()=>{
+  try{if(!(await full('full_pack')).ok)throw Error('pack');
+   notice.textContent='ဆိုင် Test အော်ဒါ ထုပ်ပိုးပြီးပါပြီ။';
+  }catch{notice.textContent='ဆိုင် Test အော်ဒါ ထုပ်ပိုးမှု အတည်မပြုနိုင်သေးပါ။';}
+ };
+ el('full-cancel').onclick=async()=>{
+  try{const r=await full('full_cancel');if(!r.ok||r.balance!==2000||r.stockUnits!==63)throw Error('restore');
+   notice.textContent='ဆိုင် Test အော်ဒါ ပယ်ဖျက်ပြီး။ Test Wallet 2,000 Ks နဲ့ Stock 63 ခု မူလအတိုင်းပါ။';
+  }catch{notice.textContent='ဆိုင် Test အော်ဒါ ပယ်ဖျက်မှု အတည်မပြုနိုင်သေးပါ။';}
+ };
+}

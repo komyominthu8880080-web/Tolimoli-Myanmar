@@ -21,3 +21,5 @@ button{background:#f2cc7a;color:#24172a;cursor:pointer}button:disabled{opacity:.
 #stock-recovery{margin:1rem 0}
 #stock-recovery input{width:100%;box-sizing:border-box}
 #stock-receipt{overflow-wrap:anywhere}
+
+#full-frame-mount iframe{border:1px solid #6b577f;width:100%;height:42rem;border-radius:10px;background:#180f20}

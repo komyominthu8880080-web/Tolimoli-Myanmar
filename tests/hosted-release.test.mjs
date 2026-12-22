@@ -205,7 +205,7 @@ test('hosted Checkout controls display the quote, hide the receipt on first subm
     const {status,...data}=await f.req(stage,owner,origin,extra);
     return {status,ok:status===200,json:async()=>data};
    }};
- runInNewContext(js.slice(start),ctx);
+ runInNewContext(js.slice(start,js.indexOf(" const mount=el('full-frame-mount')",start)-2),ctx);
  await fields['browser-quote'].onclick();
  assert.match(fields['browser-amount'].textContent,/36,670 Ks/);
  await fields['browser-place'].onclick();
@@ -217,4 +217,25 @@ test('hosted Checkout controls display the quote, hide the receipt on first subm
  await fields['browser-pack'].onclick();
  await fields['browser-cancel'].onclick();
  assert.match(fields['browser-status'].textContent,/2,000 Ks.*63/);
+});
+
+test('full storefront is a sandbox with no network and privileged synthetic commands are owner-only',async()=>{
+ const f=harness();
+ const env={APP_ENV:'preview',FIREBASE_DB_URL:'https://tolimoli-myanmar-test-default-rtdb.asia-southeast1.firebasedatabase.app'};
+ const asset=await handleOwnerQa({request:new Request(origin+'/qa-storefront/index.html'),env,next:()=>new Response('fixture')});
+ assert.equal(asset.status,200);
+ assert.match(asset.headers.get('content-security-policy'),/connect-src 'none'/);
+ assert.match(asset.headers.get('content-security-policy'),/sandbox allow-scripts$/);
+ assert.equal((await handleOwnerQa({request:new Request(origin+'/qa-storefront/js/not-allowed.js'),env,next:()=>assert.fail()})).status,404);
+ assert.equal((await f.req('full_init','')).status,401);assert.equal((await f.req('full_init',staff)).status,403);
+ assert.equal((await f.req('full_init',owner,origin,{customer:'not allowed'})).status,400);
+ assert.equal((await f.req('browser_init')).status,200);
+ assert.equal((await f.req('full_init')).status,200);
+ const q=await f.req('full_quote');assert.equal(q.total,36670);
+ assert.equal((await f.req('full_place',owner,origin,{expectedTotal:q.total})).status,200);
+ assert.equal((await f.req('full_lookup')).receipt.paymentState,'awaiting_verification');
+ assert.equal((await f.req('full_pack')).status,200);
+ assert.equal((await f.req('full_cancel')).balance,2000);
+ assert.equal(f.sql.prepare('SELECT count(*) n FROM cqa_checkout_receipts').get().n,0);
+ assert.equal(f.sql.prepare('SELECT count(*) n FROM dqa_checkout_receipts').get().n,1);
 });

@@ -29,3 +29,15 @@ test acknowledgement, recovers the original receipt, marks a synthetic packer
 transition, then cancels and checks Wallet and Stock restoration. Only fixed
 synthetic entries in the separate `cqa_` namespace are allowed. This is a
 hosted rehearsal screen, not the complete live storefront or live payment flow.
+
+## Full storefront rehearsal
+The verified Test owner can open a real full storefront document in an opaque
+sandbox. Original local layout, cart and checkout scripts are used with fake
+catalog, carrier and member data. The frame uses volatile fake storage and
+Firebase; its CSP forbids network API calls, frames, forms and workers. The
+parent only brokers three fixed quote/order/lookup messages from that exact
+frame. Firebase credentials never enter the frame. The Test order, Wallet,
+coupon and Stock live in `dqa_` synthetic tables, not the previous Hosted
+fixture or production tables. The buyer sees 36,670 Ks and recovers the existing
+receipt; the parent Admin controls pack and cancel it. No real payment,
+notifications, or customer information are used.
