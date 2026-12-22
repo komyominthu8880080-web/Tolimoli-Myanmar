@@ -278,3 +278,34 @@ el('release-test').addEventListener('click',async()=>{
  }catch{if(epoch===stockEpoch)el('release-status').textContent='Hosted Test ချိတ်မရသေးပါ။';}
  finally{button.disabled=false;}
 });
+
+el('wallet-test').addEventListener('click',async()=>{
+ const button=el('wallet-test');if(button.disabled||role!=='owner'||!sessionToken)return;
+ const token=sessionToken,epoch=stockEpoch,visible=el('wallet-quote'),status=el('wallet-status');
+ button.disabled=true;visible.hidden=true;status.textContent='Hosted Wallet စစ်နေပါတယ်…';
+ const active=()=>epoch===stockEpoch&&sessionToken===token;
+ const stages=['wallet_init','wallet_quote','wallet_place','wallet_return'];
+ try{
+  let total;
+  for(const [i,stage] of stages.entries()){
+   if(!active())return;
+   status.textContent='Hosted Wallet '+(i+1)+' / '+stages.length+' စစ်နေပါတယ်…';
+   const reply=await fetch('/qa-release',{method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},
+    body:JSON.stringify(stage==='wallet_place'?{stage,expectedTotal:total}:{stage}),cache:'no-store',redirect:'error'});
+   const data=await reply.json();if(!active())return;
+   if(!reply.ok||data.ok!==true||data.stage!==stage)throw Error(typeof data.code==='string'?data.code:'not_confirmed');
+   if(stage==='wallet_quote'){
+    if(![data.subtotal,data.deliveryFee,data.walletApplied,data.total].every(n=>Number.isSafeInteger(n)&&n>=0)||
+       data.subtotal+data.deliveryFee-data.walletApplied!==data.total)throw Error('wallet_quote_changed');
+    total=data.total;
+    visible.textContent='ပစ္စည်း '+data.subtotal.toLocaleString('en-US')+' Ks + ပို့ခ '+data.deliveryFee.toLocaleString('en-US')+
+     ' Ks − Test Wallet '+data.walletApplied.toLocaleString('en-US')+' Ks = '+total.toLocaleString('en-US')+' Ks';
+    visible.hidden=false;
+   }
+   if(stage==='wallet_place'&&data.total!==total)throw Error('wallet_receipt_not_confirmed');
+   if(stage==='wallet_return'&&(data.balance!==2000||data.stockUnits!==63))throw Error('wallet_reconciliation');
+  }
+  status.textContent='Hosted Wallet ၄/၄ အောင်ပါတယ်။ ပြထားတဲ့ဈေးနဲ့ သိမ်းထားတဲ့ဈေး တူပြီး Test Wallet 2,000 Ks နဲ့ Stock 63 ခု မူလအတိုင်း ပြန်ရောက်ပါတယ်။';
+ }catch(e){if(active())status.textContent='Hosted Wallet ကို အတည်မပြုနိုင်သေးပါ။ '+(/^[a-z_]+$/.test(e?.message||'')?e.message:'not_confirmed');}
+ finally{button.disabled=false;}
+});

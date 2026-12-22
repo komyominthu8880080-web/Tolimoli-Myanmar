@@ -2,3 +2,15 @@
 Available on the existing Admin Owner Test Preview only, with the existing Test Firebase owner and preview-only stock D1 binding. Owner clicks the Hosted Test button to run the six stages. The fixed initialization only creates prefixed rqa_* tables and seeds synthetic stock in the old Test binding, after checking its exact marker. Existing demo tables, settings, the storefront, and all Live data remain unchanged. Stable rehearsal IDs allow interrupted runs to resume by repeating the button.
 Checks: separate Test schema, server-side quote and idempotent receipt read, simulated packing permissions behind verified owner sign-in, transactional bulk return, synthetic parsed Excel rows with preview/confirmation, and final stock reconciliation. This does not upload real Excel files, verify a real staff login, or integrate live customer checkout/business rules. The whole hosted result is only confirmed after the owner starts it and all six stages report success.
 Local tests: node --test tests/*.test.mjs. The hosted entry test uses a mock Test Firebase verifier and in-memory SQLite D1 interface.
+
+## Hosted Wallet test
+
+The owner-only **Hosted Wallet** button uses the existing exact-host Test
+Firebase gate and a separate set of `wqa_` tables in the already-isolated Test
+D1 binding. It only executes fixed synthetic fixtures. It checks 41,000 Ks
+merchandise + 3,000 Ks delivery − 2,000 Ks test wallet = 42,000 Ks.
+It displays the server quote, submits the same total, verifies recovery and
+an idempotent retry, then cancels and verifies the original 2,000 Ks balance
+and all 63 stock units are restored. Re-running or resuming after a connection
+failure reuses the original receipt. No real checkout, customer wallet,
+payment, production database or existing QA stock rows are used.

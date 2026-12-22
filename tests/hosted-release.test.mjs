@@ -25,10 +25,10 @@ function harness(marker='tolimoli-stock-qa-v1'){
   }
  };
  const env={APP_ENV:'preview',FIREBASE_DB_URL:'https://tolimoli-myanmar-test-default-rtdb.asia-southeast1.firebasedatabase.app',TLM_ADMIN_QA_OWNER_UID:owner,TLM_ADMIN_QA_STAFF_UID:staff,TLM_STOCK_QA_DB:db,M810_QA_WEB_API_KEY:'AIza'+'a'.repeat(35)};
- async function req(stage,uid=owner,url=origin){
+ async function req(stage,uid=owner,url=origin,fields={}){
   const headers={'Content-Type':'application/json',Origin:url};
   if(uid)headers.Authorization='Bearer '+token(uid);
-  const r=await handleOwnerQa({request:new Request(url+'/qa-release',{method:'POST',headers,body:JSON.stringify({stage})}),env,next:()=>assert.fail('no fallthrough')},{clock:()=>now,transport:(target,init)=>{
+  const r=await handleOwnerQa({request:new Request(url+'/qa-release',{method:'POST',headers,body:JSON.stringify({stage,...fields})}),env,next:()=>assert.fail('no fallthrough')},{clock:()=>now,transport:(target,init)=>{
    assert.equal(new URL(target).hostname,'identitytoolkit.googleapis.com');
    assert.equal(JSON.parse(init.body).idToken,token(uid));return Response.json({users:[{localId:uid}]});
   }});
@@ -57,4 +57,76 @@ test('hosted entrypoint blocks anonymous, staff, production, arbitrary stages an
  assert.equal((await f.req('DROP')).status,400);
  assert.equal((await f.req('init')).code,'wrong_preview_binding');
  assert.equal(f.batches(),0);assert.equal(f.sql.prepare('SELECT qty FROM return_stock').get().qty,777);
+});
+
+test('isolated hosted Wallet quote, receipt and restoration succeed twice',async()=>{
+ const f=harness();
+ for(const stage of stages)assert.equal((await f.req(stage)).status,200);
+ const snapshot=()=>JSON.stringify(f.sql.prepare('SELECT * FROM rqa_return_stock ORDER BY product_id,variant_id').all());
+ const before=snapshot();
+ for(let i=0;i<2;i++){
+  assert.equal((await f.req('wallet_init')).status,200);
+  const displayed=await f.req('wallet_quote');
+  assert.deepEqual(displayed,{ok:true,stage:'wallet_quote',subtotal:41000,deliveryFee:3000,walletApplied:2000,total:42000,status:200});
+  const q=f.queries();
+  assert.equal((await f.req('wallet_place',owner,origin,{expectedTotal:41999})).status,409);
+  assert.equal((await f.req('wallet_place',owner,origin,{expectedTotal:displayed.total})).total,displayed.total);
+  assert.ok(f.queries()-q<45);
+  assert.equal((await f.req('wallet_return')).balance,2000);
+  assert.equal(snapshot(),before);
+ }
+ assert.equal(f.batches(),2);
+ assert.equal(f.sql.prepare('SELECT COUNT(*) AS n FROM wqa_qa_wallet_events').get().n,2);
+ assert.equal(f.sql.prepare('SELECT COUNT(*) AS n FROM wqa_checkout_receipts').get().n,1);
+ assert.equal(f.sql.prepare('SELECT SUM(qty) AS n FROM wqa_return_stock').get().n,63);
+ assert.equal(f.sql.prepare('SELECT qty FROM return_stock').get().qty,777);
+});
+
+test('Wallet cannot be initialized by staff, anonymous, wrong binding or unapproved payload fields',async()=>{
+ const f=harness();
+ assert.equal((await f.req('wallet_init','')).status,401);
+ assert.equal((await f.req('wallet_init',staff)).status,403);
+ assert.equal((await f.req('wallet_init',owner,origin,{balance:9000})).status,400);
+ assert.equal((await f.req('wallet_init',owner,'https://www.tolimolimyanmar.com')).status,404);
+ assert.equal(f.batches(),0);
+ const wrong=harness('not-test-db');
+ assert.equal((await wrong.req('wallet_init')).code,'wrong_preview_binding');
+ assert.equal(wrong.batches(),0);
+});
+
+test('Wallet button displays the quote, submits that exact amount, and only reports success after restoration',async()=>{
+ const {readFileSync}=await import('node:fs');
+ const {runInNewContext}=await import('node:vm');
+ const js=readFileSync(new URL('../app.js',import.meta.url),'utf8');
+ const start=js.indexOf("el('wallet-test').addEventListener");assert.ok(start>0);
+ const contextFor=()=>{
+  const f=harness(),calls=[],ui={'wallet-test':{disabled:false,addEventListener:(event,fn)=>{assert.equal(event,'click');ui.click=fn;}},
+   'wallet-quote':{hidden:true},'wallet-status':{}};
+  return {f,calls,ui,el:id=>ui[id],role:'owner',sessionToken:'fixture',stockEpoch:1};
+ };
+ for(const stale of [false,true]){
+  const cx=contextFor();
+  cx.fetch=async(url,request)=>{
+   assert.equal(url,'/qa-release');
+   const {stage,...fields}=JSON.parse(request.body);cx.calls.push(stage);
+   if(stage==='wallet_place'){
+    assert.equal(cx.ui['wallet-quote'].hidden,false);
+    assert.match(cx.ui['wallet-quote'].textContent,/42,000 Ks/);
+    assert.equal(fields.expectedTotal,42000);
+    if(stale)fields.expectedTotal--;
+   }
+   const {status,...body}=await cx.f.req(stage,owner,origin,fields);
+   return {ok:status===200,json:async()=>body};
+  };
+  runInNewContext(js.slice(start),cx);
+  await cx.ui.click();
+  assert.equal(cx.ui['wallet-test'].disabled,false);
+  if(stale){
+   assert.deepEqual(cx.calls,['wallet_init','wallet_quote','wallet_place']);
+   assert.match(cx.ui['wallet-status'].textContent,/wallet_quote_changed/);
+  }else{
+   assert.deepEqual(cx.calls,['wallet_init','wallet_quote','wallet_place','wallet_return']);
+   assert.match(cx.ui['wallet-status'].textContent,/၄\/၄/);
+  }
+ }
 });
