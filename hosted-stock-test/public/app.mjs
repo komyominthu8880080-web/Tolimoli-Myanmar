@@ -86,7 +86,8 @@ function loggedOut(message='Test Firebase အကောင့်ဖြင့် �
  token='';sessionStorage.removeItem('tlm-stock-test-token');$('workspace').hidden=true;$('login').hidden=false;$('loginStatus').textContent=message;
 }
 async function enter(){
- const who=await sendPending({type:'role'}).catch(()=>null);
+ const who=await fetch('/qa-original-role',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},body:JSON.stringify({type:'role'})}).then(r=>r.json()).catch(()=>null);
+ if(!who?.ok&& !['wrong_test_database','original_test_unconfirmed'].includes(who?.code)){loggedOut('Test account အခွင့်ပြုချက် အတည်ပြုမရပါ: '+(who?.code||'identity_unconfirmed'));return;}
  $('workspace').hidden=false;
  const shopper=who?.ok&&who.role==='shopper';
  for(const el of $('workspace').children)el.hidden=shopper&&el!==$('workspace').firstElementChild&&el!==$('pendingTestSection');

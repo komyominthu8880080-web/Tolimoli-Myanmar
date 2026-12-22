@@ -24,6 +24,10 @@ export async function hostedMemberInvite({request,env,db,actor,now}){
   if(!await scoped({request,env,db})||request.headers.get('content-type')!=='application/json'||!['owner','shopper'].includes(actor.role))return no(403,'member_test_scope_required');
   if(!await db.prepare('SELECT ready FROM bo_release_write_gate').first())return no(503,'member_test_scope_required');
   const raw=await request.text();if(raw.length>1024)return no(400,'member_invite_invalid');const c=JSON.parse(raw);
+  if(c.type==='eligibility'){
+   if(actor.role!=='owner'||!exact(c,['type','uid'])||!(/^[A-Za-z0-9_-]{8,128}$/u.test(c.uid)))return no(403,'owner_member_review_required');
+   return out(200,{ok:true,eligible:c.uid===env.STOCK_TEST_SHOPPER_UID&&c.uid!==env.STOCK_TEST_OWNER_UID&&c.uid!==env.STOCK_TEST_PACKING_UID});
+  }
   await db.batch(schema.map(q=>db.prepare(q)));
   if(c.type==='issue'){
    if(actor.role!=='owner'||!exact(c,['type','identityReviewed'])||c.identityReviewed!==true)return no(403,'owner_member_review_required');

@@ -105,6 +105,8 @@
    button('Test Member ချိတ်မည်',async()=>{const r=await rpc('/api/member-enrollment',{type:'claim',code:code.value.trim()});code.value='';info.textContent=r.ok?'TEST ONLY · Member အတည်ပြုပြီးပါပြီ':'TEST ONLY · '+(r.code||'member_unconfirmed');});
   }
   if(role.role==='owner'&&role.initialized){
+   const candidate=document.createElement('input');candidate.placeholder='Test shopper Firebase UID';candidate.setAttribute('aria-label','Test shopper Firebase UID');bar.append(candidate);
+   button('Test shopper ခွင့်ပြုချက်စစ်မည်',async()=>{const r=await rpc('/api/member-enrollment',{type:'eligibility',uid:candidate.value.trim()});info.textContent=r.ok?(r.eligible?'TEST ONLY · Test shopper အခွင့်ပြုချက် မှန်ပါသည်':'TEST ONLY · Test shopper အခွင့်ပြုချက် မကိုက်ညီပါ'):'TEST ONLY · '+(r.code||'eligibility_unconfirmed');});
    button('TEST Member Invite ထုတ်မည်',async()=>{if(!confirm('TEST ONLY: သီးသန့် Test shopper အကောင့်အတွက် ပိုင်ရှင်စစ်ဆေးပြီးဖြစ်ပါသလား?'))return;const r=await rpc('/api/member-enrollment',{type:'issue',identityReviewed:true});if(!r.ok){info.textContent='TEST ONLY · '+(r.code||'member_unconfirmed');return;}const input=document.createElement('input');input.readOnly=true;input.value=r.code;input.setAttribute('aria-label','One-time Test Member invite code');bar.append(input);info.textContent='TEST ONLY · တစ်ကြိမ်သုံး Invite ကို Test shopper အတွက်သာ သုံးပါ';});
   }
   if(role.role==='owner'&&role.initialized){
