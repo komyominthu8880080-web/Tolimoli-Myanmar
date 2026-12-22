@@ -27,7 +27,7 @@ export async function benchmark({db,env,actor,input,now=Date.now()}){
    return reply(r.status,r);
   }
   if(input.type==='result'&&Object.keys(input).length===1){
-   const r=await db.prepare("SELECT (SELECT count(*) FROM bc_receipts) receipts,(SELECT count(*) FROM bc_orders WHERE historical=0) orders,(SELECT count(*) FROM bc_orders WHERE historical=1) history,(SELECT qty FROM bc_stock WHERE product_id='QA_P0' AND variant_key='') stock,(SELECT count(*) FROM bc_movements) movements").first();
+   const r=await db.prepare("SELECT (SELECT count(*) FROM bc_receipts WHERE id LIKE 'QA-BOUNDED-BENCH-%') receipts,(SELECT count(*) FROM bc_orders WHERE historical=0 AND id LIKE 'QA-BOUNDED-BENCH-%') orders,(SELECT count(*) FROM bc_orders WHERE historical=1) history,(SELECT qty FROM bc_stock WHERE product_id='QA_P0' AND variant_key='') stock,(SELECT count(*) FROM bc_movements WHERE receipt_id LIKE 'QA-BOUNDED-BENCH-%') movements").first();
    return reply(200,{ok:true,...r,passed:r.receipts===12&&r.orders===12&&r.history===357&&r.stock===38&&r.movements===12});
   }
   return reply(400,{ok:false,code:'invalid_test_command'});

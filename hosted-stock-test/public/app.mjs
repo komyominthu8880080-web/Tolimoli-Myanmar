@@ -50,6 +50,18 @@ $('boundedBenchmark').onclick=async()=>{
   out.textContent=JSON.stringify({firstAttempt:results.filter(x=>x.ok&&!x.replayed).length,replayed:results.filter(x=>x.ok&&x.replayed).length,elapsedMs:elapsed,...summary,results},null,2);
  }catch{out.textContent='Test result not confirmed. Same IDs can be checked again.';}finally{button.disabled=false;}
 };
+const boundedAdminSend=async p=>{
+ const r=await fetch('/qa-bounded-admin',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},body:JSON.stringify(p)});return {status:r.status,...await r.json()};
+};
+$('boundedAdmin').onclick=async()=>{
+ const btn=$('boundedAdmin'),out=$('boundedAdminResult');btn.disabled=true;out.textContent='Preparing isolated Admin schema...';
+ try{
+  const setup=await boundedAdminSend({type:'setup'});if(!setup.ok&&setup.code!=='already_initialized'){out.textContent='BLOCKED: '+setup.code;return;}
+  const steps=[];
+  for(let index=0;index<12;index++){const r=await boundedAdminSend({type:'step',index});steps.push(r);out.textContent=JSON.stringify({steps},null,2);if(!r.ok)return;}
+  const result=await boundedAdminSend({type:'result'});out.textContent=JSON.stringify({steps,...result},null,2);
+ }catch{out.textContent='Test response not confirmed; replay exact commands.';}finally{btn.disabled=false;}
+};
 $('quickReason').onchange=()=>{$('adjActionReason').value=$('quickReason').value;};
 function loggedOut(message='Test Firebase အကောင့်ဖြင့် ဝင်ပါ။'){
  token='';sessionStorage.removeItem('tlm-stock-test-token');$('workspace').hidden=true;$('login').hidden=false;$('loginStatus').textContent=message;

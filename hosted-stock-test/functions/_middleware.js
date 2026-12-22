@@ -1,3 +1,4 @@
+import {adminBenchmark} from '../lib/bounded/admin-benchmark.mjs';
 import {benchmark} from '../lib/bounded/benchmark.mjs';
 import {bootstrapStock} from '../lib/bootstrap.mjs';
 import {releaseCheckoutQa} from '../lib/service.mjs';
@@ -28,7 +29,7 @@ export async function hostedStock({request,env,next},{transport=fetch,clock=Date
  if(!configOK(env))return out(503,{success:false,code:'dedicated_test_not_configured'});
  const db=env.TLM_STOCK_V2_QA_DB;
  if(u.pathname==='/qa-config'&&request.method==='GET')return out(200,{success:true,projectId:PROJECT,apiKey:env.STOCK_TEST_FIREBASE_WEB_API_KEY});
- if(!['/api/release-checkout','/qa-bootstrap','/qa-bounded-benchmark'].includes(u.pathname)||request.method!=='POST')return out(410,{success:false,code:'legacy_writer_disabled'});
+ if(!['/api/release-checkout','/qa-bootstrap','/qa-bounded-benchmark','/qa-bounded-admin'].includes(u.pathname)||request.method!=='POST')return out(410,{success:false,code:'legacy_writer_disabled'});
  if(u.pathname==='/api/release-checkout'){
  try{
   const m=await db.prepare('SELECT marker FROM isolated_host_scope LIMIT 2').all();
@@ -52,6 +53,11 @@ export async function hostedStock({request,env,next},{transport=fetch,clock=Date
   const result=await verified.json(),user=Array.isArray(result.users)&&result.users.length===1?result.users[0]:null;
   if(!user||user.localId!==r.claims.sub||user.disabled===true||(user.validSince!=null&&(!Number.isFinite(Number(user.validSince))||Number(user.validSince)>r.claims.auth_time)))return out(401,{success:false,code:'test_identity_required'});
  }catch{return out(503,{success:false,code:'test_identity_unavailable'});}
+ if(u.pathname==='/qa-bounded-admin'){
+  if(request.headers.get('content-type')!=='application/json')return out(400,{ok:false,code:'invalid_request'});
+  let input;try{const raw=await request.text();if(raw.length>128)throw Error();input=JSON.parse(raw);}catch{return out(400,{ok:false,code:'invalid_request'});}
+  const result=await adminBenchmark({db,env,actor:{role,uid:r.claims.sub},input,now:clock()});return out(result.status,result.body);
+ }
  if(u.pathname==='/qa-bounded-benchmark'){
   if(request.headers.get('content-type')!=='application/json')return out(400,{ok:false,code:'invalid_request'});
   let input;try{const raw=await request.text();if(raw.length>128)throw Error();input=JSON.parse(raw);}catch{return out(400,{ok:false,code:'invalid_request'});}
