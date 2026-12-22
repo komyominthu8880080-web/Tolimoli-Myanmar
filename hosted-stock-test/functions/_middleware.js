@@ -1,3 +1,4 @@
+import {originalCommand} from '../lib/original/entry.mjs';
 import {pendingLifecycle} from '../lib/pending/lifecycle.mjs';
 import {integrationLifecycle} from '../lib/integration/lifecycle.mjs';
 import {adminBenchmark} from '../lib/bounded/admin-benchmark.mjs';
@@ -10,6 +11,8 @@ const SCOPE='tolimoli-stock-test-20261222-dedicated-v1';
 const UID=/^[A-Za-z0-9_-]{8,128}$/u, KEY=/^AIza[\w-]{35}$/u;
 const publicPaths=new Set(['/','/index.html','/app.mjs','/modules/stock-ui.mjs','/modules/ui-bridge.mjs','/styles.css']);
 const csp="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https://identitytoolkit.googleapis.com; frame-ancestors 'none'; base-uri 'none'; form-action 'none'; object-src 'none'";
+const originalCsp="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self'; font-src 'self'; worker-src 'none'; frame-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'; object-src 'none'";
+const originalPaths=/^\/original\/(?:index\.html|qa-entry\.js|js\/[A-Za-z0-9_-]+\.js|css\/[A-Za-z0-9_-]+\.css|lib\/[A-Za-z0-9_-]+\.mjs|logo\.(?:png|webp)|icon-192\.png)?$/;
 const hardened=prior=>{const h=new Headers(prior);for(const [k,v] of Object.entries({'Content-Security-Policy':csp,'Cache-Control':'no-store','X-Content-Type-Options':'nosniff','X-Robots-Tag':'noindex, nofollow','Referrer-Policy':'no-referrer','X-Tolimoli-Stock-Test':'dedicated-v1'}))h.set(k,v);return h;};
 const out=(status,body)=>Response.json(body,{status,headers:hardened()});
 const configOK=env=>env.APP_ENV==='stock-test'&&env.STOCK_TEST_SCOPE===SCOPE&&!env.FIREBASE_DB_URL&&!env.FIREBASE_DB_SECRET&&KEY.test(env.STOCK_TEST_FIREBASE_WEB_API_KEY||'')&&UID.test(env.STOCK_TEST_OWNER_UID||'')&&typeof env.TLM_STOCK_V2_QA_DB?.prepare==='function';
@@ -24,14 +27,19 @@ function routingClaims(authorization,now){
 }
 export async function hostedStock({request,env,next},{transport=fetch,clock=Date.now}={}){
  const u=new URL(request.url);
- if(u.origin!==ORIGIN||u.search)return out(404,{success:false,code:'test_host_only'});
+ if(u.origin!==ORIGIN)return out(404,{success:false,code:'test_host_only'});
+ if(originalPaths.test(u.pathname)&&['GET','HEAD'].includes(request.method)&&(!u.search||/^\?v=[A-Za-z0-9_-]+$/.test(u.search))){
+  if(!configOK(env))return out(503,{ok:false,code:'dedicated_test_not_configured'});
+  const r=await next(),h=hardened(r.headers);h.set('Content-Security-Policy',originalCsp);return new Response(r.body,{status:r.status,headers:h});
+ }
+ if(u.search)return out(404,{success:false,code:'test_host_only'});
  if(publicPaths.has(u.pathname)&&['GET','HEAD'].includes(request.method)){
   const r=await next();return new Response(r.body,{status:r.status,headers:hardened(r.headers)});
  }
  if(!configOK(env))return out(503,{success:false,code:'dedicated_test_not_configured'});
  const db=env.TLM_STOCK_V2_QA_DB;
  if(u.pathname==='/qa-config'&&request.method==='GET')return out(200,{success:true,projectId:PROJECT,apiKey:env.STOCK_TEST_FIREBASE_WEB_API_KEY});
- if(!['/api/release-checkout','/qa-bootstrap','/qa-bounded-benchmark','/qa-bounded-admin','/qa-integration-lifecycle','/qa-pending-lifecycle'].includes(u.pathname)||request.method!=='POST')return out(410,{success:false,code:'legacy_writer_disabled'});
+ if(!['/api/release-checkout','/qa-bootstrap','/qa-bounded-benchmark','/qa-bounded-admin','/qa-integration-lifecycle','/qa-pending-lifecycle','/qa-original-setup','/qa-original-role','/api/stock-v2-command'].includes(u.pathname)||request.method!=='POST')return out(410,{success:false,code:'legacy_writer_disabled'});
  if(u.pathname==='/api/release-checkout'){
  try{
   const m=await db.prepare('SELECT marker FROM isolated_host_scope LIMIT 2').all();
@@ -55,6 +63,10 @@ export async function hostedStock({request,env,next},{transport=fetch,clock=Date
   const result=await verified.json(),user=Array.isArray(result.users)&&result.users.length===1?result.users[0]:null;
   if(!user||user.localId!==r.claims.sub||user.disabled===true||(user.validSince!=null&&(!Number.isFinite(Number(user.validSince))||Number(user.validSince)>r.claims.auth_time)))return out(401,{success:false,code:'test_identity_required'});
  }catch{return out(503,{success:false,code:'test_identity_unavailable'});}
+ if(['/qa-original-setup','/qa-original-role','/api/stock-v2-command'].includes(u.pathname)){
+  const actualRole=role==='packing'?'shopper':role;
+  const response=await originalCommand({request,env,db,actor:{role:actualRole,uid:r.claims.sub},now:clock()});return new Response(response.body,{status:response.status,headers:hardened(response.headers)});
+ }
  if(u.pathname==='/qa-pending-lifecycle'){
   if(request.headers.get('content-type')!=='application/json')return out(400,{ok:false,code:'invalid_request'});
   let input;try{const raw=await request.text();if(raw.length>128)throw Error();input=JSON.parse(raw);}catch{return out(400,{ok:false,code:'invalid_request'});}
