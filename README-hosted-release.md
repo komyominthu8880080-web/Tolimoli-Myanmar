@@ -22,3 +22,10 @@ VIP − 4,100 Ks coupon − 2,000 Ks Wallet = 36,670 Ks, with prepaid marked
 awaiting verification. One receipt/retry uses the coupon once. Cancellation
 restores Test Wallet and Stock; the consumed coupon remains recorded under the
 test policy. The earlier Stock and Hosted Wallet fixture tables are untouched.
+
+## Hosted buyer and Admin browser rehearsal
+An owner-only section exercises quote acceptance, intentionally discards the visible
+test acknowledgement, recovers the original receipt, marks a synthetic packer
+transition, then cancels and checks Wallet and Stock restoration. Only fixed
+synthetic entries in the separate `cqa_` namespace are allowed. This is a
+hosted rehearsal screen, not the complete live storefront or live payment flow.

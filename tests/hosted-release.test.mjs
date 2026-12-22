@@ -160,3 +160,61 @@ test('Hosted VIP coupon and Wallet replays restore balances without altering ear
  assert.equal(f.sql.prepare('SELECT COUNT(*) n FROM bqa_qa_wallet_events').get().n,2);
  assert.equal(f.sql.prepare('SELECT qty FROM return_stock').get().qty,777);
 });
+
+test('hosted browser Checkout → recover → pack → cancel uses an independent fixed fixture',async()=>{
+ const f=harness();
+ assert.equal((await f.req('browser_init',staff)).status,403);
+ assert.equal((await f.req('browser_init','')).status,401);
+ assert.equal((await f.req('browser_init',owner,origin,{code:'disallowed'})).status,400);
+ assert.equal((await f.req('benefits_init')).status,200);
+ const stock=()=>f.sql.prepare('SELECT SUM(qty) n FROM cqa_return_stock').get().n;
+ assert.equal((await f.req('browser_init')).status,200);
+ assert.equal((await f.req('browser_lookup')).status,404);
+ const q=await f.req('browser_quote');
+ assert.equal(q.total,36670);
+ assert.equal((await f.req('browser_place',owner,origin,{expectedTotal:36669})).status,409);
+ assert.equal((await f.req('browser_place',owner,origin,{expectedTotal:q.total})).status,200);
+ assert.equal(stock(),58);
+ const recovered=await f.req('browser_lookup');
+ assert.equal(recovered.receipt.total,q.total);
+ assert.equal(recovered.receipt.paymentState,'awaiting_verification');
+ assert.equal((await f.req('browser_pack')).status,200);
+ const cancelled=await f.req('browser_cancel');
+ assert.equal(cancelled.balance,2000);assert.equal(cancelled.stockUnits,63);
+ assert.equal((await f.req('browser_cancel')).status,200);
+ assert.equal((await f.req('browser_lookup')).receipt.status,'cancelled');
+ assert.equal(f.sql.prepare('SELECT COUNT(*) n FROM cqa_checkout_receipts').get().n,1);
+ assert.equal(f.sql.prepare('SELECT COUNT(*) n FROM cqa_qa_coupon_uses').get().n,1);
+ assert.equal(f.sql.prepare('SELECT COUNT(*) n FROM cqa_qa_wallet_events').get().n,2);
+ assert.equal(f.sql.prepare('SELECT COUNT(*) n FROM bqa_checkout_receipts').get().n,0);
+ assert.equal(f.sql.prepare('SELECT qty FROM return_stock').get().qty,777);
+});
+
+test('hosted Checkout controls display the quote, hide the receipt on first submit and recover by lookup',async()=>{
+ const {readFileSync}=await import('node:fs');
+ const {runInNewContext}=await import('node:vm');
+ const js=readFileSync(new URL('../app.js',import.meta.url),'utf8');
+ const start=js.indexOf("{\n const status=el('browser-status')");
+ assert.ok(start>0);
+ const f=harness(),seen=[],rows=new Map(),fields={};
+ const ctx={el:name=>fields[name]??=(Object.create(null)),role:'owner',sessionToken:'fixture',stockEpoch:1,
+   localStorage:{getItem:k=>rows.get(k)??null,setItem:(k,v)=>rows.set(k,v)},
+   fetch:async(url,req)=>{
+    assert.equal(url,'/qa-release');
+    const {stage,...extra}=JSON.parse(req.body);seen.push(stage);
+    const {status,...data}=await f.req(stage,owner,origin,extra);
+    return {status,ok:status===200,json:async()=>data};
+   }};
+ runInNewContext(js.slice(start),ctx);
+ await fields['browser-quote'].onclick();
+ assert.match(fields['browser-amount'].textContent,/36,670 Ks/);
+ await fields['browser-place'].onclick();
+ assert.match(fields['browser-status'].textContent,/အဖြေပြတ်/);
+ await fields['browser-lookup'].onclick();
+ assert.match(fields['browser-status'].textContent,/36,670 Ks/);
+ await fields['browser-place'].onclick();
+ assert.equal(seen.filter(x=>x==='browser_place').length,1);
+ await fields['browser-pack'].onclick();
+ await fields['browser-cancel'].onclick();
+ assert.match(fields['browser-status'].textContent,/2,000 Ks.*63/);
+});

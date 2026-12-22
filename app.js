@@ -340,3 +340,65 @@ el('benefits-test').addEventListener('click',async()=>{
  }catch(e){if(active())status.textContent='Hosted VIP + ကူပွန် ကို အတည်မပြုနိုင်သေးပါ။ '+(/^[a-z_]+$/.test(e?.message||'')?e.message:'not_confirmed');}
  finally{button.disabled=false;}
 });
+
+{
+ const status=el('browser-status'),amount=el('browser-amount'),place=el('browser-place');
+ const buttons=['browser-quote','browser-place','browser-lookup','browser-pack','browser-cancel'].map(el);
+ const storageKey='tlm-hosted-browser-fixture-intent-v1';
+ let quote=null,busy=false;
+ const money=n=>n.toLocaleString('en-US')+' Ks';
+ async function operation(fn){
+  if(busy||role!=='owner'||!sessionToken)return;
+  const token=sessionToken,epoch=stockEpoch,valid=()=>token===sessionToken&&epoch===stockEpoch;
+  busy=true;for(const b of buttons)b.disabled=true;
+  status.textContent='Hosted Test စစ်နေပါတယ်…';
+  try{
+   await fn(async(stage,extra={})=>{
+    if(!valid())throw Error('session_changed');
+    const response=await fetch('/qa-release',{method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},
+     body:JSON.stringify({stage,...extra}),cache:'no-store',redirect:'error'});
+    const data=await response.json();
+    if(!valid())throw Error('session_changed');
+    return {...data,http:response.status};
+   });
+  }catch{if(valid())status.textContent='Test အဆင့်ကို အတည်မပြုနိုင်သေးပါ။';}
+  finally{busy=false;for(const b of buttons)b.disabled=false;place.disabled=quote===null||!valid();}
+ }
+ el('browser-quote').onclick=()=>operation(async ask=>{
+  if(!(await ask('browser_init')).ok)throw Error('initialization');
+  const q=await ask('browser_quote');
+  if(!q.ok||q.total!==36670)throw Error('quote');
+  quote=q.total;amount.hidden=false;amount.textContent='Test စုစုပေါင်း '+money(quote);status.textContent='ပြထားတဲ့ ဈေးနှုန်းကို စစ်ပြီး အော်ဒါတင်နိုင်ပါတယ်။';
+ });
+ function show(receipt){
+  if(receipt?.total!==36670)throw Error('receipt');
+  status.textContent='Test အော်ဒါ '+money(receipt.total)+(receipt.status==='cancelled'?' · ပယ်ဖျက်ပြီး':' · ငွေလွှဲစစ်ဆေးရန်');
+ }
+ el('browser-lookup').onclick=()=>operation(async ask=>{
+  const r=await ask('browser_lookup');
+  if(!r.ok)throw Error('lookup');
+  show(r.receipt);
+ });
+ place.onclick=()=>operation(async ask=>{
+  const before=await ask('browser_lookup');
+  if(before.ok){show(before.receipt);return;}
+  if(before.http!==404||quote!==36670)throw Error('lookup');
+  const state=JSON.stringify({expectedTotal:quote});
+  localStorage.setItem(storageKey,state);
+  if(localStorage.getItem(storageKey)!==state)throw Error('storage');
+  const r=await ask('browser_place',{expectedTotal:quote});
+  if(!r.ok)throw Error('place');
+  // Test simulation: deliberately withhold the acknowledgement from the buyer UI.
+  status.textContent='Test အဖြေပြတ်သွားတာ စမ်းထားပါတယ်။ Test အော်ဒါ ပြန်ရှာမည် ကို နှိပ်ပါ။';
+ });
+ el('browser-pack').onclick=()=>operation(async ask=>{
+  const r=await ask('browser_pack');
+  if(!r.ok)throw Error('packing');
+  status.textContent=r.alreadyCancelled?'Test အော်ဒါ ပယ်ဖျက်ပြီးသားပါ။':'Test ထုပ်ပိုးပြီးပါပြီ။';
+ });
+ el('browser-cancel').onclick=()=>operation(async ask=>{
+  const r=await ask('browser_cancel');
+  if(!r.ok||r.balance!==2000||r.stockUnits!==63)throw Error('restoration');
+  status.textContent='Test အော်ဒါ ပယ်ဖျက်ပြီး။ Test Wallet 2,000 Ks နဲ့ Stock 63 ခု မူလအတိုင်း ပြန်ရောက်ပါပြီ။';
+ });
+}
