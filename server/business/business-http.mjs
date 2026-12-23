@@ -41,7 +41,7 @@ async function firebaseActor(request,env,db,transport,now){
  if(!user||user.localId!==c.sub||user.disabled===true||(user.validSince!=null&&(!Number.isFinite(Number(user.validSince))||Number(user.validSince)>c.auth_time)))return null;
  if(c.sub===env.BUSINESS_OWNER_UID){if(t-c.auth_time>3600)return null;return {scope:BUSINESS_SCOPE,role:'owner',identityVerified:true,uid:c.sub};}
  const member=await db.prepare('SELECT member_code FROM bo_member_identities WHERE uid=? AND verified=1').bind(c.sub).first();
- return {scope:BUSINESS_SCOPE,role:'shopper',identityVerified:true,uid:c.sub,...(member?{memberCode:member.member_code,memberOwnershipVerified:true}:{})};
+ return {scope:BUSINESS_SCOPE,role:'shopper',identityVerified:true,uid:c.sub,emailVerified:user.emailVerified===true,...(member?{memberCode:member.member_code,memberOwnershipVerified:true}:{})};
 }
 async function body(request,max=150000){if(request.headers.get('content-type')?.split(';')[0]!=='application/json')throw Error('invalid_body');const reader=request.body?.getReader();if(!reader)throw Error('invalid_body');let total=0;const chunks=[];for(;;){const {done,value}=await reader.read();if(done)break;total+=value.length;if(total>max){await reader.cancel();throw Error('request_too_large');}chunks.push(value);}const data=new Uint8Array(total);let p=0;for(const c of chunks){data.set(c,p);p+=c.length;}const x=JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(data));if(!x||typeof x!=='object'||Array.isArray(x))throw Error('invalid_body');return x;}
 const exact=(x,keys)=>Object.keys(x).length===keys.length&&keys.every(k=>Object.hasOwn(x,k));
@@ -52,13 +52,19 @@ export async function businessHttp({request,env,waitUntil},{transport=fetch,cloc
  if(url.origin!==BUSINESS_ORIGIN||url.search||request.method!=='POST'||!sameOrigin(request)||!config(env))return error(404,'unavailable');
  // Notification attempts never hold up, fail or replay a committed business operation.
  const queueNotify=(kind,id,result)=>{if(env.BUSINESS_UI_READY==='1'&&env.BUSINESS_TELEGRAM_AUTODISPATCH==='1'&&typeof waitUntil==='function'&&result?.ok&&id){try{waitUntil(dispatchCommittedNotification({db,kind,id,env,transport,now}).catch(()=>{}));}catch{}}};
- const allowed=['/api/business/guest','/api/business/identity','/api/business/quote','/api/business/checkout','/api/business/recover','/api/business/admin','/api/business/payment-proof','/api/business/catalog','/api/business/receipt','/api/business/policy','/api/business/member','/api/business/chat','/api/business/chat-media','/api/business/notifications','/api/business/news','/api/business/browse'];
+ const allowed=['/api/business/guest','/api/business/identity','/api/business/quote','/api/business/checkout','/api/business/recover','/api/business/admin','/api/business/payment-proof','/api/business/catalog','/api/business/receipt','/api/business/policy','/api/business/member','/api/business/chat','/api/business/chat-media','/api/business/notifications','/api/business/news','/api/business/browse','/api/business/delivery-info'];
  if(!allowed.includes(url.pathname))return error(404,'unavailable');
  try{
   if(!await releaseActive(db))return error(503,'release_not_active');
   if(['/api/business/catalog','/api/business/policy','/api/business/quote','/api/business/checkout','/api/business/guest'].includes(url.pathname)&&!await checkoutEnabled(db))return error(503,'physical_recount_required');
   // Separate, read-only catalog during physical count. No guest, order, quote,
   // payment accounts, or partial/unconfirmed stock quantities are exposed.
+  if(url.pathname.endsWith('/delivery-info')){
+   if(!exact(await body(request,128),[]))return error(400,'invalid_request');
+   const {companies,stations}=await publicPolicy(db);
+   if(!await releaseActive(db))return error(503,'release_not_active');
+   return out(200,{ok:true,companies,stations});
+  }
   if(url.pathname.endsWith('/browse')){
    const c=await body(request,256);if(!exact(c,['after']))return error(400,'invalid_request');
    if(await checkoutEnabled(db))return error(409,'catalog_available');
@@ -86,6 +92,9 @@ export async function businessHttp({request,env,waitUntil},{transport=fetch,cloc
   // An invalid/expired Bearer cannot silently downgrade to a guest.
   const actor=request.headers.has('authorization')?await firebaseActor(request,env,db,transport,now):await guestActor(request,db,now);
   if(!actor)return error(401,'identity_required');
+  // New self-registered shoppers must prove email ownership before private messaging.
+  // Existing owner-verified member bindings and owner access remain unchanged.
+  if(['/api/business/chat','/api/business/chat-media'].includes(url.pathname)&&actor.role==='shopper'&&!actor.uid.startsWith('guest_')&&!actor.memberOwnershipVerified&&!actor.emailVerified)return error(403,'email_verification_required');
   const c=await body(request,url.pathname.endsWith('/checkout')?1100000:url.pathname.endsWith('/chat-media')?5700000:150000);
   if(url.pathname.endsWith('/notifications'))return publicResult(await ownerNotifications({db,actor,command:c,env,transport,now}));
   if(url.pathname.endsWith('/chat-media')){const r=await freeChatMedia({db,actor,command:c,now});if(actor.role==='shopper'&&c.type==='chat_media_send'&&r.id===c.id)queueNotify('chat',c.id,r);return publicResult(r);}
