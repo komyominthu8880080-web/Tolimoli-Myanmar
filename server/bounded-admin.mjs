@@ -1,3 +1,4 @@
+import {dashboardSummary} from './dashboard-summary.mjs';
 import {buildLegacyAction,legacyOrderView} from './bounded-legacy-orders.mjs';
 import {isPrepaidOnly} from './payment-policy.mjs';
 // Row-scoped Admin writer for the isolated bounded D1 candidate. Only the
@@ -268,6 +269,9 @@ export async function boundedAdmin({db,origin,mode,actor,command:c,now=Date.now(
    const r=await db.prepare('SELECT o.body,s.version,s.status FROM bo_orders o JOIN bo_order_state s ON o.id=s.id WHERE o.id=? AND o.historical=0').bind(c.orderId).first();
    if(!r)return no(404,'historical_order_requires_reconciliation');
    return {ok:true,status:200,order:JSON.parse(r.body),version:r.version,orderStatus:r.status};
+  }
+  if(c.type==='dashboard_summary'){
+   if(!exact(c,['type']))return no(400,'invalid_command');const summary=await dashboardSummary(db);if(!await releaseActive(db))return no(503,'release_not_active');return {ok:true,status:200,summary};
   }
   if(c.type==='inventory_view'){
    const r=await db.prepare("SELECT s.product_id productId,s.variant_key variantKey,s.qty available,s.version,d.version metadataVersion,d.body FROM bo_stock s JOIN bo_documents d ON d.kind='product' AND d.key=s.product_id ORDER BY s.product_id,s.variant_key").all();
