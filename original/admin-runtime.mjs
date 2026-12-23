@@ -10,7 +10,7 @@ const test=profile.rehearsal;const message=s=>test?'TEST '+s:s;
 const by=id=>document.getElementById(id),open=id=>{if(['adminOrderDetailModal','orderEditModal','stockAdjustmentModal'].includes(id))for(const other of ['adminModal','adminOrderDetailModal','orderEditModal','stockAdjustmentModal'])if(other!==id)by(other)?.classList.remove('active');by(id)?.classList.add('active');},close=id=>by(id)?.classList.remove('active');
 const add=(p,t,v)=>{const e=document.createElement(t);if(v!==undefined)e.textContent=v;p.append(e);return e;};
 const btn=(p,text,fn)=>{const b=add(p,'button',text);b.type='button';b.className='btn-secondary';b.onclick=fn;return b;};
-const status=s=>{by('originalOwnerStatus').textContent=s;};
+const status=s=>{by('originalOwnerStatus').textContent=s;const inline=by('ownerInlineStatus');if(inline){inline.textContent=s;inline.hidden=!s;}};
 let token=null,epoch=0,adminReady=false;
 const getIdToken=async()=>token;
 async function rawCall(c){const t=token;if(!t)throw Error('owner_required');const r=await fetch('/api/business/admin',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+t},body:JSON.stringify(c),cache:'no-store',redirect:'error'});const j=await r.json();if(t!==token)throw Error('owner_view_unconfirmed');return j;}
@@ -32,8 +32,20 @@ const admin=installAdminOrderUi({target:window,doc:document,storage:localStorage
 const stock=installProductionStockUi({target:window,doc:document,storage:localStorage,locks:navigator.locks,getIdToken,openModal:open,onNotice:status,onConfirmed:()=>refresh().catch(()=>{})});
 const products=installProductUi({target:window,doc:document,storage:localStorage,locks:navigator.locks,send:rawCall,onNotice:status,onConfirmed:()=>refresh(),onStock:id=>window.openStockAdjustmentModal(id)});
 const ownerChat=installPrivateChatUi({target:window,doc:document,role:'owner',getIdToken,storage:localStorage,locks:navigator.locks,onNotice:status});
-function tab(id){for(const e of by('adminModal').querySelectorAll('.admin-tab,.admin-tab-content')){e.style.display=e.id===id?'block':'none';e.classList.toggle('active',e.id===id);}for(const e of by('adminModal').querySelectorAll('.admin-nav-btn'))e.classList.toggle('active',e.dataset.qaTab===id);}
+function tab(id){for(const e of by('adminModal').querySelectorAll('.admin-tab,.admin-tab-content')){e.hidden=e.id!==id;e.style.display=e.id===id?'block':'none';e.classList.toggle('active',e.id===id);}for(const e of by('adminModal').querySelectorAll('.admin-nav-btn')){const active=e.dataset.qaTab===id;e.classList.toggle('active',active);if(active)e.setAttribute('aria-current','page');else e.removeAttribute('aria-current');}const selection=by('ownerMobileSection');if(selection)selection.value=id;const box=by('adminModal').querySelector('.admin-modal-content');if(box)box.scrollTop=0;}
 for(const [label,id] of [['Items & Products','productsTab'],['Stock Inventory','stockTab'],['Orders & COD','ordersTab'],['Customers','customersTab'],['VIP Members','membersTab'],['Sales Analytics','analyticsTab'],['Ledger & COD','proOpsTab'],['Discounts & VIP','discountsTab'],['News & Sliders','newsTab'],['သတင်းနှင့် ဗဟုသုတ','articleTab'],['Settings & Logistics','logisticsTab'],['Live Chat (Inbox)','liveChatAdminTab']]){const b=[...by('adminModal').querySelectorAll('.admin-nav-btn')].find(x=>x.textContent.trim().includes(label));if(b){b.disabled=false;b.removeAttribute('aria-disabled');b.dataset.qaTab=id;b.onclick=()=>{if(adminReady){tab(id);if(id==='liveChatAdminTab')ownerChat.open();if(id==='proOpsTab')refreshLedger().catch(()=>logout());if(id==='logisticsTab')refreshLogistics().catch(()=>status('Settings ကို အတည်မပြုနိုင်သေးပါ။'));if(id==='discountsTab')refreshDiscounts().catch(()=>status('Discounts ကို အတည်မပြုနိုင်သေးပါ။'));if(id==='articleTab')refreshArticles().catch(()=>status('ဆောင်းပါးစာရင်း အတည်မပြုနိုင်သေးပါ။'));if(id==='newsTab')refreshBanners().catch(()=>status('သတင်းစာတန်း အတည်မပြုနိုင်သေးပါ။'));}};}}
+// Native mobile section picker keeps every verified Admin tab discoverable.
+const desktopNav=by('adminModal').querySelector('.admin-nav');
+const mobileNav=document.createElement('div');mobileNav.id='ownerMobileNav';
+const mobileLabel=add(mobileNav,'label','စီမံခန့်ခွဲမည့် အပိုင်း');mobileLabel.htmlFor='ownerMobileSection';
+const mobileSelect=add(mobileNav,'select');mobileSelect.id='ownerMobileSection';mobileSelect.setAttribute('aria-label','Admin အပိုင်း ရွေးမည်');
+for(const control of desktopNav.querySelectorAll('.admin-nav-btn')){if(!control.dataset.qaTab||control.disabled)continue;const choice=add(mobileSelect,'option',control.textContent.trim());choice.value=control.dataset.qaTab;}
+mobileSelect.onchange=()=>{if(adminReady)[...desktopNav.querySelectorAll('.admin-nav-btn')].find(x=>x.dataset.qaTab===mobileSelect.value&&!x.disabled)?.click();};
+const mobileClose=btn(mobileNav,'ပိတ်မည်',()=>close('adminModal'));mobileClose.id='ownerMobileClose';mobileClose.setAttribute('aria-label','Admin မီနူး ပိတ်မည်');
+desktopNav.after(mobileNav);
+const feedback=document.createElement('p');feedback.id='ownerInlineStatus';feedback.hidden=true;feedback.setAttribute('role','status');feedback.setAttribute('aria-live','polite');mobileNav.after(feedback);
+const wrapAdminTables=()=>{for(const table of by('adminModal').querySelectorAll('.admin-tab table')){if(table.closest('.tlm-deli-list,.tlm-owner-table-scroll'))continue;const parent=table.parentElement;if(!parent)continue;const frame=document.createElement('div');frame.className='tlm-owner-table-scroll';frame.tabIndex=0;frame.setAttribute('role','region');frame.setAttribute('aria-label','စာရင်းဇယား — ဘေးတိုက် ရွှေ့ကြည့်နိုင်သည်');table.before(frame);frame.append(table);}};
+const tableObserver=new MutationObserver(wrapAdminTables);tableObserver.observe(by('adminModal'),{childList:true,subtree:true});wrapAdminTables();
 // Owner-only design system. Deliberately scoped to the existing admin UI;
 // no hidden/disabled controls are re-enabled and no shopper styles change.
 const luxuryStyle=document.createElement('style');luxuryStyle.id='ownerLuxuryStyle';
@@ -74,6 +86,42 @@ luxuryStyle.textContent=`
 #adminModal .tlm-deli-filter-row{display:grid;grid-template-columns:minmax(0,1.4fr) repeat(2,minmax(0,1fr)) auto auto auto;gap:6px;align-items:center;padding:8px;background:#251e32;border-radius:10px;margin-bottom:7px}
 #adminModal .tlm-deli-filter-row input{width:100%;min-width:0}
 #adminModal .tlm-deli-list button{white-space:nowrap}
+#ownerMobileNav{display:none}
+#ownerInlineStatus{margin:4px 0 8px;padding:9px 12px;border:1px solid #6e5b42;border-radius:11px;color:#eacb83;background:#251e30;overflow-wrap:anywhere;font-size:.85rem}
+#ownerInlineStatus[hidden]{display:none!important}
+#adminModal .tlm-owner-table-scroll{min-width:0;max-width:100%;overflow-x:auto;overscroll-behavior-inline:contain;border-radius:10px;scrollbar-color:#9b8255 #211b31}
+#adminModal .tlm-owner-table-scroll:focus-visible{outline:2px solid #eacb83}
+#adminModal .tlm-news-card{padding:14px;min-width:0;background:#241d32;border:1px solid #68536a;border-radius:14px;display:grid;gap:9px}
+#adminModal .tlm-news-card h5{color:#eacb83;font-size:1rem;margin:0;overflow-wrap:anywhere}
+#adminModal .tlm-news-card p{margin:0;white-space:pre-wrap;overflow-wrap:anywhere;color:#f0e4f6}
+#adminModal .tlm-news-card img{max-width:100%;max-height:220px;object-fit:contain;border-radius:10px}
+#adminModal .tlm-news-card button{min-height:44px}
+@media(max-width:768px){
+ #adminModal .admin-modal-content{width:calc(100vw - 12px)!important;max-height:calc(100dvh - 12px)!important;padding:12px!important;overscroll-behavior:contain}
+ #adminModal .admin-nav{display:none!important}
+ #ownerMobileNav{position:sticky;top:0;z-index:5;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px;align-items:end;padding:9px;background:#21182f;border:1px solid #806543;border-radius:12px;box-shadow:0 6px 20px #0006}
+ #ownerMobileNav label{grid-column:1/-1;font-size:.78rem;color:#eacb83}
+ #ownerMobileSection{width:100%;min-width:0;min-height:46px;background:#1a1426;color:#f5eef9;border:1px solid #846a48;border-radius:9px;padding:9px;font-size:16px}
+ #ownerMobileClose{min-height:46px;min-width:72px;color:#eed9ae;border:1px solid #846a48;border-radius:9px}
+ #ownerInlineStatus{position:sticky;top:88px;z-index:4;background:#271e30}
+ #adminModal .admin-tab{min-width:0}
+ #adminModal .admin-tab :is(input:not([type=checkbox]):not([type=radio]):not([type=hidden]):not([type=file]),select,textarea){font-size:16px!important;min-width:0;max-width:100%;min-height:44px}
+ #adminModal .admin-tab button:not([hidden]){min-height:44px;max-width:100%;touch-action:manipulation}
+ #adminModal .admin-tab button:focus-visible,#ownerMobileSection:focus-visible{outline:2px solid #eacb83}
+ #adminModal .admin-tab .tlm-owner-table-scroll table{display:table;min-width:560px;width:100%;font-size:14px}
+ #adminModal .admin-tab .tlm-owner-table-scroll th,#adminModal .admin-tab .tlm-owner-table-scroll td{padding:12px 10px;overflow-wrap:normal}
+ #adminModal .admin-tab .tlm-owner-table-scroll td:first-child{min-width:85px}
+ #adminModal .admin-tab div[style*="grid-template-columns"]{grid-template-columns:minmax(0,1fr)!important;min-width:0}
+ #adminModal :is(#productForm,#adminChatConversationPane,#adminChatSessionsListContainer){min-width:0;max-width:100%}
+ #adminModal #productForm label{overflow-wrap:anywhere}
+ #adminModal #liveChatAdminTab>div:has(>#adminChatSessionsListContainer){height:auto!important;grid-template-columns:minmax(0,1fr)!important}
+ #adminModal #adminChatSessionsListContainer{max-height:200px;min-height:64px;overscroll-behavior:contain}
+ #adminModal #adminChatConversationPane{min-height:360px;height:52dvh;max-height:520px}
+ #adminModal #adminActiveChatMessages{min-height:0}
+ #adminModal #btnAdminSendChat{min-height:44px}
+ #adminModal #adminChatReplyInput{font-size:16px!important;min-width:0}
+}
+
 @media(max-width:600px){
  #adminModal .admin-modal-content{padding:12px;border-radius:16px}
  #adminModal :is(#verifiedLogisticsSettings,#verifiedDiscountSettings,#verifiedBannerSettings,#verifiedArticleSettings){grid-template-columns:1fr;padding:11px}
@@ -193,7 +241,7 @@ async function refreshDiscounts(){
 const artTab=by('articleTab'),artRoot=document.createElement('section');artRoot.id='verifiedArticleSettings';
 if(artTab){for(const child of artTab.children){child.hidden=true;child.style.display='none';}artTab.prepend(artRoot);}
 let articleLoading=0;
-async function refreshArticles(){
+async function refreshArticles(preferred=null){
  const e=epoch,t=token,load=++articleLoading;artRoot.replaceChildren();add(artRoot,'p','ဆောင်းပါးစာရင်း ဖတ်နေပါသည်။');const r=await call({type:'article_view'});if(e!==epoch||t!==token||load!==articleLoading)return;
  if(!Array.isArray(r.articles))throw Error('article_unconfirmed');artRoot.replaceChildren();add(artRoot,'h4','သတင်းနှင့် ဗဟုသုတ');
  const sel=add(add(artRoot,'label','ဆောင်းပါး ရွေးမည် '),'select');sel.id='verifiedArticleSelect';const first=add(sel,'option','ဆောင်းပါးအသစ် (မူကြမ်း)');first.value='';for(const a of r.articles){const o=add(sel,'option',a.title+' · '+a.status);o.value=a.id;}
@@ -203,12 +251,12 @@ async function refreshArticles(){
  const pinned=add(add(artRoot,'label','ထိပ်တွင် ထားမည် '),'input');pinned.type='checkbox';
  const linksRoot=add(artRoot,'div');let links=[];function addLink(l={platform:'telegram',url:'',label:''}){const root=add(linksRoot,'div'),platform=add(root,'input'),url=add(root,'input'),label=add(root,'input');platform.value=l.platform;url.value=l.url;label.value=l.label;platform.placeholder='Platform';url.placeholder='https://...';label.placeholder='အမည်';const x={root,platform,url,label};links.push(x);btn(root,'ဖယ်မည်',()=>{links=links.filter(v=>v!==x);root.remove();});}
  btn(artRoot,'Link ထည့်မည်',()=>{if(links.length<20)addLink();});
- const selected=()=>r.articles.find(a=>a.id===sel.value);const fill=()=>{const a=selected();for(const [k,input] of Object.entries(fields))input.value=a?.[k]??'';publication.value=a?.status??'draft';pinned.checked=a?.isPinned===true;linksRoot.replaceChildren();links=[];for(const l of a?.socialLinks??[])addLink(l);};sel.onchange=fill;fill();
+ const selected=()=>r.articles.find(a=>a.id===sel.value);const fill=()=>{const a=selected();for(const [k,input] of Object.entries(fields))input.value=a?.[k]??'';publication.value=a?.status??'draft';pinned.checked=a?.isPinned===true;linksRoot.replaceChildren();links=[];for(const l of a?.socialLinks??[])addLink(l);};sel.onchange=fill;if(preferred&&r.articles.some(a=>a.id===preferred))sel.value=preferred;else if(preferred!=='new'&&r.articles.length)sel.value=r.articles[0].id;fill();
  let busy=false;const save=btn(artRoot,'ဆောင်းပါး သိမ်းဆည်းမည်',async()=>{
  if(busy||!adminReady||e!==epoch||t!==token)return;
  const a=selected(),body={...Object.fromEntries(Object.entries(fields).map(([k,input])=>[k,input.value])),status:publication.value,isPinned:pinned.checked,socialLinks:links.map(x=>({platform:x.platform.value,url:x.url.value,label:x.label.value}))};if(!body.title.trim()){status('ခေါင်းစဉ် ထည့်ပါ။');return;}
  if(!window.confirm(body.status==='published'?'ဆောင်းပါးကို ဝယ်သူမြင်နိုင်အောင် ထုတ်ဝေမည်။ အတည်ပြုပါ။':'မူကြမ်းအဖြစ် သီးသန့်သိမ်းမည်။'))return;
- busy=true;save.disabled=true;try{const random=()=>Array.from(crypto.getRandomValues(new Uint8Array(16)),x=>x.toString(16).padStart(2,'0')).join('');await call({id:'OP-'+random(),type:'save_article',articleId:a?.id??'art_'+random(),expectedVersion:r.version,create:!a,fields:body});if(e!==epoch||t!==token)return;await refreshArticles();status('ဆောင်းပါး သိမ်းပြီး အတည်ပြုပါပြီ။');}catch{if(e===epoch&&t===token){status('ဆောင်းပါး သိမ်းဆည်းမှု အတည်မပြုနိုင်ပါ။');await refreshArticles().catch(()=>{});}}finally{busy=false;save.disabled=false;}
+ busy=true;save.disabled=true;try{const random=()=>Array.from(crypto.getRandomValues(new Uint8Array(16)),x=>x.toString(16).padStart(2,'0')).join('');const saved=await call({id:'OP-'+random(),type:'save_article',articleId:a?.id??'art_'+random(),expectedVersion:r.version,create:!a,fields:body});if(e!==epoch||t!==token)return;await refreshArticles(saved.articleId);status('ဆောင်းပါး သိမ်းပြီး အတည်ပြုပါပြီ။');}catch{if(e===epoch&&t===token){status('ဆောင်းပါး သိမ်းဆည်းမှု အတည်မပြုနိုင်ပါ။');await refreshArticles().catch(()=>{});}}finally{busy=false;save.disabled=false;}
  });save.id='verifiedArticleSave';
  add(artRoot,'p','Published ဆောင်းပါးသာ ဝယ်သူမြင်ရမည်။ မူလ Backup သီးသန့်ရှိနေပါမည်။ HTML script မသုံးနိုင်ပါ။ Cover နှင့် Video အတွက် HTTPS link သုံးပါ။');
 }
@@ -226,7 +274,41 @@ async function refreshBanners(){
  if(!window.confirm('ဝက်ဘ်ဆိုက် သတင်းနှင့် Promotion စာတန်း ပြောင်းမည်ကို အတည်ပြုပါ။'))return;
  busy=true;save.disabled=true;try{const id='OP-'+Array.from(crypto.getRandomValues(new Uint8Array(16)),x=>x.toString(16).padStart(2,'0')).join('');await call({id,type:'edit_banners',expectedVersion:r.version,fields:body});if(e!==epoch||t!==token)return;await refreshBanners();status('သတင်းစာတန်း သိမ်းပြီး အတည်ပြုပါပြီ။');}catch{if(e===epoch&&t===token){status('သတင်းစာတန်း သိမ်းဆည်းမှု အတည်မပြုနိုင်ပါ။');await refreshBanners().catch(()=>{});}}finally{busy=false;save.disabled=false;}
  });save.id='verifiedBannerSave';
- add(bannerRoot,'p','မူလ Browser ထဲတွင်သာ သိမ်းထားသော Slider ပုံများကို Cloud Backup မှ အတည်မပြုနိုင်သေးပါ။');
+ const cloudNews=add(bannerRoot,'section');cloudNews.id='verifiedCloudNews';cloudNews.className='tlm-news-card';add(cloudNews,'h5','Cloud တွင် သိမ်းထားသော သတင်းနှင့် ဆောင်းပါး');
+ const existing=await call({type:'article_view'});if(e!==epoch||t!==token||load!==bannersLoading)return;
+ if(!Array.isArray(existing.articles))throw Error('article_unconfirmed');
+ add(cloudNews,'p','သတင်း / ဆောင်းပါး '+existing.articles.length+' ခု · မူကြမ်းနှင့် ထုတ်ဝေပြီး သီးခြားပြသည်။');
+ const safeHttps=value=>{try{const u=new URL(value);return typeof value==='string'&&value.length<=2000&&u.protocol==='https:'&&!u.username&&!u.password&&!/[<>"'\s]/.test(value)?u.href:'';}catch{return '';}};
+ const articleEditor=id=>{tab('articleTab');refreshArticles(id).catch(()=>status('ဆောင်းပါး အတည်မပြုနိုင်သေးပါ။'));};
+ for(const article of existing.articles){const card=add(cloudNews,'div');card.className='tlm-news-card';add(card,'h5',article.title);add(card,'p',article.status==='published'?'ထုတ်ဝေပြီး':'မူကြမ်း');if(article.summary)add(card,'p',article.summary);btn(card,'သတင်း / ဆောင်းပါး ပြင်မည်',()=>articleEditor(article.id));}
+ btn(cloudNews,'ဆောင်းပါးအသစ် ရေးမည်',()=>articleEditor('new'));
+ const recover=add(bannerRoot,'section');recover.id='verifiedLegacyNewsRecovery';recover.className='tlm-news-card';add(recover,'h5','ဒီ Browser ထဲရှိ သတင်းလွှာ အဟောင်း');bannerRoot.prepend(recover);bannerRoot.prepend(cloudNews);
+ add(recover,'p','Website အဟောင်း၏ သတင်းလွှာကို ဖုန်း/Browser ထဲမှာသာ သိမ်းထားခဲ့ပါသည်။ မှန်ကန်သောသတင်းကို ရွေးပြီး Cloud ထဲ မူကြမ်းအဖြစ် ပြန်သိမ်းပါ။ မူလသတင်း မဖျက်ပါ။');
+ let local=null;try{const raw=localStorage.getItem('tm_news_articles');if(raw&&raw.length<=500000)local=JSON.parse(raw);}catch{}
+ if(!Array.isArray(local)||!local.length){add(recover,'p','ဒီ Browser မှာ သိမ်းထားသော သတင်းဟောင်း မတွေ့ပါ။ အရင်သတင်းထည့်ခဲ့သော ဖုန်းနှင့် Browser တူတူ ပြန်ဖွင့်ပါ။');return;}
+ const valid=local.slice(0,100).filter(x=>x&&typeof x==='object'&&typeof x.title==='string'&&x.title.trim()&&x.title.length<=300&&typeof (x.desc??'')==='string'&&(x.desc??'').length<=20000&&(x.image==null||typeof x.image==='string')&&(x.link==null||typeof x.link==='string'));
+ add(recover,'p','ဖတ်တွေ့သော သတင်း '+valid.length+' ခု'+(valid.length!==local.length?' · အချို့ အချက်အလက် ပြန်စစ်ရန်လိုပါသည်။':''));
+ for(const item of valid){
+  const card=add(recover,'div');card.className='tlm-news-card';add(card,'h5',item.title);if(item.desc)add(card,'p',item.desc);
+  const img=safeHttps(item.image??''),link=safeHttps(item.link??'');
+  if(img){const im=add(card,'img');im.src=img;im.alt='သတင်းပုံ';im.loading='lazy';im.referrerPolicy='no-referrer';}
+  if(link)add(card,'p','သတင်း Link: '+link);
+  const malformed=(item.image&&!img)||(item.link&&!link)||((String(item.desc??'').match(/<[^>]*>/g)??[]).some(tag=>!/^<\/?(?:b|strong|i|em|h3|ul|ol|li|p)>$|^<br\s*\/?>$/i.test(tag)));
+  if(malformed){add(card,'p','ပုံ/Link သို့မဟုတ် စာသားကို အတည်ပြုရန်လိုသဖြင့် အလိုအလျောက် မသိမ်းပါ။');continue;}
+  const source=JSON.stringify([item.title,item.desc??'',item.image??'',item.link??'']);const digest=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(source))),v=>v.toString(16).padStart(2,'0')).join('');
+  if(e!==epoch||t!==token||load!==bannersLoading)return;
+  const restoredId='legacy_news_'+digest.slice(0,40);
+  if(existing.articles.some(a=>a.id===restoredId)){btn(card,'Cloud တွင် ပြန်ကြည့်မည်',()=>articleEditor(restoredId));continue;}
+  const restore=btn(card,'သတင်းဟောင်း Cloud ထဲ ပြန်သိမ်းမည် (မူကြမ်း)',async()=>{
+   if(busy||!adminReady||e!==epoch||t!==token||load!==bannersLoading)return;
+   if(!window.confirm('ဤ Browser သတင်းကို Cloud ထဲ မူကြမ်းအဖြစ် သိမ်းမည်။ မူလသတင်း မဖျက်ပါ။ ထုတ်ဝေမှုကို နောက်မှ အတည်ပြုနိုင်ပါသည်။'))return;
+   busy=true;restore.disabled=true;
+   try{const current=await call({type:'article_view'});if(e!==epoch||t!==token||load!==bannersLoading)return;if(!current.articles.some(a=>a.id===restoredId))await call({id:'OP-'+Array.from(crypto.getRandomValues(new Uint8Array(16)),v=>v.toString(16).padStart(2,'0')).join(''),type:'save_article',articleId:restoredId,expectedVersion:current.version,create:true,fields:{title:item.title,type:'အမျိုးနွယ်သတင်း (News)',category:'Announcement',relatedProduct:'',summary:'',content:item.desc??'',coverImage:img,directVideo:'',socialLinks:link?[{platform:'website',url:link,label:'သတင်း Link'}]:[],status:'draft',isPinned:false}});if(e!==epoch||t!==token)return;status('သတင်းဟောင်း Cloud ထဲ မူကြမ်းအဖြစ် သိမ်းပြီးပါပြီ။');articleEditor(restoredId);}
+   catch{if(e===epoch&&t===token){status('သတင်း ပြန်သိမ်းမှု အတည်မပြုနိုင်ပါ။ မူလသတင်း မဖျက်ပါ။');await refreshBanners().catch(()=>{});}}
+   finally{busy=false;restore.disabled=false;}
+  });restore.id='restoreLegacyNews_'+digest.slice(0,16);
+ }
+
 }
 async function refreshLedger(){
  const e=epoch,t=token,r=await call({type:'ledger_view'});if(e!==epoch||t!==token)return;

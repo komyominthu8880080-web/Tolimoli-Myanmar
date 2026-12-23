@@ -113,5 +113,6 @@ by('originalNextOrder').onclick=async()=>{const next=by('originalNextOrder');if(
 
 for(const id of ['custName','custPhone','custAddress','custSpecialNote','checkoutBusGateSelect','customGateNoteInput'])by(id)?.addEventListener('input',invalid);
 choosePay('cod');renderStep(1);
-await catalog.load();
+const loaded=await catalog.load();
+if(!loaded){try{const r=await send('news',{});renderBanners(r.news?.banners);renderArticles(r.news?.articles);}catch{renderBanners(null);renderArticles([]);}}
 try{const r=await client.recover();if(r?.ok){confirmed=r.orderId;await receipt.show(confirmed);note(message('အော်ဒါဟောင်း ပြန်တွေ့ပါပြီ။'));}}catch{note('အရင်အော်ဒါ ပြန်စစ်ပါ။');}

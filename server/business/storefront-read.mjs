@@ -69,6 +69,13 @@ export function validatedBanners(v){
  if(!v||typeof v!=='object'||Array.isArray(v)||!articleText(v.newsTitle,300)||!articleText(v.newsBody,5000)||!articleText(v.promoText,500)||typeof v.newsEnable!=='boolean'||typeof v.promoEnable!=='boolean'||typeof v.trustEnable!=='boolean'||!Array.isArray(v.trustItems)||v.trustItems.length>12||v.trustItems.some(x=>!articleText(x,120)||!x.trim())||v.newsEnable&&!v.newsTitle.trim()||v.promoEnable&&!v.promoText.trim())return null;
  return Object.fromEntries(bannerFields.map(k=>[k,v[k]]));
 }
+// Read-only published news remains available during physical stock recount.
+// Never expose unpublished drafts, legacy browser contents or other configs.
+export async function publicNews(db){
+ const rows=(await db.prepare("SELECT key,body FROM bo_documents WHERE kind='config' AND key IN('shop_articles','shop_public_banners')").all()).results;
+ const docs=Object.fromEntries(rows.map(r=>[r.key,JSON.parse(r.body)])),articles=validatedArticleCollection(docs.shop_articles),b=validatedBanners(docs.shop_public_banners);
+ return {banners:b?{newsEnable:b.newsEnable,newsTitle:b.newsEnable?b.newsTitle:'',newsBody:b.newsEnable?b.newsBody:'',promoEnable:b.promoEnable,promoText:b.promoEnable?b.promoText:'',trustEnable:b.trustEnable,trustItems:b.trustEnable?b.trustItems:[]}:null,articles:articles?articles.items.filter(a=>a.status==='published').sort((a,b)=>Number(b.isPinned)-Number(a.isPinned)||b.updatedAt-a.updatedAt):[]};
+}
 export async function publicPolicy(db){
  const keys=['shop_stock_config','shop_delivery_config','shop_vip_config','shop_member_config','foc_campaign_settings','shop_delivery_stations','shop_categories','shop_public_payment_accounts','shop_price_filter_config','shop_articles','shop_public_banners'];
  const rows=(await db.prepare("SELECT key,body FROM bo_documents WHERE kind='config' AND key IN (SELECT value FROM json_each(?))").bind(JSON.stringify(keys)).all()).results;

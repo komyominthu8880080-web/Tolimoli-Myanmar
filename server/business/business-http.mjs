@@ -11,7 +11,7 @@ import {memberEnrollment,memberEnrollmentSchema} from './member-enrollment.mjs';
 import {BUSINESS_ORIGIN,BUSINESS_SCOPE,releaseActive} from './release-gate.mjs';
 import {boundedCheckout,readBoundedQuote} from './bounded-checkout.mjs';
 import {validateProof} from './payment-proof.mjs';
-import {publicCatalog,ownedReceipt,publicPolicy} from './storefront-read.mjs';
+import {publicCatalog,ownedReceipt,publicPolicy,publicNews} from './storefront-read.mjs';
 import {boundedAdmin} from './bounded-admin.mjs';
 const PROJECT='tolimoli-myanmar',UID=/^[A-Za-z0-9_-]{1,128}$/,KEY=/^[A-Za-z0-9_-]{30,100}$/,ID=/^ORD-\d{8}-[A-Za-z0-9_-]{16,32}$/,GUEST=/^[a-f0-9]{64}$/;
 const COOKIE='__Host-tlm_guest', GUEST_TTL=7*86400000;
@@ -52,11 +52,14 @@ export async function businessHttp({request,env,waitUntil},{transport=fetch,cloc
  if(url.origin!==BUSINESS_ORIGIN||url.search||request.method!=='POST'||!sameOrigin(request)||!config(env))return error(404,'unavailable');
  // Notification attempts never hold up, fail or replay a committed business operation.
  const queueNotify=(kind,id,result)=>{if(env.BUSINESS_UI_READY==='1'&&env.BUSINESS_TELEGRAM_AUTODISPATCH==='1'&&typeof waitUntil==='function'&&result?.ok&&id){try{waitUntil(dispatchCommittedNotification({db,kind,id,env,transport,now}).catch(()=>{}));}catch{}}};
- const allowed=['/api/business/guest','/api/business/identity','/api/business/quote','/api/business/checkout','/api/business/recover','/api/business/admin','/api/business/payment-proof','/api/business/catalog','/api/business/receipt','/api/business/policy','/api/business/member','/api/business/chat','/api/business/chat-media','/api/business/notifications'];
+ const allowed=['/api/business/guest','/api/business/identity','/api/business/quote','/api/business/checkout','/api/business/recover','/api/business/admin','/api/business/payment-proof','/api/business/catalog','/api/business/receipt','/api/business/policy','/api/business/member','/api/business/chat','/api/business/chat-media','/api/business/notifications','/api/business/news'];
  if(!allowed.includes(url.pathname))return error(404,'unavailable');
  try{
   if(!await releaseActive(db))return error(503,'release_not_active');
   if(['/api/business/catalog','/api/business/policy','/api/business/quote','/api/business/checkout','/api/business/guest'].includes(url.pathname)&&!await checkoutEnabled(db))return error(503,'physical_recount_required');
+  if(url.pathname.endsWith('/news')){
+   if(!exact(await body(request,128),[]))return error(400,'invalid_request');const news=await publicNews(db);if(!await releaseActive(db))return error(503,'release_not_active');return out(200,{ok:true,news});
+  }
   if(url.pathname.endsWith('/policy')){
    if(!exact(await body(request,128),[]))return error(400,'invalid_request');const policy=await publicPolicy(db);if(!await releaseActive(db))return error(503,'release_not_active');return out(200,{ok:true,policy});
   }
