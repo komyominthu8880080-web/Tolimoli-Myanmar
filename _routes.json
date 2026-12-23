@@ -1,25 +1,7 @@
 {
   "version": 1,
   "include": [
-    "/",
-    "/index.html",
-    "/p/*",
-    "/c/*",
-    "/a/*",
-    "/api/*",
-    "/sitemap.xml"
+    "/*"
   ],
-  "exclude": [
-    "/sw.js",
-    "/manifest.json",
-    "/admin-manifest.json",
-    "/*.png",
-    "/*.jpg",
-    "/*.jpeg",
-    "/*.webp",
-    "/*.ico",
-    "/*.txt",
-    "/css/*",
-    "/js/*"
-  ]
+  "exclude": []
 }
