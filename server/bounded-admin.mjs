@@ -228,6 +228,29 @@ export async function boundedAdmin({db,origin,mode,actor,command:c,now=Date.now(
    const p=JSON.parse(r.body),variants=lines[0].variantKey!==''?lines.map(x=>({color:x.variantKey,qty:x.available})):[];
    return {ok:true,status:200,product:{...p,stock:lines.reduce((n,x)=>n+x.available,0),colorVariants:variants,colors:variants.map(x=>x.color)},metadataVersion:r.version,rows:lines.map(x=>({...x,productId:c.productId,metadataVersion:r.version}))};
   }
+  // Owner-only paginated history; archived copies are never counted as sales.
+  if(c.type==='history_orders'||c.type==='history_members'){
+   if(!exact(c,['type','after'])||!(c.after===''||sid(c.after)))return no(400,'invalid_cursor');
+   const isOrders=c.type==='history_orders';
+   const query=isOrders?"SELECT o.id AS key,o.body,s.state FROM bo_orders o LEFT JOIN bo_legacy_state s ON o.id=s.id WHERE o.historical=1 AND o.id>? ORDER BY o.id LIMIT 51":"SELECT key,body FROM bo_documents WHERE kind='member' AND key>? ORDER BY key LIMIT 51";
+   const found=(await db.prepare(query).bind(c.after).all()).results, rows=found.slice(0,50).map(r=>{
+    const v=JSON.parse(r.body);
+    if(isOrders)return {orderId:r.key,customer:v.customer??'',phone:v.phone??'',date:v.date??v.createdAtFormatted??'',total:v.total??null,payment:v.payment??'',historicalStatus:v.status??'',reviewedStatus:r.state?JSON.parse(r.state).status:null};
+    return {memberCode:r.key,name:v.name??'',phone:v.phone??'',walletCredit:v.walletCredit??null,points:v.points??null,orderCount:v.orderCount??null,totalSpent:v.totalSpent??null,manualTier:v.manualTier??null};
+   });
+   if(!await releaseActive(db))return no(503,'release_not_active');
+   return {ok:true,status:200,rows,next:found.length>50?found[49].key:null};
+  }
+  if(c.type==='history_order_detail'){
+   if(!exact(c,['type','orderId'])||!sid(c.orderId))return no(400,'invalid_order');
+   const r=await db.prepare("SELECT o.body,s.state,s.version FROM bo_orders o LEFT JOIN bo_legacy_state s ON o.id=s.id WHERE o.historical=1 AND o.id=?").bind(c.orderId).first();
+   if(!r)return no(404,'historical_order_missing');
+   const v=JSON.parse(r.body),fields=['id','customer','phone','address','date','createdAtFormatted','township','total','subTotal','subtotal','deliFee','deliveryFee','discount','discountAmount','payment','status','deliveryService','deliveryType','busGate','busLineName','stationAddress','stationPhone','specialNote','cancelRemark','voucherNo'];
+   const order=Object.fromEntries(fields.filter(k=>Object.hasOwn(v,k)).map(k=>[k,v[k]]));
+   order.items=Array.isArray(v.items)?v.items.map(x=>Object.fromEntries(['id','sku','name','qty','color','price','cost'].filter(k=>Object.hasOwn(x,k)).map(k=>[k,x[k]]))):[];
+   if(!await releaseActive(db))return no(503,'release_not_active');
+   return {ok:true,status:200,order,reviewedStatus:r.state?JSON.parse(r.state).status:null,version:r.version??-1};
+  }
   if(c.type==='legacy_view'){
    if(!exact(c,['type','orderId']))return no(400,'invalid_order');const v=await legacyOrderView(db,c.orderId);return {ok:true,status:200,...v};
   }

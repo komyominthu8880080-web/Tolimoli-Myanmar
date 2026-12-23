@@ -1,5 +1,6 @@
 import {installStorefrontCatalog} from './client/existing-storefront-ui.mjs';
 import {createCheckoutClient} from './client/checkout-client.mjs';
+import {installHistoryUi} from './client/existing-history-ui.mjs';
 import {installReceiptUi} from './client/existing-receipt-ui.mjs';
 const by=id=>document.getElementById(id),note=s=>{by('status').textContent=s;};let selected,confirmed,policy;
 const client=createCheckoutClient(),voucher=installReceiptUi({target:window,doc:document,client});
@@ -13,11 +14,12 @@ try{const r=await client.recover();if(r?.ok){confirmed=r.orderId;await voucher.s
 // Direct Test Firebase login, never forward a password to our Pages Functions.
 let ownerToken=null,ownerOrder=null,ownerBusy=false;
 const ownerNote=s=>{by('ownerStatus').textContent=s;};
+const oldHistory=installHistoryUi({target:window,doc:document,getIdToken:async()=>ownerToken,onNotice:ownerNote});
 const callOwner=async (c,path='admin')=>{if(!ownerToken)throw Error('Test owner sign-in required');const r=await fetch('/api/business/'+path,{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+ownerToken},body:JSON.stringify(c),cache:'no-store'});const j=await r.json();if(!j.ok)throw Error(j.code||'TEST request unconfirmed');return j;};
 async function list(){const r=await callOwner({type:'order_view'}),sel=by('ownerOrder');sel.replaceChildren();for(const x of r.rows){const o=document.createElement('option');o.value=x.orderId;o.textContent=x.orderId+' · '+x.status;sel.append(o);}ownerNote('TEST orders: '+r.rows.length);}
 async function load(id=by('ownerOrder').value){ownerOrder=await callOwner({type:'order_detail_view',orderId:id});const o=ownerOrder.order;by('ownerDetail').textContent=JSON.stringify({id:o.id,status:ownerOrder.orderStatus,version:ownerOrder.version,payment:o.payment,paymentState:o.paymentState,total:o.total,codCollected:o.codCollected,prepaidReceived:o.prepaidReceived,returnSellable:o.returnSellable,returnDamaged:o.returnDamaged,prepaidRefunded:o.prepaidRefunded},null,2);return ownerOrder;}
 by('ownerSignIn').onclick=async()=>{const email=by('ownerEmail').value,password=by('ownerPass').value;by('ownerPass').value='';by('ownerSignIn').disabled=true;try{if(email!=='qa-m810@example.com')throw Error('Test account only');const r=await fetch('https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=AIzaSyCnXAi9HtugIyYP21yUCE5JkgSAj9EE3MQ',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email,password,returnSecureToken:true})});const j=await r.json();if(!r.ok||j.localId!=='bckZYAKHSOce2BCK4qVSvYxILhm1'||!j.idToken)throw Error('Test login unconfirmed');ownerToken=j.idToken;await list();by('ownerLogin').hidden=true;by('ownerPanel').hidden=false;}catch(e){ownerToken=null;ownerNote(e.message);}finally{by('ownerSignIn').disabled=false;}};
-by('ownerLogout').onclick=()=>{ownerToken=null;ownerOrder=null;by('ownerPanel').hidden=true;by('ownerLogin').hidden=false;by('ownerDetail').textContent='';by('proofImage').removeAttribute('src');by('proofImage').hidden=true;ownerNote('Logged out of TEST owner');};
+by('ownerLogout').onclick=()=>{oldHistory.clear();ownerToken=null;ownerOrder=null;by('ownerPanel').hidden=true;by('ownerLogin').hidden=false;by('ownerDetail').textContent='';by('proofImage').removeAttribute('src');by('proofImage').hidden=true;ownerNote('Logged out of TEST owner');};
 by('refreshOrders').onclick=()=>list().catch(e=>ownerNote(e.message));by('loadOrder').onclick=()=>load().catch(e=>ownerNote(e.message));
 const opId=()=> 'OP-'+crypto.randomUUID().replaceAll('-','');
 const mutate=(type,extra=()=>({}))=>async()=>{if(ownerBusy)return;ownerBusy=true;try{if(!ownerOrder)throw Error('Load TEST order first');const {order,version}=ownerOrder,c={id:opId(),type,orderId:order.id,expectedVersion:version,...extra(order)};const r=await callOwner(c);await load(order.id);ownerNote('TEST confirmed: '+type+' · '+r.id);}catch(e){ownerNote(e.message);}finally{ownerBusy=false;}};
@@ -26,3 +28,6 @@ by('proof').onclick=async()=>{try{const r=await callOwner({id:ownerOrder.order.i
 by('verify').onclick=mutate('verify_prepaid_payment',o=>({provider:o.payment,amount:o.total,reference:'QA-PAYMENT-'+o.id.slice(-12),evidence:'TEST only, simulated payment observation'}));
 by('return').onclick=mutate('return_intake',()=>({reason:'buyer_refused',rows:[{productId:'QA-P1',variantKey:'',sellable:Number(by('good').value),damaged:Number(by('damaged').value)}]}));
 by('refund').onclick=mutate('record_prepaid_refund',o=>({provider:o.payment,amount:o.total,reference:'QA-REFUND-'+o.id.slice(-12),evidence:'TEST only, simulated refund observation'}));
+
+by('historyFixture').onclick=async()=>{try{const r=await callOwner({},'history-fixture');if(!r.testOnly)throw Error('TEST unconfirmed');ownerNote('TEST history ready');}catch(e){ownerNote(e.message);}};
+by('historyLoad').onclick=()=>oldHistory.load();
