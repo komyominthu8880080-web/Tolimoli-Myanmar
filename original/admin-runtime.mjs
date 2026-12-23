@@ -57,6 +57,7 @@ const tableObserver=new MutationObserver(wrapAdminTables);tableObserver.observe(
 // no hidden/disabled controls are re-enabled and no shopper styles change.
 const luxuryStyle=document.createElement('style');luxuryStyle.id='ownerLuxuryStyle';
 luxuryStyle.textContent=`
+body:has(#adminModal.active,#adminOrderDetailModal.active,#orderEditModal.active,#stockAdjustmentModal.active) #qa-original-marker{visibility:hidden!important;pointer-events:none!important}
 #adminModal{--a-bg:#171323;--a-card:#211b31;--a-line:#50435a;--a-gold:#eacb83;--a-text:#f5eef9;--a-muted:#c4b9d0;color-scheme:dark}
 #adminModal .admin-modal-content{background:linear-gradient(145deg,#21182e 0%,#171323 55%,#151422 100%);border:1px solid #77623e;border-radius:22px;box-shadow:0 25px 75px #0008;padding:clamp(12px,2vw,24px)}
 #adminModal .admin-nav{gap:6px;padding:6px 0 10px;border-bottom:1px solid #5e4c39;scrollbar-color:#9b8255 #211b31}
