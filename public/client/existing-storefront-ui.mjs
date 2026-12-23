@@ -9,7 +9,7 @@ export function installStorefrontCatalog({target,doc,transport=fetch,onAdd,onNot
  let rows=[],policy=null,category='All',generation=0,selected=new Map();
  const send=async(path,c)=>{const r=await transport('/api/business/'+path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(c),credentials:'same-origin',cache:'no-store',redirect:'error'});return r.json();};
  const add=(p,tag,cls,t)=>{const e=doc.createElement(tag);if(cls)e.className=cls;if(t!==undefined)e.textContent=String(t);p.append(e);return e;};
- const url=x=>{try{const u=new URL(x,ORIGIN);if(u.protocol==='https:'&&!u.username&&!u.password&&!/[<>\s"']/u.test(String(x)))return u.href;}catch{}return '/logo.webp';};
+ const url=x=>{if(typeof x!=='string'||!x.trim())return '/original/logo.webp';try{const u=new URL(x,ORIGIN);if(u.protocol==='https:'&&!u.username&&!u.password&&!/[<>\s"']/u.test(String(x)))return u.href;}catch{}return '/original/logo.webp';};
  function render(){
   grid.replaceChildren();if(!policy){add(grid,'div','', 'ပစ္စည်းစာရင်း အတည်ပြုနေပါသည်။');return;}
   const search=String(searchEl?.value??'').trim().toLowerCase(),sort=String(by('sortFilterSelect')?.value??'');
