@@ -1,15 +1,15 @@
-// Offline candidate only. This gate is intentionally NOT wired into the live
-// middleware. Deploying it would pause sales and must be approved separately.
-// It covers Pages requests, not direct Firebase requests or cached PWA UI.
-const approvedHosts=new Set(['https://www.tolimolimyanmar.com','https://tolimolimyanmar.com']);
-const noStore={'Cache-Control':'private, no-store, max-age=0','Content-Type':'text/plain; charset=utf-8','X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer'};
-export function candidateHold(request,{phase}={}){
- const url=new URL(request.url);
- if(!approvedHosts.has(url.origin)||phase!=='frozen')return new Response('Not available.',{status:404,headers:noStore});
- // Deny every HTTP method and every path; no static HTML/JS or service-worker
- // cache refresh, no legacy /api prefix exceptions, no redirect to old writers.
- const body=request.method==='HEAD'?null:'ပြုပြင်ထိန်းသိမ်းမှု ပြုလုပ်နေပါသည်။ အော်ဒါအသစ် မတင်ပါနှင့်။';
- return new Response(body,{status:503,headers:{...noStore,'Retry-After':'300'}});
+import {productionEntry} from '../server/business/production-entry.mjs';
+import {releaseActive,BUSINESS_ORIGIN,BUSINESS_SCOPE} from '../server/business/release-gate.mjs';
+import {candidateHold} from '../server/m810/lib/cutover-hold.mjs';
+const paths=new Set(["/","/index.html","/logo.webp","/original/","/original/index.html","/original/runtime.mjs","/original/admin-runtime.mjs","/original/profile.mjs","/original/logo.webp","/original/logo.png","/original/icon-192.png","/original/css/style.css","/original/css/luxury-ux.css","/original/css/luxury-theme.css","/original/css/close-controls.css","/client/checkout-client.mjs","/client/existing-admin-order-ui.mjs","/client/existing-checkout-ui.mjs","/client/existing-history-ui.mjs","/client/existing-receipt-ui.mjs","/client/existing-stock-ui.mjs","/client/existing-product-ui.mjs","/client/existing-chat-ui.mjs","/client/existing-storefront-ui.mjs","/kpay-qr.webp","/wave-qr.webp","/cbpay-qr.webp","/ayapay-qr.webp","/uabpay-qr.webp"]);
+export async function onRequest(context){
+ const {request,env}=context,u=new URL(request.url);
+ if(u.origin==='https://tolimolimyanmar.com'&&['GET','HEAD'].includes(request.method)&&!u.search&&paths.has(u.pathname))return new Response(null,{status:308,headers:{Location:BUSINESS_ORIGIN+u.pathname,'Cache-Control':'no-store'}});
+ if(u.origin!==BUSINESS_ORIGIN)return new Response('Not available',{status:404});
+ // The candidate is inert by default. Do not enable without release verification.
+ if(env.APP_ENV!=='production'||env.BUSINESS_RELEASE_SCOPE!==BUSINESS_SCOPE||env.BUSINESS_UI_READY!=='1'||!env.TLM_BUSINESS_DB?.prepare)return candidateHold(request,{phase:'frozen'});
+ try{if(!await releaseActive(env.TLM_BUSINESS_DB))return candidateHold(request,{phase:'frozen'});}catch{return candidateHold(request,{phase:'frozen'});}
+ if(u.pathname.startsWith('/api/'))return productionEntry(context);
+ if(u.search||!paths.has(u.pathname)||!['GET','HEAD'].includes(request.method))return new Response('Not available',{status:404,headers:{'Cache-Control':'no-store'}});
+ return context.next();
 }
-
-export async function onRequest({request}) { return candidateHold(request,{phase:'frozen'}); }

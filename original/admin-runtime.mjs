@@ -1,0 +1,182 @@
+import {profile} from './profile.mjs';
+import {installPrivateChatUi} from '../client/existing-chat-ui.mjs';
+import {installProductUi} from '../client/existing-product-ui.mjs';
+import {installHistoryUi} from '../client/existing-history-ui.mjs';
+import {installAdminOrderUi} from '../client/existing-admin-order-ui.mjs';
+import {installProductionStockUi} from '../client/existing-stock-ui.mjs';
+// Dedicated Test owner. Keep ID token memory-only and never send password to
+// the application server. Original dashboard is hidden unless verified.
+const test=profile.rehearsal;const message=s=>test?'TEST '+s:s;
+const by=id=>document.getElementById(id),open=id=>{if(['adminOrderDetailModal','orderEditModal','stockAdjustmentModal'].includes(id))for(const other of ['adminModal','adminOrderDetailModal','orderEditModal','stockAdjustmentModal'])if(other!==id)by(other)?.classList.remove('active');by(id)?.classList.add('active');},close=id=>by(id)?.classList.remove('active');
+const add=(p,t,v)=>{const e=document.createElement(t);if(v!==undefined)e.textContent=v;p.append(e);return e;};
+const btn=(p,text,fn)=>{const b=add(p,'button',text);b.type='button';b.className='btn-secondary';b.onclick=fn;return b;};
+const status=s=>{by('originalOwnerStatus').textContent=s;};
+let token=null,epoch=0,adminReady=false;
+const getIdToken=async()=>token;
+async function rawCall(c){const t=token;if(!t)throw Error('owner_required');const r=await fetch('/api/business/admin',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+t},body:JSON.stringify(c),cache:'no-store',redirect:'error'});const j=await r.json();if(t!==token)throw Error('owner_view_unconfirmed');return j;}
+async function call(c){const j=await rawCall(c);if(!j.ok)throw Error(j.code||'owner_view_unconfirmed');return j;}
+const panel=add(by('qa-original-marker'),'div');panel.id='originalOwnerTools';const login=add(panel,'div');login.id='originalOwnerLogin';const email=add(login,'input');email.type='email';email.placeholder=test?'Test owner email':'Owner email';email.setAttribute('aria-label',email.placeholder);const pass=add(login,'input');pass.type='password';pass.setAttribute('aria-label','Test owner password');pass.placeholder='Test owner password';
+const ownerStatus=add(panel,'span');ownerStatus.id='originalOwnerStatus';
+const ownerActions=add(panel,'span');ownerActions.hidden=true;
+const mainOrderRoot=add(by('ordersTab'),'section');mainOrderRoot.id='activeOriginalOrders';
+const recountBox=add(by('stockTab'),'section');recountBox.id='openingRecountStatus';recountBox.hidden=true;
+const recountText=add(recountBox,'div');const activate=btn(recountBox,'Stock အားလုံး အမှန်စစ်ပြီး Checkout ဖွင့်မည်',async()=>{
+ if(!adminReady||activate.disabled)return;
+ if(!window.confirm('ပစ္စည်းနှင့် အရောင်ခွဲအားလုံး အမှန်ရေတွက်ပြီး Checkout ဖွင့်မည်ကို အတည်ပြုပါ။'))return;
+ activate.disabled=true;try{await call({type:'stock_recount_activate',confirmAllCounts:true});await refresh();status('Checkout ဖွင့်ပြီးပါပြီ။');}catch{status('ရေတွက်စာရင်း အားလုံး အတည်မပြုရသေးပါ။');await refreshRecount().catch(()=>{});}
+});activate.disabled=true;
+async function refreshRecount(){const e=epoch,t=token,r=await call({type:'stock_recount_status'});if(e!==epoch||t!==token)return;if(r.checkoutEnabled===null||r.checkoutEnabled===undefined){recountBox.hidden=true;activate.disabled=true;return;}if(![0,1].includes(r.checkoutEnabled)||!Number.isSafeInteger(r.counted)||!Number.isSafeInteger(r.required)||r.counted<0||r.required<0||r.counted>r.required)throw Error('recount_unconfirmed');recountBox.hidden=false;recountText.textContent='Stock အမှန်ရေတွက်ပြီး '+r.counted+' / '+r.required+' · '+(r.checkoutEnabled===1?'Checkout ဖွင့်ပြီး':'Checkout ပိတ်ထားသည်');activate.hidden=r.checkoutEnabled===1;activate.disabled=r.checkoutEnabled!==0||r.required===0||r.counted!==r.required;}
+for(const id of ['summaryCodPending','summaryCodSettled','summaryCodReturned','summaryStockIn','summaryStockSold','summaryStockDamaged','summaryStockLeft','summaryStockLow','summaryExpiryGood','summaryExpiryWarning','summaryExpiryExpired'])by(id).textContent='—';
+const history=installHistoryUi({target:window,doc:document,getIdToken,onNotice:status,confirmIdentity:msg=>window.confirm((test?'TEST ONLY · ':'')+msg)});
+const admin=installAdminOrderUi({target:window,doc:document,storage:localStorage,locks:navigator.locks,getIdToken,openModal:open,onNotice:status,onConfirmed:()=>refresh().catch(()=>{}),confirm:msg=>window.confirm((test?'TEST ONLY · ':'')+msg)});
+const stock=installProductionStockUi({target:window,doc:document,storage:localStorage,locks:navigator.locks,getIdToken,openModal:open,onNotice:status,onConfirmed:()=>refresh().catch(()=>{})});
+const products=installProductUi({target:window,doc:document,storage:localStorage,locks:navigator.locks,send:rawCall,onNotice:status,onConfirmed:()=>refresh()});
+const ownerChat=installPrivateChatUi({target:window,doc:document,role:'owner',getIdToken,storage:localStorage,locks:navigator.locks,onNotice:status});
+function tab(id){for(const e of by('adminModal').querySelectorAll('.admin-tab,.admin-tab-content')){e.style.display=e.id===id?'block':'none';e.classList.toggle('active',e.id===id);}for(const e of by('adminModal').querySelectorAll('.admin-nav-btn'))e.classList.toggle('active',e.dataset.qaTab===id);}
+for(const [label,id] of [['Items & Products','productsTab'],['Stock Inventory','stockTab'],['Orders & COD','ordersTab'],['Customers','customersTab'],['VIP Members','membersTab'],['Sales Analytics','analyticsTab'],['Ledger & COD','proOpsTab'],['Discounts & VIP','discountsTab'],['News & Sliders','newsTab'],['သတင်းနှင့် ဗဟုသုတ','articleTab'],['Settings & Logistics','logisticsTab'],['Live Chat (Inbox)','liveChatAdminTab']]){const b=[...by('adminModal').querySelectorAll('.admin-nav-btn')].find(x=>x.textContent.trim().includes(label));if(b){b.disabled=false;b.removeAttribute('aria-disabled');b.dataset.qaTab=id;b.onclick=()=>{if(adminReady){tab(id);if(id==='liveChatAdminTab')ownerChat.open();if(id==='proOpsTab')refreshLedger().catch(()=>logout());if(id==='logisticsTab')refreshLogistics().catch(()=>status('Settings ကို အတည်မပြုနိုင်သေးပါ။'));if(id==='discountsTab')refreshDiscounts().catch(()=>status('Discounts ကို အတည်မပြုနိုင်သေးပါ။'));if(id==='articleTab')refreshArticles().catch(()=>status('ဆောင်းပါးစာရင်း အတည်မပြုနိုင်သေးပါ။'));if(id==='newsTab')refreshBanners().catch(()=>status('သတင်းစာတန်း အတည်မပြုနိုင်သေးပါ။'));}};}}
+const logisticsTab=by('logisticsTab'),logisticsRoot=document.createElement('section');logisticsRoot.id='verifiedLogisticsSettings';
+if(logisticsTab){for(const child of logisticsTab.children){child.hidden=true;child.style.display='none';}logisticsTab.prepend(logisticsRoot);}
+let logisticsLoading=0;
+async function refreshLogistics(){
+ const e=epoch,t=token,load=++logisticsLoading;logisticsRoot.replaceChildren();add(logisticsRoot,'p','Settings ဖတ်နေပါသည်။');
+ const r=await call({type:'logistics_view'});if(e!==epoch||t!==token||load!==logisticsLoading)return;
+ if(!r.stock||!r.delivery||!Array.isArray(r.delivery.carriers))throw Error('settings_unconfirmed');
+ logisticsRoot.replaceChildren();add(logisticsRoot,'h4','စနစ်ဆိုင်ရာ ပြင်ဆင်ချက်များ & Delivery Settings');add(logisticsRoot,'p','အရင် Settings ကို ထိန်းသိမ်းထားပြီး အတည်ပြုထားသော အောက်ပါအပိုင်းများသာ ပြင်ဆင်နိုင်ပါသည်။');
+ const min=add(add(logisticsRoot,'label','အနည်းဆုံးမှာယူငွေ (Ks) '),'input');min.type='number';min.min='0';min.value=String(r.stock.minOrderAmount);min.id='verifiedMinimum';
+ const mode=add(add(logisticsRoot,'label','Stock မရှိသောပစ္စည်း '),'select');for(const [v,l] of [['hide','မပြပါ'],['bottom','အောက်တွင်ပြပါ']]){const o=add(mode,'option',l);o.value=v;}mode.value=r.stock.stockOutMode;
+ const amount=x=>/^(0|[1-9][0-9]*)$/.test(x)&&Number.isSafeInteger(Number(x))?Number(x):null;
+ let busy=false;
+ const save=async(b,command,message)=>{
+  if(busy||!adminReady||e!==epoch||t!==token||!window.confirm(message))return;
+  busy=true;b.disabled=true;
+  try{const id='OP-'+Array.from(crypto.getRandomValues(new Uint8Array(16)),x=>x.toString(16).padStart(2,'0')).join('');await call({...command,id});if(e!==epoch||t!==token)return;await refreshLogistics();status('Settings သိမ်းပြီး အတည်ပြုပါပြီ။');}
+  catch{if(e===epoch&&t===token){status('သိမ်းဆည်းမှု အတည်မပြုနိုင်ပါ။ နောက်ဆုံးစာရင်း ပြန်ဖတ်မည်။');await refreshLogistics().catch(()=>{});}}
+  finally{busy=false;b.disabled=false;}
+ };
+ const b=btn(logisticsRoot,'အနည်းဆုံးမှာယူငွေ သိမ်းမည်',()=>{const n=amount(min.value);if(n===null){status('ငွေပမာဏ မှန်ကန်စွာထည့်ပါ။');return;}return save(b,{type:'edit_stock_policy',expectedVersion:r.stock.version,minOrderAmount:n,stockOutMode:mode.value},'အနည်းဆုံးမှာယူငွေ '+n.toLocaleString()+' Ks နှင့် Stock ပြသမှု ပြောင်းမည်။');});b.id='verifiedMinimumSave';
+ add(logisticsRoot,'h4','မြို့နယ်အလိုက် ပို့ခနှင့် COD');
+ const carrier=add(add(logisticsRoot,'label','ပို့ဆောင်ရေး '),'select'),town=add(add(logisticsRoot,'label','မြို့နယ် '),'select');
+ for(const c of r.delivery.carriers){const o=add(carrier,'option',c.name);o.value=c.id;}
+ const fee=add(add(logisticsRoot,'label','ပို့ခ (Ks) '),'input');fee.type='number';fee.min='0';fee.id='verifiedTownFee';
+ const cod=add(add(logisticsRoot,'label','COD ခွင့်ပြု '),'input');cod.type='checkbox';
+ const selected=()=>r.delivery.carriers.find(x=>x.id===carrier.value)?.towns.find(x=>x.name===town.value);
+ const selectTown=()=>{const row=selected();fee.value=row?String(row.fee):'';cod.checked=row?.cod===true;fee.disabled=cod.disabled=deliverySave.disabled=!row;};
+ const selectCarrier=()=>{town.replaceChildren();for(const x of r.delivery.carriers.find(c=>c.id===carrier.value)?.towns??[]){const o=add(town,'option',x.name);o.value=x.name;}selectTown();};
+ const deliverySave=btn(logisticsRoot,'မြို့နယ်ပို့ခ သိမ်းမည်',()=>{const n=amount(fee.value),x=selected();if(n===null||!x){status('မြို့နယ်နှင့် ငွေပမာဏ စစ်ပါ။');return;}return save(deliverySave,{type:'edit_delivery_town',expectedVersion:r.delivery.version,carrierId:carrier.value,townName:x.name,fee:n,cod:cod.checked},x.name+' ပို့ခ '+n.toLocaleString()+' Ks · COD '+(cod.checked?'ခွင့်ပြု':'မပြု')+' အတည်ပြုပါ။');});deliverySave.id='verifiedTownSave';
+ carrier.onchange=selectCarrier;town.onchange=selectTown;selectCarrier();
+ if(r.priceFilters){
+  add(logisticsRoot,'h4','ဈေးနှုန်း Filter ခလုတ်များ');const cfg=r.priceFilters,enabled=add(add(logisticsRoot,'label','Filter ပြမည် '),'input'),showCod=add(add(logisticsRoot,'label','COD Filter ပြမည် '),'input');enabled.type=showCod.type='checkbox';enabled.id='verifiedPriceFilterEnabled';showCod.id='verifiedPriceFilterShowCod';enabled.checked=cfg.enabled;showCod.checked=cfg.showCod;
+  const rows=add(logisticsRoot,'div'),values=[];
+  const redraw=()=>{for(const [i,row] of values.entries()){row.up.disabled=i===0;row.down.disabled=i===values.length-1;rows.append(row.root);}};
+  function createRow(item){
+   const root=add(rows,'div'),label=add(root,'input'),lo=add(root,'input'),hi=add(root,'input');label.placeholder='အမည်';label.value=item.label;lo.type=hi.type='number';lo.min=hi.min='0';lo.placeholder='Min';hi.placeholder='Max (အလွတ် = အထက်)';lo.value=String(item.min);hi.value=item.max??'';
+   const row={root,id:item.id,label,lo,hi};row.up=btn(root,'↑',()=>{const n=values.indexOf(row);if(n>0){[values[n-1],values[n]]=[values[n],values[n-1]];redraw();}});row.down=btn(root,'↓',()=>{const n=values.indexOf(row);if(n<values.length-1){[values[n],values[n+1]]=[values[n+1],values[n]];redraw();}});btn(root,'ဖယ်မည်',()=>{values.splice(values.indexOf(row),1);root.remove();redraw();});values.push(row);redraw();
+  }
+  for(const item of cfg.items)createRow(item);
+  btn(logisticsRoot,'Filter အသစ် ထည့်မည်',()=>{if(values.length<100)createRow({id:'pf_'+Array.from(crypto.getRandomValues(new Uint8Array(8)),x=>x.toString(16).padStart(2,'0')).join(''),label:'',min:0,max:null});});
+  const sf=btn(logisticsRoot,'Price Filter သိမ်းမည်',()=>{const items=values.map(r=>({id:r.id,label:r.label.value.trim(),min:amount(r.lo.value),max:r.hi.value===''?null:amount(r.hi.value)}));if(items.some((x,i)=>!x.label||x.min===null||(values[i].hi.value!==''&&x.max===null)||x.max!==null&&x.max<x.min)){status('Filter အမည်နှင့် ငွေပမာဏ ပြန်စစ်ပါ။');return;}return save(sf,{type:'edit_price_filters',expectedVersion:cfg.version,filters:{enabled:enabled.checked,showCod:showCod.checked,items}},'Price Filter စာရင်းကို သိမ်းမည်။ မူလ Backup သီးသန့်ကျန်ရှိပါမည်။');});sf.id='verifiedPriceFiltersSave';
+ }
+ add(logisticsRoot,'p','အခြား logistics နှင့် promotion ဆိုင်ရာ Settings များကို အတည်ပြုပြီးမှ ထပ်ဖွင့်ပါမည်။');
+}
+const discountsTab=by('discountsTab'),discountsRoot=document.createElement('section');discountsRoot.id='verifiedDiscountSettings';
+if(discountsTab){for(const child of discountsTab.children){child.hidden=true;child.style.display='none';}discountsTab.prepend(discountsRoot);}
+let discountsLoading=0;
+async function refreshDiscounts(){
+ const e=epoch,t=token,load=++discountsLoading;discountsRoot.replaceChildren();add(discountsRoot,'p','Discounts ဖတ်နေပါသည်။');
+ let after='',coupons=[],vip;
+ do{const r=await call({type:'discount_policy_view',after});if(e!==epoch||t!==token||load!==discountsLoading)return;if(!r.vip||!Array.isArray(r.coupons))throw Error('settings_unconfirmed');if(vip&&JSON.stringify(vip)!==JSON.stringify(r.vip))throw Error('settings_changed');vip=r.vip;coupons.push(...r.coupons);after=r.next;if(coupons.length>1000)throw Error('coupon_limit');}while(after);
+ discountsRoot.replaceChildren();add(discountsRoot,'h4','ရှိပြီးသား ကူပွန်များနှင့် VIP Settings');add(discountsRoot,'p','ကူပွန် အသုံးပြုပြီး အရေအတွက်၊ Wallet နှင့် Points လက်ကျန်ကို ပြင်မည် မဟုတ်ပါ။');
+ let busy=false;
+ const save=async(b,command,message)=>{
+  if(busy||!adminReady||e!==epoch||t!==token||!window.confirm(message))return;
+  busy=true;b.disabled=true;try{const id='OP-'+Array.from(crypto.getRandomValues(new Uint8Array(16)),x=>x.toString(16).padStart(2,'0')).join('');await call({...command,id});if(e!==epoch||t!==token)return;await refreshDiscounts();status('Discounts သိမ်းပြီး အတည်ပြုပါပြီ။');}catch{if(e===epoch&&t===token){status('သိမ်းဆည်းမှု အတည်မပြုနိုင်ပါ။ နောက်ဆုံးစာရင်း ပြန်ဖတ်မည်။');await refreshDiscounts().catch(()=>{});}}finally{busy=false;b.disabled=false;}
+ };
+ const sel=(p,label,rows)=>{const el=add(add(p,'label',label+' '),'select');for(const [v,l] of rows){const o=add(el,'option',l);o.value=v;}return el;};
+ const field=(p,label,type,value,id)=>{const el=add(add(p,'label',label+' '),'input');el.type=type;el.id=id;if(type==='checkbox')el.checked=value===true;else el.value=String(value??'');return el;};
+ const integer=x=>/^(0|[1-9][0-9]*)$/.test(x)&&Number.isSafeInteger(Number(x))?Number(x):null;
+ const coupon=sel(discountsRoot,'Coupon',coupons.map(c=>[c.code,c.code]));coupon.id='verifiedCouponSelect';
+ const info=add(discountsRoot,'p');info.id='verifiedCouponUsage';
+ const category=sel(discountsRoot,'အမျိုးအစား',[['discount','လျှော့ဈေး'],['deli','ပို့ခ']]);
+ const type=sel(discountsRoot,'တွက်နည်း',[['fixed','ငွေ (Ks)'],['percent','ရာခိုင်နှုန်း']]);
+ const val=field(discountsRoot,'တန်ဖိုး','number','','verifiedCouponValue'),limit=field(discountsRoot,'အကြိမ်ရေ (0 = အကန့်အသတ်မရှိ)','number','','verifiedCouponLimit'),expiry=field(discountsRoot,'သက်တမ်းကုန်ရက်','date','','verifiedCouponExpiry'),paused=field(discountsRoot,'ခေတ္တပိတ်','checkbox',true,'verifiedCouponPaused');
+ const selected=()=>coupons.find(c=>c.code===coupon.value);
+ const fill=()=>{const c=selected();couponSave.disabled=!c||c.used===null;info.textContent=c?'အသုံးပြုပြီး '+(c.used??'ပြန်စစ်ရန်')+' ကြိမ်':'ကူပွန် မရှိပါ။';category.value=c?.category??'';type.value=c?.discountType??'';val.value=c?.value??'';limit.value=c?.limit??'';expiry.value=c?.expiry??'';paused.checked=c?.paused!==false;};
+ const couponSave=btn(discountsRoot,'ကူပွန် ပြင်ဆင်ချက် သိမ်းမည်',()=>{const c=selected(),value=integer(val.value),n=integer(limit.value);if(!c||value===null||n===null){status('ကူပွန်တန်ဖိုးနှင့် အကြိမ်ရေ ပြန်စစ်ပါ။');return;}return save(couponSave,{type:'edit_coupon',code:c.code,expectedVersion:c.version,category:category.value,discountType:type.value,value,limit:n,expiry:expiry.value,paused:paused.checked},c.code+' ကူပွန် Settings ပြောင်းမည်။ အသုံးပြုပြီးအရေအတွက် မပြောင်းပါ။');});couponSave.id='verifiedCouponSave';coupon.onchange=fill;fill();
+ add(discountsRoot,'h4','VIP စနစ်');
+ const enabled=field(discountsRoot,'VIP ဖွင့်ထားမည်','checkbox',vip.enabled,'verifiedVipEnabled'),inputs={};
+ const labels={silverPct:'Silver လျှော့ဈေး %',goldPct:'Gold လျှော့ဈေး %',platinumPct:'Platinum လျှော့ဈေး %',silverFreeDeli:'Silver ပို့ခအခမဲ့',goldFreeDeli:'Gold ပို့ခအခမဲ့',platinumFreeDeli:'Platinum ပို့ခအခမဲ့',goldTarget:'Gold ဝယ်ယူငွေ',goldOrders:'Gold အော်ဒါအရေအတွက်',platinumTarget:'Platinum ဝယ်ယူငွေ',platinumOrders:'Platinum အော်ဒါအရေအတွက်',pointRedeemKs:'Point တစ်မှတ်တန်ဖိုး (Ks)'};
+ for(const k of Object.keys(labels)){const input=field(discountsRoot,labels[k],k.endsWith('FreeDeli')?'checkbox':'number',vip.fields[k],'verifiedVip_'+k);if(input.type==='number'){input.min='0';input.step=k.endsWith('Pct')?'any':'1';}inputs[k]=input;}
+ const vipSave=btn(discountsRoot,'VIP Settings သိမ်းမည်',()=>{const fields=Object.fromEntries(Object.entries(inputs).map(([k,x])=>[k,x.type==='checkbox'?x.checked:k.endsWith('Pct')&&x.value.trim()?Number(x.value):integer(x.value)]));if(Object.values(fields).some(x=>x===null||typeof x==='number'&&!Number.isFinite(x))){status('VIP တန်ဖိုးများ ပြန်စစ်ပါ။');return;}return save(vipSave,{type:'edit_vip_policy',expectedVipVersion:vip.version,expectedMemberVersion:vip.memberVersion,enabled:enabled.checked,fields},'VIP စည်းမျဉ်းကို ပြောင်းမည်။ VIP ပိတ်လျှင် Wallet/Points အသုံးပြုခြင်းပါ ယာယီပိတ်ပါမည်။ လက်ကျန် မပျောက်ပါ။');});vipSave.id='verifiedVipSave';
+ add(discountsRoot,'p','အခြား Promotion၊ Loyalty earn rate နှင့် ကူပွန်အသစ်ထည့်ခြင်းကို အတည်ပြုပြီးမှ ဖွင့်ပါမည်။');
+}
+const artTab=by('articleTab'),artRoot=document.createElement('section');artRoot.id='verifiedArticleSettings';
+if(artTab){for(const child of artTab.children){child.hidden=true;child.style.display='none';}artTab.prepend(artRoot);}
+let articleLoading=0;
+async function refreshArticles(){
+ const e=epoch,t=token,load=++articleLoading;artRoot.replaceChildren();add(artRoot,'p','ဆောင်းပါးစာရင်း ဖတ်နေပါသည်။');const r=await call({type:'article_view'});if(e!==epoch||t!==token||load!==articleLoading)return;
+ if(!Array.isArray(r.articles))throw Error('article_unconfirmed');artRoot.replaceChildren();add(artRoot,'h4','သတင်းနှင့် ဗဟုသုတ');
+ const sel=add(add(artRoot,'label','ဆောင်းပါး ရွေးမည် '),'select');sel.id='verifiedArticleSelect';const first=add(sel,'option','ဆောင်းပါးအသစ် (မူကြမ်း)');first.value='';for(const a of r.articles){const o=add(sel,'option',a.title+' · '+a.status);o.value=a.id;}
+ const labels={title:'ခေါင်းစဉ်',type:'အမျိုးအစား',category:'ကဏ္ဍ',relatedProduct:'ဆိုင်ရာ SKU',coverImage:'Cover URL',directVideo:'Video URL',summary:'အနှစ်ချုပ်',content:'အကြောင်းအရာ'};
+ const fields={};for(const [key,label] of Object.entries(labels)){const input=add(add(artRoot,'label',label+' '),key==='content'?'textarea':'input');input.id='verifiedArticle_'+key;if(key==='content')input.rows=8;fields[key]=input;}
+ const publication=add(add(artRoot,'label','အခြေအနေ '),'select');publication.id='verifiedArticleStatus';for(const v of ['draft','published']){const o=add(publication,'option',v);o.value=v;}
+ const pinned=add(add(artRoot,'label','ထိပ်တွင် ထားမည် '),'input');pinned.type='checkbox';
+ const linksRoot=add(artRoot,'div');let links=[];function addLink(l={platform:'telegram',url:'',label:''}){const root=add(linksRoot,'div'),platform=add(root,'input'),url=add(root,'input'),label=add(root,'input');platform.value=l.platform;url.value=l.url;label.value=l.label;platform.placeholder='Platform';url.placeholder='https://...';label.placeholder='အမည်';const x={root,platform,url,label};links.push(x);btn(root,'ဖယ်မည်',()=>{links=links.filter(v=>v!==x);root.remove();});}
+ btn(artRoot,'Link ထည့်မည်',()=>{if(links.length<20)addLink();});
+ const selected=()=>r.articles.find(a=>a.id===sel.value);const fill=()=>{const a=selected();for(const [k,input] of Object.entries(fields))input.value=a?.[k]??'';publication.value=a?.status??'draft';pinned.checked=a?.isPinned===true;linksRoot.replaceChildren();links=[];for(const l of a?.socialLinks??[])addLink(l);};sel.onchange=fill;fill();
+ let busy=false;const save=btn(artRoot,'ဆောင်းပါး သိမ်းဆည်းမည်',async()=>{
+ if(busy||!adminReady||e!==epoch||t!==token)return;
+ const a=selected(),body={...Object.fromEntries(Object.entries(fields).map(([k,input])=>[k,input.value])),status:publication.value,isPinned:pinned.checked,socialLinks:links.map(x=>({platform:x.platform.value,url:x.url.value,label:x.label.value}))};if(!body.title.trim()){status('ခေါင်းစဉ် ထည့်ပါ။');return;}
+ if(!window.confirm(body.status==='published'?'ဆောင်းပါးကို ဝယ်သူမြင်နိုင်အောင် ထုတ်ဝေမည်။ အတည်ပြုပါ။':'မူကြမ်းအဖြစ် သီးသန့်သိမ်းမည်။'))return;
+ busy=true;save.disabled=true;try{const random=()=>Array.from(crypto.getRandomValues(new Uint8Array(16)),x=>x.toString(16).padStart(2,'0')).join('');await call({id:'OP-'+random(),type:'save_article',articleId:a?.id??'art_'+random(),expectedVersion:r.version,create:!a,fields:body});if(e!==epoch||t!==token)return;await refreshArticles();status('ဆောင်းပါး သိမ်းပြီး အတည်ပြုပါပြီ။');}catch{if(e===epoch&&t===token){status('ဆောင်းပါး သိမ်းဆည်းမှု အတည်မပြုနိုင်ပါ။');await refreshArticles().catch(()=>{});}}finally{busy=false;save.disabled=false;}
+ });save.id='verifiedArticleSave';
+ add(artRoot,'p','Published ဆောင်းပါးသာ ဝယ်သူမြင်ရမည်။ မူလ Backup သီးသန့်ရှိနေပါမည်။ HTML script မသုံးနိုင်ပါ။ Cover နှင့် Video အတွက် HTTPS link သုံးပါ။');
+}
+const newsTab=by('newsTab'),bannerRoot=document.createElement('section');bannerRoot.id='verifiedBannerSettings';
+if(newsTab){for(const child of newsTab.children){child.hidden=true;child.style.display='none';}newsTab.prepend(bannerRoot);}
+let bannersLoading=0;
+async function refreshBanners(){
+ const e=epoch,t=token,load=++bannersLoading;bannerRoot.replaceChildren();add(bannerRoot,'p','သတင်းစာတန်း ဖတ်နေပါသည်။');
+ const r=await call({type:'banner_view'});if(e!==epoch||t!==token||load!==bannersLoading)return;if(!r.fields)throw Error('banner_unconfirmed');
+ bannerRoot.replaceChildren();add(bannerRoot,'h4','သတင်း၊ Promotion နှင့် ယုံကြည်မှုကတ်');
+ const fields={},labels={newsTitle:'သတင်းခေါင်းစဉ်',newsBody:'အသိပေးစာ',newsEnable:'သတင်းပြမည်',promoText:'Promotion စာတန်း',promoEnable:'Promotion ပြမည်',trustEnable:'ယုံကြည်မှုကတ် ပြမည်',trustItems:'ယုံကြည်မှုကတ် (တစ်ကြောင်းစီ)'};
+ for(const k of Object.keys(labels)){const el=add(add(bannerRoot,'label',labels[k]+' '),['newsBody','trustItems'].includes(k)?'textarea':'input');el.id='verifiedBanner_'+k;if(k.endsWith('Enable')){el.type='checkbox';el.checked=r.fields[k]===true;}else{el.value=k==='trustItems'?r.fields[k].join('\n'):r.fields[k];}fields[k]=el;}
+ let busy=false;const save=btn(bannerRoot,'သတင်းစာတန်း သိမ်းမည်',async()=>{
+ if(busy||!adminReady||e!==epoch||t!==token)return;const body=Object.fromEntries(Object.entries(fields).map(([k,x])=>[k,x.type==='checkbox'?x.checked:k==='trustItems'?x.value.split(/\n/).map(s=>s.trim()).filter(Boolean):x.value]));
+ if(!window.confirm('ဝက်ဘ်ဆိုက် သတင်းနှင့် Promotion စာတန်း ပြောင်းမည်ကို အတည်ပြုပါ။'))return;
+ busy=true;save.disabled=true;try{const id='OP-'+Array.from(crypto.getRandomValues(new Uint8Array(16)),x=>x.toString(16).padStart(2,'0')).join('');await call({id,type:'edit_banners',expectedVersion:r.version,fields:body});if(e!==epoch||t!==token)return;await refreshBanners();status('သတင်းစာတန်း သိမ်းပြီး အတည်ပြုပါပြီ။');}catch{if(e===epoch&&t===token){status('သတင်းစာတန်း သိမ်းဆည်းမှု အတည်မပြုနိုင်ပါ။');await refreshBanners().catch(()=>{});}}finally{busy=false;save.disabled=false;}
+ });save.id='verifiedBannerSave';
+ add(bannerRoot,'p','မူလ Browser ထဲတွင်သာ သိမ်းထားသော Slider ပုံများကို Cloud Backup မှ အတည်မပြုနိုင်သေးပါ။');
+}
+async function refreshLedger(){
+ const e=epoch,t=token,r=await call({type:'ledger_view'});if(e!==epoch||t!==token)return;
+ if(r.scope!=='new_system_only'||!Array.isArray(r.movements)||!Array.isArray(r.audit)||!Array.isArray(r.cod))throw Error('ledger_unconfirmed');
+ const table=(id,note,headers,rows)=>{const root=by(id);if(!root)return;root.replaceChildren();add(root,'p',note);const body=add(add(root,'table'),'tbody'),h=add(body,'tr');for(const x of headers)add(h,'th',x);for(const row of rows){const tr=add(body,'tr');for(const x of row)add(tr,'td',String(x??'—'));}};
+ const money=n=>Number.isSafeInteger(n)?n.toLocaleString('en-US')+' Ks':'—',date=n=>Number.isSafeInteger(n)?new Date(n).toLocaleString('en-GB',{timeZone:'Asia/Yangon'}):'—';
+ table('codReconciliationBox','စနစ်သစ် COD သာ · သမိုင်းဟောင်း သီးခြား အရောင်းစာရင်းတွင်ကြည့်ပါ။',['Delivery','မပို့ရသေး','ပို့ဆောင်ရေးမှ ရရန်','ရရှိပြီး','Return ပြန်စစ်ရန်'],r.cod.map(x=>[x.carrier,money(x.notDispatched),money(x.awaitingCarrier),money(x.collected),money(x.review)]));
+ table('stockLedgerBox','နောက်ဆုံး '+r.movements.length+' / '+r.movementCount+' မှတ်တမ်း',['နေ့စွဲ','မှတ်တမ်း','ပစ္စည်း','အရောင်','အရင်','အခု','အကြောင်းရင်း'],r.movements.map(x=>[date(x.at),x.ref,x.product,x.variant,x.before,x.after,x.reason]));
+ table('adminAuditTrailBox','နောက်ဆုံး '+r.audit.length+' / '+r.auditCount+' မှတ်တမ်း',['နေ့စွဲ','လုပ်ဆောင်မှု','Owner ID','အော်ဒါ','မှတ်တမ်း'],r.audit.map(x=>[date(x.at),x.action,x.uid,x.orderId,x.id]));
+}
+const ledgerRefresh=by('proOpsTab')?.querySelector('button');
+if(ledgerRefresh){ledgerRefresh.disabled=false;ledgerRefresh.removeAttribute('aria-disabled');ledgerRefresh.onclick=()=>{if(adminReady)refreshLedger().catch(()=>logout());};}
+async function refresh(){
+ const e=epoch,t=token;const [orders,inventory,dashboard]=await Promise.all([call({type:'order_view'}),call({type:'inventory_view'}),call({type:'dashboard_summary'})]);if(e!==epoch||t!==token)return;
+ const v=dashboard.summary;const summary=(id,n,suffix)=>{if(!Number.isSafeInteger(n))throw Error('summary_unconfirmed');by(id).textContent=n.toLocaleString('en-US')+' '+suffix;};
+ for(const [id,n] of Object.entries({summaryCodPending:v.codPending,summaryCodSettled:v.codCollected,summaryCodReturned:v.codCancelled}))summary(id,n,'Ks');
+ for(const [id,n] of Object.entries({summaryStockIn:v.stockIn,summaryStockSold:v.stockIssued,summaryStockDamaged:v.stockDamaged,summaryStockLeft:v.stockLeft}))summary(id,n,'ခု');summary('summaryStockLow',v.stockLow,'မျိုး');
+ for(const id of ['summaryExpiryGood','summaryExpiryWarning','summaryExpiryExpired'])by(id).textContent='—';
+ let breakdown=by('originalFinanceScope');if(!breakdown){breakdown=add(by('ordersTab'),'div');breakdown.id='originalFinanceScope';by('ordersTab').prepend(breakdown);}breakdown.textContent='စနစ်သစ်စာရင်းသာ · မပို့ရသေး '+v.codNotDispatched.toLocaleString()+' Ks · ပို့ဆောင်ရေးမှ ရရန် '+v.codAwaitingCarrier.toLocaleString()+' Ks · Return ငွေစာရင်းပြန်စစ်ရန် '+v.codReview.toLocaleString()+' Ks · စာရင်းဟောင်း '+v.historicalCount+' ခု သီးခြား';
+ let movement=by('originalMovementScope');if(!movement){movement=add(by('stockTab'),'div');movement.id='originalMovementScope';by('stockTab').prepend(movement);}movement.textContent='စနစ်သစ်မှတ်တမ်း · အော်ဒါအတွက် ထုတ် '+v.stockIssued+' ခု · ပြန်ရောက်ပစ္စည်းအကောင်း '+v.inspectedReturns+' ခု · ပယ်ဖျက်၍ ပြန်ဖြည့် '+v.cancelledReservations+' ခု';
+ mainOrderRoot.replaceChildren();add(mainOrderRoot,'h4',message('အော်ဒါအသစ် ('+orders.rows.length+')'));
+ for(const row of orders.rows){const line=add(mainOrderRoot,'div',row.orderId+' · '+row.status+' ');btn(line,'အသေးစိတ်',()=>admin.showDetail(row.orderId));}
+ const root=by('adminStockTableContainer');root.replaceChildren();const table=add(root,'table'),heading=add(table,'tr');for(const x of ['SKU','ပစ္စည်း','အရောင်','လက်ကျန်','လုပ်ဆောင်ရန်'])add(heading,'th',x);
+ for(const row of inventory.rows){const tr=add(table,'tr');for(const x of [row.sku,row.name,row.variantKey,String(row.available)])add(tr,'td',x);btn(add(tr,'td'),'Stock ချိန်ညှိမည်',()=>window.openStockAdjustmentModal(row.productId));}
+ products.render(inventory.rows);await history.load();await refreshRecount();
+}
+function logout(){++epoch;++logisticsLoading;++discountsLoading;++articleLoading;++bannersLoading;bannerRoot.replaceChildren();logisticsRoot.replaceChildren();discountsRoot.replaceChildren();artRoot.replaceChildren();token=null;adminReady=false;recountBox.hidden=true;recountText.textContent='';activate.disabled=true;history.clear();for(const id of ['codReconciliationBox','stockLedgerBox','adminAuditTrailBox'])by(id)?.replaceChildren();admin?.clear();products.clear();ownerChat.clear();mainOrderRoot.replaceChildren();by('adminStockTableContainer').replaceChildren();for(const id of ['originalFinanceScope','originalMovementScope','summaryCodPending','summaryCodSettled','summaryCodReturned','summaryStockIn','summaryStockSold','summaryStockDamaged','summaryStockLeft','summaryStockLow']){const e=by(id);if(e)e.textContent='—';}for(const id of ['adminModal','adminOrderDetailModal','orderEditModal','stockAdjustmentModal'])close(id);by('adjProductInfo').textContent='';login.hidden=false;ownerActions.hidden=true;status(message('Owner logged out'));}
+btn(login,test?'Test owner login':'Owner login',async()=>{if(token)return;const e=++epoch,password=pass.value,account=email.value;pass.value='';try{if(test&&account!==profile.ownerEmail)throw Error('Test account only');const r=await fetch('https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key='+encodeURIComponent(profile.apiKey),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email:account,password,returnSecureToken:true})});const j=await r.json();if(e!==epoch||!r.ok||(test&&j.localId!==profile.ownerUid)||!j.idToken)throw Error('Test owner unconfirmed');token=j.idToken;await refresh();if(e!==epoch||!token)return;adminReady=true;login.hidden=true;ownerActions.hidden=false;status(message('Owner verified'));tab('ordersTab');open('adminModal');}catch{if(e===epoch)logout();status(message('Owner login unconfirmed'));}});
+btn(ownerActions,test?'Admin Test Dashboard':'Admin Dashboard',()=>{if(adminReady){tab('ordersTab');open('adminModal');}});btn(ownerActions,'Refresh',()=>refresh().catch(()=>logout()));btn(ownerActions,'ထွက်မည်',logout);
+function enable(selector,fn){const e=document.querySelector(selector);if(e){e.disabled=false;e.removeAttribute('aria-disabled');e.onclick=()=>{if(adminReady)return fn();};}}
+enable('[data-tlm-action="owner-stock-confirm"]',()=>window.confirmStockAdjustment());enable('#btnSaveDetailVoucher',()=>admin.submit());enable('[data-tlm-action="owner-order-edit"]',()=>window.openOrderEditModal(by('invOrderId').textContent));enable('[data-tlm-action="owner-save-edit"]',()=>window.saveOrderEdits());
+by('dtlOrderStatusSelect').onchange=()=>{if(adminReady)admin.preview(by('dtlOrderStatusSelect').value);};
+for(const id of ['adminOrderDetailModal','orderEditModal','stockAdjustmentModal'])by(id)?.querySelector('.modal-close')?.addEventListener('click',()=>{if(adminReady){close(id);open('adminModal');}});
+window.addEventListener('pagehide',logout);

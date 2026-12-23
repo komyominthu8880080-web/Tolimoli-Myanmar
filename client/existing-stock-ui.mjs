@@ -1,0 +1,66 @@
+// Candidate production adapter for the original admin stock modal. Never use the old
+// browser products array or derive quantities by uniformly dividing colors.
+const BUSINESS_ORIGIN='https://www.tolimolimyanmar.com';
+export function createProductionStockUi({origin,storage,locks,send,newId,openModal,onConfirmed,onNotice}){
+ if(origin!==BUSINESS_ORIGIN||!storage||!locks?.request||typeof send!=='function')return null;
+ const key='tlm-live-stock-pending-v1',fail=reason=>({ok:false,reason});
+ let view=null;
+ const pending=()=>{const raw=storage.getItem(key);return raw===null?null:JSON.parse(raw);};
+ async function recover(p){
+  const r=await send(p);
+  if(r.ok!==true||r.id!==p.id){if(r.code==='stock_changed')return fail('stock_changed_refresh_required');return fail(r.code??'save_unconfirmed');}
+  storage.removeItem(key);
+  if(storage.getItem(key)!==null)return fail('save_unconfirmed');
+  onConfirmed?.(r.events??[]);
+  return {ok:true,events:r.events??[],replayed:r.replayed};
+ }
+ async function openStockAdjustment({productId,doc}){
+  try{
+   const r=await send({type:'inventory_view'});if(!r.ok||!Array.isArray(r.rows))return fail('stock_view_unconfirmed');
+   const rows=r.rows.filter(p=>p.productId===productId);
+   if(!rows.length||rows.some(p=>!Number.isSafeInteger(p.available)||p.available<0||!Number.isSafeInteger(p.version)))return fail('stock_view_unconfirmed');
+   const group=doc.getElementById('adjColorSelectGroup'),sel=doc.getElementById('adjColorSelect');
+   sel.replaceChildren();
+   for(const row of rows){const opt=doc.createElement('option');opt.value=row.variantKey;opt.textContent=(row.variantKey||'No variant')+' — '+row.available;sel.appendChild(opt);}
+   group.style.display=rows.some(x=>x.variantKey)?'block':'none';
+   doc.getElementById('adjProductInfo').textContent=rows[0].name+' (SKU: '+rows[0].sku+' | '+rows.reduce((n,x)=>n+x.available,0)+' ခု)';
+   const action=doc.getElementById('adjActionType');if(action&&!Array.from(action.options).some(o=>o.value==='physical_count')){const opt=doc.createElement('option');opt.value='physical_count';opt.textContent='အမှန်ရေတွက်ထည့်မည် (0 အပါအဝင်)';action.append(opt);}if(action)action.value='in';
+   doc.getElementById('adjActionQty').min='0';doc.getElementById('adjActionQty').value='1';doc.getElementById('adjActionReason').value='';
+   doc.getElementById('adjRecentLogsBox').style.display='none';
+   doc.getElementById('adjColorSummaryBadges').style.display='none';
+   view={productId,rows};openModal?.('stockAdjustmentModal');return {ok:true,rows};
+  }catch{return fail('stock_view_unconfirmed');}
+ }
+ async function confirmStockAdjustment({doc}){
+  try{return await locks.request(key,async()=>{
+   if(pending())return fail('pending_stock_recovery_required');
+   if(!view)return fail('stock_view_unconfirmed');
+   const action=doc.getElementById('adjActionType').value,raw=doc.getElementById('adjActionQty').value,units=Number(raw),reason=doc.getElementById('adjActionReason').value.trim();
+   if(!['in','out','damage','physical_count'].includes(action)||/customer\s*return|ပြန်လက်ခံ/iu.test(reason))return fail('use_order_return_confirmation');
+   if(!raw.trim()||!Number.isSafeInteger(units)||(action==='physical_count'?units<0:units<=0)||(action!=='physical_count'&&!reason)||reason.length>200)return fail('invalid_adjustment');
+   const variantKey=doc.getElementById('adjColorSelect').value,row=view.rows.find(r=>r.variantKey===variantKey);
+   if(!row)return fail('stock_view_unconfirmed');
+   const command=action==='physical_count'?{id:newId(),type:'count',rows:[{productId:view.productId,variantKey,counted:units,expectedVersion:row.version}]}:{id:newId(),type:'adjust',productId:view.productId,variantKey,delta:action==='in'?units:-units,expectedVersion:row.version,reason:action+': '+reason};
+   const data=JSON.stringify(command);storage.setItem(key,data);if(storage.getItem(key)!==data)return fail('journal_unconfirmed');
+   const result=await recover(command);
+   if(result.ok){view=null;onNotice?.('Stock မှတ်တမ်း အတည်ပြု သိမ်းပြီးပါပြီ။');}
+   return result;
+  });}catch{return fail('stock_not_confirmed');}
+ }
+ async function recoverPending(){try{return await locks.request(key,async()=>{const p=pending();return p?recover(p):fail('no_pending_stock');});}catch{return fail('stock_not_confirmed');}}
+ return Object.freeze({openStockAdjustment,confirmStockAdjustment,recoverPending});
+}
+
+// Bind the exact existing stock modal entrypoints; legacy direct mutators are
+// never invoked by these replacements. Caller installs after authenticated UI.
+export function installProductionStockUi({target,doc,storage,locks,transport=fetch,getIdToken,openModal,onConfirmed,onNotice}){
+ if(target?.location?.origin!==BUSINESS_ORIGIN||!doc||typeof getIdToken!=='function')return null;
+ const send=async command=>{const token=await getIdToken();if(!token)return {ok:false,code:'owner_identity_required'};const r=await transport('/api/business/admin',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},body:JSON.stringify(command),cache:'no-store',credentials:'same-origin',redirect:'error'});const body=await r.json();if(await getIdToken()!==token)return {ok:false,code:'owner_changed'};return body;};
+ const newId=()=> 'OP-'+Array.from(crypto.getRandomValues(new Uint8Array(16)),b=>b.toString(16).padStart(2,'0')).join('');
+ const bridge=createProductionStockUi({origin:BUSINESS_ORIGIN,storage,locks,send,newId,openModal,onConfirmed,onNotice});
+ if(!bridge)return null;
+ const report=async f=>{const r=await f();if(!r.ok)onNotice?.(r.reason==='use_order_return_confirmation'?'Return ကို အော်ဒါမှ အကောင်း/အပျက် ခွဲ၍ အတည်ပြုပါ။':'Stock စာရင်း အတည်မပြုရသေးပါ။');return r;};
+ target.openStockAdjustmentModal=productId=>report(()=>bridge.openStockAdjustment({productId,doc}));
+ target.confirmStockAdjustment=()=>report(()=>bridge.confirmStockAdjustment({doc}));
+ return bridge;
+}
