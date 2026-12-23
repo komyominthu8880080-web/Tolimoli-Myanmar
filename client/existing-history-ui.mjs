@@ -10,14 +10,20 @@ export function installHistoryUi({target,doc,getIdToken,transport=fetch,onNotice
  let generation=0,history=[],memberRows=[],contactOrders=[],reportRows=[],currentToken=null,reportMode='all',orderScope='work',orderStage='all',orderFrom='',orderTo='',orderTown='',orderCarrier='',customerSegment='all';
  function elem(parent,tag,text){const el=doc.createElement(tag);if(text!==undefined)el.textContent=String(text);parent.append(el);return el;}
  function clear(){generation++;history=[];memberRows=[];contactOrders=[];reportRows=[];currentToken=null;clearReport();if(orderTools){orderTools.replaceChildren();orderTools.hidden=true;}if(customerTools){customerTools.replaceChildren();customerTools.hidden=true;}orders.replaceChildren();members.replaceChildren();customers?.replaceChildren();if(customerSearch)customerSearch.value='';orderScope='work';orderStage='all';orderFrom=orderTo=orderTown=orderCarrier='';customerSegment='all';if(exportButton)exportButton.disabled=true;for(const b of orderExportButtons)b.disabled=true;search.value='';}
- async function send(command,token){
-  const r=await transport('/api/business/admin',{method:'POST',headers:{'Authorization':'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify(command),cache:'no-store',credentials:'same-origin',redirect:'error'});
-  const body=await r.json();if(!r.ok||!body.ok)throw Error('owner_history_unconfirmed');return body;
+ async function send(command,token,{readOnly=false,seq}={}){
+  for(let attempt=0;attempt<(readOnly?2:1);attempt++){
+   if(readOnly&&(seq!==generation||await getIdToken()!==token))throw Error('owner_changed');
+   let r;
+   try{r=await transport('/api/business/admin',{method:'POST',headers:{'Authorization':'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify(command),cache:'no-store',credentials:'same-origin',redirect:'error',...(readOnly?{signal:AbortSignal.timeout(15000)}:{})});}
+   catch(e){if(readOnly&&attempt===0){await new Promise(resolve=>setTimeout(resolve,250));continue;}throw e;}
+   if(readOnly&&attempt===0&&[502,503,504].includes(r.status)){await new Promise(resolve=>setTimeout(resolve,250));continue;}
+   const body=await r.json();if(!r.ok||!body.ok)throw Error('owner_history_unconfirmed');return body;
+  }throw Error('owner_history_unconfirmed');
  }
- async function pages(type,token){
-  const all=[],seen=new Set();let cursor='';
+ async function pages(type,token,seq){
+  const all=[],seen=new Set();let cursor='';const limit=type==='sales_report_rows'?100:150;
   for(let i=0;i<MAX_PAGES;i++){
-   const r=await send({type,after:cursor},token);if(!Array.isArray(r.rows)||r.rows.length>50||!(r.next===null||typeof r.next==='string'))throw Error('history_page_invalid');
+   const r=await send({type,after:cursor,limit},token,{readOnly:true,seq});if(!Array.isArray(r.rows)||r.rows.length>limit||!(r.next===null||typeof r.next==='string'))throw Error('history_page_invalid');
    for(const row of r.rows){const k=type==='history_members'?row.memberCode:row.orderId;if(!k||seen.has(k))throw Error('history_page_duplicate');seen.add(k);all.push(row);}
    if(r.next===null)return all;if(r.next===cursor||!r.rows.length)throw Error('history_cursor_invalid');cursor=r.next;
   }throw Error('history_page_limit');
@@ -211,7 +217,7 @@ export function installHistoryUi({target,doc,getIdToken,transport=fetch,onNotice
   const previous=currentToken,filters={orderScope,orderStage,orderFrom,orderTo,orderTown,orderCarrier,customerSegment,search:search.value,customerSearch:customerSearch?.value??''};
   clear();const seq=generation;
   try{const token=await getIdToken();if(!token)throw Error('owner_required');
-   const [o,m,r]=await Promise.all([pages('history_orders',token),pages('history_members',token),pages('sales_report_rows',token)]);
+   const [o,m,r]=await Promise.all([pages('history_orders',token,seq),pages('history_members',token,seq),pages('sales_report_rows',token,seq)]);
    if(seq!==generation)return false;if(await getIdToken()!==token)throw Error('owner_changed');
    currentToken=token;history=o;memberRows=m;reportRows=r;if(previous===token){({orderScope,orderStage,orderFrom,orderTo,orderTown,orderCarrier,customerSegment}=filters);search.value=filters.search;if(customerSearch)customerSearch.value=filters.customerSearch;}showOrders();showMembers();showCustomers();showReport();if(reportExport){reportExport.disabled=false;reportExport.removeAttribute('aria-disabled');}if(exportButton){exportButton.disabled=false;exportButton.removeAttribute('aria-disabled');}for(const b of orderExportButtons){b.disabled=false;b.removeAttribute('aria-disabled');}return true;
   }catch{if(seq===generation){clear();onNotice('စာရင်းအဟောင်းများ ဖတ်ခွင့် အတည်မပြုနိုင်သေးပါ။');}return false;}

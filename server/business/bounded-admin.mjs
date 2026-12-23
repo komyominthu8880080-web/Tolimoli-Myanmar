@@ -341,26 +341,26 @@ export async function boundedAdmin({db,origin,mode,actor,command:c,now=Date.now(
   }
   // Owner-only paginated history; archived copies are never counted as sales.
   if(c.type==='history_orders'||c.type==='history_members'){
-   if(!exact(c,['type','after'])||!(c.after===''||sid(c.after)))return no(400,'invalid_cursor');
+   const limit=Object.hasOwn(c,'limit')?c.limit:50;if(!(exact(c,['type','after'])||exact(c,['type','after','limit']))||!(c.after===''||sid(c.after))||!Number.isSafeInteger(limit)||limit<1||limit>150)return no(400,'invalid_cursor');
    const isOrders=c.type==='history_orders';
-   const query=isOrders?"SELECT o.id AS key,o.body,s.state FROM bo_orders o LEFT JOIN bo_legacy_state s ON o.id=s.id WHERE o.historical=1 AND o.id>? ORDER BY o.id LIMIT 51":"SELECT key,body FROM bo_documents WHERE kind='member' AND key>? ORDER BY key LIMIT 51";
-   const found=(await db.prepare(query).bind(c.after).all()).results;
+   const query=isOrders?"SELECT o.id AS key,o.body,s.state FROM bo_orders o LEFT JOIN bo_legacy_state s ON o.id=s.id WHERE o.historical=1 AND o.id>? ORDER BY o.id LIMIT ?":"SELECT key,body FROM bo_documents WHERE kind='member' AND key>? ORDER BY key LIMIT ?";
+   const found=(await db.prepare(query).bind(c.after,limit+1).all()).results;
    let vip=null,memberConfig=null;
    if(!isOrders){const cfg=(await db.prepare("SELECT key,body FROM bo_documents WHERE kind='config' AND key IN('shop_vip_config','shop_member_config')").all()).results;try{vip=JSON.parse(cfg.find(x=>x.key==='shop_vip_config')?.body??'null');memberConfig=JSON.parse(cfg.find(x=>x.key==='shop_member_config')?.body??'null');}catch{}}
    const tier=v=>{if(vip?.enabled===false)return 'disabled';if(vip?.enabled!==true||!validVip(memberConfig,true)||!money(v.totalSpent)||!money(v.orderCount))return null;const qualifies=t=>v.manualTier===t||(memberConfig[t.toLowerCase()+'Target']>0&&v.totalSpent>=memberConfig[t.toLowerCase()+'Target'])||(memberConfig[t.toLowerCase()+'Orders']>0&&v.orderCount>=memberConfig[t.toLowerCase()+'Orders']);return qualifies('Platinum')?'Platinum':qualifies('Gold')?'Gold':'Silver';};
-   const rows=found.slice(0,50).map(r=>{
+   const rows=found.slice(0,limit).map(r=>{
     const v=JSON.parse(r.body);
     if(isOrders)return {orderId:r.key,customer:v.customer??'',phone:v.phone??'',date:v.date??v.createdAtFormatted??'',total:v.total??null,payment:v.payment??'',historicalStatus:v.status??'',reviewedStatus:r.state?JSON.parse(r.state).status:null};
     return {memberCode:r.key,name:v.name??'',phone:v.phone??'',walletCredit:v.walletCredit??null,points:v.points??null,orderCount:v.orderCount??null,totalSpent:v.totalSpent??null,manualTier:v.manualTier??null,vipTier:tier(v)};
    });
    if(!await releaseActive(db))return no(503,'release_not_active');
-   return {ok:true,status:200,rows,next:found.length>50?found[49].key:null};
+   return {ok:true,status:200,rows,next:found.length>limit?found[limit-1].key:null};
   }
   // Canonical order statements only: no duplicate archive rows and no invented historic cash/profit.
   if(c.type==='sales_report_rows'){
-   if(!exact(c,['type','after'])||!(c.after===''||sid(c.after)))return no(400,'invalid_cursor');
-   const data=(await db.prepare('SELECT o.id,o.body,o.historical,l.state legacyState,s.status activeStatus FROM bo_orders o LEFT JOIN bo_legacy_state l ON l.id=o.id LEFT JOIN bo_order_state s ON s.id=o.id WHERE o.id>? ORDER BY o.id LIMIT 51').bind(c.after).all()).results;
-   const rows=data.slice(0,50).map(r=>{
+   const limit=Object.hasOwn(c,'limit')?c.limit:50;if(!(exact(c,['type','after'])||exact(c,['type','after','limit']))||!(c.after===''||sid(c.after))||!Number.isSafeInteger(limit)||limit<1||limit>100)return no(400,'invalid_cursor');
+   const data=(await db.prepare('SELECT o.id,o.body,o.historical,l.state legacyState,s.status activeStatus FROM bo_orders o LEFT JOIN bo_legacy_state l ON l.id=o.id LEFT JOIN bo_order_state s ON s.id=o.id WHERE o.id>? ORDER BY o.id LIMIT ?').bind(c.after,limit+1).all()).results;
+   const rows=data.slice(0,limit).map(r=>{
     const b=JSON.parse(r.body),l=r.legacyState?JSON.parse(r.legacyState):null,total=money(b.total)?b.total:null,historical=r.historical===1;
     const raw=typeof b.status==='string'?b.status.trim():'',returned=/^(Returned|Cancelled|Canceled|ပစ္စည်းငြင်းပယ်\/Cancel \(Returned\))$/i.test(raw),settled=/^(Settled|COD Settled|ငွေစာရင်းရှင်းပြီး \(COD Settled\))$/i.test(raw);
     let category='review',received=0,refunded=0;
@@ -382,7 +382,7 @@ export async function boundedAdmin({db,origin,mode,actor,command:c,now=Date.now(
     return {orderId:r.id,historical,category,total,received,refunded,activeStatus:historical?null:r.activeStatus,legacyStatus:historical?(l?.status??raw):null,deliveryService:typeof b.deliveryService==='string'?b.deliveryService.slice(0,200):typeof b.deliveryType==='string'?b.deliveryType.slice(0,200):'',paymentState:historical?null:typeof b.paymentState==='string'?b.paymentState.slice(0,80):null,payment:String(b.payment??'').slice(0,80),name:typeof b.customer==='string'?b.customer:'',phone:typeof b.phone==='string'?b.phone:'',itemNames:Array.isArray(b.items)?b.items.slice(0,100).map(x=>String(x?.name??x?.id??'').slice(0,120)):[],township:typeof b.township==='string'?b.township.slice(0,120):'',recordedDeliveryFee:money(b.deliveryFee)&&(!Object.hasOwn(b,'deliFee')||b.deliFee===b.deliveryFee)?b.deliveryFee:!Object.hasOwn(b,'deliveryFee')&&money(b.deliFee)?b.deliFee:null,recordedItemCost:Array.isArray(b.items)&&b.items.length>0&&b.items.length<=100&&b.items.every(x=>obj(x)&&qty(x.qty)&&x.qty>0&&money(x.cost)&&Number.isSafeInteger(x.cost*x.qty))&&Number.isSafeInteger(b.items.reduce((sum,x)=>sum+x.cost*x.qty,0))?b.items.reduce((sum,x)=>sum+x.cost*x.qty,0):null,itemStats:Array.isArray(b.items)?b.items.slice(0,100).filter(x=>obj(x)&&typeof x.name==='string'&&x.name.trim()&&qty(x.qty)&&x.qty>0&&money(x.price)&&Number.isSafeInteger(x.price*x.qty)).map(x=>({name:x.name.slice(0,180),sku:typeof x.sku==='string'?x.sku.slice(0,120):'',id:typeof x.id==='string'?x.id.slice(0,120):'',qty:x.qty,price:x.price})):[],timestamp:[b.serverVerifiedAt,b.timestamp,b.createdAt].find(x=>Number.isSafeInteger(x)&&x>946684800000&&x<4102444800000)??null,date:typeof b.date==='string'?b.date.slice(0,80):typeof b.createdAtFormatted==='string'?b.createdAtFormatted.slice(0,80):''};
    });
    if(!await releaseActive(db))return no(503,'release_not_active');
-   return {ok:true,status:200,rows,next:data.length>50?data[49].id:null};
+   return {ok:true,status:200,rows,next:data.length>limit?data[limit-1].id:null};
   }
   // Contact directory source: one row per distinct canonical order, never raw duplicate archives.
   if(c.type==='customer_orders'){
