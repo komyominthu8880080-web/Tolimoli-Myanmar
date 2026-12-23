@@ -351,7 +351,7 @@ export async function boundedAdmin({db,origin,mode,actor,command:c,now=Date.now(
      else category='pending';
     }
     if(total===null)category='review';
-    return {orderId:r.id,historical,category,total,received,refunded,payment:String(b.payment??'').slice(0,80),name:typeof b.customer==='string'?b.customer:'',phone:typeof b.phone==='string'?b.phone:'',itemNames:Array.isArray(b.items)?b.items.slice(0,100).map(x=>String(x?.name??x?.id??'').slice(0,120)):[],timestamp:[b.serverVerifiedAt,b.timestamp,b.createdAt].find(x=>Number.isSafeInteger(x)&&x>946684800000&&x<4102444800000)??null,date:typeof b.date==='string'?b.date.slice(0,80):''};
+    return {orderId:r.id,historical,category,total,received,refunded,payment:String(b.payment??'').slice(0,80),name:typeof b.customer==='string'?b.customer:'',phone:typeof b.phone==='string'?b.phone:'',itemNames:Array.isArray(b.items)?b.items.slice(0,100).map(x=>String(x?.name??x?.id??'').slice(0,120)):[],township:typeof b.township==='string'?b.township.slice(0,120):'',recordedDeliveryFee:money(b.deliveryFee)&&(!Object.hasOwn(b,'deliFee')||b.deliFee===b.deliveryFee)?b.deliveryFee:!Object.hasOwn(b,'deliveryFee')&&money(b.deliFee)?b.deliFee:null,recordedItemCost:Array.isArray(b.items)&&b.items.length>0&&b.items.length<=100&&b.items.every(x=>obj(x)&&qty(x.qty)&&x.qty>0&&money(x.cost)&&Number.isSafeInteger(x.cost*x.qty))&&Number.isSafeInteger(b.items.reduce((sum,x)=>sum+x.cost*x.qty,0))?b.items.reduce((sum,x)=>sum+x.cost*x.qty,0):null,itemStats:Array.isArray(b.items)?b.items.slice(0,100).filter(x=>obj(x)&&typeof x.name==='string'&&x.name.trim()&&qty(x.qty)&&x.qty>0&&money(x.price)&&Number.isSafeInteger(x.price*x.qty)).map(x=>({name:x.name.slice(0,180),sku:typeof x.sku==='string'?x.sku.slice(0,120):'',id:typeof x.id==='string'?x.id.slice(0,120):'',qty:x.qty,price:x.price})):[],timestamp:[b.serverVerifiedAt,b.timestamp,b.createdAt].find(x=>Number.isSafeInteger(x)&&x>946684800000&&x<4102444800000)??null,date:typeof b.date==='string'?b.date.slice(0,80):''};
    });
    if(!await releaseActive(db))return no(503,'release_not_active');
    return {ok:true,status:200,rows,next:data.length>50?data[49].id:null};
@@ -425,7 +425,12 @@ export async function boundedAdmin({db,origin,mode,actor,command:c,now=Date.now(
   }
   if(c.type==='inventory_view'){
    const r=await db.prepare("SELECT s.product_id productId,s.variant_key variantKey,s.qty available,s.version,d.version metadataVersion,d.body FROM bo_stock s JOIN bo_documents d ON d.kind='product' AND d.key=s.product_id ORDER BY s.product_id,s.variant_key").all();
-   return {status:200,ok:true,rows:r.results.map(({body,...x})=>{const p=JSON.parse(body);return {...x,name:p.name??'',sku:p.sku??'',price:p.price??0,cost:p.cost??0,originalPrice:p.originalPrice??'',isHidden:p.isHidden===true,archived:p.stockArchived===true};})};
+   if(!exact(c,['type']))return no(400,'invalid_command');
+   const categoryDoc=await db.prepare("SELECT body FROM bo_documents WHERE kind='config' AND key='shop_categories'").first();
+   const strs=x=>Array.isArray(x)?x.filter(v=>typeof v==='string'&&v.trim()).slice(0,100):typeof x==='string'&&x.trim()?[x]:[];
+   const categories=categoryDoc?strs(Object.values(JSON.parse(categoryDoc.body))):[];
+   if(!await releaseActive(db))return no(503,'release_not_active');
+   return {status:200,ok:true,categories,rows:r.results.map(({body,...x})=>{const p=JSON.parse(body);return {...x,name:p.name??'',sku:p.sku??'',price:p.price??0,cost:p.cost??0,originalPrice:p.originalPrice??'',categories:strs(p.categories).length?strs(p.categories):strs(p.category),suppliers:strs(p.suppliers),image:typeof p.image==='string'?p.image:strs(p.images)[0]??'',images:strs(p.images),discountReason:typeof p.discountReason==='string'?p.discountReason:'',expiryDate:typeof p.expiryDate==='string'?p.expiryDate:'',isPromo:p.isPromo===true,isHidden:p.isHidden===true,archived:p.stockArchived===true};})};
   }
   if(c.type==='order_view'){
    const r=await db.prepare('SELECT id orderId,status,version FROM bo_order_state ORDER BY id').all();return {ok:true,status:200,rows:r.results};
