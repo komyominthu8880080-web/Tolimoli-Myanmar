@@ -2342,3 +2342,11 @@ body.tlm-shop-lux.tlm-privacy-blur .shop-favorite-name{filter:blur(15px)!importa
 body.tlm-shop-lux.tlm-privacy-blur #tlmOverlaySearchInput{-webkit-text-security:disc}
 body.tlm-shop-lux.tlm-privacy-blur .shop-video-play{pointer-events:none;opacity:.5}
 @media(max-width:600px){.tlm-shop-lux .shop-aux-modal .modal-content{max-height:calc(100dvh - 12px)!important;border-radius:13px}.tlm-shop-lux .shop-aux-body{padding:12px}.tlm-shop-lux .shop-account-links button{font-size:11px}}
+
+/* Explicit search form and auth-form isolation: no invisible X or email autofill skin. */
+.tlm-shop-lux #tlmOverlaySearchInput::-webkit-search-cancel-button{display:none}
+@keyframes tlmSearchAutofill{from{opacity:.999}to{opacity:1}}
+.tlm-shop-lux #tlmOverlaySearchInput:-webkit-autofill{animation:tlmSearchAutofill .01s; -webkit-text-fill-color:#f7f5ec!important;box-shadow:0 0 0 1000px #0d2852 inset!important}
+.tlm-shop-lux .shop-toolbar #tlmOverlaySearchClear.visible{display:grid!important;place-items:center;position:absolute!important;right:7px!important;top:50%!important;transform:translateY(-50%)!important;width:32px!important;height:32px!important;color:#f2d9a2!important;background:#183965!important;border:1px solid #496a96!important;border-radius:9px!important;font-size:21px!important;z-index:2}
+.tlm-shop-lux .shop-toolbar #tlmOverlaySearchClear[hidden]{display:none!important}
+.tlm-shop-lux .shop-account-form,.tlm-shop-lux .shop-chat-signin{display:grid;gap:8px;margin:0;min-width:0}

@@ -30,6 +30,11 @@
     </section>
     <div id="tlmTrustBar" class="tlm-trust-bar" hidden=""></div>
 
+    <form class="tlm-search-input-wrap" id="tlmProductSearchForm" role="search" autocomplete="off">
+      <input type="search" name="tlm_catalog_query" id="tlmOverlaySearchInput" placeholder="ပစ္စည်းအမည်၊ SKU ရှာရန်…" autocomplete="off" inputmode="search" autocapitalize="off" spellcheck="false" aria-label="ပစ္စည်းအမည် သို့မဟုတ် SKU ရှာရန်">
+      <button type="button" id="tlmOverlaySearchClear" class="tlm-search-clear" aria-label="ရှာဖွေမှု ရှင်းမည်" hidden>×</button>
+    </form>
+
     <!-- Category Bar (Royal Silk Navy & Luminous Gold) -->
       <section class="story-cat-section" id="storyCategorySection">
     <div class="story-cat-header">
@@ -59,21 +64,6 @@
         <div class="tlm-skeleton-card"></div>
       </div>
     </main>
-  </div>
-
-  <!-- Search Overlay Backdrop & Floating Panel -->
-  <div id="tlmSearchBackdrop" data-tlm-action="close-search"></div>
-  <div id="tlmSearchOverlay" role="dialog" aria-label="Search Products">
-    <div class="tlm-search-input-wrap">
-      <input type="text" id="tlmOverlaySearchInput" placeholder="ပစ္စည်းအမည်၊ ကုဒ် သို့မဟုတ် အမျိုးအစား ရှာရန်..." autocomplete="off">
-      <button type="button" id="tlmOverlaySearchClear" class="tlm-search-clear" aria-label="Clear search">×</button>
-    </div>
-    <div class="tlm-search-tools">
-      <button type="button" id="tlmSearchArticlesBtn" class="tlm-chip-btn" aria-disabled="true" disabled="">📰 သတင်းနှင့် ဗဟုသုတ</button>
-      <button type="button" class="tlm-chip-btn" aria-disabled="true" disabled="">📦 အော်ဒါစစ်ရန်</button>
-      <button type="button" class="tlm-chip-btn" aria-disabled="true" disabled="">🚚 Deli &amp; ဂိတ်ခွဲများ</button>
-      <button type="button" class="tlm-chip-btn" aria-disabled="true" disabled="">❤️ အသည်းပေးထားသော</button>
-    </div>
   </div>
 
   <!-- Right Side Menu Drawer -->
