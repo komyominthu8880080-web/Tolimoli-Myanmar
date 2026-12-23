@@ -34,6 +34,56 @@ const products=installProductUi({target:window,doc:document,storage:localStorage
 const ownerChat=installPrivateChatUi({target:window,doc:document,role:'owner',getIdToken,storage:localStorage,locks:navigator.locks,onNotice:status});
 function tab(id){for(const e of by('adminModal').querySelectorAll('.admin-tab,.admin-tab-content')){e.style.display=e.id===id?'block':'none';e.classList.toggle('active',e.id===id);}for(const e of by('adminModal').querySelectorAll('.admin-nav-btn'))e.classList.toggle('active',e.dataset.qaTab===id);}
 for(const [label,id] of [['Items & Products','productsTab'],['Stock Inventory','stockTab'],['Orders & COD','ordersTab'],['Customers','customersTab'],['VIP Members','membersTab'],['Sales Analytics','analyticsTab'],['Ledger & COD','proOpsTab'],['Discounts & VIP','discountsTab'],['News & Sliders','newsTab'],['သတင်းနှင့် ဗဟုသုတ','articleTab'],['Settings & Logistics','logisticsTab'],['Live Chat (Inbox)','liveChatAdminTab']]){const b=[...by('adminModal').querySelectorAll('.admin-nav-btn')].find(x=>x.textContent.trim().includes(label));if(b){b.disabled=false;b.removeAttribute('aria-disabled');b.dataset.qaTab=id;b.onclick=()=>{if(adminReady){tab(id);if(id==='liveChatAdminTab')ownerChat.open();if(id==='proOpsTab')refreshLedger().catch(()=>logout());if(id==='logisticsTab')refreshLogistics().catch(()=>status('Settings ကို အတည်မပြုနိုင်သေးပါ။'));if(id==='discountsTab')refreshDiscounts().catch(()=>status('Discounts ကို အတည်မပြုနိုင်သေးပါ။'));if(id==='articleTab')refreshArticles().catch(()=>status('ဆောင်းပါးစာရင်း အတည်မပြုနိုင်သေးပါ။'));if(id==='newsTab')refreshBanners().catch(()=>status('သတင်းစာတန်း အတည်မပြုနိုင်သေးပါ။'));}};}}
+// Owner-only design system. Deliberately scoped to the existing admin UI;
+// no hidden/disabled controls are re-enabled and no shopper styles change.
+const luxuryStyle=document.createElement('style');luxuryStyle.id='ownerLuxuryStyle';
+luxuryStyle.textContent=`
+#adminModal{--a-bg:#171323;--a-card:#211b31;--a-line:#50435a;--a-gold:#eacb83;--a-text:#f5eef9;--a-muted:#c4b9d0;color-scheme:dark}
+#adminModal .admin-modal-content{background:linear-gradient(145deg,#21182e 0%,#171323 55%,#151422 100%);border:1px solid #77623e;border-radius:22px;box-shadow:0 25px 75px #0008;padding:clamp(12px,2vw,24px)}
+#adminModal .admin-nav{gap:6px;padding:6px 0 10px;border-bottom:1px solid #5e4c39;scrollbar-color:#9b8255 #211b31}
+#adminModal .admin-nav-btn{white-space:nowrap;border:1px solid transparent;border-radius:11px;color:var(--a-muted);padding:12px 14px;min-height:44px;transition:background .15s,border-color .15s}
+#adminModal .admin-nav-btn.active{background:linear-gradient(135deg,#e8c987,#bb9454);color:#211424!important;border-color:#f0d39a;box-shadow:0 4px 16px #d6ae5540;font-weight:700}
+#adminModal .admin-nav-btn:not(.active):not(:disabled):hover{border-color:#796344;background:#30243e}
+#adminModal :is(h3,h4){color:var(--a-gold);line-height:1.6;letter-spacing:.01em}
+#adminModal .admin-tab :is(input:not([type=checkbox]):not([type=radio]):not([type=hidden]):not([type=file]),select,textarea){box-sizing:border-box;background:#201a2d;color:var(--a-text);border:1px solid #51465e;border-radius:10px;padding:10px 12px;font:inherit;min-height:44px;max-width:100%;outline-offset:2px}
+#adminModal .admin-tab :is(input,select,textarea):focus-visible{outline:2px solid #eacb83}
+#adminModal .admin-tab :is(input[type=checkbox],input[type=radio]){accent-color:#dbb66e;width:19px;height:19px;vertical-align:middle;flex-shrink:0}
+#adminModal .admin-tab :is(input,textarea)::placeholder{color:#aa9db7}
+#adminModal .admin-tab button:not([class]):not([hidden]){color:#f4e6cc;background:#33283e;border:1px solid #806a49;border-radius:10px;padding:9px 13px;min-height:40px;font:inherit;cursor:pointer}
+#adminModal .admin-tab button:disabled{opacity:.55;cursor:not-allowed}
+#adminModal .admin-tab table{border-collapse:separate;border-spacing:0;width:100%;font-variant-numeric:tabular-nums}
+#adminModal .admin-tab th{background:#2b233c;color:#eacb83;font-weight:650;text-align:start;padding:12px 9px;border-block-end:1px solid #806a49}
+#adminModal .admin-tab td{padding:10px 9px;border-block-end:1px solid #51435866;vertical-align:middle;overflow-wrap:anywhere}
+#adminModal .admin-tab tbody tr:nth-child(even){background:#ffffff04}
+#adminModal .admin-tab tbody tr:hover{background:#eacb8310}
+#adminModal label:has(>textarea[id^=safeProduct]){display:block;color:var(--a-muted);font-size:.88rem;margin:8px 0}
+#adminModal textarea[id^=safeProduct]{display:block;width:100%;margin-top:6px;min-height:76px;resize:vertical}
+#adminModal :is(#verifiedLogisticsSettings,#verifiedDiscountSettings,#verifiedBannerSettings,#verifiedArticleSettings){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;padding:16px;background:#1c1729;border:1px solid #594761;border-radius:16px;min-width:0}
+#adminModal :is(#verifiedLogisticsSettings,#verifiedDiscountSettings,#verifiedBannerSettings,#verifiedArticleSettings)>:not(label){grid-column:1/-1;min-width:0}
+#adminModal :is(#verifiedLogisticsSettings,#verifiedDiscountSettings,#verifiedBannerSettings,#verifiedArticleSettings) label{display:flex;flex-direction:column;gap:7px;font-size:.88rem;color:var(--a-muted);min-width:0;line-height:1.7}
+#adminModal :is(#verifiedLogisticsSettings,#verifiedDiscountSettings,#verifiedBannerSettings,#verifiedArticleSettings) label:has(>input[type=checkbox]){flex-direction:row;align-items:center;background:#2a2238;border-radius:9px;padding:12px}
+#adminModal :is(#verifiedLogisticsSettings,#verifiedDiscountSettings,#verifiedBannerSettings,#verifiedArticleSettings)>button{justify-self:start;background:linear-gradient(135deg,#e6c585,#bc9455);color:#241a23;font-weight:700;border:1px solid #f0d29b;border-radius:11px;padding:12px 16px;min-height:44px}
+#adminModal :is(#verifiedLogisticsSettings,#verifiedDiscountSettings,#verifiedBannerSettings,#verifiedArticleSettings) h4{margin:8px 0 0;padding:12px 0 5px;border-bottom:1px solid #54445c}
+#adminModal .tlm-deli-card{display:grid;gap:10px;padding:14px;background:#241d32;border:1px solid #62516c;border-radius:14px;min-width:0}
+#adminModal .tlm-deli-card h5{margin:0;color:#efcf8c;font-size:1rem}
+#adminModal .tlm-deli-card p{margin:0;color:#d6cbe0;line-height:1.7}
+#adminModal .tlm-deli-list{max-height:390px;overflow:auto;overscroll-behavior:contain;border:1px solid #50435a;border-radius:10px}
+#adminModal .tlm-deli-list table{min-width:420px}
+#adminModal .tlm-deli-list th{position:sticky;top:0;z-index:1}
+#adminModal .tlm-deli-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,175px),1fr));gap:10px}
+#adminModal .tlm-deli-filter-row{display:grid;grid-template-columns:minmax(0,1.4fr) repeat(2,minmax(0,1fr)) auto auto auto;gap:6px;align-items:center;padding:8px;background:#251e32;border-radius:10px;margin-bottom:7px}
+#adminModal .tlm-deli-filter-row input{width:100%;min-width:0}
+#adminModal .tlm-deli-list button{white-space:nowrap}
+@media(max-width:600px){
+ #adminModal .admin-modal-content{padding:12px;border-radius:16px}
+ #adminModal :is(#verifiedLogisticsSettings,#verifiedDiscountSettings,#verifiedBannerSettings,#verifiedArticleSettings){grid-template-columns:1fr;padding:11px}
+ #adminModal .admin-tab table{display:block;overflow-x:auto}
+ #adminModal .tlm-deli-list table{display:table}
+ #adminModal .tlm-deli-filter-row{grid-template-columns:repeat(3,minmax(0,1fr))}
+ #adminModal .tlm-deli-filter-row input:first-child{grid-column:1/-1}
+ #adminModal .tlm-deli-filter-row input:nth-child(2),#adminModal .tlm-deli-filter-row input:nth-child(3){grid-column:span 1}
+}
+`;document.head.append(luxuryStyle);
 const logisticsTab=by('logisticsTab'),logisticsRoot=document.createElement('section');logisticsRoot.id='verifiedLogisticsSettings';
 if(logisticsTab){for(const child of logisticsTab.children){child.hidden=true;child.style.display='none';}logisticsTab.prepend(logisticsRoot);}
 let logisticsLoading=0;
@@ -64,12 +114,43 @@ async function refreshLogistics(){
  const selectCarrier=()=>{town.replaceChildren();for(const x of r.delivery.carriers.find(c=>c.id===carrier.value)?.towns??[]){const o=add(town,'option',x.name);o.value=x.name;}selectTown();};
  const deliverySave=btn(logisticsRoot,'မြို့နယ်ပို့ခ သိမ်းမည်',()=>{const n=amount(fee.value),x=selected();if(n===null||!x){status('မြို့နယ်နှင့် ငွေပမာဏ စစ်ပါ။');return;}return save(deliverySave,{type:'edit_delivery_town',expectedVersion:r.delivery.version,carrierId:carrier.value,townName:x.name,fee:n,cod:cod.checked},x.name+' ပို့ခ '+n.toLocaleString()+' Ks · COD '+(cod.checked?'ခွင့်ပြု':'မပြု')+' အတည်ပြုပါ။');});deliverySave.id='verifiedTownSave';
  carrier.onchange=selectCarrier;town.onchange=selectTown;selectCarrier();
+ // Show the full saved carrier/town roster, not just a single selected town.
+ const directory=add(logisticsRoot,'section');directory.className='tlm-deli-card';directory.id='verifiedDeliveryDirectory';
+ const townCount=r.delivery.carriers.reduce((n,c)=>n+c.towns.length,0);
+ add(directory,'h5','ပို့ဆောင်ရေး '+r.delivery.carriers.length+' ခု · မြို့နယ် '+townCount+' ကြောင်း');
+ add(directory,'p','မြို့နယ်တစ်ခုချင်း ပို့ခနှင့် COD ကို အပေါ်ရှိ အကွက်တွင် ပြင်နိုင်ပါသည်။');
+ const carrierCards=add(directory,'div');carrierCards.className='tlm-deli-grid';
+ const feeText=v=>Number.isSafeInteger(v)&&v>=0?v.toLocaleString('en-US')+' Ks':'မသတ်မှတ်ထားပါ';
+ for(const c of r.delivery.carriers){const card=add(carrierCards,'div');card.className='tlm-deli-card';add(card,'h5',c.name);add(card,'p',c.towns.length+' မြို့ · ပုံမှန်ပို့ခ '+feeText(c.fee));if(c.days)add(card,'p','ကြာချိန်: '+c.days);if(c.notice)add(card,'p',c.notice);btn(card,'မြို့နယ်ကြည့်မည်',()=>{carrier.value=c.id;selectCarrier();search.value=c.name;renderTowns();});}
+ const search=add(directory,'input');search.type='search';search.placeholder='ပို့ဆောင်ရေး / မြို့နယ် ရှာရန်';search.setAttribute('aria-label',search.placeholder);
+ const townList=add(directory,'div');townList.className='tlm-deli-list';
+ const renderTowns=()=>{
+  townList.replaceChildren();const table=add(townList,'table');const head=add(table,'thead'),hr=add(head,'tr');for(const label of ['ပို့ဆောင်ရေး / မြို့နယ်','ပို့ခ','ကြာချိန်','COD','ပြင်ရန်'])add(hr,'th',label);const body=add(table,'tbody');
+  const q=search.value.trim().toLowerCase();for(const c of r.delivery.carriers)for(const row of c.towns){if(q&&!(c.name+' '+row.name).toLowerCase().includes(q))continue;const tr=add(body,'tr');add(tr,'td',c.name+' · '+row.name);add(tr,'td',feeText(row.fee));add(tr,'td',row.duration||'—');add(tr,'td',row.cod?'ခွင့်ပြု':'မပြု');btn(add(tr,'td'),'ပြင်မည်',()=>{carrier.value=c.id;selectCarrier();town.value=row.name;selectTown();fee.focus();fee.scrollIntoView({block:'center'});});}
+  if(!body.children.length)add(add(body,'tr'),'td','ကိုက်ညီသော မြို့နယ်မရှိပါ။').colSpan=5;
+ };search.oninput=renderTowns;renderTowns();
+ if(r.stations&&Array.isArray(r.stations.rows)){
+  const stations=add(logisticsRoot,'section');stations.id='verifiedStationDirectory';stations.className='tlm-deli-card';add(stations,'h5','ဂိတ် / Deli ရုံးခွဲ စာရင်း ('+r.stations.rows.length+')');
+  add(stations,'p','မူလဂိတ်စာရင်းရှိ ပို့ခနှင့် မှတ်ချက်များ။ ဂိတ်ပို့ခသည် အချက်အလက်အတွက်သာဖြစ်ပြီး Checkout မြို့နယ်ပို့ခကို သီးခြား သတ်မှတ်ပါသည်။');
+  const editor=add(stations,'div');editor.className='tlm-deli-grid';const stationSelect=add(add(editor,'label','ဂိတ် / ရုံးခွဲ'),'select');stationSelect.id='verifiedStationSelect';
+  for(const row of r.stations.rows){const o=add(stationSelect,'option',row.name);o.value=row.key;}
+  const stationFee=add(add(editor,'label','ဂိတ်ပို့ခ (Ks)'),'input');stationFee.type='number';stationFee.min='0';stationFee.id='verifiedStationFee';
+  const stationDuration=add(add(editor,'label','ကြာချိန်'),'input');stationDuration.id='verifiedStationDuration';
+  const stationNote=add(add(editor,'label','ပို့ခ မှတ်ချက်'),'textarea');stationNote.id='verifiedStationNote';stationNote.rows=2;
+  const chosen=()=>r.stations.rows.find(x=>x.key===stationSelect.value);
+  const fillStation=()=>{const row=chosen();stationFee.value=row?.fee??'';stationDuration.value=row?.duration??'';stationNote.value=row?.note??'';stationSave.disabled=!row;};
+  const stationSave=btn(stations,'ဂိတ်ပို့ခ / မှတ်ချက် သိမ်းမည်',()=>{const row=chosen(),n=amount(stationFee.value);if(!row||n===null){status('ဂိတ်နှင့် ပို့ခ အမှန်ထည့်ပါ။');return;}return save(stationSave,{type:'edit_delivery_station',stationKey:row.key,expectedVersion:r.stations.version,fee:n,note:stationNote.value,duration:stationDuration.value},row.name+' · ဂိတ်ပို့ခ '+feeText(n)+' နှင့် မှတ်ချက် သိမ်းမည်။');});stationSave.id='verifiedStationSave';stationSelect.onchange=fillStation;fillStation();
+  const stationSearch=add(stations,'input');stationSearch.type='search';stationSearch.placeholder='ဂိတ်အမည် / မြို့နယ် / ဖုန်း ရှာရန်';stationSearch.setAttribute('aria-label',stationSearch.placeholder);
+  const stationList=add(stations,'div');stationList.className='tlm-deli-list';
+  const renderStations=()=>{stationList.replaceChildren();const q=stationSearch.value.trim().toLowerCase();for(const row of r.stations.rows){if(q&&![row.name,row.type,row.destinations,row.phone,row.address].join(' ').toLowerCase().includes(q))continue;const card=add(stationList,'div');card.className='tlm-deli-card';add(card,'h5',row.name+(row.type?' · '+row.type:''));add(card,'p','ပို့ခ '+feeText(row.fee)+(row.duration?' · '+row.duration:''));for(const v of [row.destinations,row.phone,row.address,row.note])if(v)add(card,'p',v);btn(card,'ဂိတ်ပို့ခ ပြင်မည်',()=>{stationSelect.value=row.key;fillStation();stationFee.focus();stationFee.scrollIntoView({block:'center'});});}if(!stationList.children.length)add(stationList,'p','ကိုက်ညီသော ဂိတ်မရှိပါ။');};stationSearch.oninput=renderStations;renderStations();
+ }else add(logisticsRoot,'p','ဂိတ် / ရုံးခွဲ စာရင်းကို အတည်မပြုနိုင်သေးပါ။');
+
  if(r.priceFilters){
   add(logisticsRoot,'h4','ဈေးနှုန်း Filter ခလုတ်များ');const cfg=r.priceFilters,enabled=add(add(logisticsRoot,'label','Filter ပြမည် '),'input'),showCod=add(add(logisticsRoot,'label','COD Filter ပြမည် '),'input');enabled.type=showCod.type='checkbox';enabled.id='verifiedPriceFilterEnabled';showCod.id='verifiedPriceFilterShowCod';enabled.checked=cfg.enabled;showCod.checked=cfg.showCod;
   const rows=add(logisticsRoot,'div'),values=[];
   const redraw=()=>{for(const [i,row] of values.entries()){row.up.disabled=i===0;row.down.disabled=i===values.length-1;rows.append(row.root);}};
   function createRow(item){
-   const root=add(rows,'div'),label=add(root,'input'),lo=add(root,'input'),hi=add(root,'input');label.placeholder='အမည်';label.value=item.label;lo.type=hi.type='number';lo.min=hi.min='0';lo.placeholder='Min';hi.placeholder='Max (အလွတ် = အထက်)';lo.value=String(item.min);hi.value=item.max??'';
+   const root=add(rows,'div'),label=add(root,'input'),lo=add(root,'input'),hi=add(root,'input');root.className='tlm-deli-filter-row';label.placeholder='အမည်';label.value=item.label;lo.type=hi.type='number';lo.min=hi.min='0';lo.placeholder='Min';hi.placeholder='Max (အလွတ် = အထက်)';lo.value=String(item.min);hi.value=item.max??'';
    const row={root,id:item.id,label,lo,hi};row.up=btn(root,'↑',()=>{const n=values.indexOf(row);if(n>0){[values[n-1],values[n]]=[values[n],values[n-1]];redraw();}});row.down=btn(root,'↓',()=>{const n=values.indexOf(row);if(n<values.length-1){[values[n],values[n+1]]=[values[n+1],values[n]];redraw();}});btn(root,'ဖယ်မည်',()=>{values.splice(values.indexOf(row),1);root.remove();redraw();});values.push(row);redraw();
   }
   for(const item of cfg.items)createRow(item);

@@ -120,6 +120,11 @@ async function build(db,c,now){
   require(matchesTown.length===1,'delivery_row_requires_review');
   require(money(matchesTown[0].fee??carrier.fee)&&typeof (matchesTown[0].cod??carrier.isCod)==='boolean','delivery_row_requires_review');
   Object.assign(matchesTown[0],{fee:c.fee,cod:c.cod});saveDoc(d);result.version=d.version+1;
+ }else if(type==='edit_delivery_station'){
+  require(exact(c,['id','type','stationKey','expectedVersion','fee','note','duration'])&&sid(c.stationKey)&&money(c.expectedVersion)&&money(c.fee)&&c.fee<=100000000&&typeof c.note==='string'&&c.note.length<=1000&&typeof c.duration==='string'&&c.duration.length<=200,'invalid_station_policy');
+  const d=await doc('config','shop_delivery_stations');require(d.version===c.expectedVersion,'catalog_or_finance_changed');
+  require(obj(d.body)&&Object.hasOwn(d.body,c.stationKey)&&obj(d.body[c.stationKey])&&typeof d.body[c.stationKey].name==='string'&&d.body[c.stationKey].name.trim(),'delivery_station_requires_review');
+  Object.assign(d.body[c.stationKey],{deliFee:c.fee,deliNote:c.note,duration:c.duration});saveDoc(d);result.version=d.version+1;
  }else if(['legacy_enroll','legacy_close_historical','legacy_verify_payment','legacy_confirm_uncollected_cod','legacy_dispatch','legacy_deliver','legacy_settle_cod','legacy_return_intake','legacy_close_uncollected_return'].includes(type)){
   const legacy=await buildLegacyAction(db,c,now,movement);plan.legacy=legacy.update;if(legacy.paymentEvidence)plan.paymentEvidence=legacy.paymentEvidence;Object.assign(result,legacy.result);
  }else if(type==='adjust'){
@@ -296,15 +301,19 @@ export async function boundedAdmin({db,origin,mode,actor,command:c,now=Date.now(
   }
   if(c.type==='logistics_view'){
    if(!exact(c,['type']))return no(400,'invalid_command');
-   const rows=(await db.prepare("SELECT key,version,body FROM bo_documents WHERE kind='config' AND key IN('shop_stock_config','shop_delivery_config','shop_price_filter_config')").all()).results;
+   const rows=(await db.prepare("SELECT key,version,body FROM bo_documents WHERE kind='config' AND key IN('shop_stock_config','shop_delivery_config','shop_price_filter_config','shop_delivery_stations')").all()).results;
    const stock=rows.find(x=>x.key==='shop_stock_config'),delivery=rows.find(x=>x.key==='shop_delivery_config');
    if(!stock||!delivery)return no(409,'mapping_missing');
    const s=JSON.parse(stock.body),d=JSON.parse(delivery.body),companies=Array.isArray(d.companies)?d.companies:Object.values(d.companies??{});
    if(!money(s.minOrderAmount))return no(409,'stock_policy_requires_review');
-   const carriers=companies.map(x=>({id:x.id,name:String(x.name??''),towns:(Array.isArray(x.townDetails)?x.townDetails:[]).filter(t=>obj(t)&&typeof t.name==='string'&&money(t.fee??x.fee)&&typeof (t.cod??x.isCod)==='boolean').map(t=>({name:t.name,fee:t.fee??x.fee,cod:t.cod??x.isCod}))}));
+   const str=(v,n=1000)=>typeof v==='string'?v.slice(0,n):'';
+   const listText=v=>Array.isArray(v)?v.filter(t=>typeof t==='string').map(t=>t.slice(0,400)).join(', ').slice(0,2000):str(v,2000);
+   const carriers=companies.filter(obj).map(x=>({id:x.id,name:str(x.name,200),fee:money(x.fee)?x.fee:null,days:str(x.days,200),notice:str(x.customerNotice),cod:typeof x.isCod==='boolean'?x.isCod:null,towns:(Array.isArray(x.townDetails)?x.townDetails:[]).filter(t=>obj(t)&&typeof t.name==='string'&&money(t.fee??x.fee)&&typeof (t.cod??x.isCod)==='boolean').map(t=>({name:t.name,fee:t.fee??x.fee,cod:t.cod??x.isCod,duration:str(t.duration??x.days,200)}))}));
+   const stationsDoc=rows.find(x=>x.key==='shop_delivery_stations'),stationsBody=stationsDoc?JSON.parse(stationsDoc.body):null;
+   const stationRows=obj(stationsBody)?Object.entries(stationsBody).filter(([k,v])=>sid(k)&&obj(v)&&typeof v.name==='string'&&v.name.trim()).map(([key,v])=>({key,name:str(v.name,200),type:str(v.type,100),phone:listText(v.phone),address:str(v.address),destinations:listText(v.destinations??v.townships??v.township),duration:str(v.duration,200),fee:money(v.deliFee)?v.deliFee:null,note:str(v.deliNote)})):[];
    if(!await releaseActive(db))return no(503,'release_not_active');
    const price=rows.find(x=>x.key==='shop_price_filter_config'),filters=price?validatedPriceFilters(JSON.parse(price.body)):null;
-   return {ok:true,status:200,stock:{version:stock.version,minOrderAmount:s.minOrderAmount,stockOutMode:s.stockOutMode==='hide'?'hide':'bottom'},delivery:{version:delivery.version,carriers},priceFilters:filters?{version:price.version,...filters}:null};
+   return {ok:true,status:200,stock:{version:stock.version,minOrderAmount:s.minOrderAmount,stockOutMode:s.stockOutMode==='hide'?'hide':'bottom'},delivery:{version:delivery.version,carriers},stations:stationsDoc?{version:stationsDoc.version,rows:stationRows}:null,priceFilters:filters?{version:price.version,...filters}:null};
   }
   if(c.type==='product_view'){
    if(!exact(c,['type','productId'])||!sid(c.productId))return no(400,'invalid_product');
