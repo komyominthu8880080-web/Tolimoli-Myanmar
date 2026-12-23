@@ -17,16 +17,23 @@ const stable=x=>Array.isArray(x)?x.map(stable):obj(x)?Object.fromEntries(Object.
 const canonical=x=>JSON.stringify(stable(x));
 const vipFields=['silverPct','goldPct','platinumPct','silverFreeDeli','goldFreeDeli','platinumFreeDeli','goldTarget','goldOrders','platinumTarget','platinumOrders','pointRedeemKs'];
 const validVip=(v,enabled=true)=>obj(v)&&vipFields.every(k=>k.endsWith('Pct')?typeof v[k]==='number'&&Number.isFinite(v[k])&&v[k]>=0&&v[k]<=100:k.endsWith('FreeDeli')?typeof v[k]==='boolean':money(v[k])&&v[k]<=100000000&&(k!=='pointRedeemKs'||!enabled||v[k]>0));
+// Existing migrated category configuration is a numeric-key list. Refuse
+// unsupported shapes rather than losing metadata or deleting categories.
+const categoryList=v=>{if(!obj(v)||Object.keys(v).some(k=>!/^\d+$/.test(k)))return null;const a=Object.values(v);return a.length<=100&&a.every(x=>typeof x==='string'&&x.trim()===x&&x.length>0&&x.length<=120)&&new Set(a).size===a.length?a:null;};
 const couponCode=x=>typeof x==='string'&&/^[A-Z0-9_-]{1,48}$/.test(x);
 const validExpiry=x=>x===''||typeof x==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(x)&&!Number.isNaN(Date.parse(x))&&new Date(x).toISOString().slice(0,10)===x;
 const couponUsage=p=>{const u=p.used??p.usedCount;return money(u)&&(p.used===undefined||p.usedCount===undefined||p.used===p.usedCount)?u:null;};
-const fields=['sku','name','name_en','description','desc','price','cost','originalPrice','category','categories','suppliers','images','image','youtube','facebook','telegram','tiktok','isHidden','isNonCod','isPromo','discountReason','weight','expiryDate','length','width','girth','video','videos'];
+const fields=['sku','name','name_en','description','desc','price','cost','originalPrice','category','categories','suppliers','images','image','youtube','facebook','telegram','tiktok','isHidden','isNonCod','isPromo','discountReason','weight','expiryDate','length','width','girth','video','videos','videoOrientation'];
+const safeProductLink=v=>{if(v==='')return true;if(typeof v!=='string'||v.length>2000||/[<>\s"']/u.test(v))return false;try{const u=new URL(v);return u.protocol==='https:'&&!!u.hostname&&!u.username&&!u.password;}catch{return false;}};
 function validateFields(x){
  require(obj(x)&&Object.keys(x).length>0&&Object.keys(x).every(k=>fields.includes(k)),'invalid_metadata');
  for(const [k,v] of Object.entries(x)){
   if(['price','cost','originalPrice'].includes(k))require(money(v)||(k==='originalPrice'&&v===''),'invalid_metadata');
+  else if(k==='videoOrientation')require(['16:9','9:16'].includes(v),'invalid_metadata');
   else if(['isHidden','isNonCod','isPromo'].includes(k))require(typeof v==='boolean','invalid_metadata');
-  else if(['categories','suppliers','images','videos'].includes(k))require(Array.isArray(v)&&v.length<=50&&v.every(s=>typeof s==='string'&&s.length<=2000),'invalid_metadata');
+  else if(['images','videos'].includes(k))require(Array.isArray(v)&&v.length<=50&&v.every(x=>x!==''&&safeProductLink(x)),'invalid_media_url');
+  else if(['image','video','youtube','facebook','telegram','tiktok'].includes(k))require(safeProductLink(v),'invalid_media_url');
+  else if(['categories','suppliers'].includes(k))require(Array.isArray(v)&&v.length<=50&&v.every(s=>typeof s==='string'&&s.length<=2000),'invalid_metadata');
   else require(typeof v==='string'&&v.length<=5000&&(k!=='name'||v.trim()),'invalid_metadata');
  }
 }
@@ -72,7 +79,15 @@ async function build(db,c,now){
   }
  }
  const type=c.type;
- if(type==='edit_stock_policy'){
+ if(type==='operation_abandon'){
+  // Reserve the old request ID with an immutable empty plan. If an old
+  // request is still in flight, only one receipt can win; no late mutation.
+  require(exact(c,['id','type','confirmAbandon'])&&c.confirmAbandon===true,'invalid_command');result.abandoned=true;
+ }else if(type==='edit_category_list'){
+  require(exact(c,['id','type','expectedVersion','categories'])&&money(c.expectedVersion)&&Array.isArray(c.categories)&&categoryList(Object.fromEntries(c.categories.map((v,i)=>[i,v])))!==null,'invalid_categories');
+  const d=await doc('config','shop_categories'),old=categoryList(d.body);require(old&&d.version===c.expectedVersion,'catalog_or_finance_changed');
+  require(old.every(x=>c.categories.includes(x)),'category_removal_requires_review');d.body=Object.fromEntries(c.categories.map((v,i)=>[String(i),v]));saveDoc(d);result.version=d.version+1;
+ }else if(type==='edit_stock_policy'){
   require(exact(c,['id','type','expectedVersion','minOrderAmount','stockOutMode'])&&money(c.expectedVersion)&&money(c.minOrderAmount)&&c.minOrderAmount<=100000000&&['hide','bottom'].includes(c.stockOutMode),'invalid_stock_policy');
   const d=await doc('config','shop_stock_config');require(d.version===c.expectedVersion,'catalog_or_finance_changed');
   require(obj(d.body)&&money(d.body.minOrderAmount),'stock_policy_requires_review');
@@ -435,11 +450,11 @@ export async function boundedAdmin({db,origin,mode,actor,command:c,now=Date.now(
   if(c.type==='inventory_view'){
    const r=await db.prepare("SELECT s.product_id productId,s.variant_key variantKey,s.qty available,s.version,d.version metadataVersion,d.body FROM bo_stock s JOIN bo_documents d ON d.kind='product' AND d.key=s.product_id ORDER BY s.product_id,s.variant_key").all();
    if(!exact(c,['type']))return no(400,'invalid_command');
-   const categoryDoc=await db.prepare("SELECT body FROM bo_documents WHERE kind='config' AND key='shop_categories'").first();
+   const categoryDoc=await db.prepare("SELECT body,version FROM bo_documents WHERE kind='config' AND key='shop_categories'").first();
    const strs=x=>Array.isArray(x)?x.filter(v=>typeof v==='string'&&v.trim()).slice(0,100):typeof x==='string'&&x.trim()?[x]:[];
-   const categories=categoryDoc?strs(Object.values(JSON.parse(categoryDoc.body))):[];
+   const categoryBody=categoryDoc?JSON.parse(categoryDoc.body):null,categories=categoryBody?strs(Object.values(categoryBody)):[],categoryVersion=categoryList(categoryBody)!==null?categoryDoc.version:null;
    if(!await releaseActive(db))return no(503,'release_not_active');
-   return {status:200,ok:true,categories,rows:r.results.map(({body,...x})=>{const p=JSON.parse(body);return {...x,name:p.name??'',sku:p.sku??'',price:p.price??0,cost:p.cost??0,originalPrice:p.originalPrice??'',categories:strs(p.categories).length?strs(p.categories):strs(p.category),suppliers:strs(p.suppliers),image:typeof p.image==='string'?p.image:strs(p.images)[0]??'',images:strs(p.images),discountReason:typeof p.discountReason==='string'?p.discountReason:'',expiryDate:typeof p.expiryDate==='string'?p.expiryDate:'',isPromo:p.isPromo===true,isHidden:p.isHidden===true,archived:p.stockArchived===true};})};
+   return {status:200,ok:true,categories,categoryVersion,rows:r.results.map(({body,...x})=>{const p=JSON.parse(body);return {...x,name:p.name??'',sku:p.sku??'',price:p.price??0,cost:p.cost??0,originalPrice:p.originalPrice??'',categories:strs(p.categories).length?strs(p.categories):strs(p.category),suppliers:strs(p.suppliers),image:typeof p.image==='string'?p.image:strs(p.images)[0]??'',images:strs(p.images),discountReason:typeof p.discountReason==='string'?p.discountReason:'',expiryDate:typeof p.expiryDate==='string'?p.expiryDate:'',isPromo:p.isPromo===true,isHidden:p.isHidden===true,archived:p.stockArchived===true};})};
   }
   if(c.type==='order_view'){
    const r=await db.prepare('SELECT id orderId,status,version FROM bo_order_state ORDER BY id').all();return {ok:true,status:200,rows:r.results};

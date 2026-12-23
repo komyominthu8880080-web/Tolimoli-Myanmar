@@ -8,7 +8,7 @@ export function createProductionStockUi({origin,storage,locks,send,newId,openMod
  const pending=()=>{const raw=storage.getItem(key);return raw===null?null:JSON.parse(raw);};
  async function recover(p){
   const r=await send(p);
-  if(r.ok!==true||r.id!==p.id){if(r.code==='stock_changed')return fail('stock_changed_refresh_required');return fail(r.code??'save_unconfirmed');}
+  if(r.ok!==true||r.id!==p.id){if(['stock_changed','invalid_adjustment','invalid_count','stock_unavailable','stock_mapping_missing','product_archived','catalog_or_finance_changed'].includes(r.code)){storage.removeItem(key);return fail(r.code==='stock_changed'?'stock_changed_refresh_required':r.code);}return fail(r.code??'save_unconfirmed');}
   storage.removeItem(key);
   if(storage.getItem(key)!==null)return fail('save_unconfirmed');
   onConfirmed?.(r.events??[]);
@@ -59,8 +59,9 @@ export function installProductionStockUi({target,doc,storage,locks,transport=fet
  const newId=()=> 'OP-'+Array.from(crypto.getRandomValues(new Uint8Array(16)),b=>b.toString(16).padStart(2,'0')).join('');
  const bridge=createProductionStockUi({origin:BUSINESS_ORIGIN,storage,locks,send,newId,openModal,onConfirmed,onNotice});
  if(!bridge)return null;
- const report=async f=>{const r=await f();if(!r.ok)onNotice?.(r.reason==='use_order_return_confirmation'?'Return ကို အော်ဒါမှ အကောင်း/အပျက် ခွဲ၍ အတည်ပြုပါ။':'Stock စာရင်း အတည်မပြုရသေးပါ။');return r;};
+ const report=async f=>{const r=await f();if(!r.ok)onNotice?.(r.reason==='pending_stock_recovery_required'?'အရင် Stock သိမ်းဆည်းချက် ပြန်စစ်မည် ခလုတ်နှိပ်ပါ။':r.reason==='stock_changed_refresh_required'?'Stock ပြောင်းထားပါသည်။ ပြန်ဖတ်ပြီး အမှန်ပြင်ပါ။':r.reason==='use_order_return_confirmation'?'Return ကို အော်ဒါမှ အကောင်း/အပျက် ခွဲ၍ အတည်ပြုပါ။':r.reason==='invalid_adjustment'?'အရေအတွက် မှန်ကန်စွာထည့်ပါ။ Stock In/Out/Damage အတွက် အကြောင်းပြချက်လိုပါသည်။':r.reason==='stock_unavailable'?'လက်ကျန်ထက် ကျော်ပြီး ထုတ်၍ မရပါ။':'Stock စာရင်း အတည်မပြုရသေးပါ။ ('+r.reason+')');return r;};
  target.openStockAdjustmentModal=productId=>report(()=>bridge.openStockAdjustment({productId,doc}));
  target.confirmStockAdjustment=()=>report(()=>bridge.confirmStockAdjustment({doc}));
+ const modal=doc.getElementById('stockAdjustmentModal');if(modal){const recovery=doc.createElement('button');recovery.type='button';recovery.className='btn-secondary';recovery.id='recoverPendingStock';recovery.textContent='Stock သိမ်းဆည်းချက် ပြန်စစ်မည်';recovery.onclick=async()=>{const r=await report(()=>bridge.recoverPending());if(r.ok)onNotice?.('Stock အတည်ပြု မှတ်တမ်း ပြန်တွေ့ပါပြီ။');};(modal.querySelector('.modal-content')??modal).append(recovery);}
  return bridge;
 }

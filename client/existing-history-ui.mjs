@@ -9,7 +9,7 @@ export function installHistoryUi({target,doc,getIdToken,transport=fetch,onNotice
  const analytics=doc.getElementById('analyticsTab'),analyticsRoot=doc.getElementById('analyticsOrdersBreakdown');
  let generation=0,history=[],memberRows=[],contactOrders=[],reportRows=[],currentToken=null,reportMode='all';
  function elem(parent,tag,text){const el=doc.createElement(tag);if(text!==undefined)el.textContent=String(text);parent.append(el);return el;}
- function clear(){generation++;history=[];memberRows=[];contactOrders=[];reportRows=[];currentToken=null;clearReport();orders.replaceChildren();members.replaceChildren();customers?.replaceChildren();if(customerSearch)customerSearch.value='';if(exportButton)exportButton.disabled=true;search.value='';}
+ function clear(){generation++;history=[];memberRows=[];contactOrders=[];reportRows=[];currentToken=null;clearReport();orders.replaceChildren();members.replaceChildren();customers?.replaceChildren();if(customerSearch)customerSearch.value='';if(exportButton)exportButton.disabled=true;for(const b of orderExportButtons)b.disabled=true;search.value='';}
  async function send(command,token){
   const r=await transport('/api/business/admin',{method:'POST',headers:{'Authorization':'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify(command),cache:'no-store',credentials:'same-origin',redirect:'error'});
   const body=await r.json();if(!r.ok||!body.ok)throw Error('owner_history_unconfirmed');return body;
@@ -59,6 +59,9 @@ export function installHistoryUi({target,doc,getIdToken,transport=fetch,onNotice
   const url=URL.createObjectURL(new Blob(['\ufeff'+lines.map(r=>r.map(csvCell).join(',')).join('\r\n')],{type:'text/csv;charset=utf-8'}));
   try{const a=doc.createElement('a');a.href=url;a.download='Tolimoli-Customer-Directory.csv';a.click();}finally{setTimeout(()=>URL.revokeObjectURL(url),1000);}
  }
+ const orderExportButtons=[...doc.querySelectorAll('#ordersTab button')].filter(b=>/Export Orders|CSV Export/.test(b.textContent));
+ async function exportOrders(){const t=currentToken,g=generation;if(!t||await getIdToken()!==t||g!==generation||t!==currentToken)return;const term=search.value.trim().toLowerCase();const matches=reportRows.filter(x=>[x.orderId,x.name,x.phone].some(v=>String(v??'').toLowerCase().includes(term)));const rows=[['Order ID','Source','Customer','Phone','Date','Status','Payment','Recorded total','New confirmed cash','New recorded refund'],...matches.map(x=>[x.orderId,x.historical?'Historical':'New',x.name,x.phone,x.date,x.category,x.payment,x.total,x.received,x.refunded])];const url=URL.createObjectURL(new Blob(['\ufeff'+rows.map(r=>r.map(csvCell).join(',')).join('\r\n')],{type:'text/csv;charset=utf-8'}));try{const a=doc.createElement('a');a.href=url;a.download='Tolimoli-Orders.csv';a.click();}finally{setTimeout(()=>URL.revokeObjectURL(url),1000);}}
+ for(const b of orderExportButtons){b.disabled=true;b.removeAttribute('onclick');b.onclick=exportOrders;if(b.textContent.includes('Export Orders'))b.textContent='Export Orders (CSV)';}
  if(customerSearch){customerSearch.removeAttribute('oninput');customerSearch.addEventListener('input',showCustomers);}
  if(exportButton){exportButton.removeAttribute('onclick');exportButton.disabled=true;exportButton.onclick=()=>exportCustomers();}
  const reportIds=['statGrossSales','statOrderCountSub','statNetSales','statDiscRefSub','statNetProfit','statProfitMarginPct','statAovVal','statDeliCostSub','statRefunds','statDiscounts'];
@@ -150,7 +153,7 @@ export function installHistoryUi({target,doc,getIdToken,transport=fetch,onNotice
   try{const token=await getIdToken();if(!token)throw Error('owner_required');
    const [o,m,c,r]=await Promise.all([pages('history_orders',token),pages('history_members',token),customers?pages('customer_orders',token):Promise.resolve([]),analytics?pages('sales_report_rows',token):Promise.resolve([])]);
    if(seq!==generation)return false;if(await getIdToken()!==token)throw Error('owner_changed');
-   currentToken=token;history=o;memberRows=m;contactOrders=c;reportRows=r;showOrders();showMembers();showCustomers();showReport();if(reportExport){reportExport.disabled=false;reportExport.removeAttribute('aria-disabled');}if(exportButton){exportButton.disabled=false;exportButton.removeAttribute('aria-disabled');}return true;
+   currentToken=token;history=o;memberRows=m;contactOrders=c;reportRows=r;showOrders();showMembers();showCustomers();showReport();if(reportExport){reportExport.disabled=false;reportExport.removeAttribute('aria-disabled');}if(exportButton){exportButton.disabled=false;exportButton.removeAttribute('aria-disabled');}for(const b of orderExportButtons){b.disabled=false;b.removeAttribute('aria-disabled');}return true;
   }catch{if(seq===generation){clear();onNotice('စာရင်းအဟောင်းများ ဖတ်ခွင့် အတည်မပြုနိုင်သေးပါ။');}return false;}
  }
  search.removeAttribute('oninput');search.addEventListener('input',showOrders);
