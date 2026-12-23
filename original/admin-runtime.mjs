@@ -15,7 +15,7 @@ let token=null,epoch=0,adminReady=false;
 const getIdToken=async()=>token;
 async function rawCall(c){const t=token;if(!t)throw Error('owner_required');const r=await fetch('/api/business/admin',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+t},body:JSON.stringify(c),cache:'no-store',redirect:'error'});const j=await r.json();if(t!==token)throw Error('owner_view_unconfirmed');return j;}
 async function call(c){const j=await rawCall(c);if(!j.ok)throw Error(j.code||'owner_view_unconfirmed');return j;}
-const panel=add(by('qa-original-marker'),'div');panel.id='originalOwnerTools';const login=add(panel,'div');login.id='originalOwnerLogin';const email=add(login,'input');email.type='email';email.placeholder=test?'Test owner email':'Owner email';email.setAttribute('aria-label',email.placeholder);const pass=add(login,'input');pass.type='password';pass.setAttribute('aria-label','Test owner password');pass.placeholder='Test owner password';
+const panel=add(by('qa-original-marker'),'div');panel.id='originalOwnerTools';const login=add(panel,'div');login.id='originalOwnerLogin';const email=add(login,'input');email.type='email';email.placeholder=test?'Test owner email':'Owner email';email.setAttribute('aria-label',email.placeholder);const pass=add(login,'input');pass.type='password';pass.placeholder=test?'Test owner password':'Owner password';pass.setAttribute('aria-label',pass.placeholder);
 const ownerStatus=add(panel,'span');ownerStatus.id='originalOwnerStatus';
 const ownerActions=add(panel,'span');ownerActions.hidden=true;
 const mainOrderRoot=add(by('ordersTab'),'section');mainOrderRoot.id='activeOriginalOrders';

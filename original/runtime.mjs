@@ -1,6 +1,5 @@
 import {profile} from './profile.mjs';
 import {installPrivateChatUi} from '../client/existing-chat-ui.mjs';
-import './admin-runtime.mjs';
 import {installStorefrontCatalog} from '../client/existing-storefront-ui.mjs';
 import {createCheckoutClient} from '../client/checkout-client.mjs';
 import {installCheckoutButton,captureCheckout} from '../client/existing-checkout-ui.mjs';
@@ -8,6 +7,8 @@ import {installReceiptUi} from '../client/existing-receipt-ui.mjs';
 // Original storefront guest entrypoint, synthetic QA contact and policy only.
 // All cashier/client mutations use the exact new checkout journal, not old JS.
 const test=profile.rehearsal;const message=s=>test?'TEST '+s:s;
+// Production owner UI is only initialized on the dedicated admin entry.
+if(test||(['/admin/','/admin/index.html'].includes(location.pathname)&&document.getElementById('qa-original-marker')))await import('./admin-runtime.mjs');
 const by=x=>document.getElementById(x),txt=(id,v)=>{const e=by(id);if(e)e.textContent=String(v);},fmt=x=>Number(x).toLocaleString('en-US')+' Ks';
 let cart=[],policy=null,carrier=null,town=null,payment='cod',confirmed=null,quote=null,step=1,generation=0,busy=false,memberToken=null,member=null,memberEpoch=0,couponCode=null,pointsUsed=0;
 const note=s=>{const e=by('originalStatus');e.hidden=false;e.textContent=s;};
