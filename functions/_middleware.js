@@ -1,2 +1,1 @@
-import {handleOwnerQa} from '../lib/owner-qa.mjs';
-export const onRequest=context=>handleOwnerQa(context);
+export async function onRequest(context){const u=new URL(context.request.url);if(u.origin!=="https://tolimoli-business-rehearsal-20261223.pages.dev"||!(u.pathname==='/'||u.pathname==='/index.html'||u.pathname==='/app.mjs'||u.pathname.startsWith('/client/')||u.pathname.startsWith('/api/business/')))return new Response('TEST ONLY: unavailable',{status:404,headers:{'Cache-Control':'no-store'}});return context.next();}
