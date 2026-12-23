@@ -2081,3 +2081,105 @@ body.tlm-shop-lux [hidden]{display:none!important}
  .tlm-shop-lux .tlm-shop-cart-head h3{flex:1}
  .tlm-shop-lux .tlm-shop-cart-head #checkoutStepIndicator{order:4;flex-basis:100%}
 }
+
+/* Product-first Royal Navy customer experience; Admin is a different entry. */
+body.tlm-shop-lux{--shop-bg:#081a3a;--shop-panel:#102a53;--shop-panel-2:#153764;--shop-edge:#3b5b87;--shop-gold:#d4b77e;--shop-text:#f7f5ec;background:radial-gradient(ellipse at 30% 0,#153964 0%,#081a3a 67%) fixed!important}
+.tlm-shop-lux .tlm-header{min-height:65px!important;padding:8px 4vw!important;background:#091c40!important;border-color:#415575!important}
+.tlm-shop-lux .tlm-brand-title{font-family:Georgia,"Noto Sans Myanmar",serif;font-size:20px;color:#ecd6a4}
+.tlm-shop-lux .tlm-icon-btn{background:#122b55!important;border-color:#476086!important;border-radius:12px!important}
+.tlm-shop-lux #promoBannerBar{background:#123363!important;padding:5px 10px!important;font-size:12px;line-height:1.6}
+.tlm-shop-lux .tlm-container{max-width:1500px;padding:0 4vw;gap:9px;margin:12px auto 0}
+.tlm-shop-lux .shop-toolbar{display:flex;align-items:center;gap:10px;min-width:0;position:relative}
+.tlm-shop-lux .shop-toolbar .tlm-search-input-wrap{position:relative!important;flex:1;min-width:0;display:flex;align-items:center;margin:0!important;width:auto!important}
+.tlm-shop-lux #tlmOverlaySearchInput{background:#0d2852!important;border:1px solid #42628e!important;color:#f7f5ec!important;border-radius:11px!important;width:100%!important;height:44px;font-size:14px;padding:8px 40px 8px 14px!important}
+.tlm-shop-lux #tlmOverlaySearchInput::placeholder{color:#c3d1e7;opacity:1}
+.tlm-shop-lux .shop-filter-button{height:44px;min-width:85px;flex:none;background:#183965!important;color:#f6dfaa!important;border:1px solid #6d83a0!important;border-radius:11px!important;padding:7px 16px}
+.tlm-shop-lux .shop-filter-panel{background:#102a53;border:1px solid #42628e;border-radius:12px;padding:12px;display:flex;gap:12px;flex-wrap:wrap;align-items:center}
+.tlm-shop-lux .shop-filter-panel h3{font-size:15px;flex-basis:100%;margin:0;color:#efd5a0}
+.tlm-shop-lux .shop-filter-panel label{font-size:13px;color:#dfe8f7;display:flex;align-items:center;gap:5px;min-height:40px}
+.tlm-shop-lux .shop-filter-panel input{accent-color:#d4b77e}
+.tlm-shop-lux .shop-filter-panel #priceFilterBar{flex-basis:100%}
+.tlm-shop-lux #storyCategorySection .story-cat-header{display:none!important}
+.tlm-shop-lux #categoryContainer{flex-wrap:nowrap!important;overflow-x:auto!important;scrollbar-width:thin;padding:3px 0!important;gap:7px!important}
+.tlm-shop-lux #categoryContainer button{flex:none;min-height:34px;background:#102a53;border-color:#385983;padding:5px 13px}
+.tlm-shop-lux #categoryContainer button[aria-pressed=true],.tlm-shop-lux #priceFilterBar button.active{color:#0a1e41;background:#d4b77e}
+.tlm-shop-lux .shop-catalog-heading{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.tlm-shop-lux .shop-catalog-heading h2{margin:0;color:#f2e0b4;font-size:18px;line-height:1.5}
+.tlm-shop-lux #tlmCatalogCount{font-size:12px;color:#b4c8e5}
+.tlm-shop-lux #productGrid{grid-template-columns:repeat(5,minmax(0,1fr))!important;gap:13px!important;align-items:stretch}
+.tlm-shop-lux #productGrid .product-card{min-width:0;max-width:none!important;background:#102a53!important;border:1px solid #345783;border-radius:14px;opacity:1!important;display:flex;flex-direction:column}
+.tlm-shop-lux #productGrid .img-wrap{position:relative;aspect-ratio:1.28;width:100%;height:auto!important;max-height:none!important;background:#102a53;overflow:hidden}
+.tlm-shop-lux #productGrid .img-wrap img{width:100%;height:100%;object-fit:contain!important;display:block;position:absolute;inset:0;opacity:1!important;filter:none!important}
+.tlm-shop-lux .shop-sale-ribbon{position:absolute;top:9px;left:9px;z-index:1;background:#d4b77e;color:#0a1e41;font:bold 10px Arial;padding:6px 9px;border-radius:6px}
+.tlm-shop-lux #productGrid .card-body{padding:10px!important;flex:1;display:flex;flex-direction:column}
+.tlm-shop-lux .shop-card-meta{display:flex;align-items:center;justify-content:space-between;gap:4px;margin-bottom:6px;flex-wrap:wrap}
+.tlm-shop-lux .shop-sku{display:inline-block;font:600 11px Arial;letter-spacing:.25px;color:#e7d3a8;background:#0b2245;border:1px solid #3f5b82;padding:5px 6px;border-radius:5px;overflow-wrap:anywhere;max-width:100%}
+.tlm-shop-lux .shop-stock{font-size:10px;color:#b0e4c9;white-space:nowrap}
+.tlm-shop-lux .shop-stock.empty{color:#edb1b0}
+.tlm-shop-lux #productGrid .product-title{font-size:14px;line-height:1.55;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;margin:2px 0 8px;min-height:2.9em}
+.tlm-shop-lux #productGrid .tlm-card-buy{display:grid!important;grid-template-columns:minmax(0,1fr) auto auto;gap:5px;align-items:end;margin-top:auto}
+.tlm-shop-lux #productGrid .tlm-price-pill{color:#efd69e;background:none!important;padding:0!important;font:bold 15px Arial;white-space:normal;overflow-wrap:normal}
+.tlm-shop-lux .shop-original-price{font:11px Arial;color:#aabbd4}
+.tlm-shop-lux .shop-view,.tlm-shop-lux #productGrid .tlm-card-cart{min-height:38px;border-radius:9px;font-size:11px;padding:5px 7px;background:#1c3a67;color:#e8d4a9;border:1px solid #52719b;white-space:nowrap}
+.tlm-shop-lux #productGrid .tlm-card-cart{width:38px;height:38px;padding:0;display:grid;place-items:center;background:#d4b77e;color:#0b2041;border-color:#efce91;font-size:18px}
+.tlm-shop-lux #productGrid .tlm-card-cart:disabled{background:#334d6f;color:#a0b1cb;border-color:#486387;opacity:.65;cursor:not-allowed}
+.tlm-shop-lux #productGrid .tlm-catalog-state,.tlm-shop-lux #tlmKnowledgeHome,.tlm-shop-lux #tlmTrustBar .tlm-trust-item{background:#102a53!important;border-color:#345783}
+.tlm-shop-lux #verifiedNewsNotice{max-width:100%;margin:0;background:#102a53;border-color:#345783}
+.tlm-shop-lux #tlmKnowledgeHomeList .tlm-article-card{background:#153764}
+.tlm-shop-lux .tlm-bottom-pill{max-width:460px;background:#0b244c!important;border-color:#42618a;border-radius:18px}
+.tlm-shop-lux .tlm-nav-btn.active{background:#28446a;color:#efd49b}
+.tlm-shop-lux .modal-overlay:not(#adminModal) .modal-content{background:#102a53!important;border-color:#6a7c99}
+.tlm-shop-lux .tlm-shop-cart-head,.tlm-shop-lux #checkoutStickyFooterBar{background:#142f59!important;border-color:#48658c!important}
+.tlm-shop-lux #cartModal input:not([type=checkbox]):not([type=radio]):not(.tlm-offscreen-field),.tlm-shop-lux #cartModal textarea,.tlm-shop-lux #cartModal select{background:#0c244a!important;border-color:#44648e!important}
+.tlm-shop-lux #cartModal #cartItemsList{max-height:none!important;overflow:visible!important}
+.tlm-shop-lux .shop-cart-line{display:flex!important;align-items:flex-start;gap:11px;padding:12px 0!important;border-bottom:1px solid #3a5881;background:transparent!important}
+.tlm-shop-lux .shop-cart-thumb{width:75px;height:75px;object-fit:contain;border-radius:10px;flex:none;background:#0b234a}
+.tlm-shop-lux .shop-cart-copy{flex:1;min-width:0;display:flex;flex-direction:column;gap:5px;align-items:flex-start;font-size:13px}
+.tlm-shop-lux .shop-cart-color{color:#b8cce5;font-size:12px}
+.tlm-shop-lux .shop-cart-qty,.tlm-shop-lux .shop-detail-qty{display:flex;gap:8px;align-items:center;width:100%;flex-wrap:wrap}
+.tlm-shop-lux .shop-cart-qty button,.tlm-shop-lux .shop-detail-qty button{min-width:36px;min-height:36px;background:#0d274e;border:1px solid #526d96;color:#f2dcaf}
+.tlm-shop-lux .shop-cart-line-price{margin-left:auto;color:#edd3a0;font-variant-numeric:tabular-nums}
+.tlm-shop-lux #cartModal.shop-cart-review:not(.shop-cart-empty) #checkoutFormSection,.tlm-shop-lux #cartModal.shop-cart-review:not(.shop-cart-empty) #tlmCheckoutMemberPanel,.tlm-shop-lux #cartModal.shop-cart-review:not(.shop-cart-empty) #checkoutStepIndicator{display:none!important}
+.tlm-shop-lux #btnSubmitOrder,.tlm-shop-lux #detailAddToCartBtn{background:#d4b77e!important;color:#091e41!important}
+.tlm-shop-lux #cartModal #tlmCheckoutMemberPanel,.tlm-shop-lux #cartModal .discreet-packaging-box{background:#18365d!important;border-color:#526a8c!important}
+.tlm-shop-lux .payment-card{background:#0d2851!important;border-color:#486991!important}
+.tlm-shop-lux .payment-card.selected{border-color:#e2c68b!important;background:#274565!important}
+.tlm-shop-lux #productDetailModal .modal-content{width:min(100%,560px)!important;max-height:92dvh!important;overflow:auto!important}
+.tlm-shop-lux #productDetailModal .detail-sticky-top,.tlm-shop-lux #productDetailModal .detail-scrollable-body{position:static!important;max-height:none!important;overflow:visible!important}
+.tlm-shop-lux #detailMediaContainer{height:min(260px,36dvh)!important;min-height:0!important;background:#0b234a;border-radius:12px}
+.tlm-shop-lux #detailMediaContainer img{width:100%;height:100%;object-fit:contain}
+.tlm-shop-lux #detailGalleryThumbs{display:flex;gap:6px;overflow:auto}
+.tlm-shop-lux #detailGalleryThumbs button{padding:2px;flex:none;width:48px;height:48px}
+.tlm-shop-lux #detailGalleryThumbs img{width:100%;height:100%;object-fit:contain}
+.tlm-shop-lux #detailSku{background:#0b2245!important;color:#e7d3a8!important;border:1px solid #3f5b82}
+.tlm-shop-lux #detailColorContainer button[aria-pressed=true]{background:#d4b77e!important;color:#091e41!important}
+.tlm-shop-lux #productDetailModal [aria-disabled=true][disabled]{display:none!important}
+@media(min-width:601px) and (max-width:1100px){.tlm-shop-lux #productGrid{grid-template-columns:repeat(3,minmax(0,1fr))!important}}
+@media(max-width:600px){
+ .tlm-shop-lux .tlm-header{padding:6px 12px!important;min-height:59px!important}
+ .tlm-shop-lux .tlm-brand-title{font-size:16px}
+ .tlm-shop-lux #promoBannerBar{font-size:10px}
+ .tlm-shop-lux .tlm-container{padding:0 12px;gap:7px;margin-top:8px}
+ .tlm-shop-lux .shop-toolbar{gap:7px}
+ .tlm-shop-lux #tlmOverlaySearchInput{height:42px;font-size:12px}
+ .tlm-shop-lux .shop-filter-button{min-width:65px;padding:6px 9px;font-size:12px;height:42px}
+ .tlm-shop-lux #categoryContainer button{font-size:11px;min-height:34px;padding:5px 10px}
+ .tlm-shop-lux .shop-catalog-heading h2{font-size:14px}
+ .tlm-shop-lux #productGrid{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:9px!important}
+ .tlm-shop-lux #productGrid .card-body{padding:8px!important}
+ .tlm-shop-lux #productGrid .product-title{font-size:12px}
+ .tlm-shop-lux #productGrid .tlm-card-buy{grid-template-columns:minmax(0,1fr) auto;gap:5px}
+ .tlm-shop-lux .shop-price{grid-column:1/-1}
+ .tlm-shop-lux #productGrid .tlm-price-pill{font-size:13px}
+ .tlm-shop-lux .shop-view{min-height:38px;width:100%}
+ .tlm-shop-lux .shop-sku{font-size:10px}
+ .tlm-shop-lux .shop-stock{font-size:9px}
+ .tlm-shop-lux .shop-cart-thumb{width:58px;height:58px}
+}
+.tlm-shop-lux #productGrid .product-card.out-of-stock{filter:none!important;cursor:pointer;border-color:#345783}
+.tlm-shop-lux #productGrid .product-card .tlm-price-pill{border:0!important;box-shadow:none!important}
+.tlm-shop-lux #productGrid .card-body{text-align:left;justify-content:flex-start;gap:2px}
+.tlm-shop-lux #productGrid .shop-card-meta{width:100%;justify-content:space-between}
+.tlm-shop-lux .shop-filter-panel input[type=number],.tlm-shop-lux .shop-filter-panel select{min-width:0;max-width:160px;background:#0c244a;color:#f4f0e8;border:1px solid #44648e;border-radius:8px;padding:7px 9px;min-height:40px;font-size:14px}
+.tlm-shop-lux .shop-filter-panel label:has(input[type=number]){flex:1 1 225px}
+.tlm-shop-lux .shop-filter-panel label:has(input[type=number]) input{flex:1;width:100%}

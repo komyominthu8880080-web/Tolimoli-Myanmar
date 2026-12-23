@@ -52,11 +52,20 @@ export async function businessHttp({request,env,waitUntil},{transport=fetch,cloc
  if(url.origin!==BUSINESS_ORIGIN||url.search||request.method!=='POST'||!sameOrigin(request)||!config(env))return error(404,'unavailable');
  // Notification attempts never hold up, fail or replay a committed business operation.
  const queueNotify=(kind,id,result)=>{if(env.BUSINESS_UI_READY==='1'&&env.BUSINESS_TELEGRAM_AUTODISPATCH==='1'&&typeof waitUntil==='function'&&result?.ok&&id){try{waitUntil(dispatchCommittedNotification({db,kind,id,env,transport,now}).catch(()=>{}));}catch{}}};
- const allowed=['/api/business/guest','/api/business/identity','/api/business/quote','/api/business/checkout','/api/business/recover','/api/business/admin','/api/business/payment-proof','/api/business/catalog','/api/business/receipt','/api/business/policy','/api/business/member','/api/business/chat','/api/business/chat-media','/api/business/notifications','/api/business/news'];
+ const allowed=['/api/business/guest','/api/business/identity','/api/business/quote','/api/business/checkout','/api/business/recover','/api/business/admin','/api/business/payment-proof','/api/business/catalog','/api/business/receipt','/api/business/policy','/api/business/member','/api/business/chat','/api/business/chat-media','/api/business/notifications','/api/business/news','/api/business/browse'];
  if(!allowed.includes(url.pathname))return error(404,'unavailable');
  try{
   if(!await releaseActive(db))return error(503,'release_not_active');
   if(['/api/business/catalog','/api/business/policy','/api/business/quote','/api/business/checkout','/api/business/guest'].includes(url.pathname)&&!await checkoutEnabled(db))return error(503,'physical_recount_required');
+  // Separate, read-only catalog during physical count. No guest, order, quote,
+  // payment accounts, or partial/unconfirmed stock quantities are exposed.
+  if(url.pathname.endsWith('/browse')){
+   const c=await body(request,256);if(!exact(c,['after']))return error(400,'invalid_request');
+   if(await checkoutEnabled(db))return error(409,'catalog_available');
+   const result=await publicCatalog(db,c.after);
+   if(!await releaseActive(db)||await checkoutEnabled(db))return error(503,'release_changed');
+   return out(200,{ok:true,next:result.next,products:result.products.map(p=>({...p,stock:0,colorVariants:p.colorVariants.map(v=>({color:v.color,qty:0}))}))});
+  }
   if(url.pathname.endsWith('/news')){
    if(!exact(await body(request,128),[]))return error(400,'invalid_request');const news=await publicNews(db);if(!await releaseActive(db))return error(503,'release_not_active');return out(200,{ok:true,news});
   }
