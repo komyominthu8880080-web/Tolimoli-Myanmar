@@ -50,7 +50,53 @@ mobileSelect.onchange=()=>{if(adminReady)[...desktopNav.querySelectorAll('.admin
 const mobileClose=btn(mobileNav,'ပိတ်မည်',()=>close('adminModal'));mobileClose.id='ownerMobileClose';mobileClose.setAttribute('aria-label','Admin မီနူး ပိတ်မည်');
 desktopNav.after(mobileNav);
 const feedback=document.createElement('p');feedback.id='ownerInlineStatus';feedback.hidden=true;feedback.setAttribute('role','status');feedback.setAttribute('aria-live','polite');mobileNav.after(feedback);
-const wrapAdminTables=()=>{for(const table of by('adminModal').querySelectorAll('.admin-tab table')){if(table.closest('.tlm-deli-list,.tlm-owner-table-scroll'))continue;const parent=table.parentElement;if(!parent)continue;const frame=document.createElement('div');frame.className='tlm-owner-table-scroll';frame.tabIndex=0;frame.setAttribute('role','region');frame.setAttribute('aria-label','စာရင်းဇယား — ဘေးတိုက် ရွှေ့ကြည့်နိုင်သည်');table.before(frame);frame.append(table);}};
+// Keep existing controls and source order; enhance only presentation of actual data tables.
+const ownerContent=by('adminModal').querySelector('.admin-modal-content');
+const ownerHeading=ownerContent.querySelector(':scope > div:has(>h3)');
+const ownerClose=ownerContent.querySelector(':scope > .modal-close');
+const ownerHeader=document.createElement('header');ownerHeader.className='tlm-owner-header';
+ownerContent.prepend(ownerHeader);
+if(ownerHeading){ownerHeading.classList.add('tlm-owner-heading');const title=ownerHeading.querySelector('h3');if(title){const subtitle=add(ownerHeading,'small','OWNER WORKSPACE · ADMIN');subtitle.className='tlm-owner-kicker';}ownerHeader.append(ownerHeading);}
+if(ownerClose)ownerHeader.append(ownerClose);ownerHeader.append(desktopNav,mobileNav,feedback);
+const serialNames=new Set(['စဉ်','စဥ်','No.','No','#']);
+function columnKind(label){
+ if(serialNames.has(label))return 'serial';
+ if(/^(ပုံ|ဓာတ်ပုံ)$/.test(label))return 'image';
+ if(/^(SKU|Order ID|Member|ဖုန်း|Member Code|မှတ်တမ်း ID)/i.test(label))return 'identifier';
+ if(/^(လုပ်ဆောင်ရန်|ပြင်ရန်|Account|အသေးစိတ်)/i.test(label))return 'action';
+ if(/^(COD|Stock|Wallet|Points|လက်ကျန်|အမျိုး|အရောင်းအကြိမ်|အော်ဒါဟောင်း|အော်ဒါအသစ်)$/.test(label))return 'count';
+ if(/(ဈေး|စျေး|တန်ဖိုး|ငွေဝင်|ငွေထွက်|ပို့ခ|အမြတ်|အရင်း|Refund|စုစုပေါင်း|^ငွေ$)/i.test(label))return 'money';
+ if(/^(ရက်စွဲ|နေ့စွဲ|သက်တမ်းကုန်ရက်|အပြီးသတ်နောက်ဆုံးရက်)$/.test(label))return 'date';
+ return 'text';
+}
+function presentAdminTable(table){
+ const rows=Array.from(table.rows);
+ const header=rows.find(r=>r.cells.length>1&&Array.from(r.cells).every(c=>c.tagName==='TH'));
+ if(!header)return;
+ const first=header.cells[0],native=serialNames.has(first.textContent.trim()),generated=first.dataset.adminSerial==='generated';
+ if(!native&&!generated){const th=document.createElement('th');th.textContent='စဉ်';th.scope='col';th.dataset.adminSerial='generated';header.prepend(th);}
+ const inserted=header.cells[0].dataset.adminSerial==='generated';
+ const width=header.cells.length;
+ const records=[];
+ for(const row of rows){
+  if(row===header||!row.cells.length||row.cells[0].tagName!=='TD')continue;
+  if(row.cells.length===1&&row.cells[0].colSpan>1){if(inserted&&row.cells[0].colSpan===width-1){row.cells[0].colSpan=width;}continue;}
+  if(inserted&&row.cells.length===width-1){const td=document.createElement('td');td.dataset.adminSerial='generated';row.prepend(td);}
+  if(row.cells.length===width)records.push(row);
+ }
+ const kinds=Array.from(header.cells,c=>columnKind(c.textContent.trim()));
+ for(const [i,cell] of Array.from(header.cells).entries()){cell.dataset.adminColumn=kinds[i];cell.scope='col';}
+ for(const [i,row] of records.entries()){
+  const c=row.cells[0];const prefix=!inserted&&c.textContent.trim().startsWith('#')?'#':'';
+  const n=prefix+String(records.length-i);if(c.textContent!==n)c.textContent=n;
+  for(const [j,cell] of Array.from(row.cells).entries())cell.dataset.adminColumn=kinds[j];
+ }
+ table.classList.add('tlm-record-table');
+ table.dataset.adminColumns=String(width);
+ const wrap=table.closest('.tlm-deli-list,.tlm-owner-table-scroll');
+ if(wrap){wrap.classList.toggle('tlm-record-scroll',true);wrap.classList.toggle('tlm-long-list',records.length>12);}
+}
+const wrapAdminTables=()=>{for(const table of by('adminModal').querySelectorAll('.admin-tab table')){if(!table.closest('.tlm-deli-list,.tlm-owner-table-scroll')){const parent=table.parentElement;if(!parent)continue;const frame=document.createElement('div');frame.className='tlm-owner-table-scroll';frame.tabIndex=0;frame.setAttribute('role','region');frame.setAttribute('aria-label','စာရင်းဇယား — ဘေးတိုက် ရွှေ့ကြည့်နိုင်သည်');table.before(frame);frame.append(table);}presentAdminTable(table);}};
 const explainDisabled=()=>{for(const b of by('adminModal').querySelectorAll('button[disabled][aria-disabled=true]'))if(!b.title)b.title='စနစ်သစ်နှင့် အတည်ပြုချိတ်ဆက်ပြီးမှ အသုံးပြုနိုင်ပါမည်။';};explainDisabled();
 const tableObserver=new MutationObserver(wrapAdminTables);tableObserver.observe(by('adminModal'),{childList:true,subtree:true});wrapAdminTables();
 // Owner-only design system. Deliberately scoped to the existing admin UI;
@@ -159,6 +205,97 @@ body:has(#adminModal.active,#adminOrderDetailModal.active,#orderEditModal.active
  #adminModal .tlm-deli-filter-row input:first-child{grid-column:1/-1}
  #adminModal .tlm-deli-filter-row input:nth-child(2),#adminModal .tlm-deli-filter-row input:nth-child(3){grid-column:span 1}
 }
+
+/* Admin v2: calm charcoal panels, champagne accent, legible numeric columns.
+   These rules are screen-only and never change receipt/stock print output. */
+@media screen{
+ #adminModal{--a-bg:#101521;--a-card:#192131;--a-line:#334153;--a-gold:#e5c78e;--a-text:#f3f5f8;--a-muted:#b6c1cf;align-items:center}
+ #adminModal .admin-modal-content{width:calc(100vw - 38px)!important;max-width:1600px!important;max-height:calc(100dvh - 36px)!important;background:#101521;border:1px solid #3a4554;border-radius:24px;padding:20px 24px!important;box-shadow:0 30px 105px #000a;overflow-x:hidden;scroll-padding-top:150px}
+ #adminModal :is(.admin-modal-content,.admin-tab,button,input,select,textarea,th,td,p,h3,h4,h5,small,span,label,strong){font-family:"TLM Myanmar",system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+ #adminModal .admin-modal-content{font-size:14px;line-height:1.65;color:var(--a-text)}
+ #adminModal .tlm-owner-header{position:sticky;top:0;z-index:14;background:#101521;display:flex;flex-direction:column;gap:8px;padding:4px 0 10px;margin:0 0 18px;border-bottom:1px solid #354052;box-shadow:0 8px 14px #101521aa}
+ #adminModal .tlm-owner-header::before{content:"";position:absolute;top:-20px;left:-24px;right:-24px;height:20px;background:#101521;pointer-events:none}
+ #adminModal .tlm-owner-heading{min-height:48px!important;display:flex!important;flex-direction:column;align-items:flex-start!important;justify-content:center;gap:0!important;padding-right:60px;margin-bottom:0!important}
+ #adminModal .tlm-owner-heading>i{display:none}
+ #adminModal .tlm-owner-heading h3{color:#f1d6a3!important;font-size:clamp(17px,1.25vw,22px)!important;font-weight:700;line-height:1.5}
+ #adminModal .tlm-owner-kicker{font-size:10px;font-weight:700;letter-spacing:.15em;color:#8b9aaf}
+ #adminModal .tlm-owner-header>.modal-close{position:absolute!important;top:4px!important;right:0!important;z-index:16;background:#212c3d!important;color:#e5c78e!important;border:1px solid #47566a!important;box-shadow:none!important;border-radius:12px!important;width:44px!important;height:44px!important}
+ #adminModal .admin-nav{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;padding:0;border:0;margin:0;overflow:visible}
+ #adminModal .admin-nav-btn{display:flex;justify-content:center;align-items:center;font-size:12px!important;white-space:normal!important;line-height:1.45;min-width:0;min-height:40px;padding:8px!important;background:#192131;color:#c4cfdd!important;border:1px solid #2c394c;border-radius:10px;font-weight:600}
+ #adminModal .admin-nav-btn.active{background:linear-gradient(135deg,#eed6a4,#cda86f)!important;color:#1c2330!important;border-color:#f1d6a3;box-shadow:0 4px 14px #d5b77c25}
+ #adminModal .admin-nav-btn:disabled{opacity:.48;cursor:not-allowed}
+ #adminModal .admin-tab{color:var(--a-text);min-width:0}
+ #adminModal .admin-tab :is(h3,h4,h5){color:#e7ca98!important;font-weight:650;line-height:1.65;margin-block:10px 8px}
+ #adminModal .admin-tab :is(input:not([type=checkbox]):not([type=radio]):not([type=file]):not([type=hidden]),textarea,select){background:#182131!important;border:1px solid #3c4b60!important;color:var(--a-text)!important;border-radius:10px!important;font-size:14px;line-height:1.6;min-height:44px}
+ #adminModal .admin-tab :is(input,textarea)::placeholder{color:#a5b1c3}
+ #adminModal .admin-tab button{font-size:13px;line-height:1.5;border-radius:9px!important;font-weight:600;min-height:38px}
+ #adminModal .admin-tab button:focus-visible{outline:2px solid #e8c88d;outline-offset:2px}
+ #adminModal .admin-tab .btn-secondary{background:#212c3d;border:1px solid #47566a;color:#e4ebf4;box-shadow:none}
+ #adminModal .admin-tab .btn-secondary:not(:disabled):hover{background:#32425a;border-color:#dabe87}
+ #adminModal .admin-tab button[aria-pressed=true]{background:#e2c48c!important;color:#172031!important;border-color:#efd7a5!important}
+ #adminModal .admin-tab .tlm-work-tools,#adminModal .admin-tab .tlm-work-profile,#adminModal .admin-tab .tlm-work-stat,#adminModal .admin-tab .tlm-deli-card,#adminModal .admin-tab .tlm-news-card,#adminModal :is(#verifiedLogisticsSettings,#verifiedDiscountSettings,#verifiedBannerSettings,#verifiedArticleSettings){background:#192131;border:1px solid #354155;border-radius:14px;box-shadow:0 7px 24px #080e1720}
+ #adminModal h5[data-admin-card-number]::before{content:attr(data-admin-card-number);display:inline-block;padding:2px 7px;margin-right:8px;border-radius:7px;background:#283449;color:#efd6a6;font-variant-numeric:tabular-nums;font-size:12px;white-space:nowrap}
+ #adminModal .admin-tab .tlm-work-profile{padding:clamp(12px,1.7vw,22px);gap:12px;scroll-margin-top:155px}
+ #adminModal .admin-tab .tlm-work-status{white-space:nowrap;font-size:12px;line-height:1.45;padding:5px 10px;border-radius:999px}
+ #adminModal .admin-tab .tlm-work-fields label{color:#b6c1cf;font-size:13px;gap:6px}
+ #adminModal .admin-tab .tlm-record-scroll{overflow:auto;max-width:100%;border:1px solid #354155;border-radius:12px;background:#151e2c;scrollbar-color:#5c6b7e #121b2a;overscroll-behavior:contain}
+ #adminModal .admin-tab .tlm-record-scroll.tlm-long-list{max-height:min(62dvh,620px)}
+ #adminModal .admin-tab table.tlm-record-table{display:table!important;table-layout:auto!important;width:100%!important;min-width:max(100%,650px)!important;overflow:visible!important;border-spacing:0!important;border-collapse:separate!important;font-size:14px!important;color:var(--a-text)}
+ #adminModal .admin-tab table.tlm-record-table[data-admin-columns="3"]{min-width: min(100%,440px)!important}
+ #adminModal .admin-tab table.tlm-record-table th,#adminModal .admin-tab table.tlm-record-table td{box-sizing:border-box;font-size:14px!important;line-height:1.65!important;padding:10px 12px!important;overflow-wrap:normal!important;word-break:normal!important;vertical-align:middle;text-align:start;border-bottom:1px solid #303b4d!important;white-space:normal}
+ #adminModal .admin-tab table.tlm-record-table th{position:sticky;top:0;z-index:2;background:#263247!important;color:#e5c78e!important;font-weight:650;line-height:1.55!important}
+ #adminModal .admin-tab table.tlm-record-table td{background:#192232;transition:background .12s}
+ #adminModal .admin-tab table.tlm-record-table tr:nth-child(even) td{background:#1c2637}
+ #adminModal .admin-tab table.tlm-record-table tr:hover td{background:#253247}
+ #adminModal .admin-tab table.tlm-record-table :is(th,td)[data-admin-column=serial]{width:64px!important;min-width:64px!important;max-width:82px!important;text-align:center!important;white-space:nowrap!important;overflow-wrap:normal!important;word-break:keep-all!important;font-variant-numeric:tabular-nums;letter-spacing:0!important;color:#e8cca0!important;font-weight:650}
+ #adminModal .admin-tab table.tlm-record-table :is(th,td)[data-admin-column=image]{width:70px;min-width:60px;text-align:center}
+ #adminModal .admin-tab table.tlm-record-table td[data-admin-column=image] img{width:47px!important;height:47px!important;object-fit:cover;border:1px solid #46576b;border-radius:8px!important;background:#fff}
+ #adminModal .admin-tab table.tlm-record-table :is(th,td)[data-admin-column=identifier]{min-width:112px;white-space:nowrap!important;word-break:normal!important;overflow-wrap:normal!important;font-variant-numeric:tabular-nums}
+ #adminModal .admin-tab table.tlm-record-table :is(th,td)[data-admin-column=money]{min-width:108px;white-space:nowrap!important;word-break:normal!important;overflow-wrap:normal!important;text-align:right!important;font-variant-numeric:tabular-nums}
+ #adminModal .admin-tab table.tlm-record-table :is(th,td)[data-admin-column=count]{min-width:74px;text-align:center!important;white-space:nowrap!important;font-variant-numeric:tabular-nums}
+ #adminModal .admin-tab table.tlm-record-table :is(th,td)[data-admin-column=date]{min-width:115px;white-space:nowrap!important;font-variant-numeric:tabular-nums}
+ #adminModal .admin-tab table.tlm-record-table :is(th,td)[data-admin-column=action]{min-width:132px;white-space:nowrap!important}
+ #adminModal .admin-tab table.tlm-record-table td[data-admin-column=action] button{white-space:nowrap!important;font-size:12px!important;min-width:max-content!important;min-height:38px!important;padding:7px 10px!important;margin:2px!important}
+ #adminModal .admin-tab table.tlm-record-table td[data-admin-column=text]{min-width:125px;max-width:540px;overflow-wrap:anywhere!important}
+ #adminModal .admin-tab table.tlm-record-table td small{font-size:11.5px!important;line-height:1.6!important;color:#aebbd0}
+ #adminModal #adminProductTableContainer table.tlm-record-table{min-width:1040px!important}
+ #adminModal #adminProductTableContainer table.tlm-record-table td:nth-child(4){min-width:240px}
+ #adminModal #adminStockTableContainer table.tlm-record-table{min-width:920px!important}
+ #adminModal #adminOrdersContainer table.tlm-record-table{min-width:1030px!important}
+ #adminModal #adminCustomerContainer table.tlm-record-table{min-width:840px!important}
+ #adminModal #verifiedDeliveryDirectory table.tlm-record-table{min-width:850px!important}
+ #adminModal .tlm-deli-list table.tlm-record-table td:nth-child(5){white-space:nowrap!important}
+ #adminModal [data-history-detail].tlm-work-profile{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+ #adminModal [data-history-detail]>h4{align-self:center;margin:0!important}
+ #adminModal [data-history-detail]>button{justify-self:end;align-self:center}
+ #adminModal [data-history-detail]>p{background:#141d2b;border:1px solid #303e52;border-radius:10px;padding:10px 13px;margin:0!important;min-width:0;overflow-wrap:anywhere}
+ #adminModal [data-history-detail]>.tlm-work-stat{grid-column:1/-1;padding:16px;gap:12px}
+ #adminModal [data-history-detail]>.tlm-work-stat label{display:flex;flex-direction:column;gap:6px;line-height:1.7;color:#c6d0dc}
+ #adminModal [data-history-detail]>.tlm-work-stat label:has(input[type=checkbox]){flex-direction:row;align-items:center;padding:10px;background:#222e41;border-radius:9px}
+ #adminModal [data-history-detail]>.tlm-work-stat :is(select,textarea){width:100%;max-width:100%;min-width:0}
+ #adminModal [data-history-detail]>.tlm-work-stat textarea{min-height:100px;resize:vertical}
+ #ownerInlineStatus{position:static!important;margin:0;font-size:13px;color:#e8cb9a;background:#263042;border:1px solid #536076}
+ @media(max-width:1100px) and (min-width:769px){#adminModal .admin-nav{grid-template-columns:repeat(5,minmax(0,1fr))}}
+ @media(max-width:768px){
+  #adminModal .admin-modal-content{width:calc(100vw - 12px)!important;max-width:100%!important;max-height:calc(100dvh - 12px)!important;padding:11px!important;border-radius:16px!important;scroll-padding-top:130px}
+  #adminModal .tlm-owner-header{gap:4px;padding:0 0 8px;margin-bottom:12px}
+  #adminModal .tlm-owner-header::before{top:-11px;left:-11px;right:-11px;height:11px}
+  #adminModal .tlm-owner-heading{min-height:35px!important;padding-right:0}
+  #adminModal .tlm-owner-heading h3{font-size:17px!important}
+  #adminModal .tlm-owner-kicker{font-size:9px}
+  #adminModal .tlm-owner-header>.modal-close{display:none!important}
+  #ownerMobileNav{position:static;display:grid!important;box-shadow:none;background:#192131;border:1px solid #344255;padding:7px}
+  #ownerMobileSection,#ownerMobileClose{background:#202c3e;color:#f5e5c0;border-color:#47566a}
+  #adminModal .admin-tab button{min-height:44px}
+  #adminModal .admin-tab table.tlm-record-table th,#adminModal .admin-tab table.tlm-record-table td{padding:9px 10px!important;font-size:13px!important}
+  #adminModal .admin-tab .tlm-record-scroll.tlm-long-list{max-height:54dvh}
+  #adminModal [data-history-detail].tlm-work-profile{grid-template-columns:minmax(0,1fr)}
+  #adminModal [data-history-detail]>button{justify-self:start}
+  #adminModal [data-history-detail]>.tlm-work-stat{padding:12px}
+  #adminModal [data-history-detail]>.tlm-work-stat label{font-size:14px}
+ }
+}
+@media print{#adminModal .tlm-record-scroll,#adminModal .tlm-long-list{max-height:none!important;overflow:visible!important}}
 `;document.head.append(luxuryStyle);
 const stockPolicyBox=by('cfgMinOrderAmount')?.closest('#stockTab > div');
 const stockPolicySave=[...stockPolicyBox?.querySelectorAll('button')??[]].find(b=>b.textContent.includes('ပြင်ဆင်ချက် သိမ်းမည်'));
@@ -216,7 +353,7 @@ async function refreshLogistics(){
  add(directory,'p','မြို့နယ်တစ်ခုချင်း ပို့ခနှင့် COD ကို အပေါ်ရှိ အကွက်တွင် ပြင်နိုင်ပါသည်။');
  const carrierCards=add(directory,'div');carrierCards.className='tlm-deli-grid';
  const feeText=v=>Number.isSafeInteger(v)&&v>=0?v.toLocaleString('en-US')+' Ks':'မသတ်မှတ်ထားပါ';
- for(const c of r.delivery.carriers){const card=add(carrierCards,'div');card.className='tlm-deli-card';add(card,'h5',c.name);add(card,'p',c.towns.length+' မြို့ · ပုံမှန်ပို့ခ '+feeText(c.fee));if(c.days)add(card,'p','ကြာချိန်: '+c.days);if(c.notice)add(card,'p',c.notice);btn(card,'မြို့နယ်ကြည့်မည်',()=>{carrier.value=c.id;selectCarrier();search.value=c.name;renderTowns();});}
+ for(const [i,c] of r.delivery.carriers.entries()){const card=add(carrierCards,'div');card.className='tlm-deli-card';add(card,'h5',c.name).dataset.adminCardNumber=String(r.delivery.carriers.length-i);add(card,'p',c.towns.length+' မြို့ · ပုံမှန်ပို့ခ '+feeText(c.fee));if(c.days)add(card,'p','ကြာချိန်: '+c.days);if(c.notice)add(card,'p',c.notice);btn(card,'မြို့နယ်ကြည့်မည်',()=>{carrier.value=c.id;selectCarrier();search.value=c.name;renderTowns();});}
  const search=add(directory,'input');search.type='search';search.placeholder='ပို့ဆောင်ရေး / မြို့နယ် ရှာရန်';search.setAttribute('aria-label',search.placeholder);
  const townList=add(directory,'div');townList.className='tlm-deli-list';
  const renderTowns=()=>{
@@ -327,7 +464,7 @@ async function refreshBanners(){
  add(cloudNews,'p','သတင်း / ဆောင်းပါး '+existing.articles.length+' ခု · မူကြမ်းနှင့် ထုတ်ဝေပြီး သီးခြားပြသည်။');
  const safeHttps=value=>{try{const u=new URL(value);return typeof value==='string'&&value.length<=2000&&u.protocol==='https:'&&!u.username&&!u.password&&!/[<>"'\s]/.test(value)?u.href:'';}catch{return '';}};
  const articleEditor=id=>{tab('articleTab');refreshArticles(id).catch(()=>status('ဆောင်းပါး အတည်မပြုနိုင်သေးပါ။'));};
- for(const article of existing.articles){const card=add(cloudNews,'div');card.className='tlm-news-card';add(card,'h5',article.title);add(card,'p',article.status==='published'?'ထုတ်ဝေပြီး':'မူကြမ်း');if(article.summary)add(card,'p',article.summary);btn(card,'သတင်း / ဆောင်းပါး ပြင်မည်',()=>articleEditor(article.id));}
+ for(const [i,article] of existing.articles.entries()){const card=add(cloudNews,'div');card.className='tlm-news-card';add(card,'h5',article.title).dataset.adminCardNumber=String(existing.articles.length-i);add(card,'p',article.status==='published'?'ထုတ်ဝေပြီး':'မူကြမ်း');if(article.summary)add(card,'p',article.summary);btn(card,'သတင်း / ဆောင်းပါး ပြင်မည်',()=>articleEditor(article.id));}
  btn(cloudNews,'ဆောင်းပါးအသစ် ရေးမည်',()=>articleEditor('new'));
  const recover=add(bannerRoot,'section');recover.id='verifiedLegacyNewsRecovery';recover.className='tlm-news-card';add(recover,'h5','ဒီ Browser ထဲရှိ သတင်းလွှာ အဟောင်း');bannerRoot.prepend(recover);bannerRoot.prepend(cloudNews);
  add(recover,'p','Website အဟောင်း၏ သတင်းလွှာကို ဖုန်း/Browser ထဲမှာသာ သိမ်းထားခဲ့ပါသည်။ မှန်ကန်သောသတင်းကို ရွေးပြီး Cloud ထဲ မူကြမ်းအဖြစ် ပြန်သိမ်းပါ။ မူလသတင်း မဖျက်ပါ။');
@@ -335,8 +472,8 @@ async function refreshBanners(){
  if(!Array.isArray(local)||!local.length){add(recover,'p','ဒီ Browser မှာ သိမ်းထားသော သတင်းဟောင်း မတွေ့ပါ။ အရင်သတင်းထည့်ခဲ့သော ဖုန်းနှင့် Browser တူတူ ပြန်ဖွင့်ပါ။');return;}
  const valid=local.slice(0,100).filter(x=>x&&typeof x==='object'&&typeof x.title==='string'&&x.title.trim()&&x.title.length<=300&&typeof (x.desc??'')==='string'&&(x.desc??'').length<=20000&&(x.image==null||typeof x.image==='string')&&(x.link==null||typeof x.link==='string'));
  add(recover,'p','ဖတ်တွေ့သော သတင်း '+valid.length+' ခု'+(valid.length!==local.length?' · အချို့ အချက်အလက် ပြန်စစ်ရန်လိုပါသည်။':''));
- for(const item of valid){
-  const card=add(recover,'div');card.className='tlm-news-card';add(card,'h5',item.title);if(item.desc)add(card,'p',item.desc);
+ for(const [i,item] of valid.entries()){
+  const card=add(recover,'div');card.className='tlm-news-card';add(card,'h5',item.title).dataset.adminCardNumber=String(valid.length-i);if(item.desc)add(card,'p',item.desc);
   const img=safeHttps(item.image??''),link=safeHttps(item.link??'');
   if(img){const im=add(card,'img');im.src=img;im.alt='သတင်းပုံ';im.loading='lazy';im.referrerPolicy='no-referrer';}
   if(link)add(card,'p','သတင်း Link: '+link);
