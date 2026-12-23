@@ -11,12 +11,22 @@ const by=id=>document.getElementById(id),open=id=>{if(['adminOrderDetailModal','
 const add=(p,t,v)=>{const e=document.createElement(t);if(v!==undefined)e.textContent=v;p.append(e);return e;};
 const btn=(p,text,fn)=>{const b=add(p,'button',text);b.type='button';b.className='btn-secondary';b.onclick=fn;return b;};
 const status=s=>{by('originalOwnerStatus').textContent=s;const inline=by('ownerInlineStatus');if(inline){inline.textContent=s;inline.hidden=!s;}for(const id of ['stockAdjustmentModal','adminOrderDetailModal','orderEditModal']){const m=by(id);if(!m)continue;let box=m.querySelector('.tlm-modal-save-feedback');if(!box){box=document.createElement('p');box.className='tlm-modal-save-feedback';box.setAttribute('role','status');box.style.cssText='background:#251e30;color:#f0d29b;border:1px solid #806543;padding:9px;border-radius:9px;margin:8px 0;overflow-wrap:anywhere';m.querySelector('.modal-content')?.prepend(box);}box.textContent=m.classList.contains('active')?s:'';box.hidden=!box.textContent;}};
-let token=null,epoch=0,adminReady=false;
+let token=null,epoch=0,adminReady=false,loginBusy=false,verifiedOwner=false,initialLoadBusy=false;
 const getIdToken=async()=>token;
-async function rawCall(c){const t=token;if(!t)throw Error('owner_required');const r=await fetch('/api/business/admin',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+t},body:JSON.stringify(c),cache:'no-store',redirect:'error'});const j=await r.json();if(t!==token)throw Error('owner_view_unconfirmed');return j;}
+const retryableReads=new Set(['order_view','inventory_view','dashboard_summary','stock_recount_status']);
+async function rawCall(c){
+ const t=token;if(!t)throw Error('owner_required');const retryable=retryableReads.has(c.type);
+ for(let attempt=0;attempt<(retryable?2:1);attempt++){
+  if(t!==token)throw Error('owner_view_unconfirmed');let r;
+  try{r=await fetch('/api/business/admin',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+t},body:JSON.stringify(c),cache:'no-store',redirect:'error',...(retryable?{signal:AbortSignal.timeout(15000)}:{})});}
+  catch(e){if(retryable&&attempt===0){await new Promise(resolve=>setTimeout(resolve,250));continue;}throw e;}
+  if(retryable&&attempt===0&&[502,503,504].includes(r.status)){await new Promise(resolve=>setTimeout(resolve,250));continue;}
+  const j=await r.json();if(t!==token)throw Error('owner_view_unconfirmed');return j;
+ }throw Error('owner_view_unconfirmed');
+}
 async function call(c){const j=await rawCall(c);if(!j.ok)throw Error(j.code||'owner_view_unconfirmed');return j;}
-const panel=add(by('qa-original-marker'),'div');panel.id='originalOwnerTools';const login=add(panel,'div');login.id='originalOwnerLogin';const email=add(login,'input');email.type='email';email.placeholder=test?'Test owner email':'Owner email';email.setAttribute('aria-label',email.placeholder);const pass=add(login,'input');pass.type='password';pass.placeholder=test?'Test owner password':'Owner password';pass.setAttribute('aria-label',pass.placeholder);
-const ownerStatus=add(panel,'span');ownerStatus.id='originalOwnerStatus';
+const panel=add(by('qa-original-marker'),'div');panel.id='originalOwnerTools';const login=add(panel,'form');login.autocomplete='on';login.id='originalOwnerLogin';const email=add(login,'input');email.type='email';email.name='email';email.autocomplete='username';email.required=true;email.placeholder=test?'Test owner email':'Owner email';email.setAttribute('aria-label',email.placeholder);const pass=add(login,'input');pass.type='password';pass.name='password';pass.autocomplete='current-password';pass.required=true;pass.placeholder=test?'Test owner password':'Owner password';pass.setAttribute('aria-label',pass.placeholder);
+const ownerStatus=add(panel,'span');ownerStatus.id='originalOwnerStatus';ownerStatus.setAttribute('role','status');ownerStatus.setAttribute('aria-live','polite');
 const ownerActions=add(panel,'span');ownerActions.hidden=true;
 const mainOrderRoot=add(by('ordersTab'),'section');mainOrderRoot.id='activeOriginalOrders';
 const recountBox=add(by('stockTab'),'section');recountBox.id='openingRecountStatus';recountBox.hidden=true;
@@ -25,7 +35,7 @@ const recountText=add(recountBox,'div');const activate=btn(recountBox,'Stock အ
  if(!window.confirm('ပစ္စည်းနှင့် အရောင်ခွဲအားလုံး အမှန်ရေတွက်ပြီး Checkout ဖွင့်မည်ကို အတည်ပြုပါ။'))return;
  activate.disabled=true;try{await call({type:'stock_recount_activate',confirmAllCounts:true});await refresh();status('Checkout ဖွင့်ပြီးပါပြီ။');}catch{status('ရေတွက်စာရင်း အားလုံး အတည်မပြုရသေးပါ။');await refreshRecount().catch(()=>{});}
 });activate.disabled=true;
-async function refreshRecount(){const e=epoch,t=token,r=await call({type:'stock_recount_status'});if(e!==epoch||t!==token)return;if(r.checkoutEnabled===null||r.checkoutEnabled===undefined){recountBox.hidden=true;activate.disabled=true;return;}if(![0,1].includes(r.checkoutEnabled)||!Number.isSafeInteger(r.counted)||!Number.isSafeInteger(r.required)||r.counted<0||r.required<0||r.counted>r.required)throw Error('recount_unconfirmed');recountBox.hidden=false;recountText.textContent='Stock အမှန်ရေတွက်ပြီး '+r.counted+' / '+r.required+' · '+(r.checkoutEnabled===1?'Checkout ဖွင့်ပြီး':'Checkout ပိတ်ထားသည်');activate.hidden=r.checkoutEnabled===1;activate.disabled=r.checkoutEnabled!==0||r.required===0||r.counted!==r.required;}
+async function refreshRecount(preloaded){const e=epoch,t=token,r=preloaded??await call({type:'stock_recount_status'});if(e!==epoch||t!==token)return;if(r.checkoutEnabled===null||r.checkoutEnabled===undefined){recountBox.hidden=true;activate.disabled=true;return;}if(![0,1].includes(r.checkoutEnabled)||!Number.isSafeInteger(r.counted)||!Number.isSafeInteger(r.required)||r.counted<0||r.required<0||r.counted>r.required)throw Error('recount_unconfirmed');recountBox.hidden=false;recountText.textContent='Stock အမှန်ရေတွက်ပြီး '+r.counted+' / '+r.required+' · '+(r.checkoutEnabled===1?'Checkout ဖွင့်ပြီး':'Checkout ပိတ်ထားသည်');activate.hidden=r.checkoutEnabled===1;activate.disabled=r.checkoutEnabled!==0||r.required===0||r.counted!==r.required;}
 for(const id of ['summaryCodPending','summaryCodSettled','summaryCodReturned','summaryStockIn','summaryStockSold','summaryStockDamaged','summaryStockLeft','summaryStockLow','summaryExpiryGood','summaryExpiryWarning','summaryExpiryExpired'])by(id).textContent='—';
 const history=installHistoryUi({target:window,doc:document,getIdToken,onNotice:status,confirmIdentity:msg=>window.confirm((test?'TEST ONLY · ':'')+msg),onNewOrder:id=>admin.showDetail(id),onWaybill:id=>admin.showWaybill(id),onOpenHistorical:()=>tab('ordersTab')});
 const admin=installAdminOrderUi({target:window,doc:document,storage:localStorage,locks:navigator.locks,getIdToken,openModal:open,onNotice:status,onConfirmed:()=>refresh().catch(()=>{}),confirm:msg=>window.confirm((test?'TEST ONLY · ':'')+msg)});
@@ -103,6 +113,14 @@ const tableObserver=new MutationObserver(wrapAdminTables);tableObserver.observe(
 // no hidden/disabled controls are re-enabled and no shopper styles change.
 const luxuryStyle=document.createElement('style');luxuryStyle.id='ownerLuxuryStyle';
 luxuryStyle.textContent=`
+#originalOwnerLogin{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+#originalOwnerLogin[hidden]{display:none!important}
+#originalOwnerLogin input{min-height:44px;padding:10px 12px;border-radius:9px;border:1px solid #59495d;background:#201a2d;color:#f5eef9;font:inherit;box-sizing:border-box}
+#originalOwnerLogin input::placeholder{color:#bfb2ce}
+#originalOwnerLogin button{min-height:44px;border-radius:9px;background:#d8b76f;color:#21172b;font-weight:700;padding:10px 16px}
+#originalOwnerLogin button:disabled{opacity:.65;cursor:wait}
+#originalOwnerStatus{display:block;margin-top:6px;line-height:1.6}
+@media(max-width:600px){#originalOwnerLogin{display:grid;grid-template-columns:1fr;gap:8px}#originalOwnerLogin input,#originalOwnerLogin button{width:100%;min-width:0}}
 body:has(#adminModal.active,#adminOrderDetailModal.active,#orderEditModal.active,#stockAdjustmentModal.active) #qa-original-marker{visibility:hidden!important;pointer-events:none!important}
 #adminModal{--a-bg:#171323;--a-card:#211b31;--a-line:#50435a;--a-gold:#eacb83;--a-text:#f5eef9;--a-muted:#c4b9d0;color-scheme:dark}
 #adminModal .admin-modal-content{background:linear-gradient(145deg,#21182e 0%,#171323 55%,#151422 100%);border:1px solid #77623e;border-radius:22px;box-shadow:0 25px 75px #0008;padding:clamp(12px,2vw,24px)}
@@ -505,8 +523,10 @@ async function refreshLedger(){
 }
 const ledgerRefresh=by('proOpsTab')?.querySelector('button');
 if(ledgerRefresh){ledgerRefresh.disabled=false;ledgerRefresh.removeAttribute('aria-disabled');ledgerRefresh.onclick=()=>{if(adminReady)refreshLedger().catch(()=>logout());};}
-async function refresh(){
- const e=epoch,t=token;const [orders,inventory,dashboard]=await Promise.all([call({type:'order_view'}),call({type:'inventory_view'}),call({type:'dashboard_summary'})]);if(e!==epoch||t!==token)return;
+async function refresh({initialRecount}={}){
+ const e=epoch,t=token;activate.disabled=true;
+ const historyTask=history.load();const recountTask=refreshRecount(initialRecount).then(()=>true).catch(()=>false);
+ const [orders,inventory,dashboard]=await Promise.all([call({type:'order_view'}),call({type:'inventory_view'}),call({type:'dashboard_summary'})]);if(e!==epoch||t!==token)return;
  const v=dashboard.summary;const summary=(id,n,suffix)=>{if(!Number.isSafeInteger(n))throw Error('summary_unconfirmed');by(id).textContent=n.toLocaleString('en-US')+' '+suffix;};
  for(const [id,n] of Object.entries({summaryCodPending:v.codPending,summaryCodSettled:v.codCollected,summaryCodReturned:v.codCancelled}))summary(id,n,'Ks');
  for(const [id,n] of Object.entries({summaryStockIn:v.stockIn,summaryStockSold:v.stockIssued,summaryStockDamaged:v.stockDamaged,summaryStockLeft:v.stockLeft}))summary(id,n,'ခု');summary('summaryStockLow',v.stockLow,'မျိုး');
@@ -532,11 +552,46 @@ async function refresh(){
  bindStock('ရှင်းမည်',()=>{search.value='';filter.value='all';custom.value='';recountFilter.value='all';stockSupplier='ALL';products.resetStockSupplier?.();stockRows();});
  bindStock('Stock PDF',()=>{document.body.classList.add('tlm-print-stock-only');window.print();document.body.classList.remove('tlm-print-stock-only');});
  for(const [el,event] of [[search,'oninput'],[filter,'onchange'],[custom,'onchange'],[recountFilter,'onchange']]){el.disabled=false;el[event]=stockRows;}renderStockCurrent=stockRows;stockRows();
- products.render(inventory.rows,inventory.categories??[],inventory.categoryVersion);const historyOk=await history.load();if(e!==epoch||t!==token)return;mainOrderRoot.hidden=historyOk;await refreshRecount();
+ products.render(inventory.rows,inventory.categories??[],inventory.categoryVersion);const [historyOk,recountOk]=await Promise.all([historyTask,recountTask]);if(e!==epoch||t!==token)return;mainOrderRoot.hidden=historyOk;return {historyOk,recountOk};
 }
-function logout(){++epoch;++stockPolicyLoading;stockSupplier='ALL';renderStockCurrent=()=>{};if(stockPolicySave)stockPolicySave.disabled=true;if(stockMin)stockMin.value='';if(stockMode)stockMode.value='';if(presetRoot)presetRoot.replaceChildren();++logisticsLoading;++discountsLoading;++articleLoading;++bannersLoading;bannerRoot.replaceChildren();logisticsRoot.replaceChildren();discountsRoot.replaceChildren();artRoot.replaceChildren();token=null;adminReady=false;recountBox.hidden=true;recountText.textContent='';activate.disabled=true;history.clear();for(const id of ['codReconciliationBox','stockLedgerBox','adminAuditTrailBox'])by(id)?.replaceChildren();admin?.clear();products.clear();ownerChat.clear();mainOrderRoot.replaceChildren();by('adminStockTableContainer').replaceChildren();if(by('stockOpeningFilterWrap'))by('stockOpeningFilterWrap').hidden=true;if(by('stockOpeningFilter'))by('stockOpeningFilter').value='all';for(const id of ['originalFinanceScope','originalMovementScope','summaryCodPending','summaryCodSettled','summaryCodReturned','summaryStockIn','summaryStockSold','summaryStockDamaged','summaryStockLeft','summaryStockLow']){const e=by(id);if(e)e.textContent='—';}for(const id of ['adminModal','adminOrderDetailModal','orderEditModal','stockAdjustmentModal'])close(id);by('adjProductInfo').textContent='';login.hidden=false;ownerActions.hidden=true;status(message('Owner logged out'));}
-btn(login,test?'Test owner login':'Owner login',async()=>{if(token)return;const e=++epoch,password=pass.value,account=email.value;pass.value='';try{if(test&&account!==profile.ownerEmail)throw Error('Test account only');const r=await fetch('https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key='+encodeURIComponent(profile.apiKey),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email:account,password,returnSecureToken:true})});const j=await r.json();if(e!==epoch||!r.ok||(test&&j.localId!==profile.ownerUid)||!j.idToken)throw Error('Test owner unconfirmed');token=j.idToken;await refresh();if(e!==epoch||!token)return;adminReady=true;login.hidden=true;ownerActions.hidden=false;status(message('Owner verified'));tab('ordersTab');open('adminModal');}catch{if(e===epoch)logout();status(message('Owner login unconfirmed'));}});
-btn(ownerActions,test?'Admin Test Dashboard':'Admin Dashboard',()=>{if(adminReady){tab('ordersTab');open('adminModal');}});btn(ownerActions,'Refresh',()=>refresh().catch(()=>logout()));btn(ownerActions,'ထွက်မည်',logout);
+function logout(){++epoch;++stockPolicyLoading;stockSupplier='ALL';renderStockCurrent=()=>{};if(stockPolicySave)stockPolicySave.disabled=true;if(stockMin)stockMin.value='';if(stockMode)stockMode.value='';if(presetRoot)presetRoot.replaceChildren();++logisticsLoading;++discountsLoading;++articleLoading;++bannersLoading;bannerRoot.replaceChildren();logisticsRoot.replaceChildren();discountsRoot.replaceChildren();artRoot.replaceChildren();token=null;adminReady=false;verifiedOwner=false;initialLoadBusy=false;pass.value='';recountBox.hidden=true;recountText.textContent='';activate.disabled=true;history.clear();for(const id of ['codReconciliationBox','stockLedgerBox','adminAuditTrailBox'])by(id)?.replaceChildren();admin?.clear();products.clear();ownerChat.clear();mainOrderRoot.replaceChildren();by('adminStockTableContainer').replaceChildren();if(by('stockOpeningFilterWrap'))by('stockOpeningFilterWrap').hidden=true;if(by('stockOpeningFilter'))by('stockOpeningFilter').value='all';for(const id of ['originalFinanceScope','originalMovementScope','summaryCodPending','summaryCodSettled','summaryCodReturned','summaryStockIn','summaryStockSold','summaryStockDamaged','summaryStockLeft','summaryStockLow']){const e=by(id);if(e)e.textContent='—';}for(const id of ['adminModal','adminOrderDetailModal','orderEditModal','stockAdjustmentModal'])close(id);by('adjProductInfo').textContent='';login.hidden=false;ownerActions.hidden=true;status(message('Owner logged out'));}
+async function loadVerifiedDashboard(initialRecount){
+ if(initialLoadBusy||!verifiedOwner||!token)return;const e=epoch,t=token;initialLoadBusy=true;
+ status('အကောင့် အတည်ပြုပြီးပါပြီ။ Dashboard စာရင်းများ ဖတ်နေပါသည်…');
+ try{const result=await refresh({initialRecount});if(e!==epoch||t!==token||!result)return;
+  const first=!adminReady;adminReady=true;login.hidden=true;ownerActions.hidden=false;
+  if(first){tab('ordersTab');open('adminModal');}
+  status(result.historyOk&&result.recountOk?message('Owner verified'):'စာရင်းအချို့ ဖတ်မရသေးပါ။ Refresh ဖြင့် ပြန်စစ်နိုင်ပါသည်။');
+ }catch(err){if(e!==epoch||t!==token)return;if(['identity_required','owner_required'].includes(err?.message)){logout();status('ပိုင်ရှင်အကောင့် ပြန်ဝင်ပေးပါ။');}else status('အကောင့် အတည်ပြုပြီးပါပြီ။ စာရင်းဖတ်မရသေးပါ။ Refresh နှိပ်ပြီး ပြန်စစ်ပါ။');}
+ finally{if(e===epoch)initialLoadBusy=false;}
+}
+const loginButton=btn(login,test?'Test owner login':'Owner login',()=>{});
+loginButton.type='submit';loginButton.onclick=null;
+login.onsubmit=async event=>{
+ event.preventDefault();if(loginBusy||token)return;
+ const account=email.value.trim(),password=pass.value;if(!account||!password){status('Email နှင့် Password ထည့်ပေးပါ။');return;}
+ loginBusy=true;email.disabled=pass.disabled=loginButton.disabled=true;loginButton.textContent='ဝင်ရောက်နေပါသည်…';login.setAttribute('aria-busy','true');status('ပိုင်ရှင်အကောင့် စစ်ဆေးနေပါသည်…');const e=++epoch;pass.value='';
+ try{
+  if(test&&account!==profile.ownerEmail)throw Error('identity_required');
+  let r;
+  for(let attempt=0;attempt<2;attempt++){
+   if(e!==epoch)return;
+   try{r=await fetch('https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key='+encodeURIComponent(profile.apiKey),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email:account,password,returnSecureToken:true}),signal:AbortSignal.timeout(15000)});}
+   catch(err){if(attempt===0){await new Promise(resolve=>setTimeout(resolve,250));continue;}throw err;}
+   if(attempt===0&&[502,503,504].includes(r.status)){await new Promise(resolve=>setTimeout(resolve,250));continue;}break;
+  }
+  const j=await r.json();if(e!==epoch)return;if(!r.ok||(test&&j.localId!==profile.ownerUid)||!j.idToken)throw Error(r.status>=500?'connection_unconfirmed':'identity_required');
+  token=j.idToken;
+  // A provider token alone is not proof of owner privileges. Authenticate
+  // through the existing owner-only endpoint before showing owner controls.
+  const opening=await call({type:'stock_recount_status'});if(e!==epoch||!token)return;
+  verifiedOwner=true;login.hidden=true;ownerActions.hidden=false;
+  await loadVerifiedDashboard(opening);
+ }catch(err){if(e===epoch){logout();status(['identity_required','owner_required'].includes(err?.message)?'ပိုင်ရှင်အကောင့် အတည်မပြုနိုင်ပါ။ Email နှင့် Password ပြန်စစ်ပါ။':'ချိတ်ဆက်မှု အတည်မပြုနိုင်သေးပါ။ ပြန်ဝင်ကြည့်ပါ။');}}
+ finally{loginBusy=false;email.disabled=pass.disabled=loginButton.disabled=false;loginButton.textContent=test?'Test owner login':'Owner login';login.removeAttribute('aria-busy');}
+};
+btn(ownerActions,test?'Admin Test Dashboard':'Admin Dashboard',()=>{if(adminReady){tab('ordersTab');open('adminModal');}else loadVerifiedDashboard();});
+btn(ownerActions,'Refresh',()=>loadVerifiedDashboard());btn(ownerActions,'ထွက်မည်',logout);
 function enable(selector,fn){const e=document.querySelector(selector);if(e){e.disabled=false;e.removeAttribute('aria-disabled');e.onclick=()=>{if(adminReady)return fn();};}}
 enable('[data-tlm-action="owner-stock-confirm"]',()=>window.confirmStockAdjustment());enable('#btnSaveDetailVoucher',()=>admin.submit());enable('[data-tlm-action="owner-order-edit"]',()=>window.openOrderEditModal(by('invOrderId').textContent));enable('[data-tlm-action="owner-save-edit"]',()=>window.saveOrderEdits());
 by('dtlOrderStatusSelect').onchange=()=>{if(adminReady)admin.preview(by('dtlOrderStatusSelect').value);};
