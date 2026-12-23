@@ -2350,3 +2350,20 @@ body.tlm-shop-lux.tlm-privacy-blur .shop-video-play{pointer-events:none;opacity:
 .tlm-shop-lux .shop-toolbar #tlmOverlaySearchClear.visible{display:grid!important;place-items:center;position:absolute!important;right:7px!important;top:50%!important;transform:translateY(-50%)!important;width:32px!important;height:32px!important;color:#f2d9a2!important;background:#183965!important;border:1px solid #496a96!important;border-radius:9px!important;font-size:21px!important;z-index:2}
 .tlm-shop-lux .shop-toolbar #tlmOverlaySearchClear[hidden]{display:none!important}
 .tlm-shop-lux .shop-account-form,.tlm-shop-lux .shop-chat-signin{display:grid;gap:8px;margin:0;min-width:0}
+
+/* Public drawer: one menu, visible controls and keyboard-safe navigation. */
+body.tlm-shop-lux.shop-menu-open{overflow:hidden!important}
+.tlm-shop-lux #tlmMenuDrawer{width:min(92vw,390px);overscroll-behavior:contain;scrollbar-width:thin;gap:4px;padding:0 16px calc(24px + env(safe-area-inset-bottom,0px))!important;background:linear-gradient(160deg,#0c2146,#081a38)!important}
+.tlm-shop-lux #tlmMenuDrawer:not(.open){visibility:hidden;pointer-events:none}
+.tlm-shop-lux #tlmMenuDrawer.open{visibility:visible}
+.tlm-shop-lux #tlmMenuDrawer .tlm-drawer-head{position:sticky;top:0;z-index:1;background:#0c2146;padding:calc(12px + env(safe-area-inset-top,0px)) 0 12px;margin-bottom:4px}
+.tlm-shop-lux #tlmMenuDrawer .tlm-drawer-group{flex:none;margin-bottom:10px}
+.tlm-shop-lux #tlmMenuDrawer .tlm-drawer-group-label{font-size:13px;color:#bdcde5;padding:3px 2px}
+.tlm-shop-lux #tlmMenuDrawer .tlm-drawer-item{justify-content:flex-start;gap:8px;min-height:48px;font-size:14px;text-decoration:none;white-space:normal;overflow-wrap:anywhere}
+.tlm-shop-lux #tlmMenuDrawer .tlm-drawer-item:not([aria-pressed])::after{content:"›";font-size:19px;color:#d4b77e;margin-inline-start:auto}
+.tlm-shop-lux #tlmMenuDrawer :focus-visible{outline:2px solid #e9cd92;outline-offset:2px}
+.tlm-shop-lux #tlmMenuDrawer .shop-menu-social a{min-height:44px;display:grid;place-items:center}
+.tlm-shop-lux .shop-faq{border:1px solid #49658e;padding:11px;border-radius:10px}
+.tlm-shop-lux .shop-faq summary{cursor:pointer;color:#ecd5a4;font-weight:600;line-height:1.8}
+.tlm-shop-lux .shop-faq p{padding-top:8px}
+.tlm-shop-lux .shop-delivery-count{color:#efd8a0!important;font-weight:600}

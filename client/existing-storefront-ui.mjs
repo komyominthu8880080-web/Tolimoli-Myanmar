@@ -81,5 +81,5 @@ export function installStorefrontCatalog({target,doc,transport=fetch,onAdd,onNot
  searchEl?.addEventListener('animationstart',e=>{if(e.animationName==='tlmSearchAutofill')render();});
  searchEl?.addEventListener('search',checkSearch);searchEl?.addEventListener('change',checkSearch);target.addEventListener('pageshow',checkSearch);searchEl?.addEventListener('focus',checkSearch);for(const ms of [0,120,500,1500,3000])target.setTimeout(checkSearch,ms);by('sortFilterSelect')?.addEventListener('change',render);
  target.renderCatalog=render;target.quickAddToCart=()=>{onNotice?.('အတည်ပြုထားသော ပစ္စည်းမှ ရွေးပါ။');return false;};
- return {load,render,setCategory(c){category=String(c??'All');render();},snapshot:()=>({products:structuredClone(rows),policy:structuredClone(policy),browseOnly})};
+ return {load,render,resetAll,setCategory(c){category=String(c??'All');render();},snapshot:()=>({products:structuredClone(rows),policy:structuredClone(policy),browseOnly})};
 }
