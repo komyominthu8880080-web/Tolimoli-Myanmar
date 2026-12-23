@@ -36,6 +36,11 @@ function tab(id){for(const e of by('adminModal').querySelectorAll('.admin-tab,.a
 for(const [label,id] of [['Items & Products','productsTab'],['Stock Inventory','stockTab'],['Orders & COD','ordersTab'],['Customers','customersTab'],['VIP Members','membersTab'],['Sales Analytics','analyticsTab'],['Ledger & COD','proOpsTab'],['Discounts & VIP','discountsTab'],['News & Sliders','newsTab'],['သတင်းနှင့် ဗဟုသုတ','articleTab'],['Settings & Logistics','logisticsTab'],['Live Chat (Inbox)','liveChatAdminTab']]){const b=[...by('adminModal').querySelectorAll('.admin-nav-btn')].find(x=>x.textContent.trim().includes(label));if(b){b.disabled=false;b.removeAttribute('aria-disabled');b.dataset.qaTab=id;b.onclick=()=>{if(adminReady){tab(id);if(id==='liveChatAdminTab')ownerChat.open();if(id==='proOpsTab')refreshLedger().catch(()=>logout());if(id==='logisticsTab')refreshLogistics().catch(()=>status('Settings ကို အတည်မပြုနိုင်သေးပါ။'));if(id==='discountsTab')refreshDiscounts().catch(()=>status('Discounts ကို အတည်မပြုနိုင်သေးပါ။'));if(id==='articleTab')refreshArticles().catch(()=>status('ဆောင်းပါးစာရင်း အတည်မပြုနိုင်သေးပါ။'));if(id==='newsTab')refreshBanners().catch(()=>status('သတင်းစာတန်း အတည်မပြုနိုင်သေးပါ။'));}};}}
 // Native mobile section picker keeps every verified Admin tab discoverable.
 const desktopNav=by('adminModal').querySelector('.admin-nav');
+// Original HTML accidentally nests Ledger within Logistics. Move the
+// verified ledger panel out before Logistics hides its unsupported children.
+const ledgerTab=by('proOpsTab');
+if(ledgerTab){ledgerTab.classList.add('admin-tab');by('adminModal').querySelector('.admin-modal-content').append(ledgerTab);const refresh=[...ledgerTab.querySelectorAll('button')].find(b=>b.textContent.includes('Refresh'));if(refresh){refresh.disabled=false;refresh.removeAttribute('aria-disabled');refresh.onclick=()=>{if(adminReady)refreshLedger().catch(()=>status('Ledger အတည်မပြုနိုင်သေးပါ။'));};}}
+
 const mobileNav=document.createElement('div');mobileNav.id='ownerMobileNav';
 const mobileLabel=add(mobileNav,'label','စီမံခန့်ခွဲမည့် အပိုင်း');mobileLabel.htmlFor='ownerMobileSection';
 const mobileSelect=add(mobileNav,'select');mobileSelect.id='ownerMobileSection';mobileSelect.setAttribute('aria-label','Admin အပိုင်း ရွေးမည်');
