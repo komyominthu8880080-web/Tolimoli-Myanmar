@@ -81,9 +81,9 @@ export async function businessHttp({request,env},{transport=fetch,clock=Date.now
   if(url.pathname.endsWith('/checkout')&&request.headers.get('x-tlm-checkout-binding')!==await hash(BUSINESS_SCOPE+':'+actor.uid))return error(409,'checkout_identity_changed');
   if(url.pathname.endsWith('/receipt')||url.pathname.endsWith('/recover')){
    if(!exact(c,['id'])||!ID.test(c.id||''))return error(400,'invalid_request');
-   const r=await db.prepare('SELECT r.uid,r.order_json,s.status FROM bo_receipts r JOIN bo_order_state s ON s.id=r.id WHERE r.id=?').bind(c.id).first();
+   const r=await db.prepare('SELECT r.uid,r.order_json,s.status,o.body AS current_order FROM bo_receipts r JOIN bo_order_state s ON s.id=r.id JOIN bo_orders o ON o.id=r.id WHERE r.id=?').bind(c.id).first();
    if(!r||r.uid!==actor.uid)return error(404,'order_not_found');const saved=JSON.parse(r.order_json);
-   if(url.pathname.endsWith('/receipt'))return out(200,{ok:true,receipt:ownedReceipt(saved,r.status)});
+   if(url.pathname.endsWith('/receipt'))return out(200,{ok:true,receipt:ownedReceipt(saved,r.status,JSON.parse(r.current_order))});
    return out(200,{ok:true,orderId:saved.id,total:saved.total,status:r.status});
   }
   if(!validCommand(c))return error(400,'invalid_request');

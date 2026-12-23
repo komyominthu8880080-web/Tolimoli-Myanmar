@@ -23,12 +23,12 @@ export async function publicCatalog(db,after){
  }
  return {products,next:groups.size>100?keys.at(-1):null};
 }
-export function ownedReceipt(saved,status){
+export function ownedReceipt(saved,status,current=saved){
  // Explicit receipt/voucher fields only. This is the original saved order,
  // not a client-calculated total or the mutable local cart.
  const text=k=>string(saved[k],2000),num=k=>{if(!integer(saved[k]))throw Error('receipt_unconfirmed');return saved[k];};
- if(!Array.isArray(saved.items)||saved.items.length>51)throw Error('receipt_unconfirmed');
- return {orderId:text('id'),status,customer:text('customer'),phone:text('phone'),address:text('address'),township:text('township'),deliveryService:text('deliveryService'),busGate:text('busGate'),payment:text('payment'),paymentState:text('paymentState'),subtotal:num('subtotal'),deliveryFee:num('deliveryFee'),discount:num('discount'),walletUsed:num('walletUsed'),pointsUsed:num('pointsUsed'),total:num('total'),items:saved.items.map(i=>{if(!integer(i.qty)||!integer(i.price))throw Error('receipt_unconfirmed');return {name:string(i.name,300),color:string(i.color,120),qty:i.qty,price:i.price};})};
+ if(!Array.isArray(saved.items)||saved.items.length>51||current.id!==saved.id||!integer(current.total)||typeof current.paymentState!=='string')throw Error('receipt_unconfirmed');
+ return {orderId:text('id'),status,customer:text('customer'),phone:text('phone'),address:text('address'),township:text('township'),deliveryService:text('deliveryService'),busGate:text('busGate'),payment:text('payment'),paymentState:string(current.paymentState,120),originalPaymentState:text('paymentState'),currentTotal:current.total,subtotal:num('subtotal'),deliveryFee:num('deliveryFee'),discount:num('discount'),walletUsed:num('walletUsed'),pointsUsed:num('pointsUsed'),total:num('total'),items:saved.items.map(i=>{if(!integer(i.qty)||!integer(i.price))throw Error('receipt_unconfirmed');return {name:string(i.name,300),color:string(i.color,120),qty:i.qty,price:i.price};})};
 }
 export async function publicPolicy(db){
  const keys=['shop_stock_config','shop_delivery_config','shop_vip_config','shop_member_config','foc_campaign_settings','shop_delivery_stations','shop_categories'];
