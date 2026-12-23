@@ -2183,3 +2183,105 @@ body.tlm-shop-lux{--shop-bg:#081a3a;--shop-panel:#102a53;--shop-panel-2:#153764;
 .tlm-shop-lux .shop-filter-panel input[type=number],.tlm-shop-lux .shop-filter-panel select{min-width:0;max-width:160px;background:#0c244a;color:#f4f0e8;border:1px solid #44648e;border-radius:8px;padding:7px 9px;min-height:40px;font-size:14px}
 .tlm-shop-lux .shop-filter-panel label:has(input[type=number]){flex:1 1 225px}
 .tlm-shop-lux .shop-filter-panel label:has(input[type=number]) input{flex:1;width:100%}
+
+/* Royal Navy Product Detail / Gallery and private product inquiry. */
+.tlm-shop-lux #productDetailModal .modal-content.shop-product-detail{width:min(1160px,calc(100vw - 24px))!important;max-width:1160px!important;height:auto!important;max-height:94dvh!important;padding:0!important;display:flex!important;flex-direction:column;overflow:hidden!important;background:#081a3a!important;border:1px solid #48658c;border-radius:18px;box-shadow:0 24px 70px #020918aa}
+.tlm-shop-lux .shop-detail-head{position:relative;flex:none;background:#091c40;border-bottom:1px solid #3d587b;padding:13px 17px;display:flex;align-items:center;justify-content:space-between;gap:12px;color:#efd8a5;font-weight:700;min-height:52px;line-height:1.5}
+.tlm-shop-lux .shop-detail-head .modal-close{position:static!important;margin:0!important;transform:none!important;flex:none;width:38px!important;height:38px!important}
+.tlm-shop-lux .shop-detail-scroll{overflow:auto;min-height:0;overscroll-behavior:contain;padding:17px;scrollbar-width:thin}
+.tlm-shop-lux .shop-detail-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:start;gap:23px}
+.tlm-shop-lux .shop-detail-gallery,.tlm-shop-lux .shop-detail-info{min-width:0}
+.tlm-shop-lux #detailMediaContainer.shop-detail-media{height:auto!important;min-height:0!important;max-height:none!important;aspect-ratio:1.26;background:#0b244b;border:1px solid #486795;border-radius:15px;position:relative;display:flex;align-items:center;justify-content:center;overflow:hidden}
+.tlm-shop-lux #detailMediaContainer.shop-detail-media img{width:100%;height:100%;position:absolute;inset:0;object-fit:contain;transition:transform .2s}
+.tlm-shop-lux #detailMediaContainer.shop-detail-zoom img{transform:scale(1.55)}
+.tlm-shop-lux .shop-detail-zoom-button,.tlm-shop-lux .shop-video-play,.tlm-shop-lux .shop-media-count{position:absolute;z-index:2;color:#f1dba9;background:#10274ce8;border:1px solid #6a85a5;border-radius:9px;padding:7px 10px}
+.tlm-shop-lux .shop-detail-zoom-button{right:10px;bottom:10px;font-size:20px;min-width:40px;min-height:40px}
+.tlm-shop-lux .shop-media-count{bottom:10px;left:50%;transform:translateX(-50%);font:12px Arial;padding:5px 12px;border-radius:20px}
+.tlm-shop-lux .shop-video-play{background:#d4b77e;color:#081a3a;font-weight:700;min-height:44px;left:50%;top:50%;transform:translate(-50%,-50%)}
+.tlm-shop-lux #detailMediaContainer.shop-video-active{background:#030f24;aspect-ratio:16/9}
+.tlm-shop-lux #detailMediaContainer.shop-video-portrait{aspect-ratio:9/16;max-width:min(100%,320px);margin:auto}
+.tlm-shop-lux .shop-detail-media iframe,.tlm-shop-lux .shop-detail-media video{height:100%;width:100%;border:0;object-fit:contain}
+.tlm-shop-lux .shop-video-link{position:absolute;left:10px;bottom:10px;background:#10274ce8;color:#f7dfab!important;padding:6px 9px;border-radius:8px;font-size:12px;z-index:3}
+.tlm-shop-lux #detailGalleryThumbs.shop-detail-thumbs{display:flex;gap:8px;padding:8px 0;overflow-x:auto}
+.tlm-shop-lux #detailGalleryThumbs .shop-detail-thumb{position:relative;width:72px;height:62px;min-width:72px;padding:2px;border-radius:9px;border:1px solid #4e6b94;background:#173661;overflow:hidden}
+.tlm-shop-lux #detailGalleryThumbs .shop-detail-thumb[aria-pressed=true]{border:2px solid #d4b77e}
+.tlm-shop-lux .shop-thumb-play{position:absolute;inset:0;display:grid;place-items:center;background:#081a3a88;color:#fff;font-size:23px}
+.tlm-shop-lux .shop-detail-meta{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:3px 0 8px}
+.tlm-shop-lux .shop-detail-meta #detailSku{font-size:12px!important;cursor:pointer;padding:7px 8px}
+.tlm-shop-lux .shop-detail-info #detailTitle{margin:0;color:#f7f5ec;font-size:clamp(18px,2vw,27px);line-height:1.6;overflow-wrap:anywhere}
+.tlm-shop-lux .shop-detail-price-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:9px 0 13px;color:#f1d8a0}
+.tlm-shop-lux .shop-detail-price-row #detailPrice{font:bold 27px Arial;color:#f1d8a0}
+.tlm-shop-lux .shop-detail-price-row del{color:#aebfd7;font:13px Arial}
+.tlm-shop-lux .shop-detail-save{background:#d4b77e;color:#081a3a;border-radius:6px;padding:5px 8px;font-size:11px;font-weight:700}
+.tlm-shop-lux .shop-detail-box{padding:12px;background:#102a53;border:1px solid #345783;border-radius:13px;margin:10px 0;color:#d4e2f5}
+.tlm-shop-lux .shop-detail-box h3,.tlm-shop-lux .shop-detail-box summary{margin:0 0 6px;color:#f0dbab;font-size:13px;font-weight:700}
+.tlm-shop-lux .shop-detail-box summary{cursor:pointer}
+.tlm-shop-lux .shop-detail-colors{display:flex;flex-wrap:wrap;gap:8px}
+.tlm-shop-lux .shop-detail-colors button{min-height:42px;background:#153664;border:1px solid #496a96;color:#d9e4f5;border-radius:9px}
+.tlm-shop-lux .shop-detail-colors button[aria-pressed=true]{border:2px solid #d4b77e;color:#f1d8a0;background:#28456b}
+.tlm-shop-lux .shop-detail-qty{flex-wrap:nowrap;gap:8px;padding-top:12px;margin-top:12px;border-top:1px solid #385782}
+.tlm-shop-lux .shop-detail-qty span:first-child{margin-right:auto;font-size:13px}
+.tlm-shop-lux .shop-detail-qty button{min-width:38px;min-height:38px}
+.tlm-shop-lux .shop-detail-qty button:disabled{opacity:.4}
+.tlm-shop-lux .shop-detail-trust{margin:10px 0;padding:10px 12px;background:#0c2449;border:1px solid #355781;border-radius:10px;color:#d9e3f1;line-height:1.65;font-size:13px}
+.tlm-shop-lux #detailDescription{white-space:pre-wrap;overflow-wrap:anywhere;margin:7px 0;color:#d3e1f3;font-size:13px}
+.tlm-shop-lux .shop-detail-specs>div{display:flex;justify-content:space-between;gap:12px;padding:7px 0;border-top:1px solid #385782;font-size:12px}
+.tlm-shop-lux .shop-detail-foot{flex:none;background:#0b2045;border-top:1px solid #47658d;display:flex;align-items:center;gap:10px;padding:12px 16px max(12px,env(safe-area-inset-bottom));box-shadow:0 -8px 24px #030b1f88;z-index:4}
+.tlm-shop-lux .shop-detail-foot>strong{flex:1;color:#f2d8a1;font:bold 19px Arial}
+.tlm-shop-lux .shop-detail-foot button{min-height:48px;border-radius:10px!important;margin:0!important;font-size:13px;flex:1;white-space:normal;line-height:1.6}
+.tlm-shop-lux #detailChatBtn{background:#183b68!important;color:#f4dcad!important;border:1px solid #5779a3!important}
+.tlm-shop-lux #detailAddToCartBtn{background:#d4b77e!important;color:#0a2043!important;border:1px solid #f0d59a!important;flex:1.4}
+.tlm-shop-lux #detailAddToCartBtn:disabled{opacity:.48;cursor:not-allowed}
+.tlm-shop-lux #productDetailModal #originalStatus{font-size:11px;margin:0!important}
+.tlm-shop-lux #liveChatModal .modal-content{width:min(480px,100%)!important;max-width:480px!important;height:min(88dvh,830px)!important;display:flex!important;flex-direction:column!important;padding:14px!important;overflow:auto!important;background:#0b2045!important}
+.tlm-shop-lux .shop-chat-product{display:flex;align-items:center;gap:10px;padding:10px;margin:6px 0;border-radius:12px;background:#102a53;border:1px solid #3d608e}
+.tlm-shop-lux .shop-chat-product img{width:72px;height:72px;object-fit:contain;background:#091c40;border-radius:8px}
+.tlm-shop-lux .shop-chat-product div{min-width:0;display:flex;flex-direction:column;align-items:flex-start;gap:4px}
+.tlm-shop-lux .shop-chat-product strong{overflow-wrap:anywhere;line-height:1.6;color:#f7f5ec}
+.tlm-shop-lux .shop-chat-product b{color:#efd8a0}
+.tlm-shop-lux #liveChatMessagesArea{flex:1;min-height:60px;overflow:auto}
+.tlm-shop-lux #liveChatMessagesArea p{overflow-wrap:anywhere}
+.tlm-shop-lux .shop-chat-login{display:grid;gap:7px;background:#102a53;border:1px solid #3d608e;border-radius:10px;padding:9px;margin:7px 0;flex:none}
+.tlm-shop-lux .shop-chat-login p{font-size:12px;color:#e4cc98;margin:0}
+.tlm-shop-lux .shop-chat-login input,.tlm-shop-lux #liveChatUserInput{background:#102a53!important;border:1px solid #50729d!important;border-radius:10px!important;color:#dce6f4!important;padding:10px!important;font-size:14px!important;width:100%;min-width:0;line-height:1.65}
+.tlm-shop-lux #liveChatUserInput{resize:vertical;min-height:82px;max-height:160px}
+.tlm-shop-lux #btnSendChatMsg{width:auto!important;min-height:44px;height:auto!important;border-radius:9px!important;background:#d4b77e!important;color:#081a3a!important;padding:8px 12px!important;font-weight:700;white-space:normal}
+.tlm-shop-lux #btnSendChatMsg:disabled{opacity:.42}
+.tlm-shop-lux #liveChatModal #originalStatus{font-size:12px;margin:4px 0}
+@media(max-width:600px){
+ .tlm-shop-lux #productDetailModal{padding:5px!important}
+ .tlm-shop-lux #productDetailModal .modal-content.shop-product-detail{width:100%!important;max-height:calc(100dvh - 10px)!important;border-radius:14px}
+ .tlm-shop-lux .shop-detail-head{padding:8px 11px;min-height:46px}
+ .tlm-shop-lux .shop-detail-scroll{padding:11px}
+ .tlm-shop-lux .shop-detail-grid{display:block}
+ .tlm-shop-lux #detailMediaContainer.shop-detail-media{aspect-ratio:1.42;border-radius:13px}
+ .tlm-shop-lux #detailMediaContainer.shop-video-active{aspect-ratio:16/9}
+ .tlm-shop-lux #detailMediaContainer.shop-video-portrait{aspect-ratio:9/16;max-width:240px}
+ .tlm-shop-lux #detailGalleryThumbs .shop-detail-thumb{width:55px;min-width:55px;height:49px}
+ .tlm-shop-lux .shop-detail-price-row #detailPrice{font-size:23px}
+ .tlm-shop-lux .shop-detail-foot{padding:8px 11px max(9px,env(safe-area-inset-bottom));gap:7px}
+ .tlm-shop-lux .shop-detail-foot>strong{display:none}
+ .tlm-shop-lux .shop-detail-foot button{min-height:46px;font-size:12px}
+ .tlm-shop-lux #liveChatModal{padding:5px!important}
+ .tlm-shop-lux #liveChatModal .modal-content{height:calc(100dvh - 10px)!important;max-height:calc(100dvh - 10px)!important;padding:10px!important}
+ .tlm-shop-lux #liveChatUserInput{font-size:16px!important}
+}
+.tlm-shop-lux .shop-related-row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.tlm-shop-lux .shop-related-row button{display:flex;align-items:center;flex-direction:column;gap:5px;padding:7px;border:1px solid #345783;background:#0c2449;color:#dfe8f5;min-width:0;line-height:1.55;font-size:11px}
+.tlm-shop-lux .shop-related-row img{width:100%;height:65px;object-fit:contain;border-radius:6px}
+.tlm-shop-lux .shop-related-row span{overflow-wrap:anywhere;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+.tlm-shop-lux .shop-related-row strong{color:#efd8a0}
+.tlm-shop-lux #detailMediaContainer.shop-detail-media>img{max-height:none!important;max-width:none!important;margin:0!important;padding:0!important;display:block!important;border-radius:0!important;object-position:center!important;object-fit:contain!important}
+.tlm-shop-lux #detailMediaContainer.shop-detail-media{background:#102a53!important}
+.tlm-shop-lux #detailMediaContainer.shop-video-active{background:#030f24!important}
+.tlm-shop-lux #productDetailModal #originalStatus.shop-home-recount,.tlm-shop-lux #liveChatModal #originalStatus.shop-home-recount{display:none!important}
+.tlm-shop-lux #liveChatModal .shop-chat-login{padding:9px 12px}
+.tlm-shop-lux .shop-chat-login summary{color:#f0d8a6;font-size:13px;font-weight:700;cursor:pointer}
+.tlm-shop-lux .shop-chat-login[open] summary{margin-bottom:9px}
+.tlm-shop-lux .shop-chat-login[open] input,.tlm-shop-lux .shop-chat-login[open] button{margin-top:6px}
+.tlm-shop-lux #liveChatModal .shop-chat-compose{display:flex!important;flex:none;flex-direction:column;align-items:stretch!important;gap:8px}
+.tlm-shop-lux #liveChatModal #liveChatUserInput{width:100%!important;min-height:130px;flex:0 0 auto!important}
+.tlm-shop-lux .shop-chat-controls{display:flex;gap:9px;align-items:stretch}
+.tlm-shop-lux .shop-chat-controls label{font-size:20px;color:#efd8a0!important;width:44px!important;height:44px!important;border:1px solid #50729d;border-radius:9px!important}
+.tlm-shop-lux .shop-chat-controls #btnSendChatMsg{flex:1}
+.tlm-shop-lux .shop-chat-refresh{align-self:flex-end;min-height:36px;font-size:11px}

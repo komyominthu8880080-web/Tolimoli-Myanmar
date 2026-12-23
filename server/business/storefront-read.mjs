@@ -6,6 +6,8 @@ const ID=/^[A-Za-z0-9_-]{1,120}$/;
 const string=(x,max=500)=>typeof x==='string'&&x.length<=max?x:'';
 const integer=x=>Number.isSafeInteger(x)&&x>=0;
 const image=x=>{if(typeof x!=='string'||x.length>1000)return '';try{const u=new URL(x,'https://www.tolimolimyanmar.com');return u.protocol==='https:'&&!u.username&&!u.password&&!/[<>"'\s]/.test(x)?u.href:'';}catch{return '';}};
+// Only owner-saved public media links; never forward signed credentials.
+const videoUrl=x=>{if(typeof x!=='string'||x.length>2000||/[<>"'\s]/u.test(x))return '';try{const u=new URL(x);if(u.protocol!=='https:'||u.username||u.password||u.hash)return '';const allowed=new Set(['v','t','start','autoplay','muted','loop','preload','responsive','rel','controls']);if([...u.searchParams.keys()].some(k=>!allowed.has(k)))return '';return u.href;}catch{return '';}};
 const textArray=(x,max=20)=>Array.isArray(x)?x.slice(0,max).map(v=>string(v,120)).filter(Boolean):[];
 export async function publicCatalog(db,after){
  if(typeof after!=='string'||(after&&!ID.test(after)))throw Error('invalid_catalog_cursor');
@@ -18,7 +20,10 @@ export async function publicCatalog(db,after){
   if(!ID.test(key)||p.id!==key||!string(p.name,300)||!integer(p.price)||p.price===0||stock.some(s=>!integer(s.qty)||typeof s.variant_key!=='string'))throw Error('catalog_mapping_unconfirmed');
   const colors=textArray(p.colors,100);
   if(colors.length?(colors.length!==stock.length||colors.some(c=>!stock.some(s=>s.variant_key===c.normalize('NFC')))):(stock.length!==1||stock[0].variant_key!==''))throw Error('catalog_mapping_unconfirmed');
-  const safe={id:key,name:string(p.name,300),name_en:string(p.name_en,300),sku:string(p.sku,120),category:string(p.category,120),categories:textArray(p.categories),price:p.price,description:string(p.description,10000),images:(Array.isArray(p.images)?p.images.slice(0,12):[p.image]).map(image).filter(Boolean),stock:stock.reduce((n,s)=>n+s.qty,0),colors,colorVariants:colors.length?stock.map(s=>({color:s.variant_key,qty:s.qty})):[],isNonCod:isPrepaidOnly(p)};
+  const safe={id:key,name:string(p.name,300),name_en:string(p.name_en,300),sku:string(p.sku,120),category:string(p.category,120),categories:textArray(p.categories),price:p.price,description:string(p.description||p.desc,10000),images:(Array.isArray(p.images)?p.images.slice(0,12):[p.image]).map(image).filter(Boolean),stock:stock.reduce((n,s)=>n+s.qty,0),colors,colorVariants:colors.length?stock.map(s=>({color:s.variant_key,qty:s.qty})):[],isNonCod:isPrepaidOnly(p)};
+  const videos=[...new Set([p.video,...(Array.isArray(p.videos)?p.videos:[]),p.youtube].map(videoUrl).filter(Boolean))].slice(0,12);
+  if(videos.length){safe.videos=videos;safe.videoOrientation=p.videoOrientation==='9:16'?'9:16':'16:9';}
+  const specs={};for(const key of ['length','width','girth','weight']){const v=string(p[key],120).trim();if(v&&v!=='-'&&v!=='—')specs[key]=v;}if(Object.keys(specs).length)safe.specs=specs;
   if(integer(p.originalPrice))safe.originalPrice=p.originalPrice;
   if(integer(p.sortOrder))safe.sortOrder=p.sortOrder;
   products.push(safe);
