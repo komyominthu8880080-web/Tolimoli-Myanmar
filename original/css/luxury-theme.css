@@ -1950,3 +1950,134 @@ body {
   cursor: pointer;
   letter-spacing: normal;
 }
+
+/* Dedicated customer storefront refresh. The standalone Admin Studio has
+   no .tlm-hero and never receives this storefront styling. */
+body.tlm-shop-lux {
+  --shop-bg:#0a1120; --shop-panel:#131e30; --shop-panel-2:#19263b;
+  --shop-edge:#334057; --shop-gold:#e7c98a; --shop-text:#f4f0e8;
+  font-family: -apple-system,BlinkMacSystemFont,"Noto Sans Myanmar","Myanmar Text",Pyidaungsu,sans-serif;
+  color:var(--shop-text); background:radial-gradient(ellipse at 50% 0%,#1a2a40 0%,#0a1120 53%) fixed;
+  min-height:100vh; padding-bottom:100px;
+}
+body.tlm-shop-lux [hidden]{display:none!important}
+.tlm-shop-lux .tlm-header{background:#111b2b!important;border-bottom:1px solid #384354!important;padding:12px clamp(14px,4vw,60px)!important;min-height:70px;height:auto!important;gap:10px}
+.tlm-shop-lux .tlm-brand-title{color:var(--shop-gold);font-size:17px;line-height:1.5}
+.tlm-shop-lux .tlm-brand-sub{color:#bdc6d3;font-size:10px;letter-spacing:1.4px}
+.tlm-shop-lux .tlm-header-actions{gap:7px;flex-shrink:0}
+.tlm-shop-lux .tlm-icon-btn{background:#1b293d;border-color:#465269;min-width:40px;min-height:40px}
+.tlm-shop-lux #promoBannerBar{background:#293348!important;color:#f9e6b8!important;padding:8px 16px!important;white-space:normal!important;text-align:center;overflow:visible!important;height:auto!important;line-height:1.65}
+.tlm-shop-lux #promoBannerText{white-space:normal!important;animation:none!important;display:inline!important;transform:none!important}
+.tlm-shop-lux #verifiedNewsNotice{display:block;max-width: min(1200px,calc(100% - 32px));width:100%;margin:12px auto 0;border:1px solid #45516a;background:#1b293c;color:#e9d4a4;border-radius:12px;padding:10px 16px;line-height:1.7;cursor:pointer}
+.tlm-shop-lux .tlm-container{max-width:1240px;padding:0 22px;display:flex;flex-direction:column;gap:18px;margin:18px auto 0}
+.tlm-shop-lux .tlm-hero{flex:none;min-height:200px!important;height:auto!important;position:relative!important;margin:0!important;padding:38px 30px!important;border:1px solid #655b49;border-radius:22px;background:radial-gradient(ellipse at 100% 0%,#5d544144,transparent 65%),linear-gradient(125deg,#18263d,#101c2d)!important}
+.tlm-shop-lux .tlm-hero-copy{max-width:760px}
+.tlm-shop-lux .tlm-hero-eyebrow{color:var(--shop-gold);letter-spacing:3.3px;font-size:11px;margin-bottom:16px}
+.tlm-shop-lux .tlm-hero h1{font-size:clamp(21px,3vw,34px)!important;line-height:1.7!important;color:#f3dfb0;letter-spacing:0;text-wrap:balance;overflow-wrap:anywhere}
+.tlm-shop-lux #tlmTrustBar{margin:0!important;width:100%;max-width:100%;gap:10px;position:static!important;grid-template-columns:repeat(auto-fit,minmax(180px,1fr))}
+.tlm-shop-lux #tlmTrustBar .tlm-trust-item{position:static!important;background:#131f31;border:1px solid #39475a;border-radius:12px;color:#ead7aa;font-size:13px;min-height:52px;padding:10px;line-height:1.7;opacity:1}
+.tlm-shop-lux #storyCategorySection{position:static!important;margin:0!important;padding:0!important;min-height:0!important;height:auto!important;overflow:visible}
+.tlm-shop-lux #storyCategorySection:has(#categoryContainer:empty){display:none!important}
+.tlm-shop-lux #storyCategorySection .story-arrow-btn:disabled{display:none!important}
+.tlm-shop-lux #categoryContainer{display:flex;gap:8px;flex-wrap:wrap;max-width:100%;overflow:visible;padding:0!important}
+.tlm-shop-lux #categoryContainer button,.tlm-shop-lux #priceFilterBar button{min-height:40px;border-radius:100px;background:#182539;color:#e8e2d6;border:1px solid #3e4a60;padding:9px 14px;font-size:13px;line-height:1.5}
+.tlm-shop-lux #priceFilterBar{margin:0!important;gap:8px!important}
+.tlm-shop-lux #priceFilterBar button.active,.tlm-shop-lux #categoryContainer button[aria-pressed=true]{background:#dec18a;color:#142033;border-color:#e7c98a}
+.tlm-shop-lux #tlmKnowledgeHome{position:static!important;margin:0!important;padding:18px!important;height:auto!important;min-height:0!important;max-width:100%;border:1px solid #3c485b;border-radius:16px;background:#141f30;box-shadow:none}
+.tlm-shop-lux #tlmKnowledgeHomeList{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.tlm-shop-lux #tlmKnowledgeHomeList h4{flex-basis:100%;font-size:16px;color:#e9d6a7;margin:0 0 4px;line-height:1.7}
+.tlm-shop-lux #tlmKnowledgeHomeList .tlm-article-card{flex:1 1 250px;width:auto;min-width:0;margin:0;padding:14px;color:#f1e9d8;background:#1d2a3e;border:1px solid #46536a;line-height:1.6;white-space:normal}
+.tlm-shop-lux #tlmKnowledgeHomeList .btn-secondary:not(.tlm-article-card){padding:11px 16px}
+.tlm-shop-lux #productGrid{position:static!important;min-height:0!important;padding:0 0 20px!important;margin:0!important;gap:16px!important;grid-template-columns:repeat(auto-fill,minmax(210px,1fr))!important;align-items:start}
+.tlm-shop-lux #productGrid .tlm-catalog-state{grid-column:1/-1;background:#131e30;border:1px solid #3d495e;border-radius:18px;padding:28px;text-align:center;line-height:1.75;color:#cbd3dd}
+.tlm-shop-lux .tlm-catalog-state strong{display:block;color:#efd9a6;font-size:17px;margin-bottom:7px}
+.tlm-shop-lux .tlm-catalog-state button{margin:15px auto 0;min-height:44px;width:auto;padding:10px 20px;display:block}
+.tlm-shop-lux #productGrid .product-card{border:1px solid #37465c;border-radius:16px;background:#141f30!important;overflow:hidden;box-shadow:0 10px 26px #0002}
+.tlm-shop-lux #productGrid .card-body{padding:13px!important}
+.tlm-shop-lux #productGrid .product-title{color:#f5f0e8!important;font-size:14px;line-height:1.7;overflow-wrap:anywhere}
+.tlm-shop-lux #productGrid .tlm-price-pill{color:#f0d7a0;background:#263247;white-space:nowrap;font-variant-numeric:tabular-nums}
+.tlm-shop-lux .tlm-bottom-pill{background:#131e30!important;border:1px solid #4c5360;box-shadow:0 10px 32px #0006;border-radius:22px;bottom:max(10px,env(safe-area-inset-bottom))!important;max-width:520px;width:calc(100% - 24px);padding:7px!important}
+.tlm-shop-lux .tlm-nav-btn{min-height:54px;flex:1;border-radius:15px;line-height:1.4;color:#cbd3df}
+.tlm-shop-lux .tlm-nav-btn.active{background:#3c3c38;color:#f2d7a2}
+.tlm-shop-lux .tlm-nav-btn .ico{color:inherit;font-size:20px}
+.tlm-shop-lux .tlm-nav-btn .ico svg{display:block;width:21px;height:21px}
+.tlm-shop-lux .modal-overlay{padding:12px;background:#050912dc!important}
+.tlm-shop-lux .modal-overlay:not(#adminModal) .modal-content{background:#141e30!important;border:1px solid #49556a;border-radius:19px;scrollbar-width:thin;scrollbar-color:#647187 #141e30;color:#f3eee6}
+.tlm-shop-lux #cartModal .modal-content{display:flex!important;flex-direction:column!important;width:min(100%,740px)!important;max-width:740px!important;max-height:min(92vh,92dvh)!important;padding:0!important;overflow:hidden!important}
+.tlm-shop-lux .tlm-shop-cart-head{flex:0 0 auto;display:flex;align-items:center;gap:8px;padding:15px 18px;border-bottom:1px solid #39465a;background:#19263b}
+.tlm-shop-lux .tlm-shop-cart-head h3{margin:0!important;font-size:16px!important;color:#f0d4a0!important;line-height:1.6}
+.tlm-shop-lux .tlm-shop-cart-head #checkoutStepIndicator{margin:0!important;flex:1;justify-content:flex-start;min-width:0}
+.tlm-shop-lux .tlm-shop-cart-head .modal-close,.tlm-shop-lux .tlm-shop-cart-head #tlmCheckoutBackBtn{position:static!important;transform:none!important;flex-shrink:0;margin:0!important}
+.tlm-shop-lux .tlm-shop-cart-scroll{flex:1 1 auto;min-height:0;overflow:auto;overscroll-behavior:contain;padding:18px;scrollbar-width:thin;scrollbar-color:#647187 #141e30}
+.tlm-shop-lux #checkoutStickyFooterBar{flex:0 0 auto;position:relative!important;bottom:auto!important;left:auto!important;right:auto!important;margin:0!important;padding:12px 18px!important;border-radius:0!important;box-shadow:none!important;background:#1b293c!important;border-top:1px solid #4b576b!important;display:grid!important;grid-template-columns:minmax(0,1fr) auto;gap:10px!important;z-index:2!important}
+.tlm-shop-lux #checkoutStickyFooterBar #originalStatus{grid-column:1/-1;order:-1;margin:0}
+.tlm-shop-lux #btnSubmitOrder{min-height:44px;background:#e4c58a!important;color:#101a2b!important;border-radius:11px!important;font-size:14px!important;line-height:1.6;white-space:normal!important;max-width:100%;box-shadow:none!important}
+.tlm-shop-lux #btnSubmitOrder:disabled{opacity:.48;cursor:not-allowed}
+.tlm-shop-lux #cartModal .discreet-packaging-box{padding:14px!important;background:#222e3d!important;color:#e9dfcc!important;border:1px solid #635d50!important;border-radius:12px;line-height:1.75;font-size:13px!important;margin:0 0 16px!important}
+.tlm-shop-lux #cartModal .discreet-badge-tag{background:#e6c88d!important;color:#142031!important;border-radius:6px;padding:4px 9px;margin-bottom:9px;line-height:1.5}
+.tlm-shop-lux #cartModal .form-group{margin-bottom:14px!important}
+.tlm-shop-lux #cartModal label{font-size:13px!important;line-height:1.7!important;color:#d4dbe5}
+.tlm-shop-lux #cartModal input:not([type=checkbox]):not([type=radio]):not(.tlm-offscreen-field),.tlm-shop-lux #cartModal textarea,.tlm-shop-lux #cartModal select{min-height:44px;background:#101a2b!important;color:#f4f0e8!important;border:1px solid #4a586e!important;border-radius:10px!important;padding:10px 12px!important;min-width:0;font-size:16px!important;line-height:1.5}
+.tlm-shop-lux #cartModal input:focus,.tlm-shop-lux #cartModal textarea:focus{outline:2px solid #cbb583;outline-offset:1px}
+.tlm-shop-lux #cartModal input::placeholder,.tlm-shop-lux #cartModal textarea::placeholder{color:#a4adbb;opacity:1}
+.tlm-shop-lux #cartModal input:autofill,.tlm-shop-lux #cartModal input:-webkit-autofill{-webkit-text-fill-color:#f4f0e8;box-shadow:0 0 0 1000px #182539 inset!important}
+.tlm-shop-lux #tlmCheckoutMemberPanel{border:1px solid #43516a!important;background:#1b293b!important;border-radius:13px!important;padding:13px!important;margin:10px 0!important}
+.tlm-shop-lux #tlmCheckoutMemberPanel .shop-member-toggle{width:100%;min-height:44px;text-align:left;background:#233248;color:#efd9a5;border:1px solid #566179;border-radius:10px;padding:9px 12px}
+.tlm-shop-lux .shop-member-form{display:grid;gap:8px;margin-top:10px}
+.tlm-shop-lux .shop-member-actions{display:flex;gap:8px;flex-wrap:wrap}
+.tlm-shop-lux .shop-member-actions button{min-height:42px;padding:8px 12px;flex:1 1 auto}
+.tlm-shop-lux #tlmCheckoutMemberStatus{color:#d4dce6!important;font-size:13px!important;line-height:1.6}
+.tlm-shop-lux #tlmDeliCompanyTabs,.tlm-shop-lux #tlmTownshipResults{gap:8px}
+.tlm-shop-lux #tlmTownshipResults button{min-height:43px;text-align:left;line-height:1.5;white-space:normal}
+.tlm-shop-lux .tlm-town-search-wrap{min-width:0}
+.tlm-shop-lux #originalStatus{position:static!important;inset:auto!important;z-index:auto!important;pointer-events:auto!important;max-width:100%;margin:0;padding:9px 12px!important;background:#26364d!important;border:1px solid #455976;border-radius:10px;color:#f0e2bf;text-align:left!important;line-height:1.65;font-size:13px;overflow-wrap:anywhere}
+.tlm-shop-lux #originalStatus:empty{display:none!important}
+.tlm-shop-lux .payment-card{background:#17243a!important;border:1px solid #4b5a70!important;border-radius:12px;min-height:84px;line-height:1.6}
+.tlm-shop-lux .payment-card.selected{border-color:#e4c58a!important;background:#303b43!important}
+.tlm-shop-lux .payment-option-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:10px!important}
+.tlm-shop-lux button:focus-visible{outline:2px solid #f5dca4;outline-offset:2px}
+@media(max-width:600px){
+ body.tlm-shop-lux{padding-bottom:95px}
+ .tlm-shop-lux .tlm-header{padding:10px 11px!important;min-height:62px}
+ .tlm-shop-lux .tlm-brand img{width:39px;height:39px}
+ .tlm-shop-lux .tlm-brand-title{font-size:14px}
+ .tlm-shop-lux .tlm-brand-sub{font-size:9px;letter-spacing:.4px}
+ .tlm-shop-lux .tlm-header-actions{gap:5px}
+ .tlm-shop-lux .tlm-icon-btn{width:36px;height:36px;min-width:36px;min-height:36px}
+ .tlm-shop-lux #verifiedNewsNotice{max-width:calc(100% - 24px);margin-top:10px}
+ .tlm-shop-lux .tlm-container{padding:0 12px;gap:12px;margin-top:12px}
+ .tlm-shop-lux .tlm-hero{min-height:156px!important;padding:24px 15px!important;border-radius:17px}
+ .tlm-shop-lux .tlm-hero h1{font-size:21px!important}
+ .tlm-shop-lux .tlm-hero-eyebrow{font-size:9px;letter-spacing:2px;margin-bottom:10px}
+ .tlm-shop-lux #tlmTrustBar{grid-template-columns:repeat(auto-fit,minmax(92px,1fr));gap:6px}
+ .tlm-shop-lux #tlmTrustBar .tlm-trust-item{font-size:11px;padding:8px 5px;min-height:45px}
+ .tlm-shop-lux #tlmKnowledgeHome{padding:13px!important}
+ .tlm-shop-lux #productGrid{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:9px!important}
+ .tlm-shop-lux #productGrid .card-body{padding:9px!important}
+ .tlm-shop-lux #productGrid .product-title{font-size:12px}
+ .tlm-shop-lux #productGrid .tlm-price-pill{font-size:11px;padding:5px}
+ .tlm-shop-lux .tlm-catalog-state{padding:20px 12px!important}
+ .tlm-shop-lux #cartModal{padding:5px!important}
+ .tlm-shop-lux #cartModal .modal-content{max-height:calc(100dvh - 10px)!important;border-radius:14px}
+ .tlm-shop-lux .tlm-shop-cart-head{padding:10px 12px;flex-wrap:wrap}
+ .tlm-shop-lux .tlm-shop-cart-head h3{flex:1}
+ .tlm-shop-lux .tlm-shop-cart-head #checkoutStepIndicator{order:4;flex-basis:100%}
+ .tlm-shop-lux .tlm-shop-cart-scroll{padding:13px}
+ .tlm-shop-lux #checkoutStickyFooterBar{padding:10px 12px max(10px,env(safe-area-inset-bottom))!important;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px!important}
+ .tlm-shop-lux #btnSubmitOrder{width:100%!important;font-size:12px!important;padding:8px!important}
+ .tlm-shop-lux #tlmCheckoutMemberPanel>div{flex-wrap:wrap;min-width:0}
+}
+.tlm-shop-lux .tlm-shop-cart-head h3{order:1;flex:0 1 auto}
+.tlm-shop-lux .tlm-shop-cart-head #tlmCheckoutBackBtn{order:0}
+.tlm-shop-lux .tlm-shop-cart-head #checkoutStepIndicator{order:2;flex:1}
+.tlm-shop-lux .tlm-shop-cart-head .modal-close{order:3;margin-left:auto!important}
+.tlm-shop-lux #cartModal.shop-cart-empty #checkoutFormSection,
+.tlm-shop-lux #cartModal.tlm-checkout-step-2 #tlmCheckoutMemberPanel{display:none!important}
+.tlm-shop-lux #cartModal.shop-cart-empty #checkoutStickyFooterBar{display:none!important}
+.tlm-shop-lux #cartModal.shop-cart-empty .tlm-shop-cart-scroll{flex:0 1 auto}
+.tlm-shop-lux .tlm-header-actions svg{width:21px;height:21px}
+.tlm-shop-lux #productGrid .tlm-catalog-state{margin-bottom:10px}
+@media(max-width:600px){
+ .tlm-shop-lux .tlm-shop-cart-head h3{flex:1}
+ .tlm-shop-lux .tlm-shop-cart-head #checkoutStepIndicator{order:4;flex-basis:100%}
+}
