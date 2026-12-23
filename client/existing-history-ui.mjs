@@ -1,15 +1,15 @@
 // Read-only owner history mounted into the original Orders and Members panels.
 // No legacy Firebase, no mutation handlers, no persisted customer data.
 const ORIGIN='https://www.tolimolimyanmar.com',MAX_PAGES=200;
-export function installHistoryUi({target,doc,getIdToken,transport=fetch,onNotice=()=>{},confirmIdentity=()=>false}){
+export function installHistoryUi({target,doc,getIdToken,transport=fetch,onNotice=()=>{},confirmIdentity=()=>false,onNewOrder,onWaybill,onOpenHistorical}){
  if(target?.location?.origin!==ORIGIN||typeof getIdToken!=='function')return null;
  const orders=doc.getElementById('adminOrdersContainer'),members=doc.getElementById('adminMembersListContainer'),search=doc.getElementById('adminOrderSearchInput');
  if(!orders||!members||!search)return null;
  const customers=doc.getElementById('adminCustomerContainer'),customerSearch=doc.getElementById('adminCustomerSearchInput'),exportButton=doc.querySelector('#customersTab button');
  const analytics=doc.getElementById('analyticsTab'),analyticsRoot=doc.getElementById('analyticsOrdersBreakdown');
- let generation=0,history=[],memberRows=[],contactOrders=[],reportRows=[],currentToken=null,reportMode='all';
+ let generation=0,history=[],memberRows=[],contactOrders=[],reportRows=[],currentToken=null,reportMode='all',orderScope='work',orderStage='all',orderFrom='',orderTo='',orderTown='',orderCarrier='',customerSegment='all';
  function elem(parent,tag,text){const el=doc.createElement(tag);if(text!==undefined)el.textContent=String(text);parent.append(el);return el;}
- function clear(){generation++;history=[];memberRows=[];contactOrders=[];reportRows=[];currentToken=null;clearReport();orders.replaceChildren();members.replaceChildren();customers?.replaceChildren();if(customerSearch)customerSearch.value='';if(exportButton)exportButton.disabled=true;for(const b of orderExportButtons)b.disabled=true;search.value='';}
+ function clear(){generation++;history=[];memberRows=[];contactOrders=[];reportRows=[];currentToken=null;clearReport();if(orderTools){orderTools.replaceChildren();orderTools.hidden=true;}if(customerTools){customerTools.replaceChildren();customerTools.hidden=true;}orders.replaceChildren();members.replaceChildren();customers?.replaceChildren();if(customerSearch)customerSearch.value='';orderScope='work';orderStage='all';orderFrom=orderTo=orderTown=orderCarrier='';customerSegment='all';if(exportButton)exportButton.disabled=true;for(const b of orderExportButtons)b.disabled=true;search.value='';}
  async function send(command,token){
   const r=await transport('/api/business/admin',{method:'POST',headers:{'Authorization':'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify(command),cache:'no-store',credentials:'same-origin',redirect:'error'});
   const body=await r.json();if(!r.ok||!body.ok)throw Error('owner_history_unconfirmed');return body;
@@ -22,13 +22,47 @@ export function installHistoryUi({target,doc,getIdToken,transport=fetch,onNotice
    if(r.next===null)return all;if(r.next===cursor||!r.rows.length)throw Error('history_cursor_invalid');cursor=r.next;
   }throw Error('history_page_limit');
  }
+ const action=(parent,label,fn,cls='btn-secondary')=>{const b=elem(parent,'button',label);b.type='button';b.className=cls;b.onclick=fn;return b;};
+ const choice=(parent,label,values,current,change)=>{const l=elem(parent,'label',label+' '),el=elem(l,'select');for(const [value,title] of values){const o=elem(el,'option',title);o.value=value;}el.value=current;el.onchange=()=>change(el.value);return el;};
+ const sortRecent=(a,b)=>(orderMillis(b)||0)-(orderMillis(a)||0)||String(b.orderId).localeCompare(String(a.orderId));
+ const stages={pending:'လက်ခံရရှိ / ထုပ်ပိုးရန်',packed:'ထုပ်ပိုးပြီး',dispatched:'ပို့ဆောင်ရေးသို့ လွှဲပြီး',delivered:'လက်ခံရရှိပြီး',cod_due:'COD ငွေရရန်',settled:'စာရင်းရှင်းပြီး',returned:'Return / Cancel',review:'ပြန်စစ်ရန်'};
+ const orderMillis=r=>Number.isSafeInteger(r.timestamp)?r.timestamp:typeof r.date==='string'&&/^\d{4}-\d{2}-\d{2}T.*(?:Z|[+-]\d{2}:\d{2})$/.test(r.date)&&Number.isFinite(Date.parse(r.date))?Date.parse(r.date):orderDay(r)?Date.parse(orderDay(r)+'T00:00:00+06:30'):0;
+ function displayDate(r){const d=orderDay(r);if(!d)return '—';const [y,m,day]=d.split('-');const t=Number.isSafeInteger(r.timestamp)?r.timestamp:typeof r.date==='string'&&/T.*(?:Z|[+-]\d{2}:\d{2})$/.test(r.date)?Date.parse(r.date):null;return day+'/'+m+'/'+y+(Number.isFinite(t)&&t>0?' · '+new Date(t).toLocaleTimeString('en-GB',{timeZone:'Asia/Yangon',hour:'2-digit',minute:'2-digit'}):'');}
+ const oldReview=r=>r.historical&&['pending','review'].includes(r.category);
+ const stage=r=>r.category==='returned'?'returned':r.category==='review'||oldReview(r)?'review':r.category==='new_settled'||r.category==='historical_settled'?'settled':r.activeStatus==='packed'?'packed':r.activeStatus==='dispatched'?'dispatched':r.activeStatus==='delivered'?'delivered':r.activeStatus==='pending'?'pending':'review';
+ const due=r=>!r.historical&&r.payment==='COD'&&['dispatched','delivered'].includes(r.activeStatus)&&r.paymentState==='collect_on_delivery'&&Number.isSafeInteger(r.total)&&r.total>0&&r.received===0&&r.category!=='review'&&r.category!=='returned';
+ const scopeRows=scope=>reportRows.filter(r=>scope==='all'||scope==='archive'&&r.historical||scope==='new'&&!r.historical||scope==='review'&&oldReview(r)||scope==='work'&&(oldReview(r)||!r.historical&&!['new_settled','returned'].includes(r.category)));
+ const statusMatch=(r,k)=>k==='all'||k==='cod_due'&&due(r)||k!=='cod_due'&&stage(r)===k;
+ function ordersFiltered(){const q=search.value.trim().toLocaleLowerCase();return scopeRows(orderScope).filter(r=>statusMatch(r,orderStage)&&[r.orderId,r.name,r.phone,r.township,r.deliveryService].some(v=>String(v??'').toLocaleLowerCase().includes(q))&&(!orderFrom||((orderDay(r)??'')>=orderFrom))&&(!orderTo||((orderDay(r)??'9999-12-31')<=orderTo))&&(!orderTown||r.township===orderTown)&&(!orderCarrier||r.deliveryService===orderCarrier)).sort((a,b)=>Number(a.historical)-Number(b.historical)||sortRecent(a,b));}
+ let orderTools=null;
+ function buildOrderTools(){if(orderTools)return;orderTools=doc.createElement('section');orderTools.id='verifiedOrdersTools';orderTools.className='tlm-work-tools';orderTools.hidden=true;orders.before(orderTools);}
  function showOrders(){
-  orders.replaceChildren();const heading=elem(orders,'h4','အရောင်းမှတ်တမ်းဟောင်းများ ('+history.length+')');
-  const term=search.value.trim().toLocaleLowerCase(),matches=history.filter(x=>[x.orderId,x.customer,x.phone].some(v=>String(v??'').toLocaleLowerCase().includes(term)));
-  const table=elem(orders,'table'),head=elem(table,'thead'),row=elem(head,'tr');for(const x of ['Order ID','ဝယ်သူ','ရက်စွဲ','ငွေ','အခြေအနေ',''])elem(row,'th',x);const body=elem(table,'tbody');
-  for(const item of matches){
-   const tr=elem(body,'tr');for(const val of [item.orderId,item.customer,item.date,Number.isSafeInteger(item.total)?item.total.toLocaleString()+' Ks':'—',item.reviewedStatus??item.historicalStatus])elem(tr,'td',val??'');
-   const b=elem(elem(tr,'td'),'button','အသေးစိတ်');b.type='button';b.addEventListener('click',()=>detail(item.orderId));
+  orders.replaceChildren();buildOrderTools();orderTools.replaceChildren();orderTools.hidden=!currentToken;if(!currentToken)return;
+  const quick=elem(orderTools,'div');quick.className='tlm-work-fields';
+  const pending=reportRows.filter(r=>!r.historical&&stage(r)==='pending'),unpaid=reportRows.filter(due),old=reportRows.filter(oldReview),returns=reportRows.filter(r=>stage(r)==='returned');
+  for(const [label,rows,amount,description] of [['ထုပ်ပိုးရန် / Pending',pending,false,'စနစ်သစ်'],['COD ငွေရရန်',unpaid,true,'စနစ်သစ် ပို့ပြီး ငွေမရသေး'],['အဟောင်း ပြန်စစ်ရန်',old,true,'မှတ်တမ်းတန်ဖိုးသာ'],['Return / Cancel',returns,false,'သမိုင်းဟောင်း + စနစ်သစ်']]){const box=elem(quick,'div');box.className='tlm-work-stat';elem(box,'small',label);elem(box,'strong',rows.length+' ခု'+(amount?' · '+(rows.every(r=>money(r.total))?ks(rows.reduce((n,r)=>n+r.total,0)):'တန်ဖိုးစစ်ရန်'):''));elem(box,'small',description);}
+  const scopeList=[['work','လုပ်ဆောင်ရန်'],['new','အော်ဒါအသစ်'],['review','အဟောင်း ပြန်စစ်ရန်'],['archive','Archive / စာရင်းဟောင်း'],['all','အားလုံး']];
+  const summary=elem(orderTools,'div');summary.className='tlm-work-chips';for(const [k,label] of scopeList){const b=action(summary,label+' ('+scopeRows(k).length+')',()=>{orderScope=k;orderStage='all';showOrders();});b.setAttribute('aria-pressed',String(orderScope===k));}
+  const statusBar=elem(orderTools,'div');statusBar.className='tlm-work-chips';for(const [key,label] of [['all','အခြေအနေအားလုံး'],...Object.entries(stages)]){const b=action(statusBar,label+' ('+scopeRows(orderScope).filter(r=>statusMatch(r,key)).length+')',()=>{orderStage=key;showOrders();});b.setAttribute('aria-pressed',String(orderStage===key));}
+  const fields=elem(orderTools,'div');fields.className='tlm-work-fields';
+  const dateField=(label,value,fn)=>{const x=elem(elem(fields,'label',label),'input');x.type='date';x.value=value;x.onchange=()=>fn(x.value);return x;};
+  dateField('ရက်မှ',orderFrom,v=>{orderFrom=v;showOrders();});dateField('ရက်အထိ',orderTo,v=>{orderTo=v;showOrders();});
+  const unique=(name)=>[...new Set(reportRows.map(r=>r[name]).filter(Boolean))].sort((a,b)=>a.localeCompare(b));
+  choice(fields,'မြို့နယ်',[['','အားလုံး'],...unique('township').map(v=>[v,v])],orderTown,v=>{orderTown=v;showOrders();});
+  choice(fields,'Deli',[['','အားလုံး'],...unique('deliveryService').map(v=>[v,v])],orderCarrier,v=>{orderCarrier=v;showOrders();});
+  action(fields,'စစ်ထုတ်မှု ရှင်းမည်',()=>{search.value='';orderStage='all';orderFrom=orderTo=orderTown=orderCarrier='';showOrders();});
+  const matches=ordersFiltered();elem(orders,'h4','ရွေးချယ်ထားသော အော်ဒါ '+matches.length+' ခု · စာရင်းဟောင်း '+history.length+' ခု သီးခြားရှိပါသည်။');
+  const historicalOld=matches.filter(r=>r.historical),newRows=matches.filter(r=>!r.historical);
+  elem(orders,'p','ငွေဝင်အမှန်နှင့် စာရင်းဟောင်း မှတ်တမ်းတန်ဖိုး သီးခြားဖြစ်ပါသည်။ အရင် Pending အော်ဒါကို မစစ်မချင်း ငွေရှင်းပြီးဟု မတွက်ပါ။');
+  const table=elem(orders,'table'),head=elem(table,'thead'),row=elem(head,'tr');for(const x of ['စဉ်','Order ID / ရက်စွဲ','ဝယ်သူ','မြို့နယ် / Deli','မှတ်တမ်းတန်ဖိုး','အခြေအနေ','လုပ်ဆောင်ရန်'])elem(row,'th',x);const body=elem(table,'tbody');
+  for(const [i,r] of matches.entries()){
+   const tr=elem(body,'tr');elem(tr,'td',matches.length-i);
+   const id=elem(tr,'td');elem(id,'strong',r.orderId);elem(id,'small',displayDate(r)).style.display='block';elem(id,'small',r.historical?'Archive':'စနစ်သစ်').style.display='block';
+   elem(tr,'td',r.name||'—');const location=elem(tr,'td',r.township||'—');if(r.deliveryService)elem(location,'small',r.deliveryService).style.display='block';elem(tr,'td',ks(r.total));
+   const st=elem(tr,'td');const badge=elem(st,'span',stages[stage(r)]);badge.className='tlm-work-status';badge.dataset.state=stage(r);
+   if(r.historical){const old=history.find(x=>x.orderId===r.orderId);if(old)elem(st,'small',old.reviewedStatus??old.historicalStatus).style.display='block';}else if(due(r))elem(st,'small','COD ငွေကျန် · '+ks(r.total)).style.display='block';
+   const cell=elem(tr,'td');cell.className='tlm-work-actions';
+   if(r.historical)action(cell,'အသေးစိတ် / ပြန်စစ်',()=>detail(r.orderId));else if(onNewOrder){action(cell,'အခြေအနေ / အသေးစိတ်',()=>onNewOrder(r.orderId));if(onWaybill&&['pending','packed','dispatched'].includes(r.activeStatus)&&r.category!=='review'&&(r.payment==='COD'&&r.paymentState==='collect_on_delivery'||r.payment!=='COD'&&r.paymentState==='prepaid_verified'))action(cell,'Waybill စစ်မည်',()=>onWaybill(r.orderId));}
   }
   if(!matches.length)elem(orders,'p','ကိုက်ညီသည့် မှတ်တမ်း မရှိပါ။');
  }
@@ -37,30 +71,44 @@ export function installHistoryUi({target,doc,getIdToken,transport=fetch,onNotice
   for(const x of ['Member','အမည်','ဖုန်း','Wallet','Points','အရောင်းအကြိမ်','စုစုပေါင်း','Account'])elem(header,'th',x);const body=elem(table,'tbody');
   for(const item of memberRows){const row=elem(body,'tr');for(const x of [item.memberCode,item.name,item.phone,item.walletCredit,item.points,item.orderCount,item.totalSpent])elem(row,'td',x??'—');const b=elem(elem(row,'td'),'button','အကောင့်ချိတ်ရန်');b.type='button';b.onclick=()=>reviewMember(item.memberCode);}
  }
- // Exact name + phone grouping only; do not merge two different contacts by phone alone.
- function directory(){
+ // Exact name + phone grouping only; do not merge two different contacts
+ // by phone alone. Keep individual member balances separate.
+ function directoryAll(){
   const rows=new Map(),clean=v=>typeof v==='string'?v.trim():'';
-  const get=(name,phone,unique)=>{name=clean(name);phone=clean(phone);const k=JSON.stringify(name&&phone?[name,phone]:['unmatched',unique]);if(!rows.has(k))rows.set(k,{name,phone,old:0,new:0,members:[]});return rows.get(k);};
-  for(const x of contactOrders){const r=get(x.name,x.phone,x.orderId);if(x.historical)r.old++;else r.new++;}
+  const get=(name,phone,unique)=>{name=clean(name);phone=clean(phone);const k=JSON.stringify(name&&phone?[name,phone]:['unmatched',unique]);if(!rows.has(k))rows.set(k,{name,phone,old:0,new:0,members:[],orders:[]});return rows.get(k);};
+  for(const x of reportRows){const r=get(x.name,x.phone,x.orderId);if(x.historical)r.old++;else r.new++;r.orders.push(x);}
   for(const x of memberRows)get(x.name,x.phone,x.memberCode).members.push(x.memberCode);
-  const term=(customerSearch?.value??'').trim().toLocaleLowerCase();
-  return [...rows.values()].filter(x=>[x.name,x.phone,...x.members].some(v=>v.toLocaleLowerCase().includes(term)));
+  return [...rows.values()].map(r=>{const sorted=r.orders.slice().sort(sortRecent),complete=sorted.filter(x=>['historical_settled','new_settled'].includes(x.category)),recorded=complete.filter(x=>x.historical),fresh=complete.filter(x=>!x.historical);return {...r,orders:sorted,last:complete[0]??null,completed:complete.length,oldValue:recorded.reduce((n,x)=>n+(money(x.total)?x.total:0),0),newCash:fresh.reduce((n,x)=>n+(money(x.received)&&money(x.refunded)?Math.max(0,x.received-x.refunded):0),0),pending:sorted.filter(x=>['pending','review','paid_awaiting_fulfillment'].includes(x.category)).length,returned:sorted.filter(x=>x.category==='returned').length};}).sort((a,b)=>orderMillis(b.last??{})-orderMillis(a.last??{})||a.name.localeCompare(b.name));
  }
+ const segments={all:'ဝယ်သူအားလုံး',new:'တစ်ကြိမ် ဝယ်သူ',repeat:'ပုံမှန် / ၂ ကြိမ်နှင့်အထက်',inactive:'ရက် ၉၀ ကျော် မဝယ်ဖြစ်သူ',none:'အပြီးသတ်ရောင်းချမှု မရှိသေး'};
+ const segmentMatch=(r,k)=>k==='all'||k==='new'&&r.completed===1||k==='repeat'&&r.completed>=2||k==='inactive'&&r.last&&orderMillis(r.last)>0&&(Date.now()-orderMillis(r.last))/86400000>=90||k==='none'&&r.completed===0;
+ function directory(){const q=(customerSearch?.value??'').trim().toLocaleLowerCase();return directoryAll().filter(r=>segmentMatch(r,customerSegment)&&[r.name,r.phone,...r.members].some(v=>v.toLocaleLowerCase().includes(q)));}
+ const maskPhone=p=>!p?'—':p.length<5?'••••':p.slice(0,2)+'••••'+p.slice(-4);
+ let customerTools=null;
+ function buildCustomerTools(){if(!customers||customerTools)return;customerTools=doc.createElement('section');customerTools.id='verifiedCustomerTools';customerTools.className='tlm-work-chips';customerTools.hidden=true;customers.before(customerTools);}
  function showCustomers(){
-  if(!customers)return;customers.replaceChildren();const rows=directory();
-  elem(customers,'p','မှတ်တမ်းအရ ဝယ်သူ '+rows.length+' ဦး · အမည်နှင့် ဖုန်းတူမှသာ တစ်စုတည်းပြသည်။');
-  const body=elem(elem(customers,'table'),'tbody'),h=elem(body,'tr');for(const x of ['အမည်','ဖုန်း','အော်ဒါဟောင်း','အော်ဒါအသစ်','Member'])elem(h,'th',x);
-  for(const x of rows){const r=elem(body,'tr');for(const v of [x.name,x.phone,x.old,x.new,x.members.join(', ')])elem(r,'td',v||v===0?v:'—');}
+  if(!customers)return;customers.replaceChildren();buildCustomerTools();customerTools.replaceChildren();customerTools.hidden=!currentToken;if(!currentToken)return;const all=directoryAll(),rows=directory();
+  for(const [k,label] of Object.entries(segments)){const b=action(customerTools,label+' ('+all.filter(r=>segmentMatch(r,k)).length+')',()=>{customerSegment=k;showCustomers();});b.setAttribute('aria-pressed',String(customerSegment===k));}
+  elem(customers,'p','ဝယ်သူ '+rows.length+' / '+all.length+' ဦး · အမည်နှင့် ဖုန်းတူမှသာ တစ်စုတည်းပြသည်။');
+  const body=elem(elem(customers,'table'),'tbody'),h=elem(body,'tr');for(const x of ['စဉ်','အမည် / Profile','ဖုန်း','အော်ဒါဟောင်း','အော်ဒါအသစ်','အပြီးသတ်နောက်ဆုံးရက်','Member'])elem(h,'th',x);
+  for(const [i,x] of rows.entries()){const r=elem(body,'tr');elem(r,'td',rows.length-i);action(elem(r,'td'),x.name||'အမည်မပါ',()=>showProfile(x));elem(r,'td',maskPhone(x.phone));elem(r,'td',x.old);elem(r,'td',x.new);elem(r,'td',x.last?displayDate(x.last):'—');elem(r,'td',x.members.join(', ')||'—');}
+ }
+ function showProfile(x){if(!currentToken||!customers)return;customers.querySelector('[data-customer-profile]')?.remove();const panel=doc.createElement('section');panel.dataset.customerProfile='true';panel.className='tlm-work-profile';customers.prepend(panel);elem(panel,'h4',x.name||'အမည်မပါသော ဝယ်သူ');action(panel,'Profile ပိတ်မည်',()=>panel.remove());
+  const phone=elem(panel,'p','ဖုန်း: '+maskPhone(x.phone));if(x.phone){const reveal=action(panel,'ဖုန်းအပြည့်အစုံ ကြည့်မည်',async()=>{const t=currentToken;if(!t||await getIdToken()!==t||!panel.isConnected)return;const shown=reveal.dataset.shown==='yes';phone.textContent='ဖုန်း: '+(shown?maskPhone(x.phone):x.phone);reveal.dataset.shown=shown?'no':'yes';reveal.textContent=shown?'ဖုန်းအပြည့်အစုံ ကြည့်မည်':'ဖုန်း ဖျောက်မည်';});}
+  const facts=elem(panel,'div');facts.className='tlm-work-fields';for(const [label,val] of [['အော်ဒါစုစုပေါင်း',x.orders.length+' ခု'],['အပြီးသတ် နောက်ဆုံးရက်',x.last?displayDate(x.last):'—'],['စာရင်းဟောင်း အပြီးသတ် မှတ်တမ်းတန်ဖိုး',ks(x.oldValue)],['စနစ်သစ် အပြီးသတ် အတည်ပြုငွေ (Refund နုတ်ပြီး)',ks(x.newCash)],['Pending / ပြန်စစ်ရန်',x.pending+' ခု'],['Return / Cancel',x.returned+' ခု']]){const card=elem(facts,'div');card.className='tlm-work-stat';elem(card,'small',label);elem(card,'strong',val);}
+  elem(panel,'p','သမိုင်းဟောင်းတန်ဖိုးသည် မူလမှတ်တမ်းအရသာ ဖြစ်ပြီး အမှန်တကယ်ငွေဝင်အဖြစ် ထပ်မတွက်ပါ။');
+  for(const code of x.members){const m=memberRows.find(v=>v.memberCode===code);if(!m)continue;const box=elem(panel,'div');box.className='tlm-work-stat';elem(box,'strong',m.memberCode+' · VIP '+(m.vipTier==='disabled'?'စနစ်ပိတ်':m.vipTier??m.manualTier??'ပြန်စစ်ရန်'));elem(box,'p','Wallet '+(money(m.walletCredit)?ks(m.walletCredit):'—')+' · Points '+(money(m.points)?m.points.toLocaleString('en-US'):'—'));if(x.members.length>1)elem(box,'small','Member အကောင့်တစ်ခုချင်းစီ သီးခြားပြသထားသည်။');}
+  const table=elem(panel,'table'),head=elem(elem(table,'thead'),'tr');for(const label of ['စဉ်','ရက် / Order ID','အခြေအနေ','တန်ဖိုး','လုပ်ဆောင်ရန်'])elem(head,'th',label);const body=elem(table,'tbody');for(const [i,o] of x.orders.entries()){const tr=elem(body,'tr');elem(tr,'td',x.orders.length-i);const cell=elem(tr,'td',displayDate(o));elem(cell,'small',o.orderId).style.display='block';elem(tr,'td',stages[stage(o)]);elem(tr,'td',ks(o.total));action(elem(tr,'td'),'အော်ဒါကြည့်မည်',()=>{if(o.historical){onOpenHistorical?.();detail(o.orderId);}else onNewOrder?.(o.orderId);});}panel.scrollIntoView({block:'start'});
  }
  function csvCell(v){let x=String(v??'');if(/^[=+@\-\t\r\n]/.test(x.trimStart())||/^[\t\r\n]/.test(x))x="'"+x;return '"'+x.replaceAll('"','""')+'"';}
  async function exportCustomers(){
   const t=currentToken,g=generation;if(!t||await getIdToken()!==t||g!==generation||t!==currentToken)return;
-  const lines=[['Name','Phone','Historical orders','New orders','Member codes'],...directory().map(x=>[x.name,x.phone,x.old,x.new,x.members.join(', ')])];
+  if(!await confirmIdentity('Customer CSV တွင် ဖုန်းနံပါတ်အပြည့် ပါဝင်မည်။ Owner အတွက်သာ သိမ်းမည်လား?')||await getIdToken()!==t||g!==generation)return;const lines=[['Name','Phone','Historical orders','New orders','Member codes'],...directory().map(x=>[x.name,x.phone,x.old,x.new,x.members.join(', ')])];
   const url=URL.createObjectURL(new Blob(['\ufeff'+lines.map(r=>r.map(csvCell).join(',')).join('\r\n')],{type:'text/csv;charset=utf-8'}));
   try{const a=doc.createElement('a');a.href=url;a.download='Tolimoli-Customer-Directory.csv';a.click();}finally{setTimeout(()=>URL.revokeObjectURL(url),1000);}
  }
  const orderExportButtons=[...doc.querySelectorAll('#ordersTab button')].filter(b=>/Export Orders|CSV Export/.test(b.textContent));
- async function exportOrders(){const t=currentToken,g=generation;if(!t||await getIdToken()!==t||g!==generation||t!==currentToken)return;const term=search.value.trim().toLowerCase();const matches=reportRows.filter(x=>[x.orderId,x.name,x.phone].some(v=>String(v??'').toLowerCase().includes(term)));const rows=[['Order ID','Source','Customer','Phone','Date','Status','Payment','Recorded total','New confirmed cash','New recorded refund'],...matches.map(x=>[x.orderId,x.historical?'Historical':'New',x.name,x.phone,x.date,x.category,x.payment,x.total,x.received,x.refunded])];const url=URL.createObjectURL(new Blob(['\ufeff'+rows.map(r=>r.map(csvCell).join(',')).join('\r\n')],{type:'text/csv;charset=utf-8'}));try{const a=doc.createElement('a');a.href=url;a.download='Tolimoli-Orders.csv';a.click();}finally{setTimeout(()=>URL.revokeObjectURL(url),1000);}}
+ async function exportOrders(){const t=currentToken,g=generation;if(!t||await getIdToken()!==t||g!==generation||t!==currentToken)return;const matches=ordersFiltered();const rows=[['Order ID','Source','Customer','Phone','Date','Status','Payment','Recorded total','New confirmed cash','New recorded refund'],...matches.map(x=>[x.orderId,x.historical?'Historical':'New',x.name,x.phone,x.date,x.category,x.payment,x.total,x.received,x.refunded])];const url=URL.createObjectURL(new Blob(['\ufeff'+rows.map(r=>r.map(csvCell).join(',')).join('\r\n')],{type:'text/csv;charset=utf-8'}));try{const a=doc.createElement('a');a.href=url;a.download='Tolimoli-Orders.csv';a.click();}finally{setTimeout(()=>URL.revokeObjectURL(url),1000);}}
  for(const b of orderExportButtons){b.disabled=true;b.removeAttribute('onclick');b.onclick=exportOrders;if(b.textContent.includes('Export Orders'))b.textContent='Export Orders (CSV)';}
  if(customerSearch){customerSearch.removeAttribute('oninput');customerSearch.addEventListener('input',showCustomers);}
  if(exportButton){exportButton.removeAttribute('onclick');exportButton.disabled=true;exportButton.onclick=()=>exportCustomers();}
@@ -73,7 +121,7 @@ export function installHistoryUi({target,doc,getIdToken,transport=fetch,onNotice
  const mmDay=ms=>new Date(ms+23400000).toISOString().slice(0,10);
  function orderDay(r){
   if(Number.isSafeInteger(r.timestamp))return mmDay(r.timestamp);
-  const str=String(r.date??'').trim(),iso=/^(\d{4})-(\d{2})-(\d{2})(?:$|[ T])/.exec(str),dmy=/^(\d{1,2})[-/](\d{1,2})[-/](\d{4})(?:$|[ ,T])/.exec(str);
+  const str=String(r.date??'').trim();if(/^\d{4}-\d{2}-\d{2}T.*(?:Z|[+-]\d{2}:\d{2})$/.test(str)&&Number.isFinite(Date.parse(str)))return mmDay(Date.parse(str));const iso=/^(\d{4})-(\d{2})-(\d{2})(?:$|[ T])/.exec(str),dmy=/^(\d{1,2})[-/](\d{1,2})[-/](\d{4})(?:$|[ ,T])/.exec(str);
   if(!iso&&!dmy)return null;const [y,m,d]=iso?[+iso[1],+iso[2],+iso[3]]:[+dmy[3],+dmy[2],+dmy[1]];
   const dt=new Date(Date.UTC(y,m-1,d));return y>=2000&&y<=2099&&dt.getUTCFullYear()===y&&dt.getUTCMonth()===m-1&&dt.getUTCDate()===d?dt.toISOString().slice(0,10):null;
  }
@@ -143,17 +191,29 @@ export function installHistoryUi({target,doc,getIdToken,transport=fetch,onNotice
   const seq=generation,token=currentToken;
   try{if(!token||await getIdToken()!==token)throw Error('owner_changed');const d=await send({type:'history_order_detail',orderId:id},token);if(seq!==generation)return;if(await getIdToken()!==token)throw Error('owner_changed');
    if(d.order?.id!==id)throw Error('order_mismatch');
-   orders.querySelector('[data-history-detail]')?.remove();const section=elem(orders,'section');section.dataset.historyDetail='true';elem(section,'h4',id);const close=elem(section,'button','ပိတ်မည်');close.type='button';close.addEventListener('click',()=>section.remove());
+   orders.querySelector('[data-history-detail]')?.remove();const section=doc.createElement('section');orders.prepend(section);section.dataset.historyDetail='true';section.className='tlm-work-profile';elem(section,'h4',id);const close=elem(section,'button','ပိတ်မည်');close.type='button';close.addEventListener('click',()=>section.remove());
    for(const [label,value] of [['ဝယ်သူ',d.order.customer],['ဖုန်း',d.order.phone],['လိပ်စာ',d.order.address],['ငွေချေမှု',d.order.payment],['စုစုပေါင်း',d.order.total],['မူလအခြေအနေ',d.order.status],['ပြန်စစ်အခြေအနေ',d.reviewedStatus]])elem(section,'p',label+': '+String(value??'—'));
    for(const item of d.order.items??[])elem(section,'p',String(item.name??item.id??'')+' × '+String(item.qty??'—'));
+   if(d.reviewDisposition==='deferred_pending'&&d.version===-1&&/pending|အော်ဒါလက်ခံရရှိ/iu.test(String(d.order.status??''))){
+    const reviewBox=elem(section,'div');reviewBox.className='tlm-work-stat';elem(reviewBox,'h4','အရောင်းဟောင်း ပြန်စစ်၍ ပိတ်မည်');
+    elem(reviewBox,'p','ယခင်စနစ်တွင် အပြီးသတ်စာရင်းရှင်းပြီး သို့မဟုတ် ပြန်ရောက်ပြီးသား ဖြစ်မှသာ သုံးပါ။ လက်ရှိ Stock၊ Wallet၊ Points နှင့် ငွေစာရင်းကို မပြောင်းပါ။ ပို့ဆောင်နေဆဲအော်ဒါကို မပိတ်ပါနှင့်။');
+    let resolution='';choice(reviewBox,'အရင်က အခြေအနေ',[['','ရွေးချယ်ပါ'],['settled_before_opening','ယခင်က စာရင်းရှင်းပြီး'],['returned_before_opening','ယခင်က ပစ္စည်းပြန်ရောက်ပြီး']],resolution,v=>resolution=v);
+    const evidence=elem(elem(reviewBox,'label','ပြန်စစ်ထားသော မှတ်ချက် / အထောက်အထား'),'textarea');evidence.rows=2;evidence.maxLength=400;evidence.setAttribute('aria-label','အရောင်းဟောင်း ပြန်စစ်မှတ်ချက်');
+    const checked=elem(elem(reviewBox,'label','ယခင်စနစ်တွင် အပြီးတွက်ပြီးသားဖြစ်ကြောင်း အတည်ပြုပါသည်။ '),'input');checked.type='checkbox';
+    const save=action(reviewBox,'အရောင်းဟောင်း အခြေအနေ သိမ်းမည်',async()=>{if(save.disabled||!section.isConnected||seq!==generation||token!==currentToken||await getIdToken()!==token)return;if(!resolution||!evidence.value.trim()||!checked.checked){onNotice('ယခင်စာရင်း အထောက်အထားနှင့် အတည်ပြုချက် ထည့်ပါ။');return;}if(!await confirmIdentity('အော်ဒါဟောင်း '+id+' ကို ရွေးထားသည့် ယခင်အခြေအနေအဖြစ် အတည်ပြုမည်။ ငွေ/Stock အသစ် မပြောင်းပါ။'))return;save.disabled=true;
+     try{const cmd={id:'OP-'+Array.from(crypto.getRandomValues(new Uint8Array(16)),x=>x.toString(16).padStart(2,'0')).join(''),type:'legacy_close_historical',orderId:id,expectedVersion:d.version,resolution,confirmedPreviouslyAccounted:true,evidence:evidence.value.trim()};await send(cmd,token);if(seq!==generation||token!==currentToken)return;await load();onNotice('အရောင်းဟောင်း ပြန်စစ်ချက် အတည်ပြု သိမ်းပြီးပါပြီ။');await detail(id);}catch{if(seq===generation&&token===currentToken){onNotice('ပြန်စစ်ချက် အတည်မပြုနိုင်သေးပါ။ အော်ဒါကို ပြန်ဖတ်မည်။');await load();await detail(id);}}finally{save.disabled=false;}
+    },'btn-gold');
+   }
+   section.scrollIntoView({block:'start'});
   }catch{if(seq===generation){clear();onNotice('ပိုင်ရှင်အကောင့် ပြန်အတည်ပြုရန် လိုပါသည်။');}}
  }
  async function load(){
+  const previous=currentToken,filters={orderScope,orderStage,orderFrom,orderTo,orderTown,orderCarrier,customerSegment,search:search.value,customerSearch:customerSearch?.value??''};
   clear();const seq=generation;
   try{const token=await getIdToken();if(!token)throw Error('owner_required');
-   const [o,m,c,r]=await Promise.all([pages('history_orders',token),pages('history_members',token),customers?pages('customer_orders',token):Promise.resolve([]),analytics?pages('sales_report_rows',token):Promise.resolve([])]);
+   const [o,m,r]=await Promise.all([pages('history_orders',token),pages('history_members',token),pages('sales_report_rows',token)]);
    if(seq!==generation)return false;if(await getIdToken()!==token)throw Error('owner_changed');
-   currentToken=token;history=o;memberRows=m;contactOrders=c;reportRows=r;showOrders();showMembers();showCustomers();showReport();if(reportExport){reportExport.disabled=false;reportExport.removeAttribute('aria-disabled');}if(exportButton){exportButton.disabled=false;exportButton.removeAttribute('aria-disabled');}for(const b of orderExportButtons){b.disabled=false;b.removeAttribute('aria-disabled');}return true;
+   currentToken=token;history=o;memberRows=m;reportRows=r;if(previous===token){({orderScope,orderStage,orderFrom,orderTo,orderTown,orderCarrier,customerSegment}=filters);search.value=filters.search;if(customerSearch)customerSearch.value=filters.customerSearch;}showOrders();showMembers();showCustomers();showReport();if(reportExport){reportExport.disabled=false;reportExport.removeAttribute('aria-disabled');}if(exportButton){exportButton.disabled=false;exportButton.removeAttribute('aria-disabled');}for(const b of orderExportButtons){b.disabled=false;b.removeAttribute('aria-disabled');}return true;
   }catch{if(seq===generation){clear();onNotice('စာရင်းအဟောင်းများ ဖတ်ခွင့် အတည်မပြုနိုင်သေးပါ။');}return false;}
  }
  search.removeAttribute('oninput');search.addEventListener('input',showOrders);
