@@ -6,7 +6,7 @@ import {BUSINESS_ORIGIN,BUSINESS_SCOPE,releaseActive} from './release-gate.mjs';
 import {candidateHold} from '../m810/lib/cutover-hold.mjs';
 const headers={'Cache-Control':'private, no-store, max-age=0','X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer'};
 const no=(status,code)=>Response.json({ok:false,code},{status,headers});
-const businessPaths=new Set(['/api/business/guest','/api/business/identity','/api/business/quote','/api/business/checkout','/api/business/recover','/api/business/admin','/api/business/payment-proof','/api/business/catalog','/api/business/receipt','/api/business/policy','/api/business/member','/api/business/chat','/api/business/chat-media','/api/business/notifications','/api/business/news']);
+const businessPaths=new Set(['/api/business/guest','/api/business/identity','/api/business/quote','/api/business/checkout','/api/business/recover','/api/business/admin','/api/business/payment-proof','/api/business/catalog','/api/business/receipt','/api/business/policy','/api/business/member','/api/business/chat','/api/business/chat-media','/api/business/notifications','/api/business/news','/api/business/browse']);
 export async function productionEntry(context,options={}){
  const {request,env}=context,u=new URL(request.url);
  if(u.origin!==BUSINESS_ORIGIN)return no(404,'unavailable');
