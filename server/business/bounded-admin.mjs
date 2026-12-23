@@ -344,10 +344,14 @@ export async function boundedAdmin({db,origin,mode,actor,command:c,now=Date.now(
    if(!exact(c,['type','after'])||!(c.after===''||sid(c.after)))return no(400,'invalid_cursor');
    const isOrders=c.type==='history_orders';
    const query=isOrders?"SELECT o.id AS key,o.body,s.state FROM bo_orders o LEFT JOIN bo_legacy_state s ON o.id=s.id WHERE o.historical=1 AND o.id>? ORDER BY o.id LIMIT 51":"SELECT key,body FROM bo_documents WHERE kind='member' AND key>? ORDER BY key LIMIT 51";
-   const found=(await db.prepare(query).bind(c.after).all()).results, rows=found.slice(0,50).map(r=>{
+   const found=(await db.prepare(query).bind(c.after).all()).results;
+   let vip=null,memberConfig=null;
+   if(!isOrders){const cfg=(await db.prepare("SELECT key,body FROM bo_documents WHERE kind='config' AND key IN('shop_vip_config','shop_member_config')").all()).results;try{vip=JSON.parse(cfg.find(x=>x.key==='shop_vip_config')?.body??'null');memberConfig=JSON.parse(cfg.find(x=>x.key==='shop_member_config')?.body??'null');}catch{}}
+   const tier=v=>{if(vip?.enabled===false)return 'disabled';if(vip?.enabled!==true||!validVip(memberConfig,true)||!money(v.totalSpent)||!money(v.orderCount))return null;const qualifies=t=>v.manualTier===t||(memberConfig[t.toLowerCase()+'Target']>0&&v.totalSpent>=memberConfig[t.toLowerCase()+'Target'])||(memberConfig[t.toLowerCase()+'Orders']>0&&v.orderCount>=memberConfig[t.toLowerCase()+'Orders']);return qualifies('Platinum')?'Platinum':qualifies('Gold')?'Gold':'Silver';};
+   const rows=found.slice(0,50).map(r=>{
     const v=JSON.parse(r.body);
     if(isOrders)return {orderId:r.key,customer:v.customer??'',phone:v.phone??'',date:v.date??v.createdAtFormatted??'',total:v.total??null,payment:v.payment??'',historicalStatus:v.status??'',reviewedStatus:r.state?JSON.parse(r.state).status:null};
-    return {memberCode:r.key,name:v.name??'',phone:v.phone??'',walletCredit:v.walletCredit??null,points:v.points??null,orderCount:v.orderCount??null,totalSpent:v.totalSpent??null,manualTier:v.manualTier??null};
+    return {memberCode:r.key,name:v.name??'',phone:v.phone??'',walletCredit:v.walletCredit??null,points:v.points??null,orderCount:v.orderCount??null,totalSpent:v.totalSpent??null,manualTier:v.manualTier??null,vipTier:tier(v)};
    });
    if(!await releaseActive(db))return no(503,'release_not_active');
    return {ok:true,status:200,rows,next:found.length>50?found[49].key:null};
@@ -375,7 +379,7 @@ export async function boundedAdmin({db,origin,mode,actor,command:c,now=Date.now(
      else category='pending';
     }
     if(total===null)category='review';
-    return {orderId:r.id,historical,category,total,received,refunded,payment:String(b.payment??'').slice(0,80),name:typeof b.customer==='string'?b.customer:'',phone:typeof b.phone==='string'?b.phone:'',itemNames:Array.isArray(b.items)?b.items.slice(0,100).map(x=>String(x?.name??x?.id??'').slice(0,120)):[],township:typeof b.township==='string'?b.township.slice(0,120):'',recordedDeliveryFee:money(b.deliveryFee)&&(!Object.hasOwn(b,'deliFee')||b.deliFee===b.deliveryFee)?b.deliveryFee:!Object.hasOwn(b,'deliveryFee')&&money(b.deliFee)?b.deliFee:null,recordedItemCost:Array.isArray(b.items)&&b.items.length>0&&b.items.length<=100&&b.items.every(x=>obj(x)&&qty(x.qty)&&x.qty>0&&money(x.cost)&&Number.isSafeInteger(x.cost*x.qty))&&Number.isSafeInteger(b.items.reduce((sum,x)=>sum+x.cost*x.qty,0))?b.items.reduce((sum,x)=>sum+x.cost*x.qty,0):null,itemStats:Array.isArray(b.items)?b.items.slice(0,100).filter(x=>obj(x)&&typeof x.name==='string'&&x.name.trim()&&qty(x.qty)&&x.qty>0&&money(x.price)&&Number.isSafeInteger(x.price*x.qty)).map(x=>({name:x.name.slice(0,180),sku:typeof x.sku==='string'?x.sku.slice(0,120):'',id:typeof x.id==='string'?x.id.slice(0,120):'',qty:x.qty,price:x.price})):[],timestamp:[b.serverVerifiedAt,b.timestamp,b.createdAt].find(x=>Number.isSafeInteger(x)&&x>946684800000&&x<4102444800000)??null,date:typeof b.date==='string'?b.date.slice(0,80):''};
+    return {orderId:r.id,historical,category,total,received,refunded,activeStatus:historical?null:r.activeStatus,legacyStatus:historical?(l?.status??raw):null,deliveryService:typeof b.deliveryService==='string'?b.deliveryService.slice(0,200):typeof b.deliveryType==='string'?b.deliveryType.slice(0,200):'',paymentState:historical?null:typeof b.paymentState==='string'?b.paymentState.slice(0,80):null,payment:String(b.payment??'').slice(0,80),name:typeof b.customer==='string'?b.customer:'',phone:typeof b.phone==='string'?b.phone:'',itemNames:Array.isArray(b.items)?b.items.slice(0,100).map(x=>String(x?.name??x?.id??'').slice(0,120)):[],township:typeof b.township==='string'?b.township.slice(0,120):'',recordedDeliveryFee:money(b.deliveryFee)&&(!Object.hasOwn(b,'deliFee')||b.deliFee===b.deliveryFee)?b.deliveryFee:!Object.hasOwn(b,'deliveryFee')&&money(b.deliFee)?b.deliFee:null,recordedItemCost:Array.isArray(b.items)&&b.items.length>0&&b.items.length<=100&&b.items.every(x=>obj(x)&&qty(x.qty)&&x.qty>0&&money(x.cost)&&Number.isSafeInteger(x.cost*x.qty))&&Number.isSafeInteger(b.items.reduce((sum,x)=>sum+x.cost*x.qty,0))?b.items.reduce((sum,x)=>sum+x.cost*x.qty,0):null,itemStats:Array.isArray(b.items)?b.items.slice(0,100).filter(x=>obj(x)&&typeof x.name==='string'&&x.name.trim()&&qty(x.qty)&&x.qty>0&&money(x.price)&&Number.isSafeInteger(x.price*x.qty)).map(x=>({name:x.name.slice(0,180),sku:typeof x.sku==='string'?x.sku.slice(0,120):'',id:typeof x.id==='string'?x.id.slice(0,120):'',qty:x.qty,price:x.price})):[],timestamp:[b.serverVerifiedAt,b.timestamp,b.createdAt].find(x=>Number.isSafeInteger(x)&&x>946684800000&&x<4102444800000)??null,date:typeof b.date==='string'?b.date.slice(0,80):typeof b.createdAtFormatted==='string'?b.createdAtFormatted.slice(0,80):''};
    });
    if(!await releaseActive(db))return no(503,'release_not_active');
    return {ok:true,status:200,rows,next:data.length>50?data[49].id:null};
@@ -390,13 +394,13 @@ export async function boundedAdmin({db,origin,mode,actor,command:c,now=Date.now(
   }
   if(c.type==='history_order_detail'){
    if(!exact(c,['type','orderId'])||!sid(c.orderId))return no(400,'invalid_order');
-   const r=await db.prepare("SELECT o.body,s.state,s.version FROM bo_orders o LEFT JOIN bo_legacy_state s ON o.id=s.id WHERE o.historical=1 AND o.id=?").bind(c.orderId).first();
+   const r=await db.prepare("SELECT o.body,s.state,s.version,(SELECT json_extract(x.value,'$.disposition') FROM bo_opening_receipt r,json_each(r.reviews) x WHERE json_extract(x.value,'$.orderId')=o.id) reviewDisposition FROM bo_orders o LEFT JOIN bo_legacy_state s ON o.id=s.id WHERE o.historical=1 AND o.id=?").bind(c.orderId).first();
    if(!r)return no(404,'historical_order_missing');
    const v=JSON.parse(r.body),fields=['id','customer','phone','address','date','createdAtFormatted','township','total','subTotal','subtotal','deliFee','deliveryFee','discount','discountAmount','payment','status','deliveryService','deliveryType','busGate','busLineName','stationAddress','stationPhone','specialNote','cancelRemark','voucherNo'];
    const order=Object.fromEntries(fields.filter(k=>Object.hasOwn(v,k)).map(k=>[k,v[k]]));
    order.items=Array.isArray(v.items)?v.items.map(x=>Object.fromEntries(['id','sku','name','qty','color','price','cost'].filter(k=>Object.hasOwn(x,k)).map(k=>[k,x[k]]))):[];
    if(!await releaseActive(db))return no(503,'release_not_active');
-   return {ok:true,status:200,order,reviewedStatus:r.state?JSON.parse(r.state).status:null,version:r.version??-1};
+   return {ok:true,status:200,order,reviewedStatus:r.state?JSON.parse(r.state).status:null,version:r.version??-1,reviewDisposition:r.reviewDisposition??null};
   }
   if(c.type==='legacy_view'){
    if(!exact(c,['type','orderId']))return no(400,'invalid_order');const v=await legacyOrderView(db,c.orderId);return {ok:true,status:200,...v};
