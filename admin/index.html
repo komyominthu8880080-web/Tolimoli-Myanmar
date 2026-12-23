@@ -1,906 +1,43 @@
-<!doctype html><html lang="my"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>Tolimoli Myanmar</title><link rel="stylesheet" href="/original/css/style.css"><link rel="stylesheet" href="/original/css/luxury-ux.css"><link rel="stylesheet" href="/original/css/luxury-theme.css"><link rel="stylesheet" href="/original/css/close-controls.css"></head><body><div id="qa-original-marker" style="background: rgb(119, 45, 20); color: white; padding: 8px; text-align: center; position: sticky; top: 0px; z-index: 2147483646;">Tolimoli Myanmar · Admin</div>
-  <!-- Offline Network Banner -->
-  <div id="tlmOfflineBar">အင်တာနက် ချိတ်ဆက်မှု ပြတ်နေပါသည် — ပြန်ချိတ်မိပါက အလိုအလျောက် ပြန်ပေါ်လာပါမည်</div>
-
-  <!-- Slim Luxury Header -->
-  <header class="tlm-header" role="banner">
-    <a class="tlm-brand" aria-label="Tolimoli Myanmar Home" aria-disabled="true">
-      <img src="/original/logo.webp" alt="Tolimoli Myanmar Logo" decoding="async">
-      <div>
-        <div class="tlm-brand-title">Tolimoli Myanmar</div>
-        <div class="tlm-brand-sub tlm-latin-track">Luxury Discreet Boutique</div>
-      </div>
-    </a>
-    <div class="tlm-header-actions">
-      <button type="button" id="tlmBtnPrivacy" class="tlm-icon-btn" aria-label="Privacy Blur Toggle" title="Privacy Mode" data-tlm-action="privacy">👁</button>
-      <button type="button" class="tlm-icon-btn danger" aria-label="Quick Exit" title="Quick Exit" data-tlm-action="exit">🚨</button>
-      <button type="button" class="tlm-icon-btn" aria-label="Open Menu Drawer" title="Menu" data-tlm-action="menu"><svg class="tlm-menu-ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 7h16M4 12h16M4 17h16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"></path></svg></button>
-    </div>
-  </header>
-
-  <div id="promoBannerBar"><span id="promoBannerText"></span></div>
-
-  <!-- Main Content -->
-  <div class="tlm-container">
-    <section class="tlm-hero" aria-label="Hero">
-      <div class="tlm-hero-copy">
-        <div class="tlm-hero-eyebrow tlm-latin-track">DISCREET · REFINED · DELIVERED</div>
-        <h1>လျှို့ဝှက်လုံခြုံပြီး အဆင့်မြင့်သော ကိုယ်ပိုင်ရွေးချယ်မှုများ</h1>
-      </div>
-    </section>
-    <div id="tlmTrustBar" class="tlm-trust-bar" hidden=""></div>
-
-    <!-- Category Bar (Royal Silk Navy & Luminous Gold) -->
-      <section class="story-cat-section" id="storyCategorySection">
-    <div class="story-cat-header">
-      <span class="story-cat-heading"><i class="fas fa-border-all" style="color:var(--gold);"></i> အမျိုးအစားများ</span>
-      <div style="display:flex; align-items:center; gap:6px;">
-        
-      </div>
-    </div>
-    <div class="story-cat-track-wrap">
-      <button type="button" class="story-arrow-btn" title="ဘယ်သို့ရွှေ့ရန်" aria-disabled="true" disabled="">❮</button>
-      <div class="story-cat-scroll" id="categoryContainer"></div>
-      <button type="button" class="story-arrow-btn" title="ညာသို့ရွှေ့ရန်" aria-disabled="true" disabled="">❯</button>
-    </div>
-  </section>
-
-  <!-- PRICE RANGE & COD QUICK FILTER BAR -->
-  
-
-  <!-- PRODUCT GRID -->
-
-    <!-- Product Grid with Initial Skeleton Loading -->
-    <main class="products-grid" id="productGrid">
-      <div class="tlm-skeleton-grid" style="grid-column: 1 / -1;">
-        <div class="tlm-skeleton-card"></div>
-        <div class="tlm-skeleton-card"></div>
-        <div class="tlm-skeleton-card"></div>
-        <div class="tlm-skeleton-card"></div>
-      </div>
-    </main>
-  </div>
-
-  <!-- Search Overlay Backdrop & Floating Panel -->
-  <div id="tlmSearchBackdrop" data-tlm-action="close-search"></div>
-  <div id="tlmSearchOverlay" role="dialog" aria-label="Search Products">
-    <div class="tlm-search-input-wrap">
-      <input type="text" id="tlmOverlaySearchInput" placeholder="ပစ္စည်းအမည်၊ ကုဒ် သို့မဟုတ် အမျိုးအစား ရှာရန်..." autocomplete="off">
-      <button type="button" id="tlmOverlaySearchClear" class="tlm-search-clear" aria-label="Clear search">×</button>
-    </div>
-    <div class="tlm-search-tools">
-      <button type="button" id="tlmSearchArticlesBtn" class="tlm-chip-btn" aria-disabled="true" disabled="">📰 သတင်းနှင့် ဗဟုသုတ</button>
-      <button type="button" class="tlm-chip-btn" aria-disabled="true" disabled="">📦 အော်ဒါစစ်ရန်</button>
-      <button type="button" class="tlm-chip-btn" aria-disabled="true" disabled="">🚚 Deli &amp; ဂိတ်ခွဲများ</button>
-      <button type="button" class="tlm-chip-btn" aria-disabled="true" disabled="">❤️ အသည်းပေးထားသော</button>
-    </div>
-  </div>
-
-  <!-- Right Side Menu Drawer -->
-  <div id="tlmDrawerBackdrop" data-tlm-action="close-menu"></div>
-  <aside id="tlmMenuDrawer" role="dialog" aria-label="Menu and Settings">
-    <div class="tlm-drawer-head">
-      <div class="tlm-drawer-title tlm-latin-track">MENU &amp; SETTINGS</div>
-      <button type="button" class="tlm-icon-btn tlm-close-control" aria-label="Close Menu" data-tlm-action="close-menu"><svg class="tlm-close-glyph" aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m6 6 12 12M18 6 6 18"></path></svg></button>
-    </div>
-
-    <div class="tlm-drawer-group">
-      <div class="tlm-drawer-group-label">သတင်းနှင့် ဗဟုသုတ</div>
-      <button type="button" class="tlm-drawer-item" aria-disabled="true" disabled=""><span>📰 ဆောင်းပါးများ ဖတ်ရှုမည်</span><span>›</span></button>
-    </div>
-
-    <div class="tlm-drawer-group">
-      <div class="tlm-drawer-group-label">ဆက်သွယ်ရန်နှင့် အကူအညီ</div>
-      <button type="button" class="tlm-drawer-item" data-tlm-action="private-chat"><span>💬 Admin Chat</span><span>›</span></button>
-      <button type="button" class="tlm-drawer-item" aria-disabled="true" disabled=""><span>👥 Group Chat</span><span>›</span></button>
-      <button type="button" class="tlm-drawer-item" aria-disabled="true" disabled=""><span>🚚 Deli &amp; ဂိတ်ခွဲများ</span><span>›</span></button>
-      <button type="button" class="tlm-drawer-item" aria-disabled="true" disabled=""><span>🔒 ကိုယ်ရေးလုံခြုံမှု မူဝါဒ</span><span>›</span></button>
-      <a class="tlm-drawer-item" style="text-decoration:none;"><span>📞 ဖုန်းခေါ်မည်</span><span>›</span></a>
-      <div style="display:flex; gap:8px; margin:6px 0 4px;">
-        <a class="tlm-chip-btn" style="flex:1; text-align:center; text-decoration:none;">Viber</a>
-        <a class="tlm-chip-btn" target="_blank" rel="noopener noreferrer" style="flex:1; text-align:center; text-decoration:none;">Telegram</a>
-        <a class="tlm-chip-btn" target="_blank" rel="noopener noreferrer" style="flex:1; text-align:center; text-decoration:none;">Facebook</a>
-        <a class="tlm-chip-btn" target="_blank" rel="noopener noreferrer" style="flex:1; text-align:center; text-decoration:none;">TikTok</a>
-      </div>
-    </div>
-
-    <div class="tlm-drawer-group">
-      <div class="tlm-drawer-group-label">ဈေးဝယ်နှင့် လုပ်ဆောင်ချက်များ</div>
-      <button type="button" class="tlm-drawer-item" aria-disabled="true" disabled=""><span>📦 အော်ဒါစစ်ရန်</span><span>›</span></button>
-      <button type="button" class="tlm-drawer-item" aria-disabled="true" disabled=""><span>❤️ အသည်းပေးထားသော ပစ္စည်းများ</span><span>›</span></button>
-      <button type="button" class="tlm-drawer-item" aria-disabled="true" disabled=""><span>🎁 ကံစမ်းမဲ လှည့်မည်</span><span>›</span></button>
-      <button type="button" class="tlm-drawer-item" aria-disabled="true" disabled=""><span>💵 COD ရပစ္စည်းများ</span><span>›</span></button>
-    </div>
-
-    <div class="tlm-drawer-group">
-      <div class="tlm-drawer-group-label">ဆက်တင်များ</div>
-      <button type="button" class="tlm-drawer-item" data-tlm-action="privacy"><span>👁 Privacy Blur Mode</span><span>Toggle</span></button>
-      <button type="button" class="tlm-drawer-item" aria-disabled="true" disabled=""><span>🔔 အသံ အဖွင့် / အပိတ်</span><span>›</span></button>
-      <button type="button" class="tlm-drawer-item" aria-disabled="true" disabled=""><span>🌐 ဘာသာစကား ပြောင်းမည်</span><span>›</span></button>
-    </div>
-  </aside>
-
-  <!-- Bottom Floating Pill Navigation -->
-  <nav class="tlm-bottom-pill" aria-label="Bottom Navigation">
-    <button type="button" class="tlm-nav-btn active" data-tlm-action="home">
-      <span class="ico">🏠</span><span>ပင်မ</span>
-    </button>
-    <button type="button" class="tlm-nav-btn" data-tlm-action="search">
-      <span class="ico">🔍</span><span>ရှာမည်</span>
-    </button>
-    <button type="button" class="tlm-nav-btn" data-tlm-action="private-chat">
-      <span class="ico">💬</span><span>Chat</span>
-    </button>
-    <button type="button" class="tlm-nav-btn" data-tlm-action="cart">
-      <span class="ico">🛒</span><span>ခြင်း</span>
-      <span class="tlm-badge" id="tlmCartBadge">0</span>
-    </button>
-    <button type="button" class="tlm-nav-btn" data-tlm-action="menu">
-      <span class="ico"><svg class="tlm-menu-ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 7h16M4 12h16M4 17h16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"></path></svg></span><span>Menu</span>
-    </button>
-  </nav>
-
-  <!-- Scroll to Top & Toast -->
-  <button type="button" id="tlmScrollTopBtn" aria-label="Scroll to top">↑</button>
-  <div id="tlmToast" role="status" aria-live="polite"></div>
-
-  <!-- Preserved Modals from Original App -->
-    <div id="ageGateModal">
-    <div class="age-gate-card">
-      <div style="width:58px; height:58px; margin:0 auto 10px; border-radius:50%; background:rgba(212,175,55,0.15); border:2px solid var(--gold); display:flex; align-items:center; justify-content:center; font-size:1.4rem; font-weight:800; color:var(--gold);">18+</div>
-      <h3 style="color:#fff; font-size:1.1rem; margin-bottom:6px;">အသက် ၁၈ နှစ်ပြည့်ပြီးသူများအတွက်သာ</h3>
-      <p style="font-size:0.78rem; color:#cbd5e1; line-height:1.5; margin-bottom:16px;">
-        ဤဝက်ဘ်ဆိုက်တွင် အရွယ်ရောက်ပြီးသူ (၁၈ နှစ်နှင့်အထက်) များအတွက် သီးသန့်ပစ္စည်းများ ပါဝင်ပါသည်။ ၁၀၀% လျှို့ဝှက်လုံခြုံစွာ ဝယ်ယူနိုင်ပါသည်။
-      </p>
-      <button type="button" class="btn-gold" style="margin-bottom:8px; padding:10px;" aria-disabled="true" disabled="">✅ ဟုတ်ကဲ့၊ ၁၈ နှစ်ပြည့်ပြီးပါပြီ (ဝင်မည်)</button>
-      <button type="button" class="btn-secondary" style="width:100%; padding:8px; color:#fca5a5;" aria-disabled="true" disabled="">❌ မပြည့်သေးပါ (ထွက်မည်)</button>
-    </div>
-  </div>
-
-  <!-- POLICY & TRUST MODAL -->
-  <div class="modal-overlay" id="policyInfoModal">
-    <div class="modal-content" style="max-width:460px; padding:18px;">
-      <button type="button" class="modal-close" aria-label="ပိတ်မည်" data-tlm-action="close:policyInfoModal"><svg class="tlm-close-glyph" aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m6 6 12 12M18 6 6 18"></path></svg></button>
-      <h3 id="policyModalTitle" style="color:var(--gold); font-size:1rem; margin-bottom:10px;"></h3>
-      <div id="policyModalBody" style="font-size:0.8rem; color:#e2e8f0; line-height:1.65; white-space:pre-line;"></div>
-      <button type="button" class="btn-gold" style="margin-top:14px;" data-tlm-action="close:policyInfoModal">နားလည်ပါပြီ</button>
-    </div>
-  </div>
-
-  <!-- CATEGORY REORDER MODAL -->
-  <div class="modal-overlay" id="categoryReorderModal" style="z-index: 10008;">
-    <div class="modal-content" style="max-width: 440px; padding: 16px;">
-      <button type="button" class="modal-close" aria-label="ပိတ်မည်" data-tlm-action="close:categoryReorderModal"><svg class="tlm-close-glyph" aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m6 6 12 12M18 6 6 18"></path></svg></button>
-      <div style="display:flex; align-items:center; gap:8px; margin-bottom:6px;">
-        <i class="fas fa-arrows-alt" style="color:var(--gold); font-size:1.1rem;"></i>
-        <h3 style="color:var(--gold); font-size:1rem; margin:0;">Category များ အစဉ်လိုက် စီစဉ်ခြင်း</h3>
-      </div>
-      <p style="font-size:0.72rem; color:var(--text-muted); margin-bottom:10px;">
-        ဝဘ်ဆိုဒ်အပေါ်ဘားတွင် ရှေ့/နောက် ပေါ်မည့် အစီအစဉ်ကို ⬆️ နှင့် ⬇️ ခလုတ်များ နှိပ်၍ စိတ်ကြိုက် နေရာရွှေ့နိုင်ပါသည်ခင်ဗျာ။
-      </p>
-      <div id="categoryReorderListContainer" style="max-height:60vh; overflow-y:auto; display:flex; flex-direction:column; gap:6px; margin-bottom:12px;"></div>
-      <button type="button" class="btn-gold" data-tlm-action="close:categoryReorderModal">
-        <i class="fas fa-check"></i> ပြီးပါပြီ (Done)
-      </button>
-    </div>
-  </div>
-
-  <!-- 1. PRODUCT DETAIL MODAL -->
-  <div class="modal-overlay" id="productDetailModal">
-    <div class="modal-content">
-      <button type="button" class="modal-close" aria-label="ပိတ်မည်" data-tlm-action="close:productDetailModal"><svg class="tlm-close-glyph" aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m6 6 12 12M18 6 6 18"></path></svg></button>
-
-      <!-- FLOATING QUICK BUY / STICKY BAR -->
-      <div id="detailStickyBar" style="display: none; position: absolute; bottom: 0; left: 0; right: 0; background: rgba(15, 23, 42, 0.95); backdrop-filter: blur(8px); border-top: 1px solid rgba(99, 102, 241, 0.3); padding: 8px 12px; z-index: 9999; box-shadow: 0 -4px 15px rgba(0,0,0,0.5); border-bottom-left-radius: 12px; border-bottom-right-radius: 12px;">
-        <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px;">
-          <div style="display: flex; align-items: center; gap: 8px; min-width: 0;">
-            <img id="stickyBarImg" src="/original/logo.webp" style="width: 36px; height: 36px; object-fit: cover; border-radius: 6px; border: 1px solid rgba(255,255,255,0.15);" alt="Tolimoli Myanmar">
-            <div style="min-width: 0;">
-              <div id="stickyBarTitle" style="font-size: 11px; font-weight: bold; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 140px;">-</div>
-              <div id="stickyBarPrice" style="font-size: 11px; color: #fbbf24; font-weight: bold;">-</div>
-            </div>
-          </div>
-          <button type="button" id="stickyBarAddBtn" style="background: linear-gradient(135deg, #4f46e5, #7c3aed); color: #fff; border: none; padding: 7px 12px; border-radius: 8px; font-size: 11px; font-weight: bold; cursor: pointer; display: flex; align-items: center; gap: 5px; flex-shrink: 0; box-shadow: 0 2px 8px rgba(79,70,229,0.4);" aria-disabled="true" disabled="">
-            <i class="fas fa-cart-plus"></i> ခြင်းတောင်းထဲထည့်မည်
-          </button>
-        </div>
-      </div>
-
-      <div class="detail-sticky-top">
-        <div id="detailMediaContainer" class="detail-media"></div>
-        <div id="detailGalleryThumbs" class="gallery-thumbs-row"></div>
-      </div>
-
-      <div class="detail-scrollable-body">
-        <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:8px;">
-          <h2 id="detailTitle" style="font-size:1.1rem; color:#fff; margin-bottom:4px;"></h2>
-          <div style="display:flex; align-items:center; gap:6px;">
-            <span id="detailSku" style="background:#0284c7; color:#fff; font-size:0.7rem; padding:2px 6px; border-radius:4px; font-family:monospace; white-space:nowrap;">SKU: -</span>
-          </div>
-        </div>
-        
-        <div style="display:flex; justify-content:space-between; align-items:center; margin:6px 0;">
-          <span id="detailPrice" style="font-size:1.2rem; font-weight:700; color:var(--gold);"></span>
-          <span id="detailStock" class="badge-stock" style="position:static;"></span>
-        </div>
-
-        <div id="detailStockUrgency"></div>
-
-        <div class="detail-specs-grid" id="detailSpecsGrid">
-          <div class="spec-grid-item" id="specLengthBox">
-            <span>📏 အရှည် (Length)</span>
-            <b id="specLengthVal">-</b>
-          </div>
-          <div class="spec-grid-item" id="specWidthBox">
-            <span>📐 အကျယ် (Width)</span>
-            <b id="specWidthVal">-</b>
-          </div>
-          <div class="spec-grid-item" id="specGirthBox">
-            <span>⭕ လုံးပတ် (Girth)</span>
-            <b id="specGirthVal">-</b>
-          </div>
-          <div class="spec-grid-item" id="specWeightBox">
-            <span>⚖️ အလေးချိန် (Weight)</span>
-            <b id="specWeightVal" style="color:#38bdf8;">-</b>
-          </div>
-          <div class="spec-grid-item" id="specExpiryBox" style="grid-column: span 2; display:none;">
-            <span>📅 သက်တမ်းကုန်ဆုံးရက် (Expired Date)</span>
-            <b id="specExpiryVal" style="color:#f59e0b;">-</b>
-          </div>
-        </div>
-
-        <div style="margin: 8px 0;">
-          <label style="font-size:0.75rem; color:var(--gold); display:block; margin-bottom:4px; font-weight:600;">
-            <i class="fas fa-palette"></i> ကြိုက်နှစ်သက်ရာ အရောင်နှင့် အရေအတွက် ရွေးချယ်ပါ -
-          </label>
-          <div id="detailColorContainer"></div>
-        </div>
-
-        <div id="comboDealBox" style="display:none; background:rgba(245,158,11,0.1); border:1.5px solid #f59e0b; border-radius:10px; padding:10px; margin:8px 0;">
-          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
-            <span style="font-size:0.78rem; font-weight:bold; color:#fde047;">🎟️ အထူးတွဲဖက် လျှော့ဈေး (Combo Deal)</span>
-            <span id="comboDiscountBadge" style="background:#ef4444; color:#fff; font-size:0.68rem; font-weight:bold; padding:2px 6px; border-radius:4px;">10% OFF</span>
-          </div>
-          <div style="display:flex; align-items:center; gap:8px;">
-            <img id="comboBundleImg" src="/original/logo.webp" style="width:44px; height:44px; border-radius:6px; object-fit:cover;" alt="Tolimoli Myanmar">
-            <div style="flex:1;">
-              <div style="font-size:0.76rem; color:#fff; font-weight:600;">+ <span id="comboBundleTitle"></span></div>
-              <div style="font-size:0.74rem; margin-top:2px;"><span id="comboOriginalPrice" style="text-decoration:line-through; color:#94a3b8;"></span> <b id="comboFinalPrice" style="color:#00ff88; margin-left:6px;"></b></div>
-              <div id="comboSaveAmount" style="font-size:0.66rem; color:#fde047;"></div>
-            </div>
-            <button type="button" id="btnBuyCombo" style="background:#f59e0b; color:#000; border:none; border-radius:6px; padding:6px 10px; font-size:0.72rem; font-weight:bold; cursor:pointer;">တွဲဝယ်မည်</button>
-          </div>
-        </div>
-
-        <div id="detailSocialLinks" style="display:flex; gap:6px; margin:6px 0 10px; flex-wrap:wrap;"></div>
-
-        <div style="margin: 8px 0; background:rgba(255,255,255,0.02); border:1px solid rgba(255,255,255,0.06); border-radius:8px; padding:8px;">
-          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
-            <h4 style="font-size:0.78rem; color:var(--gold); margin:0;"><i class="fas fa-star" style="color:#fbbf24;"></i> ဝယ်ယူသူများ၏ သုံးသပ်ချက် (Reviews)</h4>
-            <span style="font-size:0.72rem; color:#fbbf24; font-weight:bold;" id="detailRatingBadge">★ 4.9 / 5.0</span>
-          </div>
-          <div id="detailReviewsContainer"></div>
-
-          <div style="margin-top:8px; border-top:1px dashed #334155; padding-top:6px;">
-            <span style="font-size:0.73rem; color:#38bdf8; font-weight:600; display:block; margin-bottom:4px;">
-              ✍️ သုံးသပ်ချက်နှင့် လက်တွေ့ဓာတ်ပုံ တင်ရန်:
-            </span>
-            <div style="display:flex; gap:6px; margin-bottom:4px;">
-              <input type="text" id="revAuthorInput" placeholder="သင့်အမည် (Anonymous)" style="flex:1; padding:5px; background:#0f172a; border:1px solid #334155; color:#fff; border-radius:5px; font-size:11px;">
-              <select id="revRatingInput" style="background:#0f172a; border:1px solid #334155; color:#fbbf24; border-radius:5px; font-size:11px; padding:4px;">
-                <option value="5">★★★★★ (5)</option>
-                <option value="4">★★★★☆ (4)</option>
-                <option value="3">★★★☆☆ (3)</option>
-              </select>
-            </div>
-            <textarea id="revCommentInput" rows="2" placeholder="ပစ္စည်းအရည်အသွေးနှင့် အသုံးပြုရပုံ သုံးသပ်ချက် ရေးပါ..." style="width:100%; padding:5px; background:#0f172a; border:1px solid #334155; color:#fff; border-radius:5px; font-size:11px; outline:none; margin-bottom:4px;"></textarea>
-            <div style="display:flex; justify-content:space-between; align-items:center;">
-              <label style="font-size:10px; color:#94a3b8; display:flex; align-items:center; gap:4px; cursor:pointer;">
-                📷 ဓာတ်ပုံတင်မည်: <input type="file" id="revPhotoInput" accept="image/*" style="font-size:10px; max-width:140px;">
-              </label>
-              <button type="button" class="btn-secondary" style="background:#0284c7; color:#fff; font-size:11px; padding:4px 10px;" aria-disabled="true" disabled="">
-                Review တင်မည်
-              </button>
-            </div>
-          </div>
-        </div>
-
-        <div id="detailFbtBox" class="fbt-container" style="display:none;"></div>
-
-        <h4 style="font-size:0.8rem; color:var(--gold); margin-bottom:3px;">ပစ္စည်းအသေးစိတ်ဖော်ပြချက် (Description)</h4>
-        <p id="detailDescription" style="font-size:0.78rem; line-height:1.4; color:#ddd; white-space:pre-line;"></p>
-        <div id="detailLinkedArticles" class="tlm-linked-articles" hidden=""></div>
-        <div id="detailVideoSection" style="display:none; margin-top:12px;"></div>
-
-        <div id="detailCrossSellBox" class="cross-sell-box"></div>
-
-        <button class="btn-gold" id="detailAddToCartBtn" style="margin-top:6px;" type="button">
-          <i class="fas fa-cart-plus"></i> ခြင်းတောင်းထဲထည့်မည်
-        </button>
-        <button type="button" class="btn-secondary" style="width:100%; margin-top:6px; background:linear-gradient(135deg, #00ff88, #059669); color:#12091f; font-weight:700; padding:8px; border:none; border-radius:8px; font-size:0.78rem; cursor:pointer;" aria-disabled="true" disabled="">
-          <i class="fas fa-comments"></i> 📦 ဤပစ္စည်းအကြောင်း ဆိုင်ရှင်ထံ တိုက်ရိုက်မေးမည် (Ask via Chat)
-        </button>
-
-        <div id="detailRecommendedContainer" style="margin-top: 18px; border-top: 1px dashed rgba(255,255,255,0.15); padding-top: 12px; display: none;">
-          <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px;">
-            <h4 style="font-size: 0.85rem; color: var(--gold); margin: 0; display: flex; align-items: center; gap: 6px;">
-              <i class="fas fa-star"></i> သင် နှစ်သက်နိုင်သည့် ပစ္စည်းများ
-            </h4>
-          </div>
-          <div id="detailRecommendedList" style="display: flex; gap: 10px; overflow-x: auto; padding-bottom: 8px; scrollbar-width: thin;"></div>
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <!-- 2. CART & CHECKOUT MODAL -->
-  <div class="modal-overlay" id="cartModal">
-    <div class="modal-content" style="max-height:92vh; padding:15px;">
-      <button type="button" id="tlmCheckoutBackBtn" class="tlm-checkout-back" hidden="" aria-label="ပြန်ပြင်မည်" data-tlm-action="step-back">‹</button>
-      <div id="checkoutStepIndicator" class="tlm-step-indicator" aria-label="Checkout steps">
-        <span class="tlm-step is-current" data-step="1">၁။ ပို့ဆောင်ရန်</span>
-        <span class="tlm-step-sep" aria-hidden="true">→</span>
-        <span class="tlm-step" data-step="2">၂။ ငွေပေးချေမှု</span>
-      </div>
-      <button type="button" class="modal-close" aria-label="ပိတ်မည်" data-tlm-action="close:cartModal"><svg class="tlm-close-glyph" aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m6 6 12 12M18 6 6 18"></path></svg></button>
-      <h3 style="color:var(--gold); font-size:1rem; margin-bottom:8px;"><i class="fas fa-shopping-cart"></i> သင်၏ ခြင်းတောင်း</h3>
-      
-      <div id="tlmTopMilestoneSlot" style="display:none;"></div>
-      <div id="focProgressBarContainer" style="display:none; margin-bottom:8px;"></div>
-
-      <div id="cartReservationBanner" style="display:none; background:rgba(239, 68, 68, 0.15); border:1px solid #ef4444; border-radius:8px; padding:6px 10px; color:#fca5a5; font-size:0.75rem; justify-content:space-between; align-items:center; margin-bottom:8px; font-weight:bold;">
-        <span><i class="fas fa-stopwatch"></i> ပစ္စည်းလက်ကျန် အကန့်အသတ်ရှိသဖြင့် သင့်အတွက် သိမ်းထားချိန်:</span>
-        <span id="cartReservationTimerVal" style="color:#fff; background:#ef4444; padding:2px 6px; border-radius:4px;">10:00</span>
-      </div>
-      <div id="cartItemsList" style="max-height:150px; overflow-y:auto; margin-bottom:6px;"></div>
-      <div id="checkoutFocContainer"></div>
-      <div class="discreet-packaging-box">
-        <div class="discreet-badge-tag"><i class="fas fa-shield-alt"></i> 100% Privacy &amp; Discreet Packaging</div>
-        <div>
-          လူကြီးမင်းတို့၏ Privacy ကို အလေးထားသောအားဖြင့် <strong>Tolimoli Myanmar</strong> အမည်အစား <strong>PS Online</strong> နာမည်နှင့် <strong>Cosmetics ပစ္စည်း</strong> ဟု ဖော်ပြ၍ မည်သည့်ပစ္စည်းဖြစ်ကြောင်း အပြင်မှ လုံးဝမသိနိုင်အောင် သေချာစွာ လျှို့ဝှက်ထုပ်ပိုး ပေးပို့ပါမည်။
-        </div>
-      </div>
-
-      <div id="tlmCouponRow" style="display: none; gap: 6px; margin: 6px 0px;">
-        <input type="text" id="couponCodeInput" placeholder="Promo Code / Discount Code ရိုက်ထည့်ပါ" style="flex:1; padding:6px; background:#0f172a; border:1px solid #334155; color:#fff; border-radius:6px; font-size:11px; outline:none;">
-        <button type="button" class="btn-secondary" style="padding:6px 10px;" aria-disabled="true" disabled="">အသုံးပြုမည်</button>
-      </div>
-      <div id="couponNotice" style="font-size:0.7rem; margin-bottom:4px;"></div>
-
-      <div id="checkoutFormSection" style="margin-top:8px; border-top:1px dashed rgba(255,255,255,0.15); padding-top:6px;">
-        <div id="checkoutStep1">
-        <h4 style="color:#fff; margin-bottom:4px; font-size:0.82rem;">မှာယူသူ အချက်အလက်များ</h4>
-        <div class="form-group" style="margin-bottom:6px;">
-          <label>အမည် *</label>
-          <input type="text" id="custName" placeholder="ဥပမာ - မောင်မောင်" required="" style="padding:6px;" value="">
-          <small class="tlm-field-error" id="tlmErrName" hidden=""></small>
-        </div>
-        <div class="form-group" style="margin-bottom:6px;">
-          <label>ဖုန်းနံပါတ် (09xxxxxxxx) *</label>
-          <input type="tel" id="custPhone" placeholder="09xxxxxxxxx" required="" style="padding:6px;" value="">
-          <small class="tlm-field-error" id="tlmErrPhone" hidden=""></small>
-          <div id="tlmCheckoutMemberPanel" style="background: rgba(245, 158, 11, 0.08); border: 1.5px dashed rgba(245, 158, 11, 0.45); border-radius: 8px; padding: 8px 10px; margin-top: 6px; display: none;">
-            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:5px;">
-              <span style="font-size:0.74rem; font-weight:700; color:#fde047;"><i class="fas fa-id-card"></i> Member Card / Invite Code</span>
-              <button type="button" style="background:none; border:none; color:#38bdf8; font-size:0.7rem; text-decoration:underline; cursor:pointer;" aria-disabled="true" disabled="">Digital Card ကြည့်ရန်</button>
-            </div>
-            <div style="display:flex; gap:6px;">
-              <input type="text" id="tlmMemberCodeInput" placeholder="TLM-1001 (သို့) Invite Code" style="flex:1; padding:6px 8px; background:#0f172a; border:1px solid #334155; border-radius:6px; color:#fff; font-size:0.76rem; outline:none;">
-              <button type="button" style="background:var(--gold); color:#000; border:none; border-radius:6px; padding:6px 10px; font-size:0.74rem; font-weight:800; cursor:pointer;" aria-disabled="true" disabled="">ချိတ်ဆက်မည်</button>
-            </div>
-            <div id="tlmCheckoutMemberStatus" style="font-size:0.71rem; margin-top:5px; color:#cbd5e1;"></div>
-            <div id="tlmCheckoutWalletRow" style="display:none; margin-top:6px; padding-top:6px; border-top:1px dashed rgba(255,255,255,0.15); font-size:0.73rem;">
-              <label style="display:flex; align-items:center; justify-content:space-between; color:#a7f3d0; cursor:pointer; margin-bottom:4px;">
-                <span><i class="fas fa-wallet"></i> Wallet Credit (<b id="tlmAvailWalletText">0</b> Ks) သုံးမည်</span>
-                <input type="checkbox" id="chkUseMemberWallet">
-              </label>
-              <label id="tlmFreeDeliVoucherRow" style="display:none; align-items:center; justify-content:space-between; color:#38bdf8; cursor:pointer;">
-                <span><i class="fas fa-ticket-alt"></i> Free Delivery Voucher (<b id="tlmAvailVoucherText">0</b>) သုံးမည်</span>
-                <input type="checkbox" id="chkUseMemberFreeDeli">
-              </label>
-            </div>
-          </div>
-          <div id="custVipNotice" style="font-size:0.7rem; margin-top:2px;"></div>
-          <div id="custPointsBox" style="display:none; background:rgba(16, 185, 129, 0.08); border:1px dashed #10b981; border-radius:6px; padding:6px 8px; margin:6px 0;">
-            <div style="display:flex; justify-content:space-between; align-items:center; font-size:0.75rem;">
-              <span style="color:#10b981; font-weight:600;"><i class="fas fa-coins"></i> လက်ကျန် Point: <b id="availPointsCount">0</b> မှတ်</span>
-              <label style="display:flex; align-items:center; gap:4px; font-size:0.72rem; color:#fff; cursor:pointer;">
-                <input type="checkbox" id="chkUsePoints"> Point သုံးမည်
-              </label>
-            </div>
-            <small id="pointsDiscountLabel" style="color:#a7f3d0; font-size:0.68rem; display:block; margin-top:2px;">(၁ မှတ် = ၁၀ Ks လျှော့ပေးပါသည်)</small>
-          </div>
-        </div>
-
-        <div class="form-group" id="tlmGroupedDeli" style="margin-bottom:6px;">
-          <label><i class="fas fa-truck" style="color:#f59e0b;"></i> ပို့ဆောင်ရေး ကုမ္ပဏီနှင့် မြို့နယ် *</label>
-          <div id="tlmDeliCompanyTabs" class="tlm-deli-tabs" role="tablist"></div>
-          <div class="tlm-town-search-wrap">
-            <input type="search" id="tlmTownshipSearch" class="tlm-town-search" placeholder="မြို့နယ် / ကားဂိတ် ရှာရန်..." autocomplete="off" enterkeyhint="search">
-            <button type="button" id="tlmTownshipSearchClear" class="tlm-close-control" aria-label="မြို့နယ် ရွေးထားတာ ရှင်းမည်" hidden=""><svg class="tlm-close-glyph" aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m6 6 12 12M18 6 6 18"></path></svg></button>
-          </div>
-          <div id="tlmTownshipResults" class="tlm-town-list" role="listbox"></div>
-          <div id="tlmDeliLiveSummary" class="tlm-deli-summary" hidden=""></div>
-          <small class="tlm-field-error" id="tlmErrTown" hidden=""></small>
-          <input id="custTownshipInput" class="tlm-offscreen-field" autocomplete="off" aria-hidden="true" tabindex="-1">
-          <datalist id="townshipList"></datalist>
-          <div id="townshipSuggestionsBox" style="display:none;"></div>
-          <button type="button" id="btnTownshipClear" class="township-clear-btn" hidden="" aria-hidden="true" aria-disabled="true" disabled=""></button>
-          <small id="townshipRequiredAlert" style="display:none; color:#ef4444; font-size:11px; font-weight:600; margin-top:4px;">
-            * ပို့ဆောင်ခ တွက်ချက်နိုင်ရန် စာရင်းထဲမှ မြို့နယ် / ကားဂိတ် ကို ရွေးချယ်ပေးပါ
-          </small>
-          <div id="selectedDeliInfoBadge" style="display: none !important;"></div>
-          <div id="logisticsDynamicBadge" style="display: none !important;"></div>
-          <div id="dynamicDeliOptionsContainer" style="display:none !important;">
-            <div id="deliServiceCardsList"></div>
-          </div>
-          <small id="deliveryNotice" style="display:none !important;"></small>
-        </div>
-
-        <div id="customerBusGateSection" style="margin-top:6px; margin-bottom:6px; display:none; background:rgba(15, 23, 42, 0.6); border:1px solid #334155; border-radius:8px; padding:10px;">
-          <label style="color:var(--gold, #d4af37); font-size:11px; font-weight:bold; display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
-            <span><i class="fas fa-bus"></i> ပစ္စည်းထုတ်ယူမည့် ကားဂိတ် ရွေးချယ်ပါ *</span>
-            <span style="font-size:10px; color:#38bdf8; font-weight:normal;">(ဂိတ်ဒေတာ အလိုအလျောက် ပြသမည်)</span>
-          </label>
-          
-          <select id="checkoutBusGateSelect" style="width:100%; padding:8px 10px; background:#1e293b; border:1.5px solid #38bdf8; border-radius:6px; color:#fff; font-size:11.5px; margin-bottom:6px;">
-            <option value="">-- ကားဂိတ် ရွေးချယ်ပါ --</option>
-          </select>
-
-          <div id="busGatePreviewCard" style="display:none; background:rgba(56, 189, 248, 0.08); border:1px solid #38bdf8; border-radius:6px; padding:8px; margin-top:6px; margin-bottom:6px;">
-            <div style="font-size:11.5px; font-weight:bold; color:#38bdf8; margin-bottom:4px;" id="previewGateName"></div>
-            <div style="font-size:10.5px; color:#cbd5e1; margin-bottom:2px;"><i class="fas fa-clock" style="color:var(--gold);"></i> ခရီးကြာချိန်: <span id="previewGateDuration" style="color:#fff; font-weight:600;"></span></div>
-            <div style="font-size:10.5px; color:#cbd5e1; margin-bottom:2px;"><i class="fas fa-phone-alt" style="color:#10b981;"></i> ဖုန်းနံပါတ်: <span id="previewGatePhones" style="color:#fff; font-weight:600;"></span></div>
-            <div style="font-size:10.5px; color:#cbd5e1;"><i class="fas fa-map-marker-alt" style="color:#f43f5e;"></i> ထုတ်ယူရမည့်လိပ်စာ: <span id="previewGateAddress" style="color:#fff;"></span></div>
-          </div>
-
-          <div id="customGateInputWrapper" style="display:none; margin-top:8px; padding:10px; background:rgba(212, 175, 55, 0.08); border:1px dashed var(--gold); border-radius:8px;">
-            <label style="color:var(--gold); font-size:11px; display:block; margin-bottom:5px; font-weight:bold;">
-              <i class="fas fa-edit"></i> ပို့ဆောင်လိုသော ကားဂိတ်အမည်နှင့် အသေးစိတ်မှတ်ချက် ရေးသားပေးပါ *
-            </label>
-            <textarea id="customGateNoteInput" rows="2" style="width:100%; padding:8px; border-radius:6px; background:#0d1826; border:1px solid #38bdf8; color:#fff; font-size:12px;" placeholder="ဥပမာ - စစ်ကိုင်းရောက် (သပြေညိုကားဂိတ်) သို့မဟုတ် အဆင်ပြေရာဂိတ်တင်ပေးပါ..."></textarea>
-          </div>
-        </div>
-
-        <div class="form-group" style="margin-bottom:6px;">
-          <label>လမ်း၊ အိမ်အမှတ် နှင့် လိပ်စာ *</label>
-          <textarea id="custAddress" rows="1" placeholder="လိပ်စာအပြည့်အစုံ..." required="" style="padding:6px;"></textarea>
-          <small class="tlm-field-error" id="tlmErrAddress" hidden=""></small>
-        </div>
-
-        <div class="form-group" style="margin-bottom:6px;">
-          <label style="color:#38bdf8; font-size:0.72rem;"><i class="fas fa-pen-alt"></i> အထူးမှာကြားချက် / မှတ်ချက် (Optional Note)</label>
-          <input type="text" id="custSpecialNote" placeholder="ဥပမာ - မပို့မီ ဖုန်း ၁ နာရီကြိုဆက်ပေးရန်" style="padding:6px;" value="">
-        </div>
-
-        <div style="background:rgba(255,255,255,0.03); padding:6px 10px; border-radius:8px; font-size:0.76rem;">
-          <div style="display:flex; justify-content:space-between; margin-bottom:2px;">
-            <span>ပစ္စည်းကျသင့်ငွေ:</span><span id="cartSubTotal">0 Ks</span>
-          </div>
-          <div style="display:flex; justify-content:space-between; margin-bottom:2px; color:#f87171;">
-            <span>လျှော့ဈေး (Promo/VIP):</span><span id="cartDiscountText">- 0 Ks</span>
-          </div>
-          <div style="display:flex; justify-content:space-between; margin-bottom:2px; color:#f59e0b;">
-            <span>ပို့ဆောင်ခ (Delivery Fee):</span><span id="cartDeliveryFeeText">0 Ks</span>
-          </div>
-          <div style="display:flex; justify-content:space-between; font-weight:700; font-size:0.88rem; border-top:1px dashed #475569; padding-top:3px; margin-top:2px;">
-            <span>စုစုပေါင်းကုန်ကျငွေ:</span><span id="cartTotalPrice" style="color:var(--gold);">0 MMK</span>
-          </div>
-        </div>
-
-        <div id="tlmChatOrderRow" class="tlm-chat-order-row" style="display: none;">
-          <button type="button" id="tlmCartViberBtn" class="tlm-chat-order-btn tlm-chat-viber" aria-disabled="true" disabled="">Viber ဖြင့် မှာမည်</button>
-          <button type="button" id="tlmCartTelegramBtn" class="tlm-chat-order-btn tlm-chat-telegram" aria-disabled="true" disabled="">Telegram ဖြင့် မှာမည်</button>
-        </div>
-        </div>
-
-        <div id="checkoutStep2">
-        <div id="checkoutStepRecap" class="tlm-pay-recap">
-          <div class="tlm-pay-recap-row"><span>ပို့ဆောင်ရေး</span><b id="tlmRecapCompany">—</b></div>
-          <div class="tlm-pay-recap-row"><span>မြို့နယ်</span><b id="tlmRecapTown">—</b></div>
-          <div class="tlm-pay-recap-row"><span>ပို့ဆောင်ခ</span><b id="tlmRecapFee">0 Ks</b></div>
-          <div class="tlm-pay-recap-row"><span>ပုံမှန်ကြာချိန်</span><b id="tlmRecapEta">—</b></div>
-          <div class="tlm-pay-recap-row"><span>ပစ္စည်းကျသင့်ငွေ</span><b id="tlmRecapSub">0 Ks</b></div>
-          <div class="tlm-pay-recap-row tlm-pay-recap-grand"><span>စုစုပေါင်း</span><b id="tlmRecapGrand">0 Ks</b></div>
-          <button type="button" id="tlmCheckoutEditBtn" class="tlm-checkout-edit" data-tlm-action="step-back">ပြန်ပြင်မည်</button>
-        </div>
-
-        <h4 style="color:#fff; margin:6px 0 3px; font-size:0.8rem;">ငွေပေးချေမှုပုံစံ ရွေးချယ်ပါ</h4>
-        <div id="tlmPrepaidCodNote" class="tlm-prepaid-note" hidden=""></div>
-        
-        <div id="cartNonCodWarningBox" style="display:none; background:rgba(239, 68, 68, 0.15); border:1.5px solid #ef4444; border-radius:8px; padding:8px 10px; margin:6px 0; font-size:0.75rem; color:#fca5a5; font-weight:600; line-height:1.4;">
-          <i class="fas fa-exclamation-triangle" style="color:#ef4444;"></i> <b>သတိပေးချက်:</b> လူကြီးမင်း ရွေးချယ်ထားသော ပစ္စည်းများထဲတွင် COD (အိမ်အရောက်ငွေချေ) ဖြင့် ပို့ဆောင်မရသော ပစ္စည်းပါဝင်နေသဖြင့် KPay သို့မဟုတ် WavePay ဖြင့် ငွေကြိုရှင်းပေးရပါမည်ခင်ဗျာ။
-        </div>
-
-        <div class="payment-option-grid">
-          <div class="payment-card selected" id="payMethod_kpay" data-tlm-action="payment:kpay">
-            <i class="fas fa-mobile-alt" style="font-size:1rem; color:#0056b3;"></i>
-            <div class="pay-card-title">KBZPay</div>
-            <div class="pay-acc-info" id="dispKpayPhone">အတည်ပြုရန်</div>
-            <div class="pay-acc-name" id="dispKpayName">အတည်ပြုရန်</div>
-          </div>
-          <div class="payment-card" id="payMethod_wave" data-tlm-action="payment:wave">
-            <i class="fas fa-wallet" style="font-size:1rem; color:#ffd700;"></i>
-            <div class="pay-card-title">WavePay</div>
-            <div class="pay-acc-info" id="dispWavePhone">အတည်ပြုရန်</div>
-            <div class="pay-acc-name" id="dispWaveName">အတည်ပြုရန်</div>
-          </div>
-          <div class="payment-card" id="payMethod_banking" data-tlm-action="payment:banking">
-            <i class="fas fa-university" style="font-size:1rem; color:#00c07f;"></i>
-            <div class="pay-card-title">Banking</div>
-            <div class="pay-acc-name">KBZ / CB / AYA</div>
-          </div>
-          <div class="payment-card" id="payMethod_cod" data-tlm-action="payment:cod">
-            <i class="fas fa-hand-holding-usd" style="font-size:1rem; color:#ff5722;"></i>
-            <div class="pay-card-title">COD</div>
-            <div class="pay-acc-name">ပစ္စည်းရောက်မှငွေချေ</div>
-          </div>
-        </div>
-
-        <div id="paymentQrContainer" style="display: none;"></div>
-
-        <div id="slipUploadSection" class="form-group tlm-slip-block" style="margin-bottom:12px;">
-          <label>ငွေလွှဲပြေစာ (Transaction Slip) တင်ရန်</label>
-          <input type="file" id="slipFileInput" accept="image/*" style="padding:4px; font-size:11px;">
-        </div>
-        <input type="text" id="slipTrxIdInput" style="display:none;" value="">
-        </div>
-
-        <div id="checkoutStickyFooterBar" style="position:sticky; bottom:-12px; z-index:30; margin:10px -10px -6px -10px; padding:10px 12px; background:rgba(15,23,42,0.97); backdrop-filter:blur(10px); border-top:1.5px solid rgba(212,175,55,0.45); border-radius:10px 10px 8px 8px; display:flex; align-items:center; justify-content:space-between; gap:10px; box-shadow:0 -6px 18px rgba(0,0,0,0.45);">
-          <div style="min-width:0;">
-            <div style="font-size:10px; color:#94a3b8; line-height:1.2;">စုစုပေါင်းကျသင့်ငွေ <span id="stickyDeliBadge" style="color:#f59e0b; font-weight:600;">(မြို့နယ် ရွေးပါ)</span></div>
-            <div id="stickyCartTotalPrice" style="font-size:1.02rem; font-weight:800; color:var(--gold); letter-spacing:0.2px;">0 MMK</div>
-          </div>
-          <button class="btn-gold" id="btnSubmitOrder" style="margin:0; width:auto; flex-shrink:0; padding:10px 16px; font-size:0.84rem; white-space:nowrap;" data-tlm-action="submit" type="button">
-            <i class="fas fa-check-circle"></i> အော်ဒါ တင်လိုက်မည်
-          </button>
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <!-- 3. ORDER SUCCESS MODAL -->
-  <div class="modal-overlay" id="orderSuccessModal" style="z-index: 99999;">
-    <div class="modal-content" style="max-width:390px; text-align:center; padding:18px 14px;">
-      <div style="font-size:34px; margin-bottom:4px;">🎉</div>
-      <h3 style="margin:0 0 4px 0; color:#00ff88; font-size:1.1rem; font-weight:700;">အော်ဒါတင်ခြင်း အောင်မြင်ပါသည်။</h3>
-      <p style="font-size:0.78rem; color:#cbd5e1; margin-bottom:6px;">
-        လူကြီးမင်း၏ ဘောင်ချာကုဒ်မှာ <br>
-        <span id="succModalOrderId" style="display:inline-block; margin-top:3px; background:rgba(255,215,0,0.15); color:#ffd700; padding:3px 10px; border-radius:6px; font-weight:bold; font-size:0.95rem; border:1px dashed #ffd700;">ORD-...</span>
-      </p>
-
-      <div style="background:rgba(16, 185, 129, 0.15); border:1px solid #10b981; border-radius:8px; padding:6px; font-size:11px; color:#a7f3d0; margin-bottom:8px;">
-        <i class="fas fa-check-circle"></i> <b>ဘောင်ချာပြေစာ ဓာတ်ပုံကို ဖုန်းထဲသို့ သိမ်းဆည်းနိုင်ပါပြီ!</b>
-        <button type="button" style="display:block; width:100%; margin-top:6px; background:#10b981; color:#052e16; border:none; border-radius:6px; padding:6px; font-size:11.5px; font-weight:800; cursor:pointer;" aria-disabled="true" disabled="">
-          <i class="fas fa-download"></i> ဘောင်ချာပုံ သိမ်းမည် (Save Voucher)
-        </button>
-      </div>
-
-      <div id="telegramVoucherBtnContainer" style="margin-bottom:8px;"></div>
-
-      <div style="border-top:1px solid rgba(255,255,255,0.1); padding-top:8px; margin-bottom:8px;">
-        <button type="button" class="btn-gold" style="margin-bottom:6px; background:linear-gradient(135deg, #f59e0b, #d97706); color:#000;" aria-disabled="true" disabled="">
-          <i class="fas fa-copy"></i> အော်ဒါအချက်အလက်အားလုံး ကူးယူမည် (Copy Order)
-        </button>
-
-        <a id="succModalCallBtn" style="display:flex; align-items:center; justify-content:center; gap:6px; background:#10b981; color:#fff; text-decoration:none; padding:8px; border-radius:8px; font-size:0.82rem; font-weight:bold; margin-bottom:6px;">
-          📞 ဆိုင်ရှင်ထံ တိုက်ရိုက်ဖုန်းခေါ်မည်
-        </a>
-        <div style="display:flex; gap:6px; margin-bottom:6px;">
-          <a id="succModalViberBtn" style="flex:1; background:#7360f2; color:#fff; text-decoration:none; padding:7px; border-radius:8px; font-size:0.75rem; font-weight:bold; display:flex; align-items:center; justify-content:center; gap:5px;">
-            🟣 Viber ဖြင့် အော်ဒါပို့မည်
-          </a>
-          <a id="succModalTelegramBtn" target="_blank" style="flex:1; background:#0088cc; color:#fff; text-decoration:none; padding:7px; border-radius:8px; font-size:0.75rem; font-weight:bold; display:flex; align-items:center; justify-content:center; gap:5px;">
-            ✈️ Telegram ပို့မည်
-          </a>
-        </div>
-        <a id="succModalSmsBtn" style="display:flex; align-items:center; justify-content:center; gap:5px; background:#2563eb; color:#fff; text-decoration:none; padding:6px; border-radius:6px; font-size:0.72rem; font-weight:bold;">
-          💬 SMS ပို့မည်
-        </a>
-      </div>
-
-      <div style="background:rgba(255,255,255,0.03); border:1px dashed #334155; border-radius:8px; padding:8px; margin-bottom:8px; text-align:left;">
-        <div style="font-size:0.74rem; color:var(--gold); font-weight:600; margin-bottom:3px;">
-          <i class="fas fa-comment-dots"></i> ဝန်ဆောင်မှု အကြံပြုချက် (Feedback)
-        </div>
-        <div style="display:flex; justify-content:space-around; margin:4px 0;">
-          <button type="button" class="btn-secondary" style="padding:3px 6px; font-size:10px;" aria-disabled="true" disabled="">😍 အထူးကောင်း</button>
-          <button type="button" class="btn-secondary" style="padding:3px 6px; font-size:10px;" aria-disabled="true" disabled="">👍 ကျေနပ်သည်</button>
-          <button type="button" class="btn-secondary" style="padding:3px 6px; font-size:10px;" aria-disabled="true" disabled="">😐 သာမန်</button>
-        </div>
-        <input type="text" id="custFeedbackNote" placeholder="အကြံပြုချက် စာတို ရေးရန်..." style="width:100%; padding:5px; background:#0f172a; border:1px solid #334155; color:#fff; border-radius:6px; font-size:11px; margin-top:3px;">
-        <button type="button" style="width:100%; margin-top:5px; background:#0284c7; border:none; color:#fff; padding:6px; border-radius:6px; font-size:11px; font-weight:bold; cursor:pointer;" aria-disabled="true" disabled="">
-          အကြံပြုချက် ပေးပို့မည်
-        </button>
-      </div>
-
-      <button style="width:100%; background:rgba(255,255,255,0.06); border:none; color:#94a3b8; padding:7px; border-radius:6px; font-size:0.75rem; cursor:pointer;" data-tlm-action="close:orderSuccessModal" type="button">
-        ပိတ်မည် (Close)
-      </button>
-    </div>
-  </div>
-
-  <div id="hiddenVoucherCaptureBox" style="position:fixed; left:-9999px; top:-9999px; width:340px; background:#ffffff; color:#000000; padding:14px; font-family:'Courier New', monospace; font-size:11px; border:1px solid #000;"></div>
-
-  <!-- ADVANCED ORDER EDIT MODAL -->
-  <div class="modal-overlay" id="orderEditModal" style="z-index: 10007;">
-    <div class="modal-content" style="max-width:440px; padding:16px;">
-      <button type="button" class="modal-close" aria-label="ပိတ်မည်" data-tlm-action="close:orderEditModal"><svg class="tlm-close-glyph" aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m6 6 12 12M18 6 6 18"></path></svg></button>
-      <h3 style="color:var(--gold); font-size:1rem; margin-bottom:8px;"><i class="fas fa-edit"></i> အော်ဒါ အချက်အလက် ပြင်ဆင်ရန်</h3>
-      <div id="editOrderSubHeader" style="font-size:0.75rem; color:#38bdf8; margin-bottom:8px;"></div>
-      
-      <div class="form-group">
-        <label>ဝယ်သူအမည်</label>
-        <input type="text" id="editOrderCustName" required="">
-      </div>
-      <div class="form-group">
-        <label>ဖုန်းနံပါတ်</label>
-        <input type="tel" id="editOrderCustPhone" required="">
-      </div>
-      <div class="form-group">
-        <label>ပို့ဆောင်မည့် လိပ်စာအပြည့်အစုံ</label>
-        <textarea id="editOrderCustAddress" rows="2" required=""></textarea>
-      </div>
-
-      <h4 style="color:var(--gold); font-size:0.8rem; margin:10px 0 4px;">မှာယူထားသော ပစ္စည်းများ (အတိုး/အလျော့/ဖျက်)</h4>
-      <div id="editOrderItemsList" style="max-height:160px; overflow-y:auto; margin-bottom:10px;"></div>
-
-      <div style="background:#0f172a; padding:8px; border-radius:6px; margin-bottom:10px; font-size:0.8rem; display:flex; justify-content:space-between;">
-        <span>စုစုပေါင်း ပြင်ဆင်ပြီးငွေ:</span>
-        <b id="editOrderTotalDisp" style="color:var(--gold);">0 Ks</b>
-      </div>
-
-      <button class="btn-gold" data-tlm-action="owner-save-edit" type="button">
-        <i class="fas fa-save"></i> ပြင်ဆင်ချက်များ အတည်ပြုသိမ်းဆည်းမည်
-      </button>
-    </div>
-  </div>
-
-  <!-- WISHLIST MODAL -->
-  <div class="modal-overlay" id="wishlistModal">
-    <div class="modal-content" style="max-height:85vh; padding:15px;">
-      <button type="button" class="modal-close" aria-label="ပိတ်မည်" data-tlm-action="close:wishlistModal"><svg class="tlm-close-glyph" aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m6 6 12 12M18 6 6 18"></path></svg></button>
-      <h3 style="color:#f43f5e; font-size:1rem; margin-bottom:8px;"><i class="fas fa-heart"></i> သင်နှစ်သက်သော ပစ္စည်းများ (Wishlist)</h3>
-      <p style="font-size:0.7rem; color:var(--text-muted); margin-bottom:10px;">အကောင့်ဖွင့်စရာမလိုဘဲ သင့်ဖုန်းထဲတွင်သာ လျှို့ဝှက်စွာ သိမ်းဆည်းထားပါသည်</p>
-      <div id="wishlistItemsList" style="max-height:55vh; overflow-y:auto;"></div>
-    </div>
-  </div>
-
-  <!-- NEWS & ANNOUNCEMENT MODAL -->
-  <div class="modal-overlay" id="newsModal">
-    <div class="modal-content" style="max-width:420px; padding:16px;">
-      <button type="button" class="modal-close" aria-label="ပိတ်မည်" data-tlm-action="close:newsModal"><svg class="tlm-close-glyph" aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m6 6 12 12M18 6 6 18"></path></svg></button>
-      <div style="text-align:center; margin-bottom:10px;">
-        <span style="font-size:32px;">📢</span>
-        <h3 id="newsModalTitle" style="color:var(--gold); font-size:1.05rem; margin-top:4px;">ဆိုင်သတင်းနှင့် အသိပေးချက်များ</h3>
-      </div>
-      <div id="newsModalBody" style="font-size:0.8rem; line-height:1.5; color:#e2e8f0; background:rgba(255,255,255,0.03); border:1px solid #334155; padding:12px; border-radius:8px; white-space:pre-line;">
-        • ကုန်ပစ္စည်းများအားလုံးကို Cosmetics အမည်ဖြင့် လျှို့ဝှက်ထုပ်ပိုး ပေးပို့ပါသည်။
-        • KPay / WavePay ငွေလွှဲရာတွင် ဖုန်းနံပါတ် TEST ONLY သို့သာ လွှဲပေးပါရန် မေတ္တာရပ်ခံအပ်ပါသည်။
-      </div>
-      <button class="btn-gold" style="margin-top:12px;" data-tlm-action="close:newsModal" type="button">သိရှိပါပြီ (Close)</button>
-    </div>
-  </div>
-
-  <!-- 4. STOCK ADJUSTMENT MODAL -->
-  <div class="modal-overlay" id="stockAdjustmentModal" style="z-index: 99999 !important;">
-    <div class="modal-content" style="max-width:420px;">
-      <button type="button" class="modal-close" aria-label="ပိတ်မည်" data-tlm-action="close:stockAdjustmentModal"><svg class="tlm-close-glyph" aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m6 6 12 12M18 6 6 18"></path></svg></button>
-      <h3 style="color:var(--gold); font-size:1rem; margin-bottom:8px;"><i class="fas fa-cogs"></i> Stock ချိန်ညှိခြင်းနှင့် ပျက်စီးစာရင်း</h3>
-      <div id="adjProductInfo" style="font-size:0.8rem; color:#38bdf8; margin-bottom:8px;"></div>
-      <div id="adjColorSummaryBadges" style="display:none; flex-wrap:wrap; gap:5px; margin-bottom:10px;"></div>
-
-      <div class="form-group" id="adjColorSelectGroup" style="display:none;">
-        <label style="color:var(--gold); font-weight:600;"><i class="fas fa-palette"></i> ချိန်ညှိမည့် အရောင် ရွေးချယ်ပါ *</label>
-        <select id="adjColorSelect"></select>
-      </div>
-
-      <div class="form-group">
-        <label>ချိန်ညှိမည့် ပုံစံ ရွေးချယ်ပါ</label>
-        <select id="adjActionType">
-          <option value="in">📦 ပစ္စည်းအဝင် ထပ်ဖြည့်မည် (Stock In +)</option>
-          <option value="out">📤 Stock လျှော့မည် / စာရင်းညှိမည် (Stock Out -)</option>
-          <option value="damage">⚠️ ပျက်စီး/ချို့ယွင်း စာရင်းသွင်းမည် (Damage -)</option>
-        </select>
-      </div>
-
-      <div class="form-group">
-        <label>အရေအတွက် (Quantity)</label>
-        <input type="number" id="adjActionQty" value="1" min="1">
-      </div>
-
-      <div class="form-group">
-        <label>အကြောင်းပြချက် / မှတ်ချက် (Reason Log)</label>
-        <select style="width:100%; padding:6px; background:#0f172a; border:1px solid #334155; color:#cbd5e1; border-radius:6px; font-size:0.75rem; margin-bottom:5px;">
-          <option value="">-- အကြောင်းရင်း အမြန်ရွေးရန် (Optional) --</option>
-          <option value="📦 အသစ်ထပ်ရောက်">📦 အသစ်ထပ်ရောက်</option>
-          <option value="🔄 Customer Return ပြန်လက်ခံ">🔄 Customer Return ပြန်လက်ခံ</option>
-          <option value="⚠️ ဖိမိ/ပျက်စီး">⚠️ ဖိမိ/ပျက်စီး</option>
-          <option value="📋 စာရင်းတိုက်ညှိ">📋 စာရင်းတိုက်ညှိ</option>
-        </select>
-        <input type="text" id="adjActionReason" placeholder="ဥပမာ - အနက်ရောင် ၅ ခု ထပ်ရောက် / ဖိမိ၍ ပျက်စီး">
-      </div>
-
-      <div id="adjRecentLogsBox" style="display:none; background:rgba(255,255,255,0.03); border:1px solid #334155; border-radius:6px; padding:8px; margin-bottom:8px; font-size:0.72rem; max-height:110px; overflow-y:auto;"></div>
-
-      <button class="btn-gold" style="margin-top:6px;" data-tlm-action="owner-stock-confirm" type="button">
-        <i class="fas fa-check"></i> အတည်ပြု သိမ်းဆည်းမည်
-      </button>
-    </div>
-  </div>
-
-  <!-- 5. ORDER TRACKING MODAL -->
-  <div class="modal-overlay" id="orderTrackModal">
-    <div class="modal-content" style="max-width:460px;">
-      <button type="button" class="modal-close" aria-label="ပိတ်မည်" data-tlm-action="close:orderTrackModal"><svg class="tlm-close-glyph" aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m6 6 12 12M18 6 6 18"></path></svg></button>
-      <h3 style="color:var(--gold); font-size:1rem; margin-bottom:10px;"><i class="fas fa-truck"></i> အော်ဒါနှင့် ဘောင်ချာ စစ်ဆေးရန်</h3>
-      <div class="form-group">
-        <div style="display:flex; gap:6px;">
-          <input type="text" id="trackOrderIdInput" placeholder="ORD-... သို့မဟုတ် 09xxxxxxxxx">
-          <button class="btn-gold" style="width:auto; padding:0 14px; white-space:nowrap;" aria-disabled="true" disabled="" type="button">စစ်မည်</button>
-        </div>
-      </div>
-      <div id="trackOtpVerificationBox" style="display:none; background:rgba(16, 185, 129, 0.1); border:1px solid #10b981; border-radius:8px; padding:10px; margin-bottom:10px;">
-        <div style="font-size:0.75rem; color:#a7f3d0; margin-bottom:6px;">မှာယူခဲ့သည့် ဖုန်းနံပါတ် နောက်ဆုံး ၄ လုံးကို ရိုက်ထည့်ပါ:</div>
-        <div style="display:flex; gap:6px;">
-          <input type="text" id="trackOtpInput" placeholder="1234" maxlength="4" style="flex:1; padding:6px; text-align:center; font-size:1.1rem; letter-spacing:4px; background:#0b1329; border:1px solid #10b981; color:#fff; border-radius:6px;">
-          <button type="button" class="btn-secondary" style="background:#10b981; color:#fff; border:none; padding:6px 14px; font-weight:bold; cursor:pointer;" aria-disabled="true" disabled="">အတည်ပြု</button>
-        </div>
-      </div>
-      <div id="trackResultArea" style="margin-top:10px; max-height:65vh; overflow-y:auto;"></div>
-    </div>
-  </div>
-
-  <!-- 6. CUSTOMER HISTORY MODAL -->
-  <div class="modal-overlay" id="custHistoryModal" style="z-index: 999999;">
-    <div class="modal-content" style="max-width:560px;">
-      <button type="button" class="modal-close" aria-label="ပိတ်မည်" data-tlm-action="close:custHistoryModal"><svg class="tlm-close-glyph" aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m6 6 12 12M18 6 6 18"></path></svg></button>
-      <h3 style="color:#38bdf8; font-size:1rem; margin-bottom:6px;"><i class="fas fa-history"></i> ဝယ်ယူမှုမှတ်တမ်း အသေးစိတ်</h3>
-      <div id="custHistoryHeader" style="font-size:0.8rem; color:var(--text-muted); margin-bottom:10px; border-bottom:1px solid #334155; padding-bottom:4px;"></div>
-      <div id="custHistoryList" style="max-height:60vh; overflow-y:auto;"></div>
-    </div>
-  </div>
-
-  <!-- 7. ADMIN ORDER DETAIL & ROYAL COD WORKFLOW MODAL -->
-  <div class="modal-overlay" id="adminOrderDetailModal" style="z-index: 9999999 !important; position: fixed !important;">
-    <div class="modal-content" style="max-width:460px;">
-      <button type="button" class="modal-close" aria-label="ပိတ်မည်" aria-disabled="true" disabled=""><svg class="tlm-close-glyph" aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m6 6 12 12M18 6 6 18"></path></svg></button>
-      <h3 style="color:var(--gold); font-size:15px; margin-bottom:10px;"><i class="fas fa-file-invoice"></i> အော်ဒါအသေးစိတ်နှင့် COD စာရင်းကိုင်</h3>
-
-      <div id="printableInvoiceCard" style="background:#ffffff; color:#000000; padding:12px; border-radius:6px; font-family:'Courier New', monospace; font-size:11px; margin-bottom:10px;">
-        <div style="text-align:center; border-bottom:1px dashed #000; padding-bottom:4px; margin-bottom:4px;">
-          <img src="/original/logo.webp" alt="Logo" crossorigin="anonymous" style="max-height:40px;">
-          <h2 style="margin:0; font-size:14px; font-weight:bold;">TOLIMOLI STORE</h2>
-          <div style="font-size:9.5px;">ဖုန်း: 09-768124433 | ရန်ကုန်မြို့</div>
-        </div>
-        <div style="margin-bottom:4px; line-height:1.3; font-size:10.5px;">
-          <div>အော်ဒါအမှတ်: <b id="invOrderId"></b></div>
-          <div>ရက်စွဲ/အချိန်: <span id="invDateTime"></span></div>
-          <div>ဝယ်သူ: <b id="invCustName"></b> (<span id="invCustPhone"></span>)</div>
-          <div>လိပ်စာ: <span id="invCustAddress"></span></div>
-          <div id="invSpecialNoteRow" style="color:#b45309; font-weight:bold;"></div>
-          <div>ငွေပေးချေမှု: <b id="invPaymentMethod"></b></div>
-        </div>
-        <table style="width:100%; border-collapse:collapse; border-top:1px dashed #000; border-bottom:1px dashed #000; margin:4px 0; font-size:10px;">
-          <thead>
-            <tr style="text-align:left; border-bottom:1px solid #ddd;">
-              <th style="padding:2px 0;">ပစ္စည်း (SKU)</th>
-              <th style="text-align:center;">ခုရေ</th>
-              <th style="text-align:right;">သင့်ငွေ</th>
-            </tr>
-          </thead>
-          <tbody id="invItemsBody"></tbody>
-        </table>
-        <div style="line-height:1.3; font-size:10.5px; text-align:right;">
-          <div>ပစ္စည်းကျသင့်ငွေ: <span id="invSubTotal"></span> Ks</div>
-          <div>လျှော့ဈေး: <span id="invDiscount"></span> Ks</div>
-          <div>ပို့ဆောင်ခ (<span id="invDeliName"></span>): <b id="invDeliFee"></b> Ks</div>
-          <div style="font-size:12px; font-weight:bold; border-top:1px dashed #000; padding-top:3px; margin-top:3px;">
-            စုစုပေါင်း: <span id="invGrandTotal"></span> Ks
-          </div>
-        </div>
-      </div>
-
-      <div id="tlmIosM810Panel" hidden="" style="margin-bottom:10px;">
-        <a id="tlmIosM810Link" class="btn-secondary" rel="noreferrer">iPhone မှာ OpenLabel ဖွင့်မည်</a>
-        <p style="font-size:12px;">ပထမဆုံးအကြိမ် Shortcuts မှာ Tolimoli M810 → Open App (OpenLabel) ထည့်ပါ။ Waybill PNG ကို OpenLabel ထဲမှာ ရွေးပြီး ထုတ်ပါ။</p>
-      </div>
-      <div id="tlmDailyM810Panel" hidden="" style="margin-bottom:10px;">
-        <button type="button" id="tlmDailyM810Prepare" class="btn-secondary">M810 ဖြင့်ထုတ်မည်</button>
-        <a id="tlmDailyM810Link" class="btn-secondary" hidden="" rel="noreferrer">M810 app ဖွင့်မည်</a>
-        <p id="tlmDailyM810Status" role="status" style="font-size:12px;"></p>
-      </div>
-      <div style="display:flex; gap:6px; margin-bottom:10px;">
-        <button type="button" class="btn-secondary" style="flex:1.2; background:#d97706; border:none; padding:8px 4px; border-radius:6px; color:#fff; font-size:11px; font-weight:bold; cursor:pointer;" aria-disabled="true" disabled="">
-          <i class="fas fa-shipping-fast"></i> Waybill ထုတ်မည်
-        </button>
-        <button type="button" class="btn-secondary" style="flex:1; background:#059669; border:none; padding:8px 4px; border-radius:6px; color:#fff; font-size:11px; cursor:pointer;" aria-disabled="true" disabled="">
-          <i class="fas fa-print"></i> ဘောင်ချာ Print
-        </button>
-        <button type="button" class="btn-secondary" style="flex:0.9; background:#2563eb; border:none; padding:8px 4px; border-radius:6px; color:#fff; font-size:11px; cursor:pointer;" aria-disabled="true" disabled="">
-          <i class="fas fa-image"></i> PNG
-        </button>
-      </div>
-
-      <div style="background:#0f172a; padding:10px; border-radius:8px; border:1px solid #334155; margin-bottom:10px;">
-        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
-          <div style="font-size:11.5px; font-weight:bold; color:var(--gold);">
-            🔄 အော်ဒါအဆင့်နှင့် COD ငွေစာရင်း စီမံခန့်ခွဲခြင်း
-          </div>
-          <button class="action-badge" style="background:#0284c7; color:#fff;" data-tlm-action="owner-order-edit" type="button">
-            <i class="fas fa-user-edit"></i> အော်ဒါ ပြင်ဆင်မည်
-          </button>
-        </div>
-        <div class="form-group" style="margin-bottom:6px;">
-          <label>အော်ဒါအခြေအနေ ပြောင်းရန်</label>
-          <select id="dtlOrderStatusSelect">
-            <option value="အော်ဒါလက်ခံရရှိ (Pending)">အော်ဒါလက်ခံရရှိ (Pending)</option>
-            <option value="ပို့ဆောင်ရေးသို့ လွှဲပြောင်းပြီး">📦 ပို့ဆောင်ရေးသို့ လွှဲပြောင်းပြီး (In Transit)</option>
-            <option value="ဝယ်သူ ပစ္စည်းလက်ခံရရှိပြီး">✅ ဝယ်သူ ပစ္စည်းလက်ခံရရှိပြီး (Delivered)</option>
-            <option value="ငွေစာရင်းရှင်းပြီး (COD Settled)">💰 ငွေစာရင်းရှင်းပြီး (COD Settled / Paid)</option>
-            <option value="ပစ္စည်းငြင်းပယ်/Cancel (Returned)">❌ ပစ္စည်းငြင်းပယ် (Returned - Auto Restock)</option>
-          </select>
-        </div>
-        <div style="display:flex; gap:6px; margin-bottom:8px; flex-wrap:wrap;">
-          <button type="button" style="flex:1; background:#0ea5e9; color:#fff; border:none; padding:7px 10px; border-radius:6px; font-size:11px; font-weight:700; cursor:pointer;" aria-disabled="true" disabled="">🖨️ Thermal / Label Print (80mm)</button>
-          <button type="button" style="background:#334155; color:#fff; border:1px solid #475569; padding:7px 10px; border-radius:6px; font-size:11px; font-weight:700; cursor:pointer;" aria-disabled="true" disabled="">58mm</button>
-          <button type="button" style="flex:1; background:#10b981; color:#fff; border:none; padding:7px 10px; border-radius:6px; font-size:11px; font-weight:700; cursor:pointer;" aria-disabled="true" disabled="">📲 Open Label (70×90mm)</button>
-          <button type="button" style="flex:1; background:#f59e0b; color:#0f172a; border:none; padding:7px 10px; border-radius:6px; font-size:11px; font-weight:700; cursor:pointer;" aria-disabled="true" disabled="">📊 Export Open Label (CSV)</button>
-        </div>
-                <div id="cancelRemarkBox" style="display:none; margin-bottom:6px;">
-          <label style="color:#ef4444; font-size:11px; font-weight:bold;">Cancel / ငြင်းပယ်ရသည့် အကြောင်းအရင်း (Remark):</label>
-          <select style="width:100%; padding:5px; background:#0f172a; border:1px solid #ef4444; color:#fca5a5; border-radius:6px; font-size:11px; margin-top:3px; margin-bottom:4px;">
-            <option value="">-- Cancel/Return အကြောင်းရင်း ရွေးရန် --</option>
-            <option value="ဖုန်းမကိုင်ပါ">ဖုန်းမကိုင်ပါ</option>
-            <option value="လိပ်စာမှား/မပြည့်စုံပါ">လိပ်စာမှား/မပြည့်စုံပါ</option>
-            <option value="ပစ္စည်းမလိုတော့ပါ">ပစ္စည်းမလိုတော့ပါ</option>
-            <option value="ပစ္စည်းချို့ယွင်းပါ">ပစ္စည်းချို့ယွင်းပါ</option>
-            <option value="Delivery အကြာလို့ ပယ်ဖျက်">Delivery အကြာလို့ ပယ်ဖျက်</option>
-          </select>
-          <input type="text" id="dtlCancelRemark" placeholder="ဥပမာ- ဖုန်းမကိုင်ပါသဖြင့်၊ ပစ္စည်းမလိုတော့ပါသဖြင့်" style="width:100%; padding:6px; background:#1e293b; border:1px solid #ef4444; color:#fff; border-radius:6px; font-size:11px; margin-top:3px;">
-        </div>
-        <div id="statusChangeNotice" style="font-size:11px; margin-bottom:6px; line-height:1.3;"></div>
-      </div>
-
-      <div style="background:#0f172a; padding:10px; border-radius:8px; border:1px solid #334155;">
-        <div style="font-size:11.5px; font-weight:bold; color:#38bdf8; margin-bottom:6px;">📦 ပို့ဆောင်ရေး၊ ကားဂိတ်/Royal ရုံးခွဲနှင့် ဘောင်ချာထည့်ရန်</div>
-        <div style="margin-bottom:6px;">
-          <input type="text" list="dtlStationDataList" id="dtlStationSelect" placeholder="🔍 ကားဂိတ် / Royal / Deli ရုံးခွဲ ရိုက်ရှာပါ..." style="width:100%; padding:7px 10px; background:#0b0f19; border:1px solid #38bdf8; border-radius:6px; color:#fff; font-size:12px; outline:none;">
-          <datalist id="dtlStationDataList"></datalist>
-        </div>
-
-        <div style="display:grid; grid-template-columns:1fr 1fr; gap:6px; margin-bottom:4px;">
-          <div>
-            <label style="font-size:10px; color:#cbd5e1; display:block; margin-bottom:1px;">ဂိတ် / ရုံးခွဲ အမည် *</label>
-            <input type="text" id="dtlBusLine" placeholder="ဥပမာ- မန္တလာမင်း (မန္တလေးဂိတ်)" style="width:100%; padding:6px; background:#1e293b; border:1px solid #334155; color:#fff; border-radius:6px; font-size:11px;">
-          </div>
-          <div>
-            <label style="font-size:10px; color:#10b981; display:block; margin-bottom:1px;">📞 ဆက်သွယ်ရန် ဖုန်းနံပါတ် *</label>
-            <input type="text" id="dtlStationPhone" placeholder="09xxxxxxxxx, 09xxxxxxxxx" style="width:100%; padding:6px; background:#1e293b; border:1px solid #334155; color:#fff; border-radius:6px; font-size:11px;">
-          </div>
-        </div>
-
-        <div style="margin-bottom:4px;">
-          <label style="font-size:10px; color:#38bdf8; display:block; margin-bottom:1px;">📍 ထုတ်ယူရမည့် ဂိတ်/ရုံးခွဲ လိပ်စာနေရာ *</label>
-          <textarea id="dtlStationAddress" rows="1" placeholder="ဥပမာ- မန္တလေး ကျွဲဆည်ကန် ကားကြီးဝင်း၊ အမှတ် (၃၅) ဂိတ်" style="width:100%; padding:5px 6px; background:#1e293b; border:1px solid #334155; color:#fff; border-radius:6px; font-size:11px;"></textarea>
-        </div>
-
-        <div>
-          <label style="font-size:10px; color:var(--gold); display:block; margin-bottom:1px;">ဘောင်ချာ / Tracking နံပါတ် *</label>
-          <input type="text" id="dtlVoucherNo" placeholder="ဘောင်ချာ / Tracking နံပါတ်" style="width:100%; padding:6px; margin-bottom:4px; background:#1e293b; border:1px solid #334155; color:#fff; border-radius:6px; font-size:11px;">
-        </div>
-        <input type="file" id="dtlVoucherFile" accept="image/*" style="width:100%; margin-bottom:6px; font-size:11px; color:#94a3b8;">
-        <div id="dtlVoucherPreviewArea" style="text-align:center; margin-bottom:6px;"></div>
-
-        <button id="btnSaveDetailVoucher" class="btn-gold" style="padding:8px; font-size:11.5px;" data-tlm-action="owner-order-save" type="button">
-          ဘောင်ချာနှင့် အဆင့်များ သိမ်းဆည်းမည်
-        </button>
-      </div>
-    </div>
-  </div>
-
-  <!-- 8. ADMIN CENTRAL DASHBOARD MODAL -->
-  <div class="modal-overlay" id="adminModal">
+<!doctype html><html lang="my"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>Tolimoli Myanmar | Admin</title><link rel="stylesheet" href="/original/css/style.css"><link rel="stylesheet" href="/original/css/luxury-ux.css"><link rel="stylesheet" href="/original/css/luxury-theme.css"><link rel="stylesheet" href="/original/css/close-controls.css"><style>
+  :root{color-scheme:dark;--entry-navy:#0c1320;--entry-panel:#151f30;--entry-line:#384354;--entry-gold:#e7c78c;--entry-muted:#b9c5d4}
+  body.tlm-admin-shell{margin:0!important;padding:0!important;background:radial-gradient(ellipse at 14% 8%,#243348 0,transparent 45%),radial-gradient(ellipse at 85% 88%,#152338 0,transparent 50%),#0c1320!important;min-height:100vh;min-height:100dvh;color:#f3f5f8;font-family:"TLM Myanmar",system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;line-height:1.65}
+  .tlm-admin-shell [hidden]{display:none!important}
+  .tlm-admin-shell #qa-original-marker{min-height:100vh;min-height:100dvh;display:grid;place-items:center;box-sizing:border-box;padding:clamp(18px,5vw,52px);position:relative;z-index:1}
+  .tlm-admin-shell #qa-original-marker[hidden]{display:none!important}
+  .tlm-entry-layout{width:min(100%,900px);display:grid;grid-template-columns:1fr minmax(0,430px);gap:clamp(30px,7vw,84px);align-items:center}
+  .tlm-entry-brand{max-width:390px}
+  .tlm-entry-logo{width:70px;height:70px;object-fit:contain;border-radius:50%;border:1px solid #b29562;background:#152031;box-shadow:0 0 0 6px #e7c78c13;margin-bottom:25px}
+  .tlm-entry-eyebrow{font-size:11px;font-weight:700;letter-spacing:.2em;color:var(--entry-gold);text-transform:uppercase}
+  .tlm-entry-brand h1{font-size:clamp(33px,4vw,55px);line-height:1.08;letter-spacing:-.045em;margin:15px 0 18px;font-weight:650;color:#f8f5ec}
+  .tlm-entry-brand h1 span{color:var(--entry-gold)}
+  .tlm-entry-brand p{color:var(--entry-muted);font-size:15px;margin:0;max-width:32ch}
+  .tlm-entry-card{border:1px solid #475365;border-radius:24px;background:linear-gradient(160deg,#1a2638,#131c2b 65%);box-shadow:0 28px 90px #0005;padding:clamp(24px,4vw,40px);min-width:0}
+  .tlm-entry-card .tlm-entry-eyebrow{letter-spacing:.14em}
+  .tlm-entry-card h2{font-size:clamp(22px,3vw,27px);line-height:1.5;color:#f5f4ef;margin:8px 0 20px;font-weight:650}
+  .tlm-entry-card #originalOwnerLogin{display:grid;grid-template-columns:minmax(0,1fr);gap:18px}
+  .tlm-entry-card #originalOwnerLogin label{display:grid;gap:6px;color:#e8edf4;font-size:13px;font-weight:550;min-width:0}
+  .tlm-entry-card #originalOwnerLogin input{width:100%;min-width:0;min-height:52px;font-size:16px!important;background:#0e1827;border:1px solid #49586d;border-radius:12px;color:#f0f4f8;padding:11px 14px;box-shadow:none}
+  .tlm-entry-card #originalOwnerLogin input:focus{border-color:#e7c78c;outline:2px solid #e7c78c55;outline-offset:1px}
+  .tlm-entry-card #originalOwnerLogin input::placeholder{color:#95a4b6}
+  .tlm-entry-card #originalOwnerLogin input:-webkit-autofill{-webkit-text-fill-color:#f0f4f8;-webkit-box-shadow:0 0 0 1000px #0e1827 inset;caret-color:#f0f4f8}
+  .tlm-entry-pass{position:relative;display:flex;align-items:center;min-width:0}
+  .tlm-entry-card #originalOwnerLogin .tlm-entry-pass input{padding-right:86px}
+  .tlm-entry-card #originalOwnerLogin .tlm-entry-pass button{position:absolute;right:5px;min-height:40px;width:auto;padding:6px 10px;background:transparent;color:#e7c78c;border:0;box-shadow:none;font-size:13px}
+  .tlm-entry-card #originalOwnerLogin button[type=submit]{min-height:52px;border-radius:12px;background:linear-gradient(135deg,#f0d49c,#c6a362);color:#17202b;font-weight:750;font-size:15px;margin-top:3px;border:1px solid #f1d59c;box-shadow:0 7px 20px #0003}
+  .tlm-entry-card #originalOwnerLogin .tlm-entry-clear{width:auto;justify-self:end;min-height:33px;background:transparent;color:#bbc7d7;border:0;padding:2px 0;font-size:12px;box-shadow:none}
+  .tlm-entry-card #originalOwnerLogin button:disabled{opacity:.65;cursor:wait}
+  .tlm-entry-card #originalOwnerStatus{font-size:14px;line-height:1.8;color:#e4c58b;overflow-wrap:anywhere;margin:10px 0 0;min-height:0;display:block}
+  .tlm-entry-card #originalOwnerStatus:empty{display:none}
+  .tlm-entry-card #originalOwnerTools>span[hidden]{display:none!important}
+  .tlm-entry-card #originalOwnerTools>span:not([hidden]):last-child{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+  .tlm-entry-card #originalOwnerTools>span:last-child button{min-height:44px;padding:9px 14px;border:1px solid #74613d;background:#223045;color:#e6ca96;border-radius:10px}
+  .tlm-entry-note{font-size:12px;color:#aab7c7;border-top:1px solid #3b485a;margin-top:22px;padding-top:15px;line-height:1.7}
+  .tlm-entry-spinner{display:none;width:34px;height:34px;border-radius:50%;border:3px solid #e7c78c33;border-top-color:#e7c78c;animation:tlm-entry-spin .85s linear infinite;margin:16px 0}
+  #qa-original-marker[data-phase=loading] .tlm-entry-spinner{display:block}
+  @keyframes tlm-entry-spin{to{transform:rotate(360deg)}}
+  @media(prefers-reduced-motion:reduce){.tlm-entry-spinner{animation:none}}
+  @media(max-width:720px){.tlm-entry-layout{grid-template-columns:minmax(0,1fr);gap:22px;max-width:450px}.tlm-entry-brand{text-align:center;max-width:none}.tlm-entry-brand h1{font-size:32px;margin:9px 0 4px}.tlm-entry-brand p{font-size:13px;max-width:none}.tlm-entry-logo{width:53px;height:53px;margin-bottom:12px}.tlm-entry-card{padding:23px;border-radius:20px}}
+  </style></head><body class="tlm-admin-shell"><main id="qa-original-marker" data-phase="login"><div class="tlm-entry-layout"><section class="tlm-entry-brand"><img class="tlm-entry-logo" src="/original/logo.webp" alt="Tolimoli Myanmar"><div class="tlm-entry-eyebrow">TOLIMOLI MYANMAR</div><h1>Admin <span>Studio.</span></h1><p>အရောင်း၊ ကုန်ပစ္စည်းနှင့် လုပ်ငန်းစီမံခန့်ခွဲမှု တစ်နေရာတည်းမှာ။</p></section><section class="tlm-entry-card" aria-labelledby="tlmEntryTitle"><div class="tlm-entry-eyebrow">OWNER WORKSPACE</div><h2 id="tlmEntryTitle">ပိုင်ရှင်အကောင့် ဝင်ရန်</h2><div class="tlm-entry-spinner" aria-hidden="true"></div><div id="tlmOwnerMount"></div><noscript>Admin သုံးရန် JavaScript ဖွင့်ပေးပါ။</noscript><div class="tlm-entry-note">🔒 ပိုင်ရှင်အကောင့်ဖြင့်သာ ဝင်ရောက်နိုင်ပါသည်။</div></section></div></main><div class="modal-overlay" id="adminModal">
     <div class="modal-content admin-modal-content">
       <button type="button" class="modal-close" aria-label="ပိတ်မည်" data-tlm-action="close:adminModal"><svg class="tlm-close-glyph" aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m6 6 12 12M18 6 6 18"></path></svg></button>
       <div style="display:flex; align-items:center; gap:8px; margin-bottom:10px;">
@@ -2071,292 +1208,214 @@
 
       </div>
     </div>
-  </div>
-
-  <!-- 9. CUSTOM LUXURY ADMIN PIN PAD MODAL -->
-  <div class="modal-overlay" id="customAdminPinModal" style="z-index: 10009;">
-    <div class="modal-content" style="max-width:320px; text-align:center; padding:20px 16px;">
-      <button type="button" class="modal-close" aria-label="ပိတ်မည်" data-tlm-action="close:customAdminPinModal"><svg class="tlm-close-glyph" aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m6 6 12 12M18 6 6 18"></path></svg></button>
-      <div style="font-size:1.8rem; color:var(--gold); margin-bottom:4px;">👑</div>
-      <h3 style="color:var(--gold); font-size:1.05rem; margin-bottom:2px;">Admin Management</h3>
-      <p style="font-size:0.72rem; color:var(--text-muted); margin-bottom:6px;">လုံခြုံရေး PIN နံပါတ် ၄ လုံး ရိုက်ထည့်ပါ</p>
-      <div class="pin-circle-display">
-        <div class="pin-circle-item" id="pDot_0"></div>
-        <div class="pin-circle-item" id="pDot_1"></div>
-        <div class="pin-circle-item" id="pDot_2"></div>
-        <div class="pin-circle-item" id="pDot_3"></div>
-      </div>
-      <div class="pin-pad-grid">
-        <button type="button" class="pin-pad-btn" aria-disabled="true" disabled="">1</button>
-        <button type="button" class="pin-pad-btn" aria-disabled="true" disabled="">2</button>
-        <button type="button" class="pin-pad-btn" aria-disabled="true" disabled="">3</button>
-        <button type="button" class="pin-pad-btn" aria-disabled="true" disabled="">4</button>
-        <button type="button" class="pin-pad-btn" aria-disabled="true" disabled="">5</button>
-        <button type="button" class="pin-pad-btn" aria-disabled="true" disabled="">6</button>
-        <button type="button" class="pin-pad-btn" aria-disabled="true" disabled="">7</button>
-        <button type="button" class="pin-pad-btn" aria-disabled="true" disabled="">8</button>
-        <button type="button" class="pin-pad-btn" aria-disabled="true" disabled="">9</button>
-        <button type="button" class="pin-pad-btn" style="font-size:0.85rem; color:#f87171;" aria-disabled="true" disabled="">CLR</button>
-        <button type="button" class="pin-pad-btn" aria-disabled="true" disabled="">0</button>
-        <button type="button" class="pin-pad-btn" style="font-size:1rem; color:#38bdf8;" aria-disabled="true" disabled=""><i class="fas fa-backspace"></i></button>
-      </div>
-    </div>
-  </div>
-
-  <!-- 10. SPIN-THE-WHEEL / LUCKY DRAW MODAL -->
-  <div class="modal-overlay" id="spinWheelModal" style="z-index: 10008;">
-    <div class="modal-content" style="max-width:360px; text-align:center; padding:18px 14px;">
-      <button type="button" class="modal-close" aria-label="ပိတ်မည်" data-tlm-action="close:spinWheelModal"><svg class="tlm-close-glyph" aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m6 6 12 12M18 6 6 18"></path></svg></button>
-      <h3 style="color:var(--gold); font-size:1.1rem; margin-bottom:2px;">🎡 Tolimoli Lucky Wheel</h3>
-      <p style="font-size:0.73rem; color:var(--text-muted); margin-bottom:10px;">ဖုန်းနံပါတ်ဖြည့်ပြီး အထူးလျှော့ဈေးများ ကံစမ်းရယူပါ!</p>
-      <div class="wheel-outer-wrap">
-        <div class="wheel-indicator"></div>
-        <canvas id="spinWheelCanvas" width="280" height="280"></canvas>
-      </div>
-      <div id="wheelFormBox">
-        <input type="tel" id="wheelUserPhone" placeholder="09xxxxxxxxx ဖုန်းနံပါတ် ရိုက်ထည့်ပါ..." style="width:100%; padding:8px; background:#0f172a; border:1px solid #334155; color:#fff; border-radius:8px; font-size:0.8rem; margin-bottom:8px; text-align:center;">
-        <button type="button" class="btn-gold" id="btnSpinStart" aria-disabled="true" disabled="">🎯 ကံစမ်းမဲ လှည့်မည်!</button>
-      </div>
-      <div id="wheelPrizeResultBox" style="display:none; background:rgba(16,185,129,0.12); border:1px solid #10b981; border-radius:8px; padding:10px; margin-top:8px;">
-        <div style="font-size:1.5rem; margin-bottom:4px;">🎉</div>
-        <h4 style="color:#00ff88; font-size:0.95rem; margin-bottom:2px;" id="wheelPrizeTitle"></h4>
-        <p style="font-size:0.75rem; color:#fff; margin-bottom:6px;" id="wheelPrizeDesc"></p>
-        <button type="button" class="btn-secondary" style="background:#10b981; color:#fff; font-size:0.75rem; padding:6px 12px;" data-tlm-action="close:spinWheelModal">ခြင်းတောင်းတွင် သုံးမည်</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- IN-APP MEDIA & YOUTUBE LIGHTBOX VIEWER -->
-  <div class="modal-overlay" id="inAppMediaModal" style="z-index: 2147483646; background: rgba(0,0,0,0.92);">
-    <div class="modal-content" style="max-width: 500px; padding: 12px; background: #0b1329; border: 1px solid var(--gold); text-align: center; position: relative;">
+  </div><div class="modal-overlay" id="adminOrderDetailModal" style="z-index: 9999999 !important; position: fixed !important;">
+    <div class="modal-content" style="max-width:460px;">
       <button type="button" class="modal-close" aria-label="ပိတ်မည်" aria-disabled="true" disabled=""><svg class="tlm-close-glyph" aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m6 6 12 12M18 6 6 18"></path></svg></button>
-      <div id="inAppMediaTitle" style="color: var(--gold); font-size: 0.82rem; font-weight: bold; margin-bottom: 8px; text-align: left;"><i class="fas fa-play-circle"></i> In-App Media Viewer</div>
-      <div id="inAppMediaContainer" style="width: 100%; min-height: 220px; display: flex; align-items: center; justify-content: center; background: #000; border-radius: 8px; overflow: hidden;"></div>
-      <div style="margin-top: 8px; display: flex; justify-content: flex-end;">
-        <button type="button" class="btn-secondary" style="font-size: 11px; padding: 5px 12px;" aria-disabled="true" disabled="">ပိတ်မည် (Close)</button>
-      </div>
-    </div>
-  </div>
+      <h3 style="color:var(--gold); font-size:15px; margin-bottom:10px;"><i class="fas fa-file-invoice"></i> အော်ဒါအသေးစိတ်နှင့် COD စာရင်းကိုင်</h3>
 
-  <!-- 11. ANONYMOUS LIVE CHAT & DISCREET FAQ BOT MODAL -->
-  <div class="modal-overlay" id="liveChatModal" style="z-index: 10008;">
-    <div class="modal-content" style="max-width:400px; height:84vh; display:flex; flex-direction:column; padding:14px;">
-      <button type="button" class="modal-close" aria-label="ပိတ်မည်" data-tlm-action="close:liveChatModal"><svg class="tlm-close-glyph" aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m6 6 12 12M18 6 6 18"></path></svg></button>
-      <div style="display:flex; align-items:center; justify-content:space-between; border-bottom:1px solid rgba(255,255,255,0.1); padding-bottom:8px; margin-bottom:6px;">
-        <div style="display:flex; align-items:center; gap:8px;">
-          <div style="width:34px; height:34px; border-radius:50%; background:#10b981; display:flex; align-items:center; justify-content:center; color:#fff; font-size:1rem;"><i class="fas fa-user-shield"></i></div>
-          <div>
-            <h4 style="color:#fff; font-size:0.85rem; margin:0;" id="liveChatHeaderTitle">Discreet Live Support</h4>
-            <span style="font-size:0.65rem; color:#10b981;">● Online (Auto Bot + Admin Live)</span>
+      <div id="printableInvoiceCard" style="background:#ffffff; color:#000000; padding:12px; border-radius:6px; font-family:'Courier New', monospace; font-size:11px; margin-bottom:10px;">
+        <div style="text-align:center; border-bottom:1px dashed #000; padding-bottom:4px; margin-bottom:4px;">
+          <img src="/original/logo.webp" alt="Logo" crossorigin="anonymous" style="max-height:40px;">
+          <h2 style="margin:0; font-size:14px; font-weight:bold;">TOLIMOLI STORE</h2>
+          <div style="font-size:9.5px;">ဖုန်း: 09-768124433 | ရန်ကုန်မြို့</div>
+        </div>
+        <div style="margin-bottom:4px; line-height:1.3; font-size:10.5px;">
+          <div>အော်ဒါအမှတ်: <b id="invOrderId"></b></div>
+          <div>ရက်စွဲ/အချိန်: <span id="invDateTime"></span></div>
+          <div>ဝယ်သူ: <b id="invCustName"></b> (<span id="invCustPhone"></span>)</div>
+          <div>လိပ်စာ: <span id="invCustAddress"></span></div>
+          <div id="invSpecialNoteRow" style="color:#b45309; font-weight:bold;"></div>
+          <div>ငွေပေးချေမှု: <b id="invPaymentMethod"></b></div>
+        </div>
+        <table style="width:100%; border-collapse:collapse; border-top:1px dashed #000; border-bottom:1px dashed #000; margin:4px 0; font-size:10px;">
+          <thead>
+            <tr style="text-align:left; border-bottom:1px solid #ddd;">
+              <th style="padding:2px 0;">ပစ္စည်း (SKU)</th>
+              <th style="text-align:center;">ခုရေ</th>
+              <th style="text-align:right;">သင့်ငွေ</th>
+            </tr>
+          </thead>
+          <tbody id="invItemsBody"></tbody>
+        </table>
+        <div style="line-height:1.3; font-size:10.5px; text-align:right;">
+          <div>ပစ္စည်းကျသင့်ငွေ: <span id="invSubTotal"></span> Ks</div>
+          <div>လျှော့ဈေး: <span id="invDiscount"></span> Ks</div>
+          <div>ပို့ဆောင်ခ (<span id="invDeliName"></span>): <b id="invDeliFee"></b> Ks</div>
+          <div style="font-size:12px; font-weight:bold; border-top:1px dashed #000; padding-top:3px; margin-top:3px;">
+            စုစုပေါင်း: <span id="invGrandTotal"></span> Ks
           </div>
         </div>
-        <div style="display:flex; align-items:center; gap:6px; margin-right:32px;">
-          <button type="button" class="action-badge" style="background:rgba(255,255,255,0.08); color:#cbd5e1; padding:3px 6px;" title="စကားဝိုင်းအသစ် စတင်မည်" aria-disabled="true" disabled=""><i class="fas fa-redo"></i> စကားဝိုင်းသစ်</button>
+      </div>
+
+      <div id="tlmIosM810Panel" hidden="" style="margin-bottom:10px;">
+        <a id="tlmIosM810Link" class="btn-secondary" rel="noreferrer">iPhone မှာ OpenLabel ဖွင့်မည်</a>
+        <p style="font-size:12px;">ပထမဆုံးအကြိမ် Shortcuts မှာ Tolimoli M810 → Open App (OpenLabel) ထည့်ပါ။ Waybill PNG ကို OpenLabel ထဲမှာ ရွေးပြီး ထုတ်ပါ။</p>
+      </div>
+      <div id="tlmDailyM810Panel" hidden="" style="margin-bottom:10px;">
+        <button type="button" id="tlmDailyM810Prepare" class="btn-secondary">M810 ဖြင့်ထုတ်မည်</button>
+        <a id="tlmDailyM810Link" class="btn-secondary" hidden="" rel="noreferrer">M810 app ဖွင့်မည်</a>
+        <p id="tlmDailyM810Status" role="status" style="font-size:12px;"></p>
+      </div>
+      <div style="display:flex; gap:6px; margin-bottom:10px;">
+        <button type="button" class="btn-secondary" style="flex:1.2; background:#d97706; border:none; padding:8px 4px; border-radius:6px; color:#fff; font-size:11px; font-weight:bold; cursor:pointer;" aria-disabled="true" disabled="">
+          <i class="fas fa-shipping-fast"></i> Waybill ထုတ်မည်
+        </button>
+        <button type="button" class="btn-secondary" style="flex:1; background:#059669; border:none; padding:8px 4px; border-radius:6px; color:#fff; font-size:11px; cursor:pointer;" aria-disabled="true" disabled="">
+          <i class="fas fa-print"></i> ဘောင်ချာ Print
+        </button>
+        <button type="button" class="btn-secondary" style="flex:0.9; background:#2563eb; border:none; padding:8px 4px; border-radius:6px; color:#fff; font-size:11px; cursor:pointer;" aria-disabled="true" disabled="">
+          <i class="fas fa-image"></i> PNG
+        </button>
+      </div>
+
+      <div style="background:#0f172a; padding:10px; border-radius:8px; border:1px solid #334155; margin-bottom:10px;">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+          <div style="font-size:11.5px; font-weight:bold; color:var(--gold);">
+            🔄 အော်ဒါအဆင့်နှင့် COD ငွေစာရင်း စီမံခန့်ခွဲခြင်း
+          </div>
+          <button class="action-badge" style="background:#0284c7; color:#fff;" data-tlm-action="owner-order-edit" type="button">
+            <i class="fas fa-user-edit"></i> အော်ဒါ ပြင်ဆင်မည်
+          </button>
         </div>
-      </div>
-      <div id="chatProductInquiryPreview"></div>
-      <div id="dynamicFaqChipsBar" style="margin-bottom:6px; overflow-x:auto; white-space:nowrap; padding-bottom:4px;"></div>
-      <div id="liveChatMessagesArea" style="flex:1; overflow-y:auto; display:flex; flex-direction:column; gap:6px; padding-right:4px;">
-        <div class="chat-bubble-msg bot">မင်္ဂလာပါခင်ဗျာ! Tolimoli Myanmar မှ ကြိုဆိုပါတယ်။ Auto Bot မှ ချက်ချင်း ကူညီဖြေကြားပေးမည့်အပြင် ဆိုင်ရှင် (Admin) မှလည်း စာသား၊ ဓာတ်ပုံ၊ ဗီဒီယိုများဖြင့် တိုက်ရိုက် ဖြေကြားပေးပါမည်ခင်ဗျာ။</div>
-      </div>
-      <div id="chatMediaPreviewBar" style="display:none; padding:4px; background:rgba(0,0,0,0.4); border-radius:6px; margin-top:4px; align-items:center; justify-content:space-between;">
-        <span id="chatMediaPreviewText" style="font-size:0.68rem; color:#38bdf8;"></span>
-        <button type="button" style="background:none; border:none; color:#ef4444; font-size:0.75rem; cursor:pointer;" aria-disabled="true" disabled=""><i class="fas fa-times"></i> ဖျက်မည်</button>
-      </div>
-      <div style="display:flex; align-items:center; gap:6px; margin-top:6px; border-top:1px solid rgba(255,255,255,0.08); padding-top:6px;">
-        <label title="ဓာတ်ပုံ/ဗီဒီယို ပို့မည်" style="cursor:pointer; width:32px; height:32px; border-radius:50%; background:rgba(255,255,255,0.08); display:flex; align-items:center; justify-content:center; color:var(--gold); flex-shrink:0;">
-          <i class="fas fa-paperclip"></i>
-          <input type="file" id="chatMediaFileInput" accept="image/*,video/*" style="display:none;">
-        </label>
-        <input type="text" id="liveChatUserInput" placeholder="မေးမြန်းလိုသည်များကို ရေးသားပါ..." style="flex:1; padding:7px 12px; background:#0f172a; border:1px solid #334155; color:#fff; border-radius:20px; font-size:0.75rem; outline:none;">
-        <button type="button" id="btnSendChatMsg" style="width:34px; height:34px; border-radius:50%; background:var(--primary); color:#fff; border:none; cursor:pointer; display:flex; align-items:center; justify-content:center; flex-shrink:0;" aria-disabled="true" disabled=""><i class="fas fa-paper-plane" style="font-size:0.8rem;"></i></button>
-      </div>
-    </div>
-  </div>
-
-  <!-- 12. COMMUNITY & DISCUSSION BOARD MODAL -->
-  <div class="modal-overlay" id="communityModal" style="z-index: 10008;">
-    <div class="modal-content" style="max-width:480px; max-height:88vh; padding:16px;">
-      <button type="button" class="modal-close" aria-label="ပိတ်မည်" data-tlm-action="close:communityModal"><svg class="tlm-close-glyph" aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m6 6 12 12M18 6 6 18"></path></svg></button>
-      <div style="display:flex; align-items:center; gap:8px; margin-bottom:4px;">
-        <i class="fas fa-users" style="color:var(--gold); font-size:1.15rem;"></i>
-        <h3 style="color:var(--gold); font-size:1.05rem; margin:0;">Tolimoli Community Forum</h3>
-      </div>
-      <p style="font-size:0.72rem; color:var(--text-muted); margin-bottom:8px;">အသုံးပြုသူများအချင်းချင်း မေးခွန်းနှင့် ဗဟုသုတများ ဆွေးနွေးနိုင်ပြီး Admin ကလည်း ဝင်ရောက် အဖြေပေးပါသည်ခင်ဗျာ။</p>
-      <div style="background:rgba(255,255,255,0.03); border:1px solid #334155; border-radius:8px; padding:10px; margin-bottom:10px;">
-        <input type="text" id="commTopicInput" placeholder="ခေါင်းစဉ် / မေးခွန်း (Topic)..." style="width:100%; padding:6px 8px; background:#0f172a; border:1px solid #334155; color:#fff; border-radius:6px; font-size:11.5px; margin-bottom:5px;">
-        <textarea id="commBodyInput" rows="2" placeholder="ဆွေးနွေးမေးမြန်းလိုသည့် အကြောင်းအရာ အသေးစိတ် ရေးသားပါ..." style="width:100%; padding:6px 8px; background:#0f172a; border:1px solid #334155; color:#fff; border-radius:6px; font-size:11.5px; margin-bottom:5px; outline:none;"></textarea>
-        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px;">
-          <label style="font-size:10.5px; color:#38bdf8; display:flex; align-items:center; gap:4px; cursor:pointer;">📷/🎥 ပုံ သို့မဟုတ် ဗီဒီယို ပူးတွဲတင်မည်:<input type="file" id="commMediaFileInput" accept="image/*,video/*" style="font-size:10px; max-width:150px;"></label>
-          <button type="button" id="btnSubmitCommPost" class="btn-gold" style="width:auto; padding:5px 14px; font-size:11px;" aria-disabled="true" disabled=""><i class="fas fa-paper-plane"></i> ပို့စ်တင်မည်</button>
+        <div class="form-group" style="margin-bottom:6px;">
+          <label>အော်ဒါအခြေအနေ ပြောင်းရန်</label>
+          <select id="dtlOrderStatusSelect">
+            <option value="အော်ဒါလက်ခံရရှိ (Pending)">အော်ဒါလက်ခံရရှိ (Pending)</option>
+            <option value="ပို့ဆောင်ရေးသို့ လွှဲပြောင်းပြီး">📦 ပို့ဆောင်ရေးသို့ လွှဲပြောင်းပြီး (In Transit)</option>
+            <option value="ဝယ်သူ ပစ္စည်းလက်ခံရရှိပြီး">✅ ဝယ်သူ ပစ္စည်းလက်ခံရရှိပြီး (Delivered)</option>
+            <option value="ငွေစာရင်းရှင်းပြီး (COD Settled)">💰 ငွေစာရင်းရှင်းပြီး (COD Settled / Paid)</option>
+            <option value="ပစ္စည်းငြင်းပယ်/Cancel (Returned)">❌ ပစ္စည်းငြင်းပယ် (Returned - Auto Restock)</option>
+          </select>
         </div>
+        <div style="display:flex; gap:6px; margin-bottom:8px; flex-wrap:wrap;">
+          <button type="button" style="flex:1; background:#0ea5e9; color:#fff; border:none; padding:7px 10px; border-radius:6px; font-size:11px; font-weight:700; cursor:pointer;" aria-disabled="true" disabled="">🖨️ Thermal / Label Print (80mm)</button>
+          <button type="button" style="background:#334155; color:#fff; border:1px solid #475569; padding:7px 10px; border-radius:6px; font-size:11px; font-weight:700; cursor:pointer;" aria-disabled="true" disabled="">58mm</button>
+          <button type="button" style="flex:1; background:#10b981; color:#fff; border:none; padding:7px 10px; border-radius:6px; font-size:11px; font-weight:700; cursor:pointer;" aria-disabled="true" disabled="">📲 Open Label (70×90mm)</button>
+          <button type="button" style="flex:1; background:#f59e0b; color:#0f172a; border:none; padding:7px 10px; border-radius:6px; font-size:11px; font-weight:700; cursor:pointer;" aria-disabled="true" disabled="">📊 Export Open Label (CSV)</button>
+        </div>
+                <div id="cancelRemarkBox" style="display:none; margin-bottom:6px;">
+          <label style="color:#ef4444; font-size:11px; font-weight:bold;">Cancel / ငြင်းပယ်ရသည့် အကြောင်းအရင်း (Remark):</label>
+          <select style="width:100%; padding:5px; background:#0f172a; border:1px solid #ef4444; color:#fca5a5; border-radius:6px; font-size:11px; margin-top:3px; margin-bottom:4px;">
+            <option value="">-- Cancel/Return အကြောင်းရင်း ရွေးရန် --</option>
+            <option value="ဖုန်းမကိုင်ပါ">ဖုန်းမကိုင်ပါ</option>
+            <option value="လိပ်စာမှား/မပြည့်စုံပါ">လိပ်စာမှား/မပြည့်စုံပါ</option>
+            <option value="ပစ္စည်းမလိုတော့ပါ">ပစ္စည်းမလိုတော့ပါ</option>
+            <option value="ပစ္စည်းချို့ယွင်းပါ">ပစ္စည်းချို့ယွင်းပါ</option>
+            <option value="Delivery အကြာလို့ ပယ်ဖျက်">Delivery အကြာလို့ ပယ်ဖျက်</option>
+          </select>
+          <input type="text" id="dtlCancelRemark" placeholder="ဥပမာ- ဖုန်းမကိုင်ပါသဖြင့်၊ ပစ္စည်းမလိုတော့ပါသဖြင့်" style="width:100%; padding:6px; background:#1e293b; border:1px solid #ef4444; color:#fff; border-radius:6px; font-size:11px; margin-top:3px;">
+        </div>
+        <div id="statusChangeNotice" style="font-size:11px; margin-bottom:6px; line-height:1.3;"></div>
       </div>
-      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
-        <h4 style="font-size:0.82rem; color:var(--gold); margin:0;">💬 ဆွေးနွေးချက်များနှင့် အမေးအဖြေများ</h4>
-        <span style="font-size:0.68rem; color:#94a3b8;" id="commTotalCountLabel">0 ခု</span>
-      </div>
-      <div id="communityPostsContainer" style="max-height:46vh; overflow-y:auto; display:flex; flex-direction:column; gap:8px;"></div>
-    </div>
-  </div>
 
-  <!-- 13. VIP MYSTERY BOX MODAL -->
-  <div class="modal-overlay" id="mysteryBoxModal" style="z-index: 10008;">
-    <div class="modal-content" style="max-width:390px; text-align:center; padding:18px 14px;">
-      <button type="button" class="modal-close" aria-label="ပိတ်မည်" data-tlm-action="close:mysteryBoxModal"><svg class="tlm-close-glyph" aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m6 6 12 12M18 6 6 18"></path></svg></button>
-      <div style="font-size:2.2rem; margin-bottom:4px;">🎁</div>
-      <h3 style="color:var(--gold); font-size:1.1rem; margin-bottom:2px;">VIP Mystery Box</h3>
-      <p style="font-size:0.75rem; color:#cbd5e1; margin-bottom:10px;">မည်သည့်ပစ္စည်းပါဝင်သည်ကို မဖွင့်မချင်း မသိနိုင်သော စိတ်လှုပ်ရှားဖွယ် လျှို့ဝှက်လက်ဆောင်သေတ္တာ!</p>
-      <div id="mysteryBoxListContainer"></div>
-    </div>
-  </div>
+      <div style="background:#0f172a; padding:10px; border-radius:8px; border:1px solid #334155;">
+        <div style="font-size:11.5px; font-weight:bold; color:#38bdf8; margin-bottom:6px;">📦 ပို့ဆောင်ရေး၊ ကားဂိတ်/Royal ရုံးခွဲနှင့် ဘောင်ချာထည့်ရန်</div>
+        <div style="margin-bottom:6px;">
+          <input type="text" list="dtlStationDataList" id="dtlStationSelect" placeholder="🔍 ကားဂိတ် / Royal / Deli ရုံးခွဲ ရိုက်ရှာပါ..." style="width:100%; padding:7px 10px; background:#0b0f19; border:1px solid #38bdf8; border-radius:6px; color:#fff; font-size:12px; outline:none;">
+          <datalist id="dtlStationDataList"></datalist>
+        </div>
 
-  <!-- FIREBASE SDK COMPAT -->
-  <div id="categorySheetModal">
-    <div class="cat-sheet-content">
-      <div class="cat-sheet-header">
-        <div class="cat-sheet-title"><i class="fas fa-th-large"></i> အမျိုးအစားအားလုံး ရွေးချယ်ရန်</div>
-        <button type="button" class="cat-sheet-close tlm-close-control" aria-label="ပိတ်မည်" aria-disabled="true" disabled=""><svg class="tlm-close-glyph" aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m6 6 12 12M18 6 6 18"></path></svg></button>
-      </div>
-      <div class="cat-grid-list" id="catSheetGridContainer"></div>
-    </div>
-  </div>
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:6px; margin-bottom:4px;">
+          <div>
+            <label style="font-size:10px; color:#cbd5e1; display:block; margin-bottom:1px;">ဂိတ် / ရုံးခွဲ အမည် *</label>
+            <input type="text" id="dtlBusLine" placeholder="ဥပမာ- မန္တလာမင်း (မန္တလေးဂိတ်)" style="width:100%; padding:6px; background:#1e293b; border:1px solid #334155; color:#fff; border-radius:6px; font-size:11px;">
+          </div>
+          <div>
+            <label style="font-size:10px; color:#10b981; display:block; margin-bottom:1px;">📞 ဆက်သွယ်ရန် ဖုန်းနံပါတ် *</label>
+            <input type="text" id="dtlStationPhone" placeholder="09xxxxxxxxx, 09xxxxxxxxx" style="width:100%; padding:6px; background:#1e293b; border:1px solid #334155; color:#fff; border-radius:6px; font-size:11px;">
+          </div>
+        </div>
 
-  <!-- Fullscreen Swipeable Image Lightbox -->
-  <div id="imageLightboxModal">
-    <button type="button" class="lightbox-btn-close tlm-close-control" aria-label="ပိတ်မည်" aria-disabled="true" disabled=""><svg class="tlm-close-glyph" aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m6 6 12 12M18 6 6 18"></path></svg></button>
-    <button class="lightbox-nav-btn lightbox-nav-prev" aria-disabled="true" disabled="" type="button">❮</button>
-    <button class="lightbox-nav-btn lightbox-nav-next" aria-disabled="true" disabled="" type="button">❯</button>
-    <div class="lightbox-img-wrap" id="lightboxTouchArea">
-      <img id="lightboxActiveImg" alt="Zoomed Product">
-    </div>
-    <div class="lightbox-counter" id="lightboxCounter">1 / 1</div>
-  </div>
+        <div style="margin-bottom:4px;">
+          <label style="font-size:10px; color:#38bdf8; display:block; margin-bottom:1px;">📍 ထုတ်ယူရမည့် ဂိတ်/ရုံးခွဲ လိပ်စာနေရာ *</label>
+          <textarea id="dtlStationAddress" rows="1" placeholder="ဥပမာ- မန္တလေး ကျွဲဆည်ကန် ကားကြီးဝင်း၊ အမှတ် (၃၅) ဂိတ်" style="width:100%; padding:5px 6px; background:#1e293b; border:1px solid #334155; color:#fff; border-radius:6px; font-size:11px;"></textarea>
+        </div>
 
-  <!-- FLOATING EMERGENCY BUTTON & CHAT SPEED DIAL -->
-  <div class="floating-action-container">
-    <div class="fab-speed-dial" id="fabSpeedDial">
-      <div class="fab-options" id="fabOptions">
-        <button type="button" class="fab-item fab-community" style="cursor:pointer;" title="Community Chat" aria-disabled="true" disabled="">
-          <span class="fab-label" style="pointer-events:none;">Group Chat</span>
-          <i class="fas fa-users" style="pointer-events:none;"></i>
-        </button>
-        <button type="button" class="fab-item fab-admin" style="cursor:pointer;" title="Admin နှင့် ပြောမည်" data-tlm-action="private-chat">
-          <span class="fab-label" style="pointer-events:none;">Admin နှင့် ပြောမည်</span>
-          <i class="fas fa-headset" style="pointer-events:none;"></i>
-        </button>
-        <button type="button" class="fab-item fab-spin" style="cursor:pointer;" title="ကံစမ်းမဲ လှည့်မည်" aria-disabled="true" disabled="">
-          <span class="fab-label" style="pointer-events:none;">ကံစမ်းမဲ လှည့်မည်</span>
-          <i class="fas fa-dharmachakra" style="pointer-events:none;"></i>
+        <div>
+          <label style="font-size:10px; color:var(--gold); display:block; margin-bottom:1px;">ဘောင်ချာ / Tracking နံပါတ် *</label>
+          <input type="text" id="dtlVoucherNo" placeholder="ဘောင်ချာ / Tracking နံပါတ်" style="width:100%; padding:6px; margin-bottom:4px; background:#1e293b; border:1px solid #334155; color:#fff; border-radius:6px; font-size:11px;">
+        </div>
+        <input type="file" id="dtlVoucherFile" accept="image/*" style="width:100%; margin-bottom:6px; font-size:11px; color:#94a3b8;">
+        <div id="dtlVoucherPreviewArea" style="text-align:center; margin-bottom:6px;"></div>
+
+        <button id="btnSaveDetailVoucher" class="btn-gold" style="padding:8px; font-size:11.5px;" data-tlm-action="owner-order-save" type="button">
+          ဘောင်ချာနှင့် အဆင့်များ သိမ်းဆည်းမည်
         </button>
       </div>
-      <button type="button" class="fab-main-btn" id="fabMainBtn" title="စကားပြောရန်" aria-disabled="true" disabled="">
-        <i class="fas fa-comments" id="fabIcon" style="pointer-events:none;"></i>
+    </div>
+  </div><div class="modal-overlay" id="orderEditModal" style="z-index: 10007;">
+    <div class="modal-content" style="max-width:440px; padding:16px;">
+      <button type="button" class="modal-close" aria-label="ပိတ်မည်" data-tlm-action="close:orderEditModal"><svg class="tlm-close-glyph" aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m6 6 12 12M18 6 6 18"></path></svg></button>
+      <h3 style="color:var(--gold); font-size:1rem; margin-bottom:8px;"><i class="fas fa-edit"></i> အော်ဒါ အချက်အလက် ပြင်ဆင်ရန်</h3>
+      <div id="editOrderSubHeader" style="font-size:0.75rem; color:#38bdf8; margin-bottom:8px;"></div>
+      
+      <div class="form-group">
+        <label>ဝယ်သူအမည်</label>
+        <input type="text" id="editOrderCustName" required="">
+      </div>
+      <div class="form-group">
+        <label>ဖုန်းနံပါတ်</label>
+        <input type="tel" id="editOrderCustPhone" required="">
+      </div>
+      <div class="form-group">
+        <label>ပို့ဆောင်မည့် လိပ်စာအပြည့်အစုံ</label>
+        <textarea id="editOrderCustAddress" rows="2" required=""></textarea>
+      </div>
+
+      <h4 style="color:var(--gold); font-size:0.8rem; margin:10px 0 4px;">မှာယူထားသော ပစ္စည်းများ (အတိုး/အလျော့/ဖျက်)</h4>
+      <div id="editOrderItemsList" style="max-height:160px; overflow-y:auto; margin-bottom:10px;"></div>
+
+      <div style="background:#0f172a; padding:8px; border-radius:6px; margin-bottom:10px; font-size:0.8rem; display:flex; justify-content:space-between;">
+        <span>စုစုပေါင်း ပြင်ဆင်ပြီးငွေ:</span>
+        <b id="editOrderTotalDisp" style="color:var(--gold);">0 Ks</b>
+      </div>
+
+      <button class="btn-gold" data-tlm-action="owner-save-edit" type="button">
+        <i class="fas fa-save"></i> ပြင်ဆင်ချက်များ အတည်ပြုသိမ်းဆည်းမည်
       </button>
     </div>
+  </div><div class="modal-overlay" id="stockAdjustmentModal" style="z-index: 99999 !important;">
+    <div class="modal-content" style="max-width:420px;">
+      <button type="button" class="modal-close" aria-label="ပိတ်မည်" data-tlm-action="close:stockAdjustmentModal"><svg class="tlm-close-glyph" aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m6 6 12 12M18 6 6 18"></path></svg></button>
+      <h3 style="color:var(--gold); font-size:1rem; margin-bottom:8px;"><i class="fas fa-cogs"></i> Stock ချိန်ညှိခြင်းနှင့် ပျက်စီးစာရင်း</h3>
+      <div id="adjProductInfo" style="font-size:0.8rem; color:#38bdf8; margin-bottom:8px;"></div>
+      <div id="adjColorSummaryBadges" style="display:none; flex-wrap:wrap; gap:5px; margin-bottom:10px;"></div>
 
-    <button type="button" class="fab-quick-exit" title="🚨 အရေးပေါ် ထွက်ရန်" aria-disabled="true" disabled="">
-      <span class="pulse-ring"></span>
-      <span class="exit-icon" style="pointer-events:none;">🚨</span>
-    </button>
-  </div>
-
-  <!-- Public Delivery Stations Directory Modal -->
-  <div id="publicDeliveryModal" style="display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0, 0, 0, 0.75); z-index: 10005; align-items: center; justify-content: center; padding: 15px;">
-    <div style="background: #111827; border: 1px solid #374151; border-radius: 12px; width: 100%; max-width: 440px; max-height: 85vh; display: flex; flex-direction: column; overflow: hidden; box-shadow: 0 10px 25px rgba(0, 0, 0, 0.5);">
-      <div style="padding: 12px 16px; background: #1f2937; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #374151;">
-        <h4 style="margin: 0; font-size: 14px; color: #fff;">🚚 ပို့ဆောင်ရေး ရုံးခွဲနှင့် ကားဂိတ်များ</h4>
-        <span style="color: #9ca3af; font-size: 22px; cursor: pointer; font-weight: bold; line-height: 1;">×</span>
+      <div class="form-group" id="adjColorSelectGroup" style="display:none;">
+        <label style="color:var(--gold); font-weight:600;"><i class="fas fa-palette"></i> ချိန်ညှိမည့် အရောင် ရွေးချယ်ပါ *</label>
+        <select id="adjColorSelect"></select>
       </div>
-      <div style="padding: 10px 15px; background: #111827;">
-        <input type="text" id="publicDeliSearch" placeholder="🔍 မြို့နယ် သို့မဟုတ် ဂိတ်အမည် ရိုက်ရှာပါ..." style="width: 100%; padding: 8px 12px; border-radius: 6px; background: #0b0f19; border: 1px solid #38bdf8; color: #fff; font-size: 12px; outline: none;">
+
+      <div class="form-group">
+        <label>ချိန်ညှိမည့် ပုံစံ ရွေးချယ်ပါ</label>
+        <select id="adjActionType">
+          <option value="in">📦 ပစ္စည်းအဝင် ထပ်ဖြည့်မည် (Stock In +)</option>
+          <option value="out">📤 Stock လျှော့မည် / စာရင်းညှိမည် (Stock Out -)</option>
+          <option value="damage">⚠️ ပျက်စီး/ချို့ယွင်း စာရင်းသွင်းမည် (Damage -)</option>
+        </select>
       </div>
-      <div id="publicDeliveryListContainer" style="padding: 10px 15px; overflow-y: auto; flex: 1; display: flex; flex-direction: column; gap: 8px;"></div>
-    </div>
-  </div>
 
-  
-
-  <div id="knowledgeListModal" class="tlm-knowledge-modal" role="dialog" aria-modal="true" aria-label="သတင်းနှင့် ဗဟုသုတ">
-    <div class="tlm-knowledge-sheet">
-      <div class="tlm-knowledge-head">
-        <h3>သတင်းနှင့် ဗဟုသုတ</h3>
-        <button type="button" class="tlm-knowledge-close tlm-close-control" aria-label="ပိတ်မည်" aria-disabled="true" disabled=""><svg class="tlm-close-glyph" aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m6 6 12 12M18 6 6 18"></path></svg></button>
+      <div class="form-group">
+        <label>အရေအတွက် (Quantity)</label>
+        <input type="number" id="adjActionQty" value="1" min="1">
       </div>
-      <input type="search" id="articleSearchInput" placeholder="ဖတ်ရှုလိုသော ဆောင်းပါး ရှာရန်..." autocomplete="off">
-      <div id="storefrontArticleContainer"></div>
-    </div>
-  </div>
-  <div id="articleDetailModal" class="tlm-knowledge-modal tlm-article-modal" role="dialog" aria-modal="true" aria-label="ဆောင်းပါး">
-    <div class="tlm-knowledge-sheet">
-      <div id="articleModalBody"></div>
-    </div>
-  </div>
 
-  <!-- Core Firebase & App Scripts -->
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
-
-  <!-- Bridge: Search input + History Back & Video Mute on Modal Close -->
-  
-
-  <div id="tlmChatInquiryModal">
-    <div class="tlm-inquiry-card" role="dialog" aria-label="ဆိုင်ရှင်ထံ မေးမြန်းရန်">
-      <div class="tlm-inquiry-head">
-        <h4>💬 ဆိုင်ရှင်ထံ မေးမြန်းရန်</h4>
-        <button type="button" class="tlm-icon-btn tlm-close-control" aria-label="Close" aria-disabled="true" disabled=""><svg class="tlm-close-glyph" aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m6 6 12 12M18 6 6 18"></path></svg></button>
+      <div class="form-group">
+        <label>အကြောင်းပြချက် / မှတ်ချက် (Reason Log)</label>
+        <select style="width:100%; padding:6px; background:#0f172a; border:1px solid #334155; color:#cbd5e1; border-radius:6px; font-size:0.75rem; margin-bottom:5px;">
+          <option value="">-- အကြောင်းရင်း အမြန်ရွေးရန် (Optional) --</option>
+          <option value="📦 အသစ်ထပ်ရောက်">📦 အသစ်ထပ်ရောက်</option>
+          <option value="🔄 Customer Return ပြန်လက်ခံ">🔄 Customer Return ပြန်လက်ခံ</option>
+          <option value="⚠️ ဖိမိ/ပျက်စီး">⚠️ ဖိမိ/ပျက်စီး</option>
+          <option value="📋 စာရင်းတိုက်ညှိ">📋 စာရင်းတိုက်ညှိ</option>
+        </select>
+        <input type="text" id="adjActionReason" placeholder="ဥပမာ - အနက်ရောင် ၅ ခု ထပ်ရောက် / ဖိမိ၍ ပျက်စီး">
       </div>
-      <div class="tlm-inquiry-prod">
-        <div class="t-title" id="tlmInqTitle">-</div>
-        <div class="t-price" id="tlmInqPrice">-</div>
-      </div>
-      <button type="button" class="tlm-inquiry-opt" aria-disabled="true" disabled="">
-        <span class="opt-ico" style="background:rgba(16,185,129,0.2); color:#34d399;">💬</span>
-        <div><div class="opt-title">Live Chat</div><div class="opt-sub">ဝက်ဆိုက်ထဲမှာပဲ တိုက်ရိုက်မေးမည်</div></div>
-      </button>
-      <button type="button" class="tlm-inquiry-opt" aria-disabled="true" disabled="">
-        <span class="opt-ico" style="background:rgba(56,189,248,0.2); color:#38bdf8;">✈</span>
-        <div><div class="opt-title">Telegram</div><div class="opt-sub">ပစ္စည်းအချက်အလက် Auto Copy ကူးပြီး ဖွင့်မည်</div></div>
-      </button>
-      <button type="button" class="tlm-inquiry-opt" aria-disabled="true" disabled="">
-        <span class="opt-ico" style="background:rgba(139,92,246,0.2); color:#a78bfa;">📞</span>
-        <div><div class="opt-title">Viber</div><div class="opt-sub">ဆိုင်ရှင် Viber ဆီ တိုက်ရိုက်ပို့မည်</div></div>
+
+      <div id="adjRecentLogsBox" style="display:none; background:rgba(255,255,255,0.03); border:1px solid #334155; border-radius:6px; padding:8px; margin-bottom:8px; font-size:0.72rem; max-height:110px; overflow-y:auto;"></div>
+
+      <button class="btn-gold" style="margin-top:6px;" data-tlm-action="owner-stock-confirm" type="button">
+        <i class="fas fa-check"></i> အတည်ပြု သိမ်းဆည်းမည်
       </button>
     </div>
-  </div>
-
-
-  <div id="tlmReceiptModal">
-    <div class="tlm-rcpt-card" role="dialog" aria-label="Order Voucher">
-      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
-        <h4 style="margin:0;color:#f2cc7a;font-size:15px;">✅ အော်ဒါ အတည်ပြုဘောင်ချာ</h4>
-        <button type="button" class="tlm-icon-btn tlm-close-control" aria-label="ပိတ်မည်" data-tlm-action="receipt-close"><svg class="tlm-close-glyph" aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m6 6 12 12M18 6 6 18"></path></svg></button>
-      </div>
-      <div class="tlm-rcpt-row"><span>Order ID</span><b id="tlmRcptId" style="color:#f2cc7a;">-</b></div>
-      <div id="tlmRcptItems" style="margin:8px 0;"></div>
-      <div class="tlm-rcpt-row"><span>ပို့ဆောင်ခ</span><b id="tlmRcptDeli">0 Ks</b></div>
-      <div class="tlm-rcpt-row" style="font-size:14px;color:#f2cc7a;border-bottom:none;"><span>စုစုပေါင်းငွေ</span><b id="tlmRcptTotal">0 MMK</b></div>
-      <div class="tlm-rcpt-actions">
-        <button type="button" class="tlm-sticky-chat-btn" data-tlm-action="copy">Copy Order ID</button>
-        <button type="button" class="tlm-sticky-cart-btn" data-tlm-action="voucher">Save Voucher</button>
-      <button id="originalNextOrder" type="button" class="btn-gold">အော်ဒါအသစ်</button></div>
-      <div style="font-size:11px;color:#94a3b8;text-align:center;margin-top:8px;">အော်တို မသိမ်းဖြစ်ပါက Save Voucher ကို နှိပ်သိမ်းနိုင်ပါသည်</div>
-    </div>
-  </div>
-
-  
-  
-
-
-<div id="originalStatus" role="status" hidden="" style="position: fixed; bottom: 90px; left: 10px; right: 10px; background: rgb(16, 36, 60); color: white; z-index: 2147483645; pointer-events: none; padding: 8px; text-align: center;"></div><script type="module" src="/original/runtime.mjs"></script></body></html>
+  </div><script type="module" src="/original/admin-runtime.mjs"></script></body></html>
