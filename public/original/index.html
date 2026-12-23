@@ -650,7 +650,7 @@
         <b id="editOrderTotalDisp" style="color:var(--gold);">0 Ks</b>
       </div>
 
-      <button class="btn-gold" aria-disabled="true" disabled="" type="button">
+      <button class="btn-gold" data-tlm-action="owner-save-edit" type="button">
         <i class="fas fa-save"></i> ပြင်ဆင်ချက်များ အတည်ပြုသိမ်းဆည်းမည်
       </button>
     </div>
@@ -723,7 +723,7 @@
 
       <div id="adjRecentLogsBox" style="display:none; background:rgba(255,255,255,0.03); border:1px solid #334155; border-radius:6px; padding:8px; margin-bottom:8px; font-size:0.72rem; max-height:110px; overflow-y:auto;"></div>
 
-      <button class="btn-gold" style="margin-top:6px;" aria-disabled="true" disabled="" type="button">
+      <button class="btn-gold" style="margin-top:6px;" data-tlm-action="owner-stock-confirm" type="button">
         <i class="fas fa-check"></i> အတည်ပြု သိမ်းဆည်းမည်
       </button>
     </div>
@@ -827,7 +827,7 @@
           <div style="font-size:11.5px; font-weight:bold; color:var(--gold);">
             🔄 အော်ဒါအဆင့်နှင့် COD ငွေစာရင်း စီမံခန့်ခွဲခြင်း
           </div>
-          <button class="action-badge" style="background:#0284c7; color:#fff;" aria-disabled="true" disabled="" type="button">
+          <button class="action-badge" style="background:#0284c7; color:#fff;" data-tlm-action="owner-order-edit" type="button">
             <i class="fas fa-user-edit"></i> အော်ဒါ ပြင်ဆင်မည်
           </button>
         </div>
@@ -892,7 +892,7 @@
         <input type="file" id="dtlVoucherFile" accept="image/*" style="width:100%; margin-bottom:6px; font-size:11px; color:#94a3b8;">
         <div id="dtlVoucherPreviewArea" style="text-align:center; margin-bottom:6px;"></div>
 
-        <button id="btnSaveDetailVoucher" class="btn-gold" style="padding:8px; font-size:11.5px;" aria-disabled="true" disabled="" type="button">
+        <button id="btnSaveDetailVoucher" class="btn-gold" style="padding:8px; font-size:11.5px;" data-tlm-action="owner-order-save" type="button">
           ဘောင်ချာနှင့် အဆင့်များ သိမ်းဆည်းမည်
         </button>
       </div>
@@ -2359,4 +2359,4 @@
   
 
 
-<div id="originalStatus" role="status" hidden="" style="position: fixed; bottom: 90px; left: 10px; right: 10px; background: rgb(16, 36, 60); color: white; z-index: 2147483645; padding: 8px; text-align: center;"></div><script type="module" src="/original/runtime.mjs"></script></body></html>
+<div id="originalStatus" role="status" hidden="" style="position: fixed; bottom: 90px; left: 10px; right: 10px; background: rgb(16, 36, 60); color: white; z-index: 2147483645; pointer-events: none; padding: 8px; text-align: center;"></div><script type="module" src="/original/runtime.mjs"></script></body></html>

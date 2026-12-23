@@ -41,7 +41,7 @@ export async function rehearsalHttp({request,env},options={}){
    if(a?.historical!==1||a?.body!==JSON.stringify(old)||b?.body!==JSON.stringify(member))return no();
    return reply(200,{ok:true,testOnly:true});
   }
-  if(name.endsWith('/admin')){const c=await read();if(!['inventory_view','order_view','order_detail_view','return_view','operation_recover','pack','dispatch','order_status','settle_cod','return_intake','verify_prepaid_payment','record_prepaid_refund','cancel','history_orders','history_members','history_order_detail'].includes(c.type))return no();}
+  if(name.endsWith('/admin')){const c=await read();if(!['inventory_view','adjust','product_view','edit_order_contact','edit_plain_cod_items','bulk_status','order_view','order_detail_view','return_view','operation_recover','pack','dispatch','order_status','settle_cod','return_intake','verify_prepaid_payment','record_prepaid_refund','cancel','history_orders','history_members','history_order_detail'].includes(c.type))return no();}
   if(name.endsWith('/checkout')||name.endsWith('/quote')){
    const c=await read(),p=c.pricing,contact=c.contact;
    if(c.cart?.length!==1||c.cart[0]?.id!=='QA-P1'||![1,2].includes(c.cart[0]?.qty)||c.cart[0]?.color!==''||!['COD','Banking'].includes(p?.payment)||p.memberCode!==null||p.useWallet!==false||p.pointsUsed!==0||p.couponCode!==null||p.giftId!==null||p.shipping?.carrierId!=='qa-carrier'||p.shipping?.township!=='Yangon'||contact?.customer!=='TEST receiver'||contact?.phone!=='09000000000'||contact?.address!=='TEST ONLY'||contact?.specialNote!==''||c.expectedTotal!==15000*c.cart[0].qty+3000)return no();

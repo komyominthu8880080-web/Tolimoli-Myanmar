@@ -1,3 +1,4 @@
+import './admin-runtime.mjs';
 import {installStorefrontCatalog} from '../client/existing-storefront-ui.mjs';
 import {createCheckoutClient} from '../client/checkout-client.mjs';
 import {installCheckoutButton,captureCheckout} from '../client/existing-checkout-ui.mjs';

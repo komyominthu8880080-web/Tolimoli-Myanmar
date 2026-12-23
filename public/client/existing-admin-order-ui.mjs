@@ -11,7 +11,7 @@ export function installAdminOrderUi({target,doc,storage,locks,getIdToken,transpo
  const txt=(id,x)=>{if(by(id))by(id).textContent=String(x??'');};
  const value=(id,x)=>{if(by(id))by(id).value=String(x??'');};
  const notice=x=>{txt('statusChangeNotice',x);onNotice?.(x);};
- const send=async(c,path='admin')=>{const t=await getIdToken();if(!t)throw Error('owner_identity_required');const r=await transport('/api/business/'+path,{method:'POST',headers:{Authorization:'Bearer '+t,'Content-Type':'application/json'},body:JSON.stringify(c),cache:'no-store',credentials:'same-origin',redirect:'error'});return r.json();};
+ const send=async(c,path='admin')=>{const t=await getIdToken();if(!t)throw Error('owner_identity_required');const r=await transport('/api/business/'+path,{method:'POST',headers:{Authorization:'Bearer '+t,'Content-Type':'application/json'},body:JSON.stringify(c),cache:'no-store',credentials:'same-origin',redirect:'error'});const body=await r.json();if(await getIdToken()!==t)throw Error('owner_changed');return body;};
  let detail=null,returnView=null,editing=null,renderSeq=0;
  const read=()=>{const raw=storage.getItem(KEY);if(!raw)return null;const p=JSON.parse(raw);if(!ID.test(p.id)||!/^[a-f0-9]{64}$/.test(p.intent))throw Error('operation_journal_corrupt');return p;};
  const write=p=>{const raw=JSON.stringify(p);storage.setItem(KEY,raw);if(storage.getItem(KEY)!==raw)throw Error('operation_journal_unconfirmed');};
@@ -102,5 +102,6 @@ export function installAdminOrderUi({target,doc,storage,locks,getIdToken,transpo
  target.openOrderDetailModal=showDetail;target.handleOrderStatusChangePreview=preview;target.submitDetailVoucher=submit;target.openOrderEditModal=edit;target.saveOrderEdits=saveEdit;target.executeAdminBulkStatusUpdate=bulk;
  // No bulk auto restock, unsafe legacy item edits or legacy printer data fallback.
  for(const name of ['changeOrderEditQty','removeOrderEditItem','printOrderWaybill','printThermalInvoice','downloadInvoiceAsPNG','printThermalLabel','downloadOpenLabelPng','exportOpenLabelCsv'])target[name]=()=>{notice('စနစ်သစ်တွင် ဤလုပ်ဆောင်ချက်ကို သီးခြားအတည်ပြုရန် လိုပါသည်။');return {ok:false};};
- return {showDetail,preview,submit,recover:protectedAction(recover)};
+ const clear=()=>{renderSeq++;detail=null;returnView=null;editing=null;for(const id of ['invOrderId','invDateTime','invCustName','invCustPhone','invCustAddress','invSpecialNoteRow','invPaymentMethod','invSubTotal','invDiscount','invDeliName','invDeliFee','invGrandTotal','invItemsBody','tlmSafeOrderFields','statusChangeNotice','editOrderItemsList']){const el=by(id);if(el)el.replaceChildren();}for(const id of ['dtlBusLine','dtlStationPhone','dtlStationAddress','dtlVoucherNo','dtlCancelRemark','editOrderCustName','editOrderCustPhone','editOrderCustAddress'])value(id,'');};
+ return {showDetail,preview,submit,recover:protectedAction(recover),clear};
 }

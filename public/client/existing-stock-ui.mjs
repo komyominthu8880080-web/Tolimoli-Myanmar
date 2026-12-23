@@ -54,7 +54,7 @@ export function createProductionStockUi({origin,storage,locks,send,newId,openMod
 // never invoked by these replacements. Caller installs after authenticated UI.
 export function installProductionStockUi({target,doc,storage,locks,transport=fetch,getIdToken,openModal,onConfirmed,onNotice}){
  if(target?.location?.origin!==BUSINESS_ORIGIN||!doc||typeof getIdToken!=='function')return null;
- const send=async command=>{const token=await getIdToken();if(!token)return {ok:false,code:'owner_identity_required'};const r=await transport('/api/business/admin',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},body:JSON.stringify(command),cache:'no-store',credentials:'same-origin',redirect:'error'});return r.json();};
+ const send=async command=>{const token=await getIdToken();if(!token)return {ok:false,code:'owner_identity_required'};const r=await transport('/api/business/admin',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},body:JSON.stringify(command),cache:'no-store',credentials:'same-origin',redirect:'error'});const body=await r.json();if(await getIdToken()!==token)return {ok:false,code:'owner_changed'};return body;};
  const newId=()=> 'OP-'+Array.from(crypto.getRandomValues(new Uint8Array(16)),b=>b.toString(16).padStart(2,'0')).join('');
  const bridge=createProductionStockUi({origin:BUSINESS_ORIGIN,storage,locks,send,newId,openModal,onConfirmed,onNotice});
  if(!bridge)return null;
