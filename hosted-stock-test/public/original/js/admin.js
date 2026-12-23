@@ -3615,15 +3615,7 @@ function onSearchCompanyTown(cIdx, query) {
       return { label: 'DELI', badgeBg: '#10b981', badgeColor: '#fff', prefix: 'Deli', name: 'Deli' };
     }
 
-    var defaultDeliveryStations = [
-      { id: 'st_1', type: 'bus', name: 'မန္တလာမင်း (မန္တလေးဂိတ်)', phone: '09420011223, 09970011223', address: 'မန္တလေး ကျွဲဆည်ကန် ကားကြီးဝင်း၊ အမှတ် (၃၅) ဂိတ်' },
-      { id: 'st_2', type: 'bus', name: 'ရွှေမန္တလာ (နေပြည်တော်ဂိတ်)', phone: '09400123456', address: 'နေပြည်တော် ဘောဂသီရိ အဝေးပြေးကားဝင်း' },
-      { id: 'st_3', type: 'bus', name: 'ဒို့ညီနောင် (တောင်ကြီးဂိတ်)', phone: '09250111222', address: 'တောင်ကြီး မြို့မကားကြီးဝင်း၊ အမှတ် (၁၅) ဂိတ်' },
-      { id: 'st_4', type: 'royal', name: 'Royal Express (မန္တလေး ၇၃ လမ်းရုံး)', phone: '09777888999', address: '၇၃ လမ်း၊ ၃၁ x ၃၂ ကြား၊ မန္တလေးမြို့' },
-      { id: 'st_5', type: 'royal', name: 'Royal Express (မုံရွာရုံးခွဲ)', phone: '09666555444', address: 'ဗိုလ်ချုပ်လမ်း၊ အမှတ် ၁၂ ရုံးခွဲ၊ မုံရွာမြို့' },
-      { id: 'st_6', type: 'deli', name: 'MGL Express (မန္တလေးရုံးခွဲ)', phone: '09888999111', address: '၇၈ လမ်း၊ ၃၈ x ၃၉ ကြား၊ မန္တလေးမြို့' },
-      { id: 'st_7', type: 'deli', name: 'Ninja Van (ရန်ကုန် Hub)', phone: '09111222333', address: 'လှိုင်သာယာ စက်မှုဇုန်၊ ရန်ကုန်မြို့' }
-    ];
+    var defaultDeliveryStations = [];
     var deliveryStations = defaultDeliveryStations;
     try {
       const sStations = JSON.parse(localStorage.getItem('tm_delivery_stations'));

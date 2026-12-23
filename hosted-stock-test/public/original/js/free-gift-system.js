@@ -2,6 +2,8 @@
 // TOLIMOLI MYANMAR - UNIFIED FOC & CUSTOMER CHOICE FREE GIFT SYSTEM (V194)
 // ============================================================================
 (function() {
+  // Dedicated QA uses server-backed inventory gifts; never install legacy direct writers.
+  if (window.location.origin === 'https://tolimoli-stock-test-20261222.pages.dev') return;
   if (window.__tlmUnifiedFocSystemInstalled) return;
   window.__tlmUnifiedFocSystemInstalled = true;
 

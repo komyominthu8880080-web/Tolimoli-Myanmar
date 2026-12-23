@@ -5494,7 +5494,7 @@ window.closeModal = closeModal;
   // Load saved Admin Private Notes & Risk Flags
   let adminCustNotesMap = {};
   try {
-    adminCustNotesMap = JSON.parse(localStorage.getItem('tm_admin_cust_notes') || '{}');
+    adminCustNotesMap = tlmBoundedTestHost ? (window.tlmQaCustomerNotes || {}) : JSON.parse(localStorage.getItem('tm_admin_cust_notes') || '{}');
   } catch (_) {}
 
   // Collect all unique months & first-ever order timestamp per customer
@@ -5752,7 +5752,7 @@ window.closeModal = closeModal;
     const formattedDateTime = c.lastDate ? formatExactDateTime(c.lastDate) : '-';
     const sortedOrders = (c.ordersList || []).slice().sort((a, b) => parseOrderTimestamp(b) - parseOrderTimestamp(a));
     const latestOrder = sortedOrders[0];
-    const custPoints = typeof calculateCustomerPoints === 'function' ? calculateCustomerPoints(c.phone) : 0;
+    const custPoints = tlmBoundedTestHost ? (window.tlmQaCustomerBalances?.[c.phoneKey] ?? '—') : (typeof calculateCustomerPoints === 'function' ? calculateCustomerPoints(c.phone) : 0);
 
     const cleanName = String(c.name || 'U').trim();
     const parts = cleanName.split(/\s+/);
@@ -9763,6 +9763,7 @@ window.isCartCodRestricted = function() {
   return false;
 };
 window.isPhoneCodRiskFlagged = function(rawPhone) {
+  if(tlmBoundedTestHost)return false; // Owner notes are review-only in QA, never exposed to shopper.
   const digits = String(rawPhone || '').replace(/[^0-9]/g, '');
   if (!digits || digits.length < 7) return false;
   try {

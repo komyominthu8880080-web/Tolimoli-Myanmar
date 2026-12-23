@@ -1,3 +1,5 @@
+import {publicGiftPolicy} from './promo-policy.mjs';
+import {logisticsKeys,logisticsView} from './logistics-policy.mjs';
 import {readSupplierValuation} from './supplier-valuation.mjs';
 import {projectLegacyOrder} from './bounded-legacy-orders.mjs';
 import {LEGACY_TEST_SCOPE} from './legacy-atomic.mjs';
@@ -35,6 +37,8 @@ export async function boundedRead({db,actor,command:c}){
   }catch{return fail(503,'member_read_unconfirmed');}
  }
  if(c.type==='config_view'){
+  if(Object.keys(c).length===2&&c.key==='foc_campaign_settings'){try{return {ok:true,status:200,data:await publicGiftPolicy(db)};}catch{return fail(503,'gift_policy_unconfirmed');}}
+  if(Object.keys(c).length===2&&logisticsKeys.includes(c.key)){try{const {policy}=await logisticsView(db);return {ok:true,status:200,data:policy[c.key].rows??policy[c.key]};}catch{return fail(503,'logistics_read_unconfirmed');}}
   if(Object.keys(c).length!==2||!['shop_delivery_config','shop_vip_config','shop_member_config','foc_campaign_settings'].includes(c.key))return fail(403,'config_not_authorized');
   const row=await db.prepare("SELECT body FROM bo_documents WHERE kind='config' AND key=?").bind(c.key).first();
   if(!row)return fail(404,'config_not_found');

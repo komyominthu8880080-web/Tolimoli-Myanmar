@@ -82,6 +82,9 @@ export function resolveLegacyCatalogQuote({snapshot,actor,command,now=Date.now()
    items.push({id:l.dealId,name:(main.name??'')+' + '+(bundle.name??''),qty:l.qty,price,isCombo:true,bundleItems:[{id:main.id,color:norm(l.mainColor)},{id:bundle.id,color:norm(l.bundleColor)}]});
   }else require(false,'invalid_cart_line');
  }
+ const stockPolicy=snapshot.shop_stock_config;
+ require(obj(stockPolicy)&&money(stockPolicy.minOrderAmount),'stock_policy_requires_review');
+ require(sub>=stockPolicy.minOrderAmount,'minimum_order_not_met');
  const ship=route(snapshot,r.shipping),m=member(snapshot,actor,r),c=coupon(snapshot,r.couponCode,now);
  const vip=discount(sub,m.discountPct),vipDelivery=m.freeDelivery?ship.fee:0;
  const promoItems=c?.p.category==='discount'?Math.min(sub-vip,c.p.type==='percent'?discount(sub,c.p.val):c.p.val):0;

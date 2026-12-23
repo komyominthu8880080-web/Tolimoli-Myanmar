@@ -1,5 +1,8 @@
 import {boundedPrivateMedia} from './bounded-private-media.mjs';
 import {boundedPrivateChat} from './bounded-private-chat.mjs';
+import {couponEligibility,promoPolicy} from './promo-policy.mjs';
+import {customerRecords} from './customer-records.mjs';
+import {logisticsCommand} from './logistics-policy.mjs';
 import {boundedRead} from './bounded-read.mjs';
 import {guardedLegacyRoute} from './legacy-writer-fence.mjs';
 import {LEGACY_TEST_SCOPE} from './legacy-atomic.mjs';
@@ -24,6 +27,10 @@ export async function boundedTestApi({request,env,binding,now=Date.now()}){
    if(['chat_send','chat_status'].includes(c.type)&&request.headers.get('idempotency-key')!==c.id)return out(400,{ok:false,code:'idempotency_key_required'});
    const r=await boundedPrivateChat({db:binding.db,actor,command:c,now});return out(r.status,r);
   }
+  if(c.type==='coupon_eligibility'){const r=await couponEligibility({db:binding.db,command:c,now});return out(r.status,r);}
+  if(['promo_policy_view','coupon_save','gift_save'].includes(c.type)){if(c.type!=='promo_policy_view'&&request.headers.get('idempotency-key')!==c.id)return out(400,{ok:false,code:'idempotency_key_required'});const r=await promoPolicy({db:binding.db,actor,command:c,now});return out(r.status,r);}
+  if(['customer_records','customer_record_view','customer_note_save','customer_points_adjust'].includes(c.type)){if(['customer_note_save','customer_points_adjust'].includes(c.type)&&request.headers.get('idempotency-key')!==c.id)return out(400,{ok:false,code:'idempotency_key_required'});const r=await customerRecords({db:binding.db,actor,command:c,now});return out(r.status,r);}
+  if(['logistics_view','logistics_save'].includes(c.type)){if(c.type==='logistics_save'&&request.headers.get('idempotency-key')!==c.id)return out(400,{ok:false,code:'idempotency_key_required'});const r=await logisticsCommand({db:binding.db,actor,command:c,now});return out(r.status,r);}
   if(['catalog_page','admin_catalog_page','supplier_valuation','orders_page','config_view','member_self','admin_members_page'].includes(c.type)){const r=await boundedRead({db:binding.db,actor,command:c});return out(r.status,r);}
   if(c.type==='quote'&&actor.role==='shopper'){
    const q=await readBoundedQuote(binding.db,actor,{...c,id:'QA-QUOTE'},now);return out(200,{ok:true,total:q.prepared.order.total,subtotal:q.prepared.order.subtotal,discount:q.prepared.order.discount,deliveryFee:q.prepared.order.deliveryFee});

@@ -1,5 +1,6 @@
 // Anonymous guest session, exclusively reachable from the synthetic release
 // router. No Firebase member/owner privilege and no real payment transfers.
+import {couponEligibility} from './promo-policy.mjs';
 import {boundedRead} from './bounded-read.mjs';
 import {boundedCheckout,readBoundedQuote,BOUNDED_ORIGIN} from './bounded-checkout.mjs';
 import {LEGACY_TEST_SCOPE} from './legacy-atomic.mjs';
@@ -40,6 +41,7 @@ export async function releaseGuestSession({request,db,now,allowOpen=false}){
  }
  if(!identity.row)return no(401,'guest_session_recovery_required');
  const s=identity.row,actor={uid:s.uid,role:'shopper',scope:LEGACY_TEST_SCOPE};
+ if(c?.type==='coupon_eligibility'){const r=await couponEligibility({db,command:c,now});return response(r.status,r);}
  if(['catalog_page','config_view'].includes(c?.type)){const r=await boundedRead({db,actor,command:c});return response(r.status,r);}
  if(!c||!['quote','checkout','lookup','ack'].includes(c.type))return no(403,'guest_checkout_only');
  if(c.type==='lookup'||c.type==='ack'){

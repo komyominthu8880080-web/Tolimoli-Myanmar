@@ -1,6 +1,7 @@
 // D1-compatible row-scoped checkout, synthetic candidate only. One receipt
 // INSERT + SQL trigger commits order, stock, finance and movements together.
 // Unrelated inventory, orders and member activity cannot invalidate the quote.
+import {ensureLogistics} from './logistics-policy.mjs';
 import {resolveLegacyCatalogQuote} from './legacy-authoritative-quote.mjs';
 import {LEGACY_TEST_SCOPE} from './legacy-atomic.mjs';
 export const BOUNDED_ORIGIN='https://tolimoli-bounded.test.invalid';
@@ -10,7 +11,7 @@ const no=(status,code)=>({ok:false,status,code});
 const sid=x=>typeof x==='string'&&/^[A-Za-z0-9_-]{1,120}$/.test(x)&&!['__proto__','constructor','prototype'].includes(x);
 const stable=x=>Array.isArray(x)?x.map(stable):x&&typeof x==='object'?Object.fromEntries(Object.keys(x).sort().map(k=>[k,stable(x[k])])):x;
 const canonical=x=>JSON.stringify(stable(x));
-const configs=['shop_delivery_config','shop_vip_config','shop_member_config','foc_campaign_settings'];
+const configs=['shop_delivery_config','shop_stock_config','shop_vip_config','shop_member_config','foc_campaign_settings'];
 const stockQuery="SELECT product_id,variant_key,qty FROM bo_stock WHERE product_id IN (SELECT value FROM json_each(?))";
 const docQuery="SELECT kind,key,version,body FROM bo_documents WHERE (kind,key) IN (SELECT json_extract(value,'$.kind'),json_extract(value,'$.key') FROM json_each(?))";
 function toKeys(command){
@@ -25,6 +26,7 @@ function toKeys(command){
  return [...new Map(keys.map(x=>[x.kind+'/'+x.key,x])).values()];
 }
 export async function readBoundedQuote(db,actor,command,now){
+ await ensureLogistics(db);
  const keys=toKeys(command),r=await db.prepare(docQuery).bind(JSON.stringify(keys)).all();
  if(r.results.length!==keys.length)throw Error('quote_config_missing');
  const docs=r.results.map(row=>({...row,body:JSON.parse(row.body)}));
