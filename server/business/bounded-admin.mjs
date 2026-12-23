@@ -452,7 +452,7 @@ export async function boundedAdmin({db,origin,mode,actor,command:c,now=Date.now(
    if(!exact(c,['type']))return no(400,'invalid_command');const summary=await dashboardSummary(db);if(!await releaseActive(db))return no(503,'release_not_active');return {ok:true,status:200,summary};
   }
   if(c.type==='inventory_view'){
-   const r=await db.prepare("SELECT s.product_id productId,s.variant_key variantKey,s.qty available,s.version,d.version metadataVersion,d.body FROM bo_stock s JOIN bo_documents d ON d.kind='product' AND d.key=s.product_id ORDER BY s.product_id,s.variant_key").all();
+   const r=await db.prepare("SELECT s.product_id productId,s.variant_key variantKey,s.qty available,s.version,d.version metadataVersion,d.body,CASE WHEN EXISTS(SELECT 1 FROM bo_stock_opening_mode WHERE singleton=1 AND mode='zero_pending' AND checkout_enabled=0) THEN CASE WHEN rc.product_id IS NULL THEN 0 ELSE 1 END ELSE NULL END openingCountConfirmed FROM bo_stock s JOIN bo_documents d ON d.kind='product' AND d.key=s.product_id LEFT JOIN bo_stock_recount_confirmed rc ON rc.product_id=s.product_id AND rc.variant_key=s.variant_key ORDER BY s.product_id,s.variant_key").all();
    if(!exact(c,['type']))return no(400,'invalid_command');
    const categoryDoc=await db.prepare("SELECT body,version FROM bo_documents WHERE kind='config' AND key='shop_categories'").first();
    const strs=x=>Array.isArray(x)?x.filter(v=>typeof v==='string'&&v.trim()).slice(0,100):typeof x==='string'&&x.trim()?[x]:[];
