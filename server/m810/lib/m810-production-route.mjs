@@ -31,12 +31,12 @@ async function ownerFromFirebase(request,env,transport,now){
  try{c=JSON.parse(dec.decode(unb64(jwt.split('.')[1])));}catch{return null;}
  const t=Math.floor(now/1000);
  // Decoded routing claims can only reject. Account lookup authenticates JWT.
- if(c.aud!==PROJECT||c.iss!=='https://securetoken.google.com/'+PROJECT||c.sub!==env.M810_OWNER_UID||!Number.isInteger(c.exp)||!Number.isInteger(c.iat)||!Number.isInteger(c.auth_time)||c.exp<=t||c.iat>t+60||c.auth_time>t+60||t-c.auth_time>3600)return null;
+ if(c.firebase?.sign_in_provider!=='password'||c.aud!==PROJECT||c.iss!=='https://securetoken.google.com/'+PROJECT||c.sub!==env.M810_OWNER_UID||!Number.isInteger(c.exp)||!Number.isInteger(c.iat)||!Number.isInteger(c.auth_time)||c.exp<=t||c.iat>t+60||c.auth_time>t+60||t-c.auth_time>3600)return null;
  const u=new URL('https://identitytoolkit.googleapis.com/v1/accounts:lookup');u.searchParams.set('key',env.FIREBASE_WEB_API_KEY);
  const r=await transport(u.href,{method:'POST',redirect:'manual',cache:'no-store',headers:{'Content-Type':'application/json'},body:JSON.stringify({idToken:jwt}),signal:AbortSignal.timeout(4500)});
  if(r.status!==200)return null;
  const result=await r.json(), user=Array.isArray(result.users)&&result.users.length===1?result.users[0]:null;
- if(!user||user.localId!==c.sub||user.disabled===true||(user.validSince!=null&&(!Number.isFinite(Number(user.validSince))||Number(user.validSince)>c.auth_time)))return null;
+ if(c.firebase?.identities?.['google.com']||user?.providerUserInfo?.some?.(p=>p?.providerId==='google.com')||!user||user.localId!==c.sub||user.disabled===true||(user.validSince!=null&&(!Number.isFinite(Number(user.validSince))||Number(user.validSince)>c.auth_time)))return null;
  return c.sub;
 }
 const sameOrigin=r=>r.headers.get('origin')===ORIGIN&&(!r.headers.has('sec-fetch-site')||r.headers.get('sec-fetch-site')==='same-origin');

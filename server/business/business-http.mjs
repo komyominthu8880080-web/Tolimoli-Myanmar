@@ -34,12 +34,30 @@ async function firebaseActor(request,env,db,transport,now){
  const raw=request.headers.get('authorization')||'',m=/^Bearer ([A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+)$/.exec(raw);
  if(!m||m[1].length>12000)return null;let c;try{c=JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(Uint8Array.from(atob(m[1].split('.')[1].replace(/-/g,'+').replace(/_/g,'/')),x=>x.charCodeAt(0))));}catch{return null;}
  const t=Math.floor(now/1000);
- if(c.aud!==PROJECT||c.iss!=='https://securetoken.google.com/'+PROJECT||!UID.test(c.sub||'')||c.sub.startsWith('guest_')||!Number.isInteger(c.exp)||!Number.isInteger(c.iat)||!Number.isInteger(c.auth_time)||c.exp<=t||c.iat>t+60||c.auth_time>t+60)return null;
+ if(c.aud!==PROJECT||c.iss!=='https://securetoken.google.com/'+PROJECT||!UID.test(c.sub||'')||(c.sub.startsWith('guest_')||c.sub.startsWith('google_'))||!Number.isInteger(c.exp)||!Number.isInteger(c.iat)||!Number.isInteger(c.auth_time)||c.exp<=t||c.iat>t+60||c.auth_time>t+60)return null;
+ // A decoded claim can reject, but cannot grant identity until Firebase verifies the token.
+ const provider=c.firebase?.sign_in_provider;
+ if(provider!=='password'&&provider!=='google.com')return null;
+ if(provider==='google.com'&&(env.BUSINESS_GOOGLE_BUYER_ENABLED!=='1'||env.BUSINESS_GOOGLE_ACCOUNT_POLICY!=='separate-unbound-v1'||c.sub===env.BUSINESS_OWNER_UID||c.sub===env.M810_OWNER_UID))return null;
  const u=new URL('https://identitytoolkit.googleapis.com/v1/accounts:lookup');u.searchParams.set('key',env.FIREBASE_WEB_API_KEY);
  const resp=await transport(u.href,{method:'POST',redirect:'manual',cache:'no-store',headers:{'Content-Type':'application/json'},body:JSON.stringify({idToken:m[1]}),signal:AbortSignal.timeout(4500)});
  if(resp.status!==200)return null;const result=await resp.json(),user=Array.isArray(result.users)&&result.users.length===1?result.users[0]:null;
  if(!user||user.localId!==c.sub||user.disabled===true||(user.validSince!=null&&(!Number.isFinite(Number(user.validSince))||Number(user.validSince)>c.auth_time)))return null;
- if(c.sub===env.BUSINESS_OWNER_UID){if(t-c.auth_time>3600)return null;return {scope:BUSINESS_SCOPE,role:'owner',identityVerified:true,uid:c.sub};}
+ if(provider==='google.com'){
+  // Google first-login can inherit an existing Firebase UID under its same-email policy.
+  // Do not inherit prior private histories or benefits; only verified, Google-only
+  // identities are admitted to a provider-separated namespace. Never bind by email.
+  const subject=c.firebase?.identities?.['google.com'];
+  const providers=user.providerUserInfo;
+  if(c.email_verified!==true||user.emailVerified!==true||typeof c.email!=='string'||c.email.length>320||!c.email.includes('@')||c.email!==user.email||
+    !Array.isArray(subject)||subject.length!==1||typeof subject[0]!=='string'||!/^[0-9]{1,128}$/.test(subject[0])||
+    !Array.isArray(providers)||providers.length!==1||providers[0]?.providerId!=='google.com'||providers[0]?.rawId!==subject[0])return null;
+  const actorUid='google_'+await hash(PROJECT+':google.com:'+subject[0]);
+  const binding=await db.prepare('SELECT member_code FROM bo_member_identities WHERE uid IN (?,?)').bind(c.sub,actorUid).first();
+  if(binding)return null;
+  return {scope:BUSINESS_SCOPE,role:'shopper',identityVerified:true,uid:actorUid,emailVerified:true,provider:'google.com'};
+ }
+ if(c.sub===env.BUSINESS_OWNER_UID){if(t-c.auth_time>3600||c.firebase?.identities?.['google.com']||user.providerUserInfo?.some?.(p=>p?.providerId==='google.com'))return null;return {scope:BUSINESS_SCOPE,role:'owner',identityVerified:true,uid:c.sub};}
  const member=await db.prepare('SELECT member_code FROM bo_member_identities WHERE uid=? AND verified=1').bind(c.sub).first();
  return {scope:BUSINESS_SCOPE,role:'shopper',identityVerified:true,uid:c.sub,emailVerified:user.emailVerified===true,...(member?{memberCode:member.member_code,memberOwnershipVerified:true}:{})};
 }
@@ -99,7 +117,12 @@ export async function businessHttp({request,env,waitUntil},{transport=fetch,cloc
   if(url.pathname.endsWith('/notifications'))return publicResult(await ownerNotifications({db,actor,command:c,env,transport,now}));
   if(url.pathname.endsWith('/chat-media')){const r=await freeChatMedia({db,actor,command:c,now});if(actor.role==='shopper'&&c.type==='chat_media_send'&&r.id===c.id)queueNotify('chat',c.id,r);return publicResult(r);}
   if(url.pathname.endsWith('/chat')){const r=await boundedPrivateChat({db,actor,command:c,now});if(actor.role==='shopper'&&c.type==='chat_send'&&r.id===c.id)queueNotify('chat',c.id,r);return publicResult(r);}
-  if(url.pathname.endsWith('/member'))return publicResult(await memberEnrollment({db,actor,command:c,now}));
+  if(url.pathname.endsWith('/member')){
+  // This candidate intentionally excludes Google-to-member enrollment. Even a
+  // forged claim request or previously issued code cannot grant Wallet or VIP.
+  if(actor.provider==='google.com')return exact(c,['type'])&&c.type==='self'?out(200,{ok:true,member:null}):error(403,'google_member_link_not_enabled');
+  return publicResult(await memberEnrollment({db,actor,command:c,now}));
+ }
   if(url.pathname.endsWith('/payment-proof')){
    if(!exact(c,['id'])||!ID.test(c.id||''))return error(400,'invalid_request');
    const row=await db.prepare('SELECT uid,order_json,proof_data FROM bo_receipts WHERE id=?').bind(c.id).first();
