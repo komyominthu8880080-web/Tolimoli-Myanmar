@@ -3,6 +3,7 @@ import {createServer} from 'node:http';
 import {randomBytes,timingSafeEqual} from 'node:crypto';
 import {readFile} from 'node:fs/promises';
 import {pathToFileURL} from 'node:url';
+import {enableRestrictedSyntheticFixture,inspectRestrictedSyntheticUI,convertRestrictedSyntheticUI} from './restricted-mode.mjs';
 import {makeScenarios} from '../fixtures/variant-topology-ui-fixture.mjs';
 import {syntheticOwner,syntheticMode,inspectSyntheticTopology} from '../fixtures/variant-topology-preview.mjs';
 const PATH='/variant-topology-test';
@@ -11,12 +12,13 @@ const equal=(a,b)=>typeof a==='string'&&/^[a-f0-9]{64}$/.test(a)&&typeof b==='st
 const exact=(x,ks)=>x&&typeof x==='object'&&!Array.isArray(x)&&Object.keys(x).length===ks.length&&ks.every(k=>Object.hasOwn(x,k));
 const fail=code=>({ok:false,code});
 const operation=x=>typeof x==='string'&&/^OP-[a-f0-9]{32}$/.test(x);
-export async function startVariantPreview(){
- const scenarios=await makeScenarios();
+export async function startVariantPreview({restricted=false}={}){
+ if(typeof restricted!=='boolean')throw Error('invalid_local_preview_mode');
+ const scenarios=await makeScenarios();if(restricted)enableRestrictedSyntheticFixture(scenarios);
  const page=await readFile(new URL('./index.html',import.meta.url));const js=await readFile(new URL('./app.mjs',import.meta.url));const css=await readFile(new URL('./style.css',import.meta.url));
  let secret=token(),session=null,origin=null;let attempted=0;
  const maxAge=30*60*1000;
- const inspect=f=>inspectSyntheticTopology({db:f.db,mode:syntheticMode,actor:syntheticOwner,productId:'P1'});
+ const inspect=f=>restricted?inspectRestrictedSyntheticUI(f):inspectSyntheticTopology({db:f.db,mode:syntheticMode,actor:syntheticOwner,productId:'P1'});
  const server=createServer(async(req,res)=>{
   const out=(status,value,headers={})=>{res.writeHead(status,{'content-type':'application/json; charset=utf-8','cache-control':'no-store','x-content-type-options':'nosniff','content-security-policy':"default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'",'referrer-policy':'no-referrer','permissions-policy':'camera=(),microphone=(),geolocation=()',...headers});res.end(Buffer.isBuffer(value)?value:JSON.stringify(value));};
   try{
@@ -38,7 +40,7 @@ export async function startVariantPreview(){
    const f=Object.hasOwn(scenarios,data?.scenario)?scenarios[data.scenario]:null;if(!f)return out(400,fail('unknown_synthetic_scenario'));
    if(action==='inspect'&&exact(data,['scenario']))return out(200,await inspect(f));
    if(action==='convert'&&exact(data,['scenario','command'])&&data.command?.productId==='P1'){
-    const result=await f.convert(data.command);return out(result.ok?200:409,{...result,state:await inspect(f)});
+    const result=restricted?await convertRestrictedSyntheticUI(f,data.command):await f.convert(data.command);return out(result.ok?200:409,{...result,state:await inspect(f)});
    }
    if(action==='count'&&exact(data,['scenario','id','name','counted','expectedVersion'])&&operation(data.id)){
     const s=await inspect(f);if(!s.ok||!s.receipt)return out(409,fail('convert_first'));
@@ -53,4 +55,4 @@ export async function startVariantPreview(){
  await new Promise((resolve,reject)=>server.once('error',reject).listen(0,'127.0.0.1',resolve));origin='http://127.0.0.1:'+server.address().port;
  return {url:origin+PATH,ownerToken:secret,close:async()=>{await new Promise(resolve=>server.close(resolve));Object.values(scenarios).forEach(f=>f.sql.close());}};
 }
-if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){const s=await startVariantPreview();console.log('TEST ONLY (loopback) '+s.url+'\nOne-time local owner token: '+s.ownerToken+'\nNever enter real credentials or real stock. Ctrl+C closes and erases all fixtures.');}
+if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){const restricted=process.argv.slice(2).includes('--restricted');if(process.argv.slice(2).some(x=>x!=='--restricted'))throw Error('unknown local TEST option');const s=await startVariantPreview({restricted});console.log((restricted?'RESTRICTED ADMIN TEST ONLY':'BROAD SYNTHETIC PROOF ONLY')+' (loopback) '+s.url+'\nOne-time local owner token: '+s.ownerToken+'\nNever enter real credentials or real stock. Ctrl+C closes and erases all fixtures.');}
