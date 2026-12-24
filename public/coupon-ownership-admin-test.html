@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="my" data-wheel-role="owner">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer"><meta name="robots" content="noindex,nofollow"><title>Coupon Ownership Admin · TEST ONLY</title><link rel="stylesheet" href="/coupon-ownership-test-assets/style.css"><script type="module" src="/coupon-ownership-test-assets/app.mjs"></script></head>
+<body><main>
+<p class="warning">TEST ONLY — Coupon Ownership Admin စမ်းသပ်ရန်သာ။ ဆု၊ Coupon တန်ဖိုး သို့မဟုတ် ငွေသား တကယ်မထုတ်ပေးပါ။</p>
+<h1>Coupon Ownership Admin · ON / OFF</h1>
+<label>TEST Owner Email<input id="email" type="email" autocomplete="username" inputmode="email"></label>
+<label>TEST Owner Password<input id="password" type="password" autocomplete="current-password"></label>
+<button id="owner-login" disabled>TEST Owner ဝင်မည်</button><button id="logout" hidden>အကောင့်ထွက်ရန်</button><p id="auth-status" role="status"></p>
+<section id="owner-panel" hidden>
+<p id="state" role="status"></p>
+<button id="migrate" disabled>TEST Coupon ပိုင်ရှင်စနစ် သီးခြားစတင်မည်</button>
+<label>စမ်းသပ် နမူနာဆု တစ်မျိုးသာ (တကယ်မထုတ်ပေးပါ)<select id="sample-kind" disabled><option value="discount-500">500 Ks TEST Discount</option><option value="discount-1000" selected>1,000 Ks TEST Discount</option><option value="delivery-1500">Deli 1,500 Ks အထိ TEST</option></select></label><p id="redeemed"></p><p id="budget"></p><p id="period"></p><p>စမ်းသပ်စည်းမျဉ်း: ၇ ရက် (မြန်မာစံတော်ချိန်၊ ပထမ ON နေ့အပါအဝင်) · 20 TEST claims/day · 5,000 Ks/day · 35,000 Ks စုစုပေါင်း။ ဤ TEST သည် Lucky Wheel မဟုတ်ပါ။ ရွေးထားသော နမူနာတစ်မျိုးဖြင့် ပိုင်ရှင်နှင့် အော်ဒါထပ်မဖြစ်မှု စမ်းမည်။ အမြင့်ဆုံးဖြစ်နိုင်သောဆု 1,500 Ks အတွက် ကျန်ငွေမလုံလောက်ပါက ရယူခွင့်ပိတ်မည်။</p>
+<button id="configure" disabled>TEST နမူနာ အမျိုးအစား သတ်မှတ်မည်</button>
+<button id="enable" disabled>ON · အချိန်မရွေး ဖွင့်မည်</button>
+<button id="disable" disabled>OFF · အချိန်မရွေး ပိတ်မည်</button>
+<p class="hint">အစပိုင်း အမြဲတမ်း OFF ဖြစ်ပါသည်။ Setting သိမ်းရုံဖြင့် ON မဖြစ်ပါ။ OFF ဖြစ်လျှင် နောက်ထပ် နမူနာ Coupon ရယူခြင်းပိတ်ပြီး သက်တမ်းမကုန်သေးသော TEST Coupon ကို တန်ဖိုးမရှိ အစမ်းအသုံးပြုနိုင်ပါသည်။ ပထမ ON မှ စတင်သောကာလနှင့် နမူနာဆုအမျိုးအစား မပြောင်းနိုင်ပါ။ TEST Receipt ဖျက်၍ ဆုတန်ဖိုး ပြန်သုံးခွင့်မရှိသေးပါ။</p>
+<p id="status" role="status"></p><button id="refresh">အခြေအနေ ပြန်စစ်မည်</button>
+</section>
+<p><a href="/">QA Dashboard သို့ ပြန်ရန်</a></p><p><a href="/coupon-ownership-test">Customer TEST Coupon ကြည့်မည်</a></p>
+</main></body></html>
