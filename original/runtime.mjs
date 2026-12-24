@@ -8,14 +8,25 @@ import {installReceiptUi} from '../client/existing-receipt-ui.mjs';
 // Original storefront guest entrypoint, synthetic QA contact and policy only.
 // All cashier/client mutations use the exact new checkout journal, not old JS.
 const test=profile.rehearsal;const message=s=>test?'TEST '+s:s;
-// Google is a separately approved provider. The default production and rehearsal
-// profiles cannot enable Google unless explicitly approved; no button or SDK request by default.
-// An explicitly configured profile must belong to the exact Firebase project.
-const googleProject=test?'tolimoli-myanmar-test':'tolimoli-myanmar';
-const googleSettings=profile.googleAuth;
-const productionGoogleApp='1:735927568202:web:df9ca669990aaa16ebe3b3';
-const googleConfig=googleSettings?.enabled===true&&googleSettings.projectId===googleProject&&googleSettings.authDomain===googleProject+'.firebaseapp.com'&&(test?/^1:[0-9]+:web:[a-f0-9]+$/i.test(googleSettings.appId||''):googleSettings.appId===productionGoogleApp)&&window.location.origin==='https://www.tolimolimyanmar.com'
- ? Object.freeze({apiKey:profile.apiKey,projectId:googleProject,authDomain:googleSettings.authDomain,appId:googleSettings.appId}) : null;
+// The independent Google shopper authority is disabled by default. A client
+// cannot select projects or keys; only the same-origin deployment gate can
+// return the operator-pinned, public web-app configuration.
+async function approvedGoogleConfig(){
+ if(test||profile.googleAuth?.enabled!==true||location.origin!=='https://www.tolimolimyanmar.com')return null;
+ try{
+  const r=await fetch('/api/business/google-config',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}',cache:'no-store',credentials:'same-origin',redirect:'error',signal:AbortSignal.timeout(2500)});
+  if(!r.ok)return null;const result=await r.json(),c=result?.config;
+  if(result?.ok!==true||!c||Object.keys(c).length!==5||![c.projectId,c.projectNumber,c.authDomain,c.appId,c.apiKey].every(v=>typeof v==='string')||
+     !/^tolimoli-shopper-auth-[a-z0-9]{3,8}$/.test(c.projectId)||!(/^[1-9][0-9]{5,19}$/).test(c.projectNumber)||c.projectNumber==='735927568202'||
+     c.authDomain!==c.projectId+'.firebaseapp.com'||!/^1:[0-9]+:web:[a-f0-9]{12,64}$/.test(c.appId)||!c.appId.startsWith('1:'+c.projectNumber+':web:')||
+     !/^AIza[A-Za-z0-9_-]{35}$/.test(c.apiKey)||c.apiKey===profile.apiKey)return null;
+  const bytes=new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(JSON.stringify([c.projectId,c.projectNumber,c.authDomain,c.appId,c.apiKey]))));
+  const fingerprint=Array.from(bytes,v=>v.toString(16).padStart(2,'0')).join('');
+  if(result.fingerprint!==fingerprint)return null;
+  return Object.freeze({apiKey:c.apiKey,projectId:c.projectId,authDomain:c.authDomain,appId:c.appId});
+ }catch{return null;}
+}
+const googleConfig=await approvedGoogleConfig();
 const GOOGLE_SDK='https://www.gstatic.com/firebasejs/13.5.1/';
 let googleReady=null, googleLoading=null;
 function prepareGoogleBuyer(){
@@ -258,7 +269,7 @@ async function signInGoogleBuyer(remainsOpen){
    // Call while handling a genuine click, using a preloaded SDK: avoids
    // delayed popup initiation and redirect query strings on the exact origin.
    const result=await ready.authSdk.signInWithPopup(ready.auth,provider);
-   if(result.providerId!=='google.com'||!result.user?.uid||result.user.emailVerified!==true||(test&&result.user.uid!==profile.buyerUid))throw Error('google_identity_unconfirmed');
+   if(result.providerId!=='google.com'||!result.user?.uid||result.user.emailVerified!==true)throw Error('google_identity_unconfirmed');
    token=await result.user.getIdToken();
    if(typeof token!=='string'||!token||token.length>12000)throw Error('google_identity_unconfirmed');
   }finally{

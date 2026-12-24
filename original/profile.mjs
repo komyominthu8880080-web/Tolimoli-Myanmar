@@ -1,1 +1,1 @@
-export const profile=Object.freeze({"rehearsal":false,"apiKey":"AIzaSyDu_fj1xYQ2Kg6zh59Ldiaxl0GyMDg-CTA","buyerEmail":null,"buyerUid":null,"ownerEmail":null,"ownerUid":null,"googleAuth":{"enabled":false,"projectId":"tolimoli-myanmar","authDomain":"tolimoli-myanmar.firebaseapp.com","appId":"1:735927568202:web:df9ca669990aaa16ebe3b3"}});
+export const profile=Object.freeze({"rehearsal":false,"apiKey":"AIzaSyDu_fj1xYQ2Kg6zh59Ldiaxl0GyMDg-CTA","buyerEmail":null,"buyerUid":null,"ownerEmail":null,"ownerUid":null,"googleAuth":{"enabled":false}});

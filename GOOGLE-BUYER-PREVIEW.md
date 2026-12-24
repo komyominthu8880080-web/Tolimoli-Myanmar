@@ -1,41 +1,58 @@
-# Google shopper login — dormant production candidate (do not activate)
+# Google shopper login — independently isolated, dormant Preview candidate
 
-## Read-only verified production configuration
+## Approved authority boundary
 
-On 2026-12-24 the owner-console inspection of Firebase project `tolimoli-myanmar` confirmed:
-- Web app Tolimoli Web, app ID `1:735927568202:web:df9ca669990aaa16ebe3b3`.
-- Auth domain `tolimoli-myanmar.firebaseapp.com`; existing public browser API key matches the app.
-- Authorized domains already include `www.tolimolimyanmar.com` and the apex (also admin); no new or broader domain needed.
-- Email/Password provider is enabled. Google provider is **OFF**. Account-linking policy is **Link accounts that use the same email**.
-- The user-facing production URL is exactly `https://www.tolimolimyanmar.com` (the apex redirects). No TEST project ID, fixture accounts, or TEST site origins are present in the production profile.
+The existing production Firebase project `tolimoli-myanmar` remains Email/Password and owner/printer authority. Read-only inspection on 2026-12-24 confirmed app `1:735927568202:web:df9ca669990aaa16ebe3b3`, auth domain `tolimoli-myanmar.firebaseapp.com`, existing authorized apex and www domains, Email/Password ON and Google OFF. No production Firebase setting was changed.
 
-No console setting, Firebase provider, D1 production data, existing account, allowed domain, live checkout gate, main branch, or PR 30 has been changed. The candidate profile pins the verified app ID but sets `googleAuth.enabled: false`. The current CSP remains unchanged (no live Google script or frame permission). Backend is separately fail-closed unless both `BUSINESS_GOOGLE_BUYER_ENABLED=1` and `BUSINESS_GOOGLE_ACCOUNT_POLICY=separate-unbound-v1` are explicitly configured; **do not configure them before owner approval**.
+Google shoppers must authenticate only in a **separate, new dedicated Firebase project** approved by the owner. Do not use the current production project, existing TEST project, or its configuration. Firebase can automatically link/replace sign-in credentials within a project; separate projects prevent this from altering existing production password credentials when a customer signs in to the new shopper project. Existing password and Guest sessions stay unchanged. No email-based business account merge or auto-link. Password-provider owner/printer tokens from the original project remain valid (including historical linked-provider metadata); old-project Google tokens, separate-project owner/password credentials, mismatched issuer/project, and unexpected tenant tokens fail closed. Google never confers owner or printer privileges.
 
-## Important account-linking risk
+The separate project is not provisioned. The browser profile is precisely `googleAuth.enabled=false`. The server also defaults OFF until both explicit environment gates and the exact owner-reviewed configuration pin are present. Production CSP, old and TEST Firebase, source branches, database data, and live checkout settings have not been changed.
 
-Firebase's own same-email policy may automatically link trusted providers and in some cases replace an untrusted existing provider. The application never requests linking credentials and cannot prevent Firebase from changing provider state during a successful sign-in. A blocked application session does not undo any upstream Auth-side change. In particular, this is **not** confirmation that an old password account cannot be altered. Review and test sign-in against synthetic duplicate-email cases (verified and unverified password, owner, linked provider, revoked account, existing member) in an isolated Firebase project. Prefer a separate shopper authentication project or a separately reviewed owner isolation/account migration policy if collision risk cannot be eliminated. Do not change the current project's account-linking policy automatically. Official references: https://firebase.google.com/docs/auth/users ; https://firebase.google.com/docs/auth/web/google-signin .
+## Future free-tier setup — owner confirmation required
 
-The candidate's planned Google shopper sessions:
-- Only supported sign-in providers (password or Google), exact project, issuer, expiry, account lookup and UID verification. Google requires both verified email claims and matching Google subject in the verified account records. Google linked/mixed-provider accounts, owner UIDs (including printer owner) and raw/member-mapped UIDs are denied. Password owner sessions still work; owner and printer sessions with linked Google identity are denied. Native printer pairing remains owner-code only.
-- Verified new Google-only shopper gets a deterministic SHA-256-derived provider-separated business identity, not a password session's Firebase UID. It cannot inherit old private chat/orders, existing member identity, VIP/Wallet/Points, or activate owner permissions. Member invite claim is disabled for Google; self returns member:null and the UI does not offer a member claim. Existing password owner/shopper/member account workflow remains unchanged.
-- Signed Google credential is held only in memory, confirmed by server before adoption, not linked by email, and not automatically sent in a product inquiry. Google account sign-in remains optional; password, signup/reset and guest browsing remain.
+Current official Firebase pricing lists non-SMS/social Authentication in its no-cost products. Use a dedicated Firebase **Spark** project on the existing owner's Google account, standard Firebase Authentication only, with no billing account or Identity Platform upgrade. Stay within applicable free limits. Do not enable phone/SMS, paid services, Firestore, Realtime Database, Storage, Analytics, or service-account secrets for this sign-in. See https://firebase.google.com/docs/projects/billing/firebase-pricing-plans and https://firebase.google.com/pricing and https://firebase.google.com/docs/auth/limits .
 
-## Required activation checklist (separate owner approval)
+1. After separate owner approval to provision, create a new dedicated Project with unique ID conforming to `tolimoli-shopper-auth-<3–8 lowercase letters/digits>`. Verify the resulting project ID and project number differ from the old production and TEST projects; do not select or import any existing project. Keep Spark, leave optional paid products disabled and do not attach billing. Names/IDs here are proposed format, not an existing project or guaranteed-available ID.
+2. Register an exact Web App in that new project. From Project Settings record only public Web configuration: project ID, project number (messaging sender ID), canonical auth domain `<new-project>.firebaseapp.com`, exact app ID `1:<new-project-number>:web:<hex>`, browser API key. The API key must differ from the old project. No client secret, service account, password, or user identity should be pasted into chat, source or config.
+3. Set only the Google provider in that independent project; don't enable Email/Password, phone, anonymous or other providers. Configure the project's proper display name and support email in the console; do not alter old production provider policy or users. Review browser API key restrictions as supported by Firebase. Authorize only the required exact storefront domain `www.tolimolimyanmar.com` (apex already redirects; no admin subdomain or broad preview/test domain). Review Google OAuth consent scope, app support/contact and the redirect/auth handler. Do not provision or enable production-facing sign-in until individually approved; test actual isolated Google sign-in using a separate rehearsal authority, synthetic shoppers and no real business records. See https://firebase.google.com/docs/auth/web/google-signin and https://firebase.google.com/docs/auth/faq-and-troubleshooting .
+4. Confirm whether the provider is enabled, exact authorized domain, web app IDs and Firebase project number. Verify console shows Spark; ensure there are no imported users, no production D1/Firebase writes, no service account access. The Google shopper project does not need database access.
+5. Operator enters the approved public config into **server deployment environment only**:
 
-1. Retain both dormant gates and current CSP until collision policy is decided and verified in the separate TEST project. Do not import real users, secrets or production data into tests.
-2. Verify existing password owner and shopper continuity, secure account recovery, member mappings and private chat/order ownership, and M810 pairing, against the exact reviewed branch; no checkout opening or financial mutation. If a Google account may later add a password/unlink its provider, confirm this cannot change an existing account or cross identity namespaces; a separate shopper project is the safest option. This candidate does not claim to resolve upstream Firebase credential replacement.
-3. If approved, only enable the exact production app and provider after a backup/recovery plan and explicit owner approval. Google-only identities remain isolated from existing business accounts. No automatic VIP/Wallet linking. For existing members, choose existing password login; any future migration needs explicit owner-reviewed identity proof.
-4. Before changing CSP, use an isolated Google-enabled TEST origin to capture actual allowed SDK network/resource types (without logging credentials). Proposed narrow additions to the existing storefront-only CSP: script-src `https://www.gstatic.com/firebasejs/13.5.1/`; frame-src `https://tolimoli-myanmar.firebaseapp.com`; connect-src exact Firebase Auth/Google SDK endpoints required by the measured trace, initially `https://securetoken.googleapis.com`, `https://www.googleapis.com` if proven needed, and existing `https://identitytoolkit.googleapis.com`. Keep all original restrictions on object-src, frame-ancestors, base-uri, form-action, default-src, admin routes, and media. Do not add wildcard hosts, unsafe-eval, unsafe-inline scripts, broad `accounts.google.com` permissions, or redirect URLs without evidence. Validate cross-origin popup behavior, mobile WebKit/Chrome, blocked popups, cancellation, and no SDK traffic while disabled. Existing synthetic browser tests explicitly mock external SDK; they are **not** proof the live CSP or real Google login works.
-5. Release the reviewed code only after exact-commit approval and backup/reconciliation; separately activate provider and both application gates only after the above approval. Rollback: restore profile disabled and both backend flags off first, then restore previous CSP/provider configuration; never touch historical customer/sales/Stock data. Upstream identity changes, if any, require separately planned recovery and must not be assumed reversible by disabling the button.
-
-## Local isolated verification
-
-Node 22+ with node:sqlite:
+```text
+GOOGLE_SHOPPER_AUTH_PROJECT
+GOOGLE_SHOPPER_AUTH_PROJECT_NUMBER
+GOOGLE_SHOPPER_AUTH_DOMAIN
+GOOGLE_SHOPPER_AUTH_APP_ID
+GOOGLE_SHOPPER_AUTH_WEB_API_KEY
+GOOGLE_SHOPPER_AUTH_CONFIG_SHA256
+BUSINESS_GOOGLE_ACCOUNT_POLICY=separate-project-unbound-v1
+BUSINESS_GOOGLE_BUYER_ENABLED=1
 ```
-node --test test/google-buyer-production-candidate.test.mjs test/storefront-release-isolation.test.mjs
+
+Keep both feature gates unset/off until explicit release approval. Compute SHA-256 pin as lowercase hexadecimal of UTF-8 JSON.stringify of array `[projectId,projectNumber,authDomain,appId,apiKey]` (all strings, exact verified values, no whitespace). Example operator script using environment values, not credentials:
+
+```sh
+node -e 'const {createHash}=require("node:crypto");const e=process.env;console.log(createHash("sha256").update(JSON.stringify([e.GOOGLE_SHOPPER_AUTH_PROJECT,e.GOOGLE_SHOPPER_AUTH_PROJECT_NUMBER,e.GOOGLE_SHOPPER_AUTH_DOMAIN,e.GOOGLE_SHOPPER_AUTH_APP_ID,e.GOOGLE_SHOPPER_AUTH_WEB_API_KEY])).digest("hex"))'
 ```
-Manual browser test requires Playwright and its Chromium; all actual network traffic is intercepted with fixtures:
-```
+
+A missing or inconsistent pin, wrong project ID or number, noncanonical domain, wrong app ID prefix, duplicate/malformed browser key or wrong policy all fail closed. The exact same server authority chooses the project/issuer and API key for Firebase accounts:lookup. The browser requests this public configuration only through an exact-origin POST with no supplied settings when profile switch is true. It verifies the shape and pin again, then initializes the SDK. It never uses the original password browser key for Google. Server checks are independent of the browser and all tokens still undergo verified account lookup. ID tokens attest to the Firebase project (not a particular browser app ID); the app ID is an exact deployment/browser config pin, not a claim of web-app attestation.
+
+## Data/privacy and privilege
+
+Verified Google-only identities (email verified, Google subject and provider account metadata agree) map to a stable provider-separated business UID hashed from the **new project's ID and Google subject**. Raw Firebase UID or email collisions do not inherit prior business history, chat, Group membership, VIP, Wallet or Points. Any already mapped namespaced member identity fails closed until a separate owner-reviewed claim workflow is designed and approved. Google member invitation claim is deliberately disabled in this candidate; owner-approved linking/migration would require fresh independent identity proof, explicit review and atomic handling of history/benefit ownership. A Google shopper can use their own new private chat and separately opt in to Group Chat, if those gates are otherwise active. No owner/M810 privileges or access to old history. Existing password login and guest behavior remains intact.
+
+## Separate activation approval and rollback
+
+- On an isolated rehearsal project/origin with synthetic identities verify duplicate emails, password-origin owner login and M810 pairing, Guest, phone and desktop Google popup, cancellation, blocked popups, sign-out, context preservation, independent group gate, private history and no automatic member claim. No real identity or real business records needed.
+- CSP is unchanged here. If activation is approved later, use measured isolated tests for narrowly scoped additions to storefront script-src `https://www.gstatic.com/firebasejs/13.5.1/`, exact new auth domain in frame-src and only the exact Firebase/Google auth endpoints proven necessary in connect-src. Keep original admin, object-src, frame-ancestors, base-uri, form-action, default-src restrictions, no wildcards or unsafe script allowances. Never add broad access to the old database/auth project.
+- Review exact commit, current backup, separate authority config fingerprint, provider and authorized domain, no old-account changes, and explicit Blue approval before any release/flag/provider activation. Keep checkout blocked until physical Stock verification; no real payment/stock/order changes here.
+- Rollback: browser switch false, backend feature gate off, restore original CSP; disable only new shopper project's provider if needed. Old production password project and TEST never changed. No automatic account merges or data restores.
+
+## Local tests (synthetic)
+
+```sh
+node --test test/google-buyer-production-candidate.test.mjs test/storefront-release-isolation.test.mjs test/group-community-production-candidate.test.mjs
 node --test test/google-buyer-browser-candidate.mjs
 ```
-Optionally set TLM_CHROME_BIN to the local Chromium executable. This suite exercises actual storefront files, but a fake SDK and fake identity boundary. No production account sign-in or actual production D1 operations.
+
+Requires Node with node:sqlite; browser suite requires Playwright+Chromium (optional TLM_CHROME_BIN). Every network request intercepted; no real Firebase sign-in, project provisioning, deploy or database operations. Browser mocks do not prove real OAuth/CSP operation.

@@ -23,7 +23,7 @@ test('production shell has no legacy fake lucky wheel or dead group/chat buttons
  assert.match(runtime,/Lucky Wheel · Live မဖွင့်ရသေးပါ/);
 });
 test('production Google provider stays disabled; hosted test identity is never reachable from runtime',async()=>{
- assert.equal(profile.rehearsal,false);assert.deepEqual(profile.googleAuth,{enabled:false,projectId:'tolimoli-myanmar',authDomain:'tolimoli-myanmar.firebaseapp.com',appId:'1:735927568202:web:df9ca669990aaa16ebe3b3'});
+ assert.equal(profile.rehearsal,false);assert.deepEqual(profile.googleAuth,{enabled:false});
  for(const p of ['original/profile.mjs','original/runtime.mjs','original/admin-runtime.mjs','index.html','admin/index.html']){
   const s=await read(p);assert.ok(!s.includes(qaOrigin));assert.doesNotMatch(s,/\/api\/(?:group-chat-test|lucky-wheel-test|google-shop-test)\//);
  }

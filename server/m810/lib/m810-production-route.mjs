@@ -36,7 +36,7 @@ async function ownerFromFirebase(request,env,transport,now){
  const r=await transport(u.href,{method:'POST',redirect:'manual',cache:'no-store',headers:{'Content-Type':'application/json'},body:JSON.stringify({idToken:jwt}),signal:AbortSignal.timeout(4500)});
  if(r.status!==200)return null;
  const result=await r.json(), user=Array.isArray(result.users)&&result.users.length===1?result.users[0]:null;
- if(c.firebase?.identities?.['google.com']||user?.providerUserInfo?.some?.(p=>p?.providerId==='google.com')||!user||user.localId!==c.sub||user.disabled===true||(user.validSince!=null&&(!Number.isFinite(Number(user.validSince))||Number(user.validSince)>c.auth_time)))return null;
+ if(!user||user.localId!==c.sub||user.disabled===true||(user.validSince!=null&&(!Number.isFinite(Number(user.validSince))||Number(user.validSince)>c.auth_time)))return null;
  return c.sub;
 }
 const sameOrigin=r=>r.headers.get('origin')===ORIGIN&&(!r.headers.has('sec-fetch-site')||r.headers.get('sec-fetch-site')==='same-origin');

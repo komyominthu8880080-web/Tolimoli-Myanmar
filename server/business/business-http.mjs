@@ -5,6 +5,7 @@ import {freeChatMedia,chatMediaSchema} from './free-chat-media.mjs';
 import {boundedPrivateChat} from './bounded-private-chat.mjs';
 import {chatSchema} from './chat-schema.mjs';
 import {community} from './community.mjs';
+import {googleShopperAuthority} from './google-shopper-auth.mjs';
 import {zeroStockSchema,checkoutEnabled} from './zero-stock-opening.mjs';
 import {memberEnrollment,memberEnrollmentSchema} from './member-enrollment.mjs';
 // Production-shaped HTTP boundary. Routes are not mounted in root Pages yet.
@@ -35,30 +36,35 @@ async function firebaseActor(request,env,db,transport,now){
  const raw=request.headers.get('authorization')||'',m=/^Bearer ([A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+)$/.exec(raw);
  if(!m||m[1].length>12000)return null;let c;try{c=JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(Uint8Array.from(atob(m[1].split('.')[1].replace(/-/g,'+').replace(/_/g,'/')),x=>x.charCodeAt(0))));}catch{return null;}
  const t=Math.floor(now/1000);
- if(c.aud!==PROJECT||c.iss!=='https://securetoken.google.com/'+PROJECT||!UID.test(c.sub||'')||(c.sub.startsWith('guest_')||c.sub.startsWith('google_'))||!Number.isInteger(c.exp)||!Number.isInteger(c.iat)||!Number.isInteger(c.auth_time)||c.exp<=t||c.iat>t+60||c.auth_time>t+60)return null;
+ if(!UID.test(c.sub||'')||(c.sub.startsWith('guest_')||c.sub.startsWith('google_'))||!Number.isInteger(c.exp)||!Number.isInteger(c.iat)||!Number.isInteger(c.auth_time)||c.exp<=t||c.iat>t+60||c.auth_time>t+60)return null;
  // A decoded claim can reject, but cannot grant identity until Firebase verifies the token.
  const provider=c.firebase?.sign_in_provider;
  if(provider!=='password'&&provider!=='google.com')return null;
- if(provider==='google.com'&&(env.BUSINESS_GOOGLE_BUYER_ENABLED!=='1'||env.BUSINESS_GOOGLE_ACCOUNT_POLICY!=='separate-unbound-v1'||c.sub===env.BUSINESS_OWNER_UID||c.sub===env.M810_OWNER_UID))return null;
- const u=new URL('https://identitytoolkit.googleapis.com/v1/accounts:lookup');u.searchParams.set('key',env.FIREBASE_WEB_API_KEY);
+ // Never permit the old production Firebase project's Google provider,
+ // even if enabled accidentally. Password/owner remains on that authority.
+ const authority=provider==='google.com'?await googleShopperAuthority(env):null;
+ if(provider==='google.com'&&(!authority||c.sub===env.BUSINESS_OWNER_UID||c.sub===env.M810_OWNER_UID))return null;
+ const project=authority?.config.projectId??PROJECT,apiKey=authority?.config.apiKey??env.FIREBASE_WEB_API_KEY;
+ if(c.aud!==project||c.iss!=='https://securetoken.google.com/'+project||c.firebase?.tenant!=null)return null;
+ const u=new URL('https://identitytoolkit.googleapis.com/v1/accounts:lookup');u.searchParams.set('key',apiKey);
  const resp=await transport(u.href,{method:'POST',redirect:'manual',cache:'no-store',headers:{'Content-Type':'application/json'},body:JSON.stringify({idToken:m[1]}),signal:AbortSignal.timeout(4500)});
  if(resp.status!==200)return null;const result=await resp.json(),user=Array.isArray(result.users)&&result.users.length===1?result.users[0]:null;
  if(!user||user.localId!==c.sub||user.disabled===true||(user.validSince!=null&&(!Number.isFinite(Number(user.validSince))||Number(user.validSince)>c.auth_time)))return null;
  if(provider==='google.com'){
-  // Google first-login can inherit an existing Firebase UID under its same-email policy.
-  // Do not inherit prior private histories or benefits; only verified, Google-only
-  // identities are admitted to a provider-separated namespace. Never bind by email.
+  // Separate Firebase project plus stable provider subject and namespaced
+  // business UID. The old password authority cannot participate in Firebase's
+  // same-email linking in this project; never join histories by email or raw UID.
   const subject=c.firebase?.identities?.['google.com'];
   const providers=user.providerUserInfo;
   if(c.email_verified!==true||user.emailVerified!==true||typeof c.email!=='string'||c.email.length>320||!c.email.includes('@')||c.email!==user.email||
     !Array.isArray(subject)||subject.length!==1||typeof subject[0]!=='string'||!/^[0-9]{1,128}$/.test(subject[0])||
     !Array.isArray(providers)||providers.length!==1||providers[0]?.providerId!=='google.com'||providers[0]?.rawId!==subject[0])return null;
-  const actorUid='google_'+await hash(PROJECT+':google.com:'+subject[0]);
-  const binding=await db.prepare('SELECT member_code FROM bo_member_identities WHERE uid IN (?,?)').bind(c.sub,actorUid).first();
+  const actorUid='google_'+await hash(project+':google.com:'+subject[0]);
+  const binding=await db.prepare('SELECT member_code FROM bo_member_identities WHERE uid=?').bind(actorUid).first();
   if(binding)return null;
   return {scope:BUSINESS_SCOPE,role:'shopper',identityVerified:true,uid:actorUid,emailVerified:true,provider:'google.com'};
  }
- if(c.sub===env.BUSINESS_OWNER_UID){if(t-c.auth_time>3600||c.firebase?.identities?.['google.com']||user.providerUserInfo?.some?.(p=>p?.providerId==='google.com'))return null;return {scope:BUSINESS_SCOPE,role:'owner',identityVerified:true,uid:c.sub};}
+ if(c.sub===env.BUSINESS_OWNER_UID){if(t-c.auth_time>3600)return null;return {scope:BUSINESS_SCOPE,role:'owner',identityVerified:true,uid:c.sub};}
  const member=await db.prepare('SELECT member_code FROM bo_member_identities WHERE uid=? AND verified=1').bind(c.sub).first();
  return {scope:BUSINESS_SCOPE,role:'shopper',identityVerified:true,uid:c.sub,emailVerified:user.emailVerified===true,...(member?{memberCode:member.member_code,memberOwnershipVerified:true}:{})};
 }
@@ -71,11 +77,16 @@ export async function businessHttp({request,env,waitUntil},{transport=fetch,cloc
  if(url.origin!==BUSINESS_ORIGIN||url.search||request.method!=='POST'||!sameOrigin(request)||!config(env))return error(404,'unavailable');
  // Notification attempts never hold up, fail or replay a committed business operation.
  const queueNotify=(kind,id,result)=>{if(env.BUSINESS_UI_READY==='1'&&env.BUSINESS_TELEGRAM_AUTODISPATCH==='1'&&typeof waitUntil==='function'&&result?.ok&&id){try{waitUntil(dispatchCommittedNotification({db,kind,id,env,transport,now}).catch(()=>{}));}catch{}}};
- const allowed=['/api/business/guest','/api/business/identity','/api/business/quote','/api/business/checkout','/api/business/recover','/api/business/admin','/api/business/payment-proof','/api/business/catalog','/api/business/receipt','/api/business/policy','/api/business/member','/api/business/chat','/api/business/chat-media','/api/business/notifications','/api/business/news','/api/business/browse','/api/business/delivery-info','/api/business/community'];
+ const allowed=['/api/business/guest','/api/business/identity','/api/business/quote','/api/business/checkout','/api/business/recover','/api/business/admin','/api/business/payment-proof','/api/business/catalog','/api/business/receipt','/api/business/policy','/api/business/member','/api/business/chat','/api/business/chat-media','/api/business/notifications','/api/business/news','/api/business/browse','/api/business/delivery-info','/api/business/community','/api/business/google-config'];
  if(!allowed.includes(url.pathname))return error(404,'unavailable');
  try{
   if(url.pathname.endsWith('/community')&&env.BUSINESS_COMMUNITY_READY!=='1')return error(404,'unavailable');
   if(!await releaseActive(db))return error(503,'release_not_active');
+  if(url.pathname.endsWith('/google-config')){
+   if(request.headers.has('authorization')||!exact(await body(request,128),[]))return error(400,'invalid_request');
+   const authority=await googleShopperAuthority(env);
+   return authority?out(200,{ok:true,config:authority.config,fingerprint:authority.fingerprint}):error(404,'unavailable');
+  }
   if(['/api/business/catalog','/api/business/policy','/api/business/quote','/api/business/checkout','/api/business/guest'].includes(url.pathname)&&!await checkoutEnabled(db))return error(503,'physical_recount_required');
   // Separate, read-only catalog during physical count. No guest, order, quote,
   // payment accounts, or partial/unconfirmed stock quantities are exposed.
