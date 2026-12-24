@@ -2,6 +2,8 @@
 // required. Existing v1 evidence and triggers remain immutable. No setup
 // executor. A separate reviewed/approved migration and deployment is required.
 import {variantTopologySchema,variantTopologyMigrationPlan} from './variant-topology.mjs';
+import {optimizeReferenceScan} from './general-reference-prefilter.mjs';
+import {GENERAL_SCAN_BUDGET_SCHEMA,quotaGrant,reserveGeneralScan} from './general-scan-budget.mjs';
 const V1='bo_variant_topology_',V2='bo_variant_general_';
 const marker='bo-variant-general-depth-v2';
 const stable=x=>Array.isArray(x)?x.map(stable):x&&typeof x==='object'?Object.fromEntries(Object.keys(x).sort().map(k=>[k,stable(x[k])])):x;
@@ -21,6 +23,7 @@ function newSchema(sql){
    s=once(s,'NOT EXISTS(SELECT 1 FROM '+V2+'retired WHERE product_id=t.pid)',
       'NOT EXISTS(SELECT 1 FROM '+V2+'retired WHERE product_id=t.pid) AND NOT EXISTS(SELECT 1 FROM '+V1+'retired WHERE product_id=t.pid)');
    s=once(s,"'create_product','variant_topology_general_convert'","'create_product','variant_topology_convert','variant_topology_general_convert'");
+   s=optimizeReferenceScan(s);
  }
  if(s.startsWith('CREATE TRIGGER '+V2+'receipt_guard')){
    s=once(s,"'approvalDigest','confirmNoHistoricalMapping'","'approvalDigest','approvedAt','confirmNoHistoricalMapping'");
@@ -30,7 +33,7 @@ function newSchema(sql){
  }
  return s;
 }
-export const generalSchema=variantTopologySchema.map(newSchema);
+export const generalSchema=[...variantTopologySchema.map(newSchema),GENERAL_SCAN_BUDGET_SCHEMA];
 export async function generalApprovalStatement(packet){
  const v1=await variantTopologyMigrationPlan(packet); // reuse exact packet validation
  const old=v1.statements.at(-1),args=old.params.slice();
@@ -62,17 +65,17 @@ export async function generalTopologyNamespace(db){
  const actual=rows.map(r=>({name:r.name,type:r.type,sql:normalize(r.sql)})).sort((a,b)=>a.name.localeCompare(b.name));
  return canonical(actual)===canonical(expectedObjects)?'installed':'conflict';
 }
-export function generalPolicy(env,actor){
+export function generalPolicy(env,actor,now=Date.now()){
  if(env.APP_ENV!=='production'||env.BUSINESS_RELEASE_SCOPE!==BUSINESS_SCOPE||env.BUSINESS_VARIANT_GENERAL_REVIEW_READY!=='1'||env.BUSINESS_UI_READY!=='1'||!assertActor(actor,'owner')||actor.uid!==env.BUSINESS_OWNER_UID||!ownerUid(actor.uid)||!sha(env.BUSINESS_VARIANT_GENERAL_SOURCE_SHA)||!sha(env.BUSINESS_VARIANT_GENERAL_BACKUP_SHA)||!/^[a-f0-9]{40}$/.test(env.BUSINESS_VARIANT_GENERAL_REVIEWED_COMMIT??''))return null;
  try{
   const aliases=JSON.parse(env.BUSINESS_VARIANT_GENERAL_LEGACY_ALIASES??'[]');
-  return Object.freeze({ownerUid:actor.uid,sourceSha:env.BUSINESS_VARIANT_GENERAL_SOURCE_SHA,backupSha:env.BUSINESS_VARIANT_GENERAL_BACKUP_SHA,reviewedCommit:env.BUSINESS_VARIANT_GENERAL_REVIEWED_COMMIT,legacyAliases:aliases,convertReady:env.BUSINESS_VARIANT_GENERAL_CONVERT_READY==='1'});
+  return Object.freeze({ownerUid:actor.uid,sourceSha:env.BUSINESS_VARIANT_GENERAL_SOURCE_SHA,backupSha:env.BUSINESS_VARIANT_GENERAL_BACKUP_SHA,reviewedCommit:env.BUSINESS_VARIANT_GENERAL_REVIEWED_COMMIT,legacyAliases:aliases,budget:quotaGrant(env,now),convertReady:env.BUSINESS_VARIANT_GENERAL_CONVERT_READY==='1'});
  }catch{return null}
 }
 export const generalTarget=(policy,actor,id,s)=>!!policy&&assertActor(actor,'owner')&&actor.uid===policy.ownerUid&&ownerUid(actor.uid)&&sid(id)&&sku(s);
 const reviewKeys=['type','productId','expectedSKU','expectedMetadataVersion','expectedStockVersion','colors'];
 const convertKeys=[...reviewKeys,'id','approvedAt','approvalDigest','confirmNoHistoricalMapping','confirmPhysicalCounts'];
-async function inspectGeneral(db,actor,policy,c,approvedAt){
+async function inspectGeneral(db,actor,policy,c,approvedAt,now,units,expectedDigest=null){
  if(!generalTarget(policy,actor,c.productId,c.expectedSKU)||!validTime(approvedAt)||!Number.isSafeInteger(c.expectedMetadataVersion)||c.expectedMetadataVersion<0||c.expectedStockVersion!==1)return no(400,'variant_topology_command_invalid');
  if(await topologyNamespace(db)!=='installed'||await generalTopologyNamespace(db)!=='installed')return no(409,'variant_topology_schema_unconfirmed');
  const gate=await db.prepare("SELECT source_sha FROM bo_release_gate WHERE singleton=1").first();if(gate?.source_sha!==policy.sourceSha)return no(409,'gate_unconfirmed');
@@ -84,19 +87,22 @@ async function inspectGeneral(db,actor,policy,c,approvedAt){
  // colors/counts, freshness, archived source plus the separately reviewed manifest.
  const packet={productId:c.productId,sku:c.expectedSKU,expectedMetadataVersion:c.expectedMetadataVersion,expectedStockVersion:c.expectedStockVersion,colors:c.colors,ownerUid:actor.uid,sourceSha:policy.sourceSha,backupSha:policy.backupSha,reviewedCommit:policy.reviewedCommit,ownerApprovalSha:await hash({scope:BUSINESS_SCOPE,ownerUid:actor.uid,productBody:p.body,approvedAt,colors:c.colors}),approvedAt,legacyAliases:policy.legacyAliases};
  let statement,queries;try{statement=await generalApprovalStatement(packet);queries=variantTopologyDiagnosticQueries({...packet,expectedSKU:packet.sku})}catch{return no(400,'variant_topology_command_invalid')}
- const result=await db.prepare(queries[0].sql).bind(...queries[0].params).first();if(!result)return no(409,'reference_scan_shape_unconfirmed');
+ if(expectedDigest!==null&&statement.digest!==expectedDigest)return no(409,'variant_topology_approval_unconfirmed');
+ const reserved=await reserveGeneralScan(db,policy.budget,units,now);
+ if(!reserved)return no(429,'variant_topology_daily_budget_unavailable');
+ const result=await db.prepare(optimizeReferenceScan(queries[0].sql)).bind(...queries[0].params).first();if(!result)return no(409,'reference_scan_shape_unconfirmed');
  const blockers=Object.keys(result).filter(k=>result[k]!==1);
- return {ok:true,status:200,eligible:blockers.length===0,blockers,checkout:result.gate_unconfirmed===1?'OFF':'UNCONFIRMED',productId:c.productId,sku:c.expectedSKU,metadataVersion:c.expectedMetadataVersion,stockVersion:c.expectedStockVersion,blankQty:0,approvedColors:c.colors,approvedAt,approvalDigest:statement.digest,convertReady:blockers.length===0&&policy.convertReady===true,statement,body:p.body};
+ return {ok:true,status:200,eligible:blockers.length===0,blockers,checkout:result.gate_unconfirmed===1?'OFF':'UNCONFIRMED',productId:c.productId,sku:c.expectedSKU,metadataVersion:c.expectedMetadataVersion,stockVersion:c.expectedStockVersion,blankQty:0,approvedColors:c.colors,approvedAt,approvalDigest:statement.digest,convertReady:blockers.length===0&&policy.convertReady===true&&(units===3||reserved.remaining>=3),dailyBudgetRemaining:reserved.remaining,statement,body:p.body};
 }
 export async function reviewGeneralTopology({db,actor,policy,command:c,now}){
  if(!generalTarget(policy,actor,c?.productId,c?.expectedSKU))return no(403,'variant_topology_disabled');
  if(!exact(c,reviewKeys)||c.type!=='variant_topology_general_review')return no(400,'variant_topology_command_invalid');
- try{const r=await inspectGeneral(db,actor,policy,c,now);if(!r.ok)return r;const {statement,body,...safe}=r;return safe}catch{return no(409,'reference_scan_shape_unconfirmed')}
+ try{const r=await inspectGeneral(db,actor,policy,c,now,now,1);if(!r.ok)return r;const {statement,body,...safe}=r;return safe}catch{return no(409,'reference_scan_shape_unconfirmed')}
 }
 export async function planGeneralTopology({db,actor,policy,command:c,now}){
  if(!generalTarget(policy,actor,c?.productId,c?.expectedSKU)||policy.convertReady!==true)throw Error('variant_topology_disabled');
  if(!exact(c,convertKeys)||c.type!=='variant_topology_general_convert'||!/^OP-[a-f0-9]{32}$/.test(c.id)||!sha(c.approvalDigest)||!validTime(c.approvedAt)||!validTime(now)||c.approvedAt>now||now-c.approvedAt>10*60*1000||c.confirmNoHistoricalMapping!==true||c.confirmPhysicalCounts!==true)throw Error('variant_topology_command_invalid');
- const r=await inspectGeneral(db,actor,policy,c,c.approvedAt);if(!r.ok||!r.eligible||!r.convertReady)throw Error(r.blockers?.[0]??r.code??'variant_topology_approval_unconfirmed');
+ const r=await inspectGeneral(db,actor,policy,c,c.approvedAt,now,3,c.approvalDigest);if(!r.ok||!r.eligible||!r.convertReady)throw Error(r.blockers?.[0]??r.code??'variant_topology_approval_unconfirmed');
  if(r.approvalDigest!==c.approvalDigest)throw Error('variant_topology_approval_unconfirmed');
  return {approval:r.statement,plan:generalPlan(r.body,c.colors),result:{...generalResult(c),approvedAt:c.approvedAt}};
 }

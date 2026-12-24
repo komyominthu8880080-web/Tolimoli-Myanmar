@@ -113,7 +113,7 @@ export async function businessHttp({request,env,waitUntil},{transport=fetch,cloc
   if(url.pathname.endsWith('/identity')){if(!exact(c,[])||actor.role!=='shopper')return error(403,'shopper_required');return out(200,{ok:true,binding:await hash(BUSINESS_SCOPE+':'+actor.uid)});}
   if(url.pathname.endsWith('/admin')){
    if(actor.role!=='owner')return error(403,'owner_required');
-   return publicResult(await boundedAdmin({db,origin:BUSINESS_ORIGIN,mode:'production-candidate',actor,command:c,now,variantPolicy:variantTopologyPolicy(env,actor),generalVariantPolicy:generalPolicy(env,actor)}));
+   return publicResult(await boundedAdmin({db,origin:BUSINESS_ORIGIN,mode:'production-candidate',actor,command:c,now,variantPolicy:variantTopologyPolicy(env,actor),generalVariantPolicy:generalPolicy(env,actor,now)}));
   }
   if(actor.role!=='shopper')return error(403,'shopper_required');
   if(env.BUSINESS_UI_READY==='1'&&['/api/business/quote','/api/business/checkout'].includes(url.pathname)&&c.pricing?.payment!=='COD'){

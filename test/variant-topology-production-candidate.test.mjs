@@ -31,7 +31,7 @@ function fixture({large=false,extraOrders=[],legacyShape=false,safeExtra=0}={}){
  const db={prepare:stmt,batch:async rows=>{sql.exec('BEGIN IMMEDIATE');try{const out=rows.map(x=>({success:true,results:sql.prepare(x.q).all(...x.args)}));sql.exec('COMMIT');return out}catch(e){sql.exec('ROLLBACK');throw e}}};
  const env=envFor(db,flags);
  const call=(command,extra={})=>boundedAdmin({db,origin:BUSINESS_ORIGIN,mode:'production-candidate',actor,command,now:NOW,variantPolicy:variantTopologyPolicy(env,actor),...extra});
- const snapshot=()=>JSON.stringify(sql.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name NOT GLOB 'sqlite_*' ORDER BY name").all().map(({name})=>[name,sql.prepare('SELECT * FROM '+name+' ORDER BY 1').all()]));
+ const snapshot=()=>JSON.stringify(sql.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name NOT GLOB 'sqlite_*' AND name<>'bo_variant_general_budget' ORDER BY name").all().map(({name})=>[name,sql.prepare('SELECT * FROM '+name+' ORDER BY 1').all()]));
  const install=async(a=approval)=>{const plan=await variantTopologyMigrationPlan(a);await db.batch(plan.statements.map(s=>s.params.length?db.prepare(s.sql).bind(...s.params):db.prepare(s.sql)));return plan;};
  const convert=(plan,over={})=>({type:'variant_topology_convert',id:op(1),productId:approval.productId,expectedSKU:approval.sku,expectedMetadataVersion:0,expectedStockVersion:1,colors,approvalDigest:plan.approvalDigest,confirmNoHistoricalMapping:true,confirmPhysicalCounts:true,...over});
  const token=(x={})=>'Bearer e30.'+Buffer.from(JSON.stringify({sub:owner,aud:'tolimoli-myanmar',iss:'https://securetoken.google.com/tolimoli-myanmar',iat:Math.floor(NOW/1000),auth_time:Math.floor(NOW/1000),exp:Math.floor(NOW/1000)+3600,firebase:{sign_in_provider:'password'},...x})).toString('base64url')+'.Zml4dHVyZQ';
@@ -166,7 +166,7 @@ test('general TEST-only D1 schema permits two independently approved uncolored S
 test('dormant general runtime: actual owner HTTP proposals, two SKUs, atomic approval+convert, lost response recovery and stock confirmations',async t=>{
  const f=fixture({safeExtra:2});t.after(()=>f.sql.close());
  const {generalSchema:runtimeSchema,generalTopologyNamespace}=await import('../server/business/variant-topology-general.mjs');
- const env=envFor(f.db,{BUSINESS_UI_READY:'1',BUSINESS_VARIANT_GENERAL_REVIEW_READY:'1',BUSINESS_VARIANT_GENERAL_CONVERT_READY:'1',BUSINESS_VARIANT_GENERAL_SOURCE_SHA:source,BUSINESS_VARIANT_GENERAL_BACKUP_SHA:'b'.repeat(64),BUSINESS_VARIANT_GENERAL_REVIEWED_COMMIT:'c'.repeat(40),BUSINESS_VARIANT_GENERAL_LEGACY_ALIASES:'[]'});
+ const env=envFor(f.db,{BUSINESS_UI_READY:'1',BUSINESS_VARIANT_GENERAL_REVIEW_READY:'1',BUSINESS_VARIANT_GENERAL_CONVERT_READY:'1',BUSINESS_VARIANT_GENERAL_SOURCE_SHA:source,BUSINESS_VARIANT_GENERAL_BACKUP_SHA:'b'.repeat(64),BUSINESS_VARIANT_GENERAL_REVIEWED_COMMIT:'c'.repeat(40),BUSINESS_VARIANT_GENERAL_LEGACY_ALIASES:'[]',BUSINESS_VARIANT_GENERAL_BUDGET_DAY:new Date(NOW).toISOString().slice(0,10),BUSINESS_VARIANT_GENERAL_DAILY_SCAN_LIMIT:'12'});
  const review=n=>({type:'variant_topology_general_review',productId:'SYN-P'+n,expectedSKU:'SYN-SKU-'+n,expectedMetadataVersion:1,expectedStockVersion:1,colors:n===7?[{name:'အကြည်',counted:1},{name:'ပန်းရောင်',counted:0}]:[{name:'ခရမ်းရောင်',counted:0},{name:'အပြာ',counted:3}]});
  const call=async(c,extra={})=>f.api(c,{env,...extra});
  assert.equal((await f.api(review(7))).status,403);assert.equal((await call(review(7),{token:null})).status,401);assert.equal((await call(review(7),{token:f.token({sub:'other-shopper'})})).status,403);
@@ -195,6 +195,9 @@ test('dormant general runtime: actual owner HTTP proposals, two SKUs, atomic app
  assert.equal(f.sql.prepare('SELECT count(*) n FROM bo_variant_topology_retired').get().n,1);
  assert.equal(await checkoutEnabled(f.db),false);
  assert.equal((await call({...c8,colors:[{name:'Other',counted:1}]})).data.code,'request_id_reused');
+ assert.equal(f.sql.prepare('SELECT reserved FROM bo_variant_general_budget').get().reserved,12);
+ const noBudget=await call(review(7));assert.equal(noBudget.data.ok,false);
+ const unchanged=f.snapshot();const denied=await call(review(2),{env:{...env,BUSINESS_VARIANT_GENERAL_BUDGET_DAY:'2020-01-01'}});assert.equal(denied.data.code,'variant_topology_daily_budget_unavailable');assert.equal(f.snapshot(),unchanged);
 });
 
 test('actual existing Product form general mode works at 390 and 1440 with synthetic HTTP and existing D1 guards',async t=>{
@@ -206,7 +209,7 @@ test('actual existing Product form general mode works at 390 and 1440 with synth
  for(const width of [390,1440]){
   const f=fixture({safeExtra:2});try{
    const v1=await f.install();ok(await f.call(f.convert(v1)));await f.db.batch(runtimeSchema.map(q=>f.db.prepare(q)));
-   const env=envFor(f.db,{BUSINESS_UI_READY:'1',BUSINESS_VARIANT_GENERAL_REVIEW_READY:'1',BUSINESS_VARIANT_GENERAL_CONVERT_READY:'1',BUSINESS_VARIANT_GENERAL_SOURCE_SHA:source,BUSINESS_VARIANT_GENERAL_BACKUP_SHA:'b'.repeat(64),BUSINESS_VARIANT_GENERAL_REVIEWED_COMMIT:'c'.repeat(40),BUSINESS_VARIANT_GENERAL_LEGACY_ALIASES:'[]'});
+   const env=envFor(f.db,{BUSINESS_UI_READY:'1',BUSINESS_VARIANT_GENERAL_REVIEW_READY:'1',BUSINESS_VARIANT_GENERAL_CONVERT_READY:'1',BUSINESS_VARIANT_GENERAL_SOURCE_SHA:source,BUSINESS_VARIANT_GENERAL_BACKUP_SHA:'b'.repeat(64),BUSINESS_VARIANT_GENERAL_REVIEWED_COMMIT:'c'.repeat(40),BUSINESS_VARIANT_GENERAL_LEGACY_ALIASES:'[]',BUSINESS_VARIANT_GENERAL_BUDGET_DAY:new Date(NOW).toISOString().slice(0,10),BUSINESS_VARIANT_GENERAL_DAILY_SCAN_LIMIT:'12'});
    const p=await browser.newPage({viewport:{width,height:844}});const errors=[];p.on('pageerror',e=>errors.push(e.message));
    await p.route('**/*',async route=>{const u=new URL(route.request().url());if(u.origin!==BUSINESS_ORIGIN)return route.abort();if(u.pathname==='/admin/')return route.fulfill({contentType:'text/html',body:markup});if(u.pathname==='/client/existing-product-ui.mjs')return route.fulfill({contentType:'text/javascript',body:module});return route.abort()});
    await p.exposeFunction('syntheticOwnerSend',async c=>(await f.api(c,{env})).data);
