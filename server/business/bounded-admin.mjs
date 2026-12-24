@@ -1,3 +1,4 @@
+import {reviewVariantTopology,installVariantTopology,planVariantTopology,variantTopologyTarget,verifyVariantTopologyReceipt,variantTopologyErrorCodes} from './variant-topology.mjs';
 import {dashboardSummary} from './dashboard-summary.mjs';
 import {buildLegacyAction,legacyOrderView} from './bounded-legacy-orders.mjs';
 import {isPrepaidOnly} from './payment-policy.mjs';
@@ -283,14 +284,20 @@ async function build(db,c,now){
  }else require(false,'unknown_command');
  return {plan,result};
 }
-export async function boundedAdmin({db,origin,mode,actor,command:c,now=Date.now()}){
+export async function boundedAdmin({db,origin,mode,actor,command:c,now=Date.now(),variantPolicy=null}){
  if(origin!==BUSINESS_ORIGIN||mode!=='production-candidate'||!assertActor(actor,'owner')||!sid(actor.uid)||!obj(c))return no(403,'owner_required');
  try{
   if(!await releaseActive(db))return no(503,'release_not_active');
+  const topology=['variant_topology_review','variant_topology_convert','variant_topology_install'].includes(c.type);
+  if(topology&&!variantTopologyTarget(variantPolicy,actor,c.productId,c.expectedSKU))return no(403,'variant_topology_disabled');
+  if(c.type==='variant_topology_install')return installVariantTopology({db,actor,policy:variantPolicy,command:c});
+  if(c.type==='variant_topology_review')return reviewVariantTopology({db,actor,policy:variantPolicy,command:c});
+  if(c.type==='variant_topology_convert'&&variantPolicy.convertEnabled!==true)return no(403,'variant_topology_disabled');
   if(c.type==='operation_recover'){
    if(!exact(c,['type','id'])||!/^OP-[a-f0-9]{32}$/.test(c.id))return no(400,'invalid_command');
-   const row=await db.prepare('SELECT uid,result FROM bo_admin_receipts WHERE id=?').bind(c.id).first();
+   const row=await db.prepare('SELECT uid,intent,result FROM bo_admin_receipts WHERE id=?').bind(c.id).first();
    if(!row||row.uid!==actor.uid)return no(404,'operation_not_found');
+   if(!await verifyVariantTopologyReceipt(db,JSON.parse(row.intent),JSON.parse(row.result)))return no(503,'variant_topology_receipt_unconfirmed');
    const movements=await db.prepare('SELECT product_id productId,variant_key variantKey,before_qty before,after_qty after,version,reason FROM bo_admin_movements WHERE receipt_id=?').bind(c.id).all();
    return {ok:true,status:200,...JSON.parse(row.result),events:movements.results.map(x=>({...x,delta:x.after-x.before})),replayed:true};
   }
@@ -337,7 +344,7 @@ export async function boundedAdmin({db,origin,mode,actor,command:c,now=Date.now(
    const lines=(await db.prepare('SELECT variant_key variantKey,qty available,version FROM bo_stock WHERE product_id=? ORDER BY variant_key').bind(c.productId).all()).results;
    if(!lines.length)return no(409,'stock_mapping_missing');
    const p=JSON.parse(r.body),variants=lines[0].variantKey!==''?lines.map(x=>({color:x.variantKey,qty:x.available})):[];
-   return {ok:true,status:200,product:{...p,stock:lines.reduce((n,x)=>n+x.available,0),colorVariants:variants,colors:variants.map(x=>x.color)},metadataVersion:r.version,rows:lines.map(x=>({...x,productId:c.productId,metadataVersion:r.version}))};
+   return {ok:true,status:200,product:{...p,stock:lines.reduce((n,x)=>n+x.available,0),colorVariants:variants,colors:variants.map(x=>x.color)},metadataVersion:r.version,rows:lines.map(x=>({...x,productId:c.productId,metadataVersion:r.version})),...(variantTopologyTarget(variantPolicy,actor,c.productId,p.sku)?{variantTopologyReviewEnabled:true}:{})};
   }
   // Owner-only paginated history; archived copies are never counted as sales.
   if(c.type==='history_orders'||c.type==='history_members'){
@@ -467,15 +474,16 @@ export async function boundedAdmin({db,origin,mode,actor,command:c,now=Date.now(
   const intent=canonical(c),prior=async()=>db.prepare('SELECT uid,intent,result FROM bo_admin_receipts WHERE id=?').bind(c.id).first();
   const recover=async row=>{
    if(row.uid!==actor.uid||row.intent!==intent)return no(409,'request_id_reused');
+   if(!await verifyVariantTopologyReceipt(db,JSON.parse(row.intent),JSON.parse(row.result)))return no(503,'variant_topology_receipt_unconfirmed');
    const movements=await db.prepare('SELECT product_id productId,variant_key variantKey,before_qty before,after_qty after,version,reason FROM bo_admin_movements WHERE receipt_id=?').bind(c.id).all();
    return {ok:true,status:200,...JSON.parse(row.result),events:movements.results.map(x=>({...x,delta:x.after-x.before})),replayed:true};
   };
   const old=await prior();if(old)return recover(old);
-  const {plan,result}=await build(db,c,now);
+  const {plan,result}=topology?await planVariantTopology({db,actor,policy:variantPolicy,command:c}):await build(db,c,now);
   try{
    const r=await db.prepare('INSERT INTO bo_admin_receipts VALUES(?,?,?,?,?,?)').bind(c.id,actor.uid,intent,JSON.stringify(plan),JSON.stringify(result),now).run();
    if(r.success!==true)throw Error('write_unconfirmed');
    const stored=await prior();if(!stored)return no(503,'write_not_confirmed_retry_same_key');const saved=await recover(stored);return {...saved,replayed:false};
-  }catch(e){const saved=await prior();if(saved)return recover(saved);const m=String(e.message??'').match(/\b(stock_changed|catalog_or_finance_changed|order_changed|legacy_order_changed|legacy_review_required|payment_reference_reused|request_id_reused|quote_changed|duplicate_or_missing_sku)\b/);return m?no(409,m[1]):no(503,'write_not_confirmed_retry_same_key');}
+  }catch(e){const saved=await prior();if(saved)return recover(saved);const topologyCode=topology&&variantTopologyErrorCodes.find(k=>String(e.message??'').includes(k));if(topologyCode)return no(409,topologyCode);const m=String(e.message??'').match(/\b(stock_changed|catalog_or_finance_changed|order_changed|legacy_order_changed|legacy_review_required|payment_reference_reused|request_id_reused|quote_changed|duplicate_or_missing_sku)\b/);return m?no(409,m[1]):no(503,'write_not_confirmed_retry_same_key');}
  }catch(e){const code=String(e?.message??'');return /^[a-z_]{3,70}$/.test(code)?no(409,code):no(503,'admin_not_confirmed');}
 }
