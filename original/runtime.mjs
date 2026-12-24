@@ -7,6 +7,31 @@ import {installReceiptUi} from '../client/existing-receipt-ui.mjs';
 // Original storefront guest entrypoint, synthetic QA contact and policy only.
 // All cashier/client mutations use the exact new checkout journal, not old JS.
 const test=profile.rehearsal;const message=s=>test?'TEST '+s:s;
+// Google is a separately approved provider. The default production and rehearsal
+// profiles have no googleAuth flag; no button, SDK request or CSP change occurs.
+// An explicitly configured profile must belong to the exact Firebase project.
+const googleProject=test?'tolimoli-myanmar-test':'tolimoli-myanmar';
+const googleSettings=profile.googleAuth;
+const googleConfig=googleSettings?.enabled===true&&googleSettings.projectId===googleProject&&googleSettings.authDomain===googleProject+'.firebaseapp.com'&&/^1:[0-9]+:web:[a-f0-9]+$/i.test(googleSettings.appId||'')&&window.location.origin==='https://www.tolimolimyanmar.com'
+ ? Object.freeze({apiKey:profile.apiKey,projectId:googleProject,authDomain:googleSettings.authDomain,appId:googleSettings.appId}) : null;
+const GOOGLE_SDK='https://www.gstatic.com/firebasejs/13.5.1/';
+let googleReady=null, googleLoading=null;
+function prepareGoogleBuyer(){
+ if(!googleConfig)return Promise.reject(Error('google_disabled'));
+ if(googleReady)return Promise.resolve(googleReady);
+ if(!googleLoading)googleLoading=Promise.all([import(GOOGLE_SDK+'firebase-app.js'),import(GOOGLE_SDK+'firebase-auth.js')]).then(async([appSdk,authSdk])=>{
+  const app=appSdk.initializeApp(googleConfig,'tlm-customer-google');
+  try{
+   const auth=authSdk.initializeAuth(app,{persistence:authSdk.inMemoryPersistence,popupRedirectResolver:authSdk.browserPopupRedirectResolver});
+   await auth.authStateReady();
+   // Do not inherit a previously signed-in Firebase user.
+   if(auth.currentUser)await authSdk.signOut(auth);
+   googleReady={app,auth,appSdk,authSdk};return googleReady;
+  }catch(e){await appSdk.deleteApp(app);throw e;}
+ }).finally(()=>{googleLoading=null;});
+ return googleLoading;
+}
+
 // Production owner UI is only initialized on the dedicated admin entry.
 if(test||(['/admin/','/admin/index.html'].includes(location.pathname)&&document.getElementById('qa-original-marker')))await import('./admin-runtime.mjs');
 const by=x=>document.getElementById(x),txt=(id,v)=>{const e=by(id);if(e)e.textContent=String(v);},fmt=x=>Number(x).toLocaleString('en-US')+' Ks';
@@ -120,6 +145,13 @@ const desc=add(detailInfo,'details',undefined,'shop-detail-box');desc.open=true;
 const linked=add(detailInfo,'div',undefined,'shop-detail-links');linked.id='detailLinkedArticles';const related=add(detailInfo,'section',undefined,'shop-detail-box shop-related');
 const detailFoot=add(detailContent,'div',undefined,'shop-detail-foot'),footPrice=add(detailFoot,'strong',''),chatBtn=button(detailFoot,'💬 Chat မေးမည်',()=>{});chatBtn.id='detailChatBtn';const buy=button(detailFoot,'🛒 ခြင်းထဲထည့်မည်',()=>{});buy.id='detailAddToCartBtn';buy.className='btn-gold';
 let detailProduct=null;
+let shopVideoMuted=false,shopLocale='my';
+try{shopVideoMuted=localStorage.getItem('tlm-shop-video-muted')==='1';shopLocale=localStorage.getItem('tlm-shop-locale')==='en'?'en':'my';}catch{}
+const tr=(my,en)=>shopLocale==='en'?en:my;
+const displayProductName=p=>shopLocale==='en'&&typeof p.name_en==='string'&&p.name_en.trim()?p.name_en:p.name;
+function refreshVideoSoundLabel(){const b=by('shopMenuSound');if(b){b.textContent=shopVideoMuted?tr('🔇 Video အသံ · ပိတ်ထားသည်','🔇 Video sound · Muted'):tr('🔊 Video အသံ · ဖွင့်ထားသည်','🔊 Video sound · On');b.setAttribute('aria-pressed',String(shopVideoMuted));}}
+function setVideoMuted(value){shopVideoMuted=!!value;try{localStorage.setItem('tlm-shop-video-muted',shopVideoMuted?'1':'0');}catch{}for(const v of media.querySelectorAll('video'))v.muted=shopVideoMuted;if(shopVideoMuted)for(const f of media.querySelectorAll('iframe'))f.remove();refreshVideoSoundLabel();}
+
 function stopDetailMedia(){for(const e of media.querySelectorAll('video'))e.pause();for(const e of media.querySelectorAll('iframe'))e.remove();}
 new MutationObserver(()=>{if(!detailModal.classList.contains('active'))stopDetailMedia();}).observe(detailModal,{attributes:true,attributeFilter:['class']});
 function publicVideo(x){try{const u=new URL(x);if(u.protocol!=='https:'||u.username||u.password||u.hash||/[<>"'\s]/u.test(x)||[...u.searchParams.keys()].some(k=>!['v','t','start','autoplay','muted','loop','preload','responsive','rel','controls'].includes(k)))return null;return u;}catch{return null;}}
@@ -133,19 +165,19 @@ function mediaPlayer(u){const host=u.hostname.toLowerCase(),path=u.pathname;
 }
 function details(p){
  detailProduct=p;stopDetailMedia();media.replaceChildren();thumbs.replaceChildren();detailScroll.scrollTop=0;linked.replaceChildren();for(const a of publicArticles.filter(x=>x.relatedProduct&&(x.relatedProduct===p.id||x.relatedProduct===p.sku)))articleCard(linked,a);linked.hidden=!linked.children.length;
- title.textContent=p.name;favBtn.textContent=favorites.has(p.id)?'♥ သိမ်းပြီး':'♡ သိမ်းမည်';favBtn.setAttribute('aria-pressed',String(favorites.has(p.id)));favBtn.onclick=()=>{if(favorites.has(p.id))favorites.delete(p.id);else favorites.add(p.id);favBtn.textContent=favorites.has(p.id)?'♥ သိမ်းပြီး':'♡ သိမ်းမည်';favBtn.setAttribute('aria-pressed',String(favorites.has(p.id)));};sku.textContent='SKU: '+(p.sku||'—');sku.tabIndex=0;sku.title='SKU ကူးရန်';sku.setAttribute('role','button');const copy=()=>{if(p.sku)navigator.clipboard?.writeText(p.sku).then(()=>note('SKU ကူးပြီးပါပြီ')).catch(()=>note(p.sku));};sku.onclick=copy;sku.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();copy();}};
+ title.textContent=displayProductName(p);favBtn.textContent=favorites.has(p.id)?'♥ သိမ်းပြီး':'♡ သိမ်းမည်';favBtn.setAttribute('aria-pressed',String(favorites.has(p.id)));favBtn.onclick=()=>{if(favorites.has(p.id))favorites.delete(p.id);else favorites.add(p.id);favBtn.textContent=favorites.has(p.id)?'♥ သိမ်းပြီး':'♡ သိမ်းမည်';favBtn.setAttribute('aria-pressed',String(favorites.has(p.id)));};sku.textContent='SKU: '+(p.sku||'—');sku.tabIndex=0;sku.title='SKU ကူးရန်';sku.setAttribute('role','button');const copy=()=>{if(p.sku)navigator.clipboard?.writeText(p.sku).then(()=>note('SKU ကူးပြီးပါပြီ')).catch(()=>note(p.sku));};sku.onclick=copy;sku.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();copy();}};
  price.textContent=fmt(p.price);stock.textContent=policy?p.stock?'● လက်ကျန်ရှိ':'● ကုန်ပြီ':'● Stock စာရင်းစစ်ဆဲ';stock.classList.toggle('empty',!!policy&&!p.stock);for(const e of priceRow.querySelectorAll('del,span'))e.remove();
  if(Number.isSafeInteger(p.originalPrice)&&p.originalPrice>p.price){add(priceRow,'del',fmt(p.originalPrice));add(priceRow,'span',fmt(p.originalPrice-p.price)+' သက်သာ','shop-detail-save');}
  descr.textContent=p.description||'';specs.replaceChildren();for(const [k,l] of [['length','အရှည်'],['width','အကျယ်'],['girth','လုံးပတ်'],['weight','အလေးချိန်']]){const v=p.specs?.[k];if(typeof v==='string'&&v.trim()&&v!=='-'){const row=add(specs,'div');add(row,'span',l);add(row,'strong',v);}}
- related.replaceChildren();const matches=catalog.snapshot().products.filter(x=>x.id!==p.id&&p.category&&(x.category===p.category||x.categories?.includes(p.category))).slice(0,4);related.hidden=!matches.length;if(matches.length){add(related,'h3','ဆက်စပ်ပစ္စည်းများ');const row=add(related,'div',undefined,'shop-related-row');for(const x of matches){const b=button(row,'',()=>details(x));const im=add(b,'img');im.src=productImage(x.images?.[0]);im.alt='';im.referrerPolicy='no-referrer';add(b,'span',x.name);add(b,'strong',fmt(x.price));}}
+ related.replaceChildren();const matches=catalog.snapshot().products.filter(x=>x.id!==p.id&&p.category&&(x.category===p.category||x.categories?.includes(p.category))).slice(0,4);related.hidden=!matches.length;if(matches.length){add(related,'h3','ဆက်စပ်ပစ္စည်းများ');const row=add(related,'div',undefined,'shop-related-row');for(const x of matches){const b=button(row,'',()=>details(x));const im=add(b,'img');im.src=productImage(x.images?.[0]);im.alt='';im.referrerPolicy='no-referrer';add(b,'span',displayProductName(x));add(b,'strong',fmt(x.price));}}
  if(p.category){const row=add(specs,'div');add(row,'span','အမျိုးအစား');add(row,'strong',p.category);}desc.hidden=!descr.textContent&&!specs.children.length;
  const images=p.images?.length?p.images:['/original/logo.webp'],videos=(Array.isArray(p.videos)?p.videos:[]).map(publicVideo).filter(Boolean),items=[...images.map(src=>({src})),...videos.map(video=>({video}))];
  function selectMedia(i){stopDetailMedia();media.replaceChildren();media.classList.remove('shop-video-portrait','shop-video-active','shop-detail-zoom');const item=items[i];for(const [j,e] of [...thumbs.children].entries())e.setAttribute('aria-pressed',String(i===j));
  const im=add(media,'img');im.src=productImage(item.src??images[0]);im.alt=p.name;im.referrerPolicy='no-referrer';
- if(item.video){const player=mediaPlayer(item.video);const play=button(media,'▶ Video ကြည့်မည်',()=>{if(document.body.classList.contains('tlm-privacy-blur')){note('Video ကြည့်ရန် Privacy Blur ကို ပိတ်ပါ။');return;}if(!player.embed&&!player.direct){const link=add(media,'a','Video Link ဖွင့်မည်','shop-video-link');link.href=item.video.href;link.target='_blank';link.rel='noopener noreferrer';play.remove();return;}media.replaceChildren();media.classList.add('shop-video-active');if(p.videoOrientation==='9:16')media.classList.add('shop-video-portrait');
+ if(item.video){const player=mediaPlayer(item.video);const play=button(media,'▶ Video ကြည့်မည်',()=>{if(document.body.classList.contains('tlm-privacy-blur')){note('Video ကြည့်ရန် Privacy Blur ကို ပိတ်ပါ။');return;}if(shopVideoMuted&&!player.direct){if(!media.querySelector('.shop-video-unmute')){const why=add(media,'p',tr('ပြင်ပ Video အသံကို ဆိုင်မှ မထိန်းနိုင်ပါ။','External video audio cannot be controlled here.'),'shop-video-muted-note');why.setAttribute('role','status');const unmute=button(media,tr('Video အသံ ပြန်ဖွင့်မည်','Enable video sound'),()=>{setVideoMuted(false);unmute.remove();why.remove();});unmute.className='shop-video-unmute';}return;}if(!player.embed&&!player.direct){const link=add(media,'a','Video Link ဖွင့်မည်','shop-video-link');link.href=item.video.href;link.target='_blank';link.rel='noopener noreferrer';play.remove();return;}media.replaceChildren();media.classList.add('shop-video-active');if(p.videoOrientation==='9:16')media.classList.add('shop-video-portrait');
  if(player.embed){const f=add(media,'iframe');f.src=player.embed;f.title='Product video';f.allowFullscreen=true;f.referrerPolicy='no-referrer';f.setAttribute('sandbox','allow-scripts allow-same-origin allow-presentation');f.setAttribute('allow','fullscreen; encrypted-media');}
- else{const v=add(media,'video');v.src=player.direct;v.controls=true;v.preload='none';v.playsInline=true;v.referrerPolicy='no-referrer';}
- const fallback=add(media,'a','Video Link ဖွင့်မည်','shop-video-link');fallback.href=item.video.href;fallback.target='_blank';fallback.rel='noopener noreferrer';});play.className='shop-video-play';}
+ else{const v=add(media,'video');v.src=player.direct;v.controls=true;v.muted=shopVideoMuted;v.addEventListener('volumechange',()=>{if(shopVideoMuted&&!v.muted)v.muted=true;});if(shopVideoMuted){const unmute=button(media,tr('Video အသံ ပြန်ဖွင့်မည်','Enable video sound'),()=>{setVideoMuted(false);unmute.remove();});unmute.className='shop-video-unmute';}v.preload='none';v.playsInline=true;v.referrerPolicy='no-referrer';}
+ if(!shopVideoMuted){const fallback=add(media,'a','Video Link ဖွင့်မည်','shop-video-link');fallback.href=item.video.href;fallback.target='_blank';fallback.rel='noopener noreferrer';}});play.className='shop-video-play';}
  else {const zoom=button(media,'⌕',()=>media.classList.toggle('shop-detail-zoom'));zoom.className='shop-detail-zoom-button';zoom.setAttribute('aria-label','ပုံချဲ့ကြည့်ရန်');media.classList.remove('shop-detail-zoom');}
  add(media,'span',(i+1)+' / '+items.length,'shop-media-count');}
  for(const [i,item] of items.entries()){const b=button(thumbs,'',()=>selectMedia(i));b.className='shop-detail-thumb';b.setAttribute('aria-label',item.video?'Video '+(i-images.length+1):'ပုံ '+(i+1));const t=add(b,'img');t.src=productImage(item.src??images[0]);t.alt='';t.referrerPolicy='no-referrer';if(item.video)add(b,'span','▶','shop-thumb-play');}
@@ -204,13 +236,54 @@ const oldHeaderAction=chatContent.querySelector('button[title="စကားဝ�
 const chatSignIn=add(chatLogin,'form',undefined,'shop-chat-signin');chatSignIn.id='tlmChatSignInForm';chatSignIn.autocomplete='off';chatSignIn.addEventListener('submit',e=>{e.preventDefault();chatLoginBtn.click();});const chatEmail=add(chatSignIn,'input');chatEmail.type='email';chatEmail.placeholder='Member email';chatEmail.name='username';chatEmail.autocomplete='section-tlmchat username';chatEmail.setAttribute('aria-label','Chat member email');
 const chatPass=add(chatSignIn,'input');chatPass.type='password';chatPass.placeholder='Password';chatPass.name='password';chatPass.autocomplete='section-tlmchat current-password';chatPass.setAttribute('aria-label','Chat member password');
 const chatLoginBtn=button(chatSignIn,'အကောင့်ဝင်မည်',async()=>{const draft=chatInput.value,pass=chatPass.value;chatPass.value='';if(await signInBuyer(chatEmail.value,pass)){chatLogin.hidden=true;verifyChat.hidden=!!member||test;if(chatRefresh)chatRefresh.hidden=false;chatInput.readOnly=true;try{await buyerChat.open();if(!chatSend.disabled)verifyChat.hidden=true;chatInput.value=draft;chatInput.focus();}finally{chatInput.readOnly=false;}}else if(!memberToken)note('အကောင့် အတည်မပြုရသေးပါ။');});
-const chatAccountLinks=add(chatLogin,'div',undefined,'shop-account-links');button(chatAccountLinks,'အကောင့်အသစ်ဖွင့်မည်',()=>openAccount('signup',true));button(chatAccountLinks,'Password မေ့နေပါသလား?',()=>openAccount('reset',true));
+const chatAccountLinks=add(chatLogin,'div',undefined,'shop-account-links');if(googleConfig)button(chatAccountLinks,'Google ဖြင့် ဆက်လုပ်မည်',()=>openAccount('login',true));button(chatAccountLinks,'အကောင့်အသစ်ဖွင့်မည်',()=>openAccount('signup',true));button(chatAccountLinks,'Password မေ့နေပါသလား?',()=>openAccount('reset',true));
 const verifyChat=button(chatContent,'Email အတည်ပြုစာ ပို့မည်',async()=>{if(!memberToken)return;verifyChat.disabled=true;try{await firebaseAuth('sendOobCode',{requestType:'VERIFY_EMAIL',idToken:memberToken});note('အီးမေးလ် Inbox/Spam တွင် အတည်ပြု Link နှိပ်ပြီး ပြန်ဝင်ပါ။');}catch{note('အတည်ပြုစာ ပို့မရသေးပါ။ ခဏစောင့်ပါ။');}finally{verifyChat.disabled=false;}});verifyChat.hidden=true;chatPreview.after(verifyChat);
 chatLogin.hidden=true;
 const buyerChat=installPrivateChatUi({target:window,doc:document,role:'shopper',getIdToken:async()=>memberToken,storage:localStorage,locks:navigator.locks,onNotice:note});const chatRefresh=[...chatContent.children].find(e=>e.tagName==='BUTTON'&&e.textContent==='Chat ပြန်စစ်မည်');if(chatRefresh){chatRefresh.classList.add('shop-chat-refresh');chatPreview.before(chatRefresh);chatRefresh.hidden=true;const refresh=chatRefresh.onclick;chatRefresh.onclick=async()=>{const draft=chatInput.value;await refresh();chatInput.value=draft;};}
 function logoutMember(){if(busy)return;memberEpoch++;memberToken=null;member=null;buyerChat.clear();chatPreview.replaceChildren();chatLogin.hidden=true;verifyChat.hidden=true;chatEmail.value='';chatPass.value='';confirmed=null;cart=[];receipt.clear();clearBenefits();memberPass.value='';memberEmail.value='';renderMember();txt('tlmCartBadge','0');close('cartModal');note(message('ဝယ်သူ အကောင့်ထွက်ပြီးပါပြီ။'));}
 async function firebaseAuth(action,payload){const r=await fetch('https://identitytoolkit.googleapis.com/v1/accounts:'+action+'?key='+encodeURIComponent(profile.apiKey),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload),cache:'no-store',credentials:'omit',redirect:'error'});const j=await r.json();if(!r.ok)throw Error(j.error?.message||'authentication_unconfirmed');return j;}
 async function signInBuyer(email,pass){if(busy||memberToken)return !!memberToken;busy=true;const seq=++memberEpoch;try{if(test&&email!==profile.buyerEmail)throw Error('test_buyer_only');const r=await fetch('https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key='+encodeURIComponent(profile.apiKey),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email,password:pass,returnSecureToken:true})});const j=await r.json();if(seq!==memberEpoch||!r.ok||(test&&j.localId!==profile.buyerUid)||!j.idToken)throw Error('identity_unconfirmed');memberToken=j.idToken;await loadMember();const recovered=await client.recover();if(recovered?.ok){confirmed=recovered.orderId;close('cartModal');close('liveChatModal');await receipt.show(confirmed);return false;}return true;}catch{memberToken=null;member=null;receipt.clear();clearBenefits();renderMember();memberStatus(message('အကောင့် အတည်မပြုရသေးပါ။'));return false;}finally{busy=false;}}
+// Google returns a Firebase ID token, never an OAuth access token or an email
+// trusted as membership. Use the same server-side shopper UID/member boundary.
+async function signInGoogleBuyer(remainsOpen){
+ if(!googleConfig||!googleReady||busy||memberToken||!remainsOpen())return {ok:false,reason:'unavailable'};
+ busy=true;const seq=++memberEpoch;
+ const ready=googleReady;let token=null;
+ try{
+  const provider=new ready.authSdk.GoogleAuthProvider();
+  provider.setCustomParameters({prompt:'select_account'});
+  try{
+   // Call while handling a genuine click, using a preloaded SDK: avoids
+   // delayed popup initiation and redirect query strings on the exact origin.
+   const result=await ready.authSdk.signInWithPopup(ready.auth,provider);
+   if(result.providerId!=='google.com'||!result.user?.uid||(test&&result.user.uid!==profile.buyerUid))throw Error('google_identity_unconfirmed');
+   token=await result.user.getIdToken();
+   if(typeof token!=='string'||!token||token.length>12000)throw Error('google_identity_unconfirmed');
+  }finally{
+   try{await ready.authSdk.signOut(ready.auth);}
+   catch(e){googleReady=null;try{await ready.appSdk.deleteApp(ready.app);}catch{}throw e;}
+  }
+  if(seq!==memberEpoch||!remainsOpen())throw Error('google_cancelled');
+  // Explicitly verify shopper identity with the candidate token BEFORE
+  // adopting it into any application session. The existing server validates
+  // the Firebase UID and denies owners/non-shoppers; no guest downgrade.
+  const verification=await fetch('/api/business/identity',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},body:'{}',cache:'no-store',credentials:'same-origin',redirect:'error'});
+  const identity=await verification.json();
+  if(!verification.ok||!identity?.ok||!(/^[a-f0-9]{64}$/).test(identity.binding||''))throw Error('google_identity_unconfirmed');
+  if(seq!==memberEpoch||!remainsOpen())throw Error('google_cancelled');
+  memberToken=token;token=null;await loadMember();
+  if(seq!==memberEpoch||!memberToken||!remainsOpen())throw Error('google_cancelled');
+  const recovered=await client.recover();
+  if(seq!==memberEpoch||!memberToken||!remainsOpen())throw Error('google_cancelled');
+  if(recovered?.ok){confirmed=recovered.orderId;close('cartModal');close('liveChatModal');await receipt.show(confirmed);return {ok:true,recovered:true};}
+  return {ok:true,recovered:false};
+ }catch(e){
+  if(seq===memberEpoch){memberToken=null;member=null;receipt.clear();clearBenefits();renderMember();}
+  const code=e?.code||e?.message;
+  const reason=['auth/popup-closed-by-user','auth/cancelled-popup-request','google_cancelled'].includes(code)?'cancelled':code==='auth/popup-blocked'?'blocked':code==='auth/account-exists-with-different-credential'?'existing':(['auth/operation-not-allowed','auth/unauthorized-domain'].includes(code)?'configuration':'failed');
+  return {ok:false,reason};
+ }finally{token=null;busy=false;}
+}
 button(memberActions,test?'Test buyer login':'Member login',async()=>{const pass=memberPass.value;memberPass.value='';await signInBuyer(memberEmail.value,pass);});
 async function openShopChat(p=null,color=''){
  const draft=p?['ပစ္စည်းအမည်: '+p.name,'SKU: '+(p.sku||'—'),'ဈေးနှုန်း: '+fmt(p.price),...(color?['အရောင်: '+color]:[]),'','ဒီပစ္စည်းအကြောင်း မေးချင်ပါတယ်။'].join('\n'):chatInput.value;
@@ -219,11 +292,19 @@ async function openShopChat(p=null,color=''){
  if(memberToken){chatInput.readOnly=true;try{await buyerChat.open();if(!chatSend.disabled)verifyChat.hidden=true;chatInput.value=draft;}finally{chatInput.readOnly=false;}}else{chatArea.replaceChildren();add(chatArea,'p','မေးမြန်းလိုသောစာကို အရင်ပြင်ဆင်နိုင်ပါတယ်။ အကောင့်ဝင်ပြီး Send နှိပ်မှသာ ပို့ပါမယ်။');}
 }
 
+// The public account dialog is shown instead of the higher-z-index old chat.
+// Returning to the same chat preserves the existing product card and draft.
+async function resumeBuyerChat(draft){
+ open('liveChatModal');chatLogin.hidden=true;verifyChat.hidden=!!member||test;if(chatRefresh)chatRefresh.hidden=false;chatInput.readOnly=true;
+ try{await buyerChat.open();if(!chatSend.disabled)verifyChat.hidden=true;}catch{note('Chat ပြန်ဖွင့်၍ စမ်းပါ။');}
+ finally{chatInput.value=draft;chatInput.readOnly=false;}
+}
 button(memberActions,test?'Test buyer logout':'Member logout',logoutMember);
 button(memberActions,'အကွက်ရှင်းမည်',()=>{memberEmail.value='';memberPass.value='';memberEmail.focus();});
 memberPass.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();memberActions.firstElementChild.click();}});
+let auxReturnToChat=false;
 const aux=add(document.body,'div',undefined,'modal-overlay shop-aux-modal');aux.id='shopAuxModal';
-const auxContent=add(aux,'div',undefined,'modal-content'),auxHead=add(auxContent,'header',undefined,'shop-aux-head'),auxTitle=add(auxHead,'h3',''),auxClose=button(auxHead,'×',()=>{close('shopAuxModal');auxBody.replaceChildren();});auxClose.className='shop-aux-close';auxClose.setAttribute('aria-label','ပိတ်မည်');const auxBody=add(auxContent,'div',undefined,'shop-aux-body');cartObserver.observe(aux,{attributes:true,attributeFilter:['class']});
+const auxContent=add(aux,'div',undefined,'modal-content'),auxHead=add(auxContent,'header',undefined,'shop-aux-head'),auxTitle=add(auxHead,'h3',''),auxClose=button(auxHead,'×',()=>{closeAccountView();auxBody.replaceChildren();});auxClose.className='shop-aux-close';auxClose.setAttribute('aria-label','ပိတ်မည်');const auxBody=add(auxContent,'div',undefined,'shop-aux-body');cartObserver.observe(aux,{attributes:true,attributeFilter:['class']});
 let menuOpener=null;
 function setDrawer(opened,opener=null){
  const d=by('tlmMenuDrawer'),back=by('tlmDrawerBackdrop');if(!d)return;
@@ -233,11 +314,12 @@ function setDrawer(opened,opener=null){
 }
 function closeDrawer(){setDrawer(false);}
 document.addEventListener('keydown',e=>{const d=by('tlmMenuDrawer');if(!d?.classList.contains('open'))return;if(e.key==='Escape'){e.preventDefault();closeDrawer();return;}if(e.key!=='Tab')return;const available=[...d.querySelectorAll('button:not(:disabled),a[href]')].filter(el=>!el.hidden&&el.getClientRects().length);const first=available[0],last=available.at(-1);if(!first)return;if(e.shiftKey&&document.activeElement===first){e.preventDefault();last.focus();}else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first.focus();}});
-function auxOpen(title){closeDrawer();auxTitle.textContent=title;auxBody.replaceChildren();open('shopAuxModal');return auxBody;}
-function openAccount(mode='login',fromChat=false){const root=auxOpen('ဝယ်သူအကောင့်');add(root,'p','ဝယ်သူအကောင့်သည် VIP/member card နှင့် မတူပါ။ Member အကျိုးခံစားခွင့်အတွက် ဆိုင်မှ အတည်ပြုကုဒ် လိုပါသည်။');
+function auxOpen(title){auxReturnToChat=false;closeDrawer();auxTitle.textContent=title;auxBody.replaceChildren();open('shopAuxModal');return auxBody;}
+function closeAccountView(resume=true){const restore=auxReturnToChat&&resume;auxReturnToChat=false;close('shopAuxModal');if(restore)open('liveChatModal');}
+function openAccount(mode='login',fromChat=false){const root=auxOpen('ဝယ်သူအကောင့်');if(fromChat){auxReturnToChat=true;close('liveChatModal');}add(root,'p','ဝယ်သူအကောင့်သည် VIP/member card နှင့် မတူပါ။ Member အကျိုးခံစားခွင့်အတွက် ဆိုင်မှ အတည်ပြုကုဒ် လိုပါသည်။');
  if(memberToken){add(root,'p','အကောင့်ဝင်ပြီးပါပြီ။');if(member)add(root,'p',member.name+' · '+member.code+' · Wallet '+fmt(member.walletCredit));else{const code=add(root,'input');code.placeholder='တစ်ကြိမ်သုံး Member Invite Code';code.autocomplete='off';button(root,'Member ချိတ်မည်',async()=>{if(!/^[a-f0-9]{64}$/.test(code.value.trim()))return note('တစ်ကြိမ်သုံး ကုဒ် မှန်ကန်စွာထည့်ပါ။');try{await send('member',{type:'claim',code:code.value.trim()});await loadMember();openAccount('login',fromChat);}catch{note('Member ကို အတည်မပြုရသေးပါ။');}});}
  button(root,'Email အတည်ပြုစာ ပို့မည်',async()=>{try{await firebaseAuth('sendOobCode',{requestType:'VERIFY_EMAIL',idToken:memberToken});note('အတည်ပြုစာ ပို့ပြီးပါပြီ။');}catch{note('အတည်ပြုစာ ပို့မရသေးပါ။');}});
- button(root,'အကောင့်ထွက်မည်',()=>{logoutMember();close('shopAuxModal');});return;}
+ button(root,'အကောင့်ထွက်မည်',()=>{logoutMember();closeAccountView(false);});return;}
  const tabs=add(root,'div',undefined,'shop-account-links');for(const [m,t] of [['login','အကောင့်ဝင်ရန်'],['signup','အသစ်ဖွင့်ရန်'],['reset','Password ပြန်ယူရန်']]){const b=button(tabs,t,()=>openAccount(m,fromChat));b.setAttribute('aria-pressed',String(mode===m));}
  const authForm=add(root,'form',undefined,'shop-account-form');authForm.id='tlmAccountAuthForm';authForm.autocomplete='off';authForm.addEventListener('submit',e=>{e.preventDefault();action.click();});const emailLabel=add(authForm,'label','Email');const email=add(authForm,'input');email.type='email';email.name='username';email.autocomplete='section-tlmaccount username';email.required=true;email.placeholder='example@gmail.com';email.setAttribute('aria-label','Account email');if(fromChat)email.value=chatEmail.value;
  let pass,confirmation;if(mode!=='reset'){add(authForm,'label','Password');pass=add(authForm,'input');pass.type='password';pass.name='password';pass.autocomplete=mode==='signup'?'section-tlmaccount new-password':'section-tlmaccount current-password';pass.setAttribute('aria-label','Account password');if(mode==='signup'){pass.placeholder='အနည်းဆုံး ၈ လုံး';add(authForm,'label','Password ပြန်ရိုက်ပါ');confirmation=add(authForm,'input');confirmation.type='password';confirmation.name='password_confirmation';confirmation.autocomplete='section-tlmaccount new-password';confirmation.setAttribute('aria-label','Confirm password');}}
@@ -246,11 +328,37 @@ function openAccount(mode='login',fromChat=false){const root=auxOpen('ဝယ်�
  if(busy||action.disabled)return;const address=email.value.trim(),pw=pass?.value||'';if(!address||!email.checkValidity()){feedback.textContent='Email မှန်ကန်စွာ ထည့်ပါ။';return;}if(mode==='signup'&&(pw.length<8||pw!==confirmation.value)){feedback.textContent='Password အနည်းဆုံး ၈ လုံးနှင့် နှစ်ခုတူညီရပါမည်။';return;}action.disabled=true;
  try{if(mode==='signup'){if(test)throw Error('test_signup_disabled');const created=await firebaseAuth('signUp',{email:address,password:pw,returnSecureToken:true});if(!created.idToken)throw Error('signup_unconfirmed');pass.value='';confirmation.value='';try{await firebaseAuth('sendOobCode',{requestType:'VERIFY_EMAIL',idToken:created.idToken});feedback.textContent='အကောင့်ဖွင့်ပြီးပါပြီ။ Inbox/Spam ထဲက အတည်ပြု Link နှိပ်၍ အကောင့်ဝင်ပါ။';}catch{feedback.textContent='အကောင့်ဖွင့်ပြီးပါပြီ။ အတည်ပြုစာ မပို့နိုင်သေးပါ။ အကောင့်ဝင်ပြီး Email အတည်ပြုစာ ပြန်ပို့နိုင်ပါတယ်။';}}
  else if(mode==='reset'){if(test)throw Error('test_reset_disabled');try{await firebaseAuth('sendOobCode',{requestType:'PASSWORD_RESET',email:address});}catch(e){if(!['EMAIL_NOT_FOUND','USER_NOT_FOUND'].includes(e.message))throw e;}feedback.textContent='အကောင့်ရှိပါက Password ပြန်ယူရန် စာကို Inbox/Spam တွင် စစ်ပါ။';}
- else{const draft=chatInput.value;pass.value='';if(await signInBuyer(address,pw)){close('shopAuxModal');if(fromChat){await openShopChat();chatInput.value=draft;}else openAccount();}else if(!memberToken)feedback.textContent='အကောင့်ဝင်မရသေးပါ။ Email/Password စစ်ပါ။';}
+ else{const draft=chatInput.value;pass.value='';if(await signInBuyer(address,pw)){closeAccountView(false);if(fromChat){await resumeBuyerChat(draft);}else openAccount();}else if(!memberToken)feedback.textContent='အကောင့်ဝင်မရသေးပါ။ Email/Password စစ်ပါ။';}
  }catch(e){feedback.textContent=e.message==='EMAIL_EXISTS'?'ဒီ Email နဲ့ အကောင့်ရှိပြီးသား ဖြစ်နိုင်ပါသည်။ အကောင့်ဝင်ရန် သို့မဟုတ် Password ပြန်ယူရန် ရွေးပါ။':'လုပ်ဆောင်မှု အတည်မပြုနိုင်သေးပါ။ နောက်တစ်ကြိမ် ပြန်စမ်းပါ။';}finally{action.disabled=false;}
- });action.classList.add('shop-account-primary');button(root,'အကောင့်မဖွင့်ဘဲ ဆက်ကြည့်မည်',()=>close('shopAuxModal'));
+ });action.classList.add('shop-account-primary');
+ if(googleConfig&&mode!=='reset'){
+  const googleStatus=add(root,'p','','shop-account-feedback');googleStatus.setAttribute('role','status');
+  const googleButton=button(root,'Google ဖြင့် အကောင့်ဝင်မည်',()=>{});
+  googleButton.id='shopGoogleLoginButton';googleButton.disabled=true;
+  const remainsOpen=()=>aux.classList.contains('active')&&googleButton.isConnected&&root.contains(googleButton);
+  const prepare=async()=>{googleButton.disabled=true;googleStatus.textContent='Google Login ပြင်ဆင်နေပါသည်။';try{await prepareGoogleBuyer();if(remainsOpen())googleStatus.textContent='';}catch{if(remainsOpen())googleStatus.textContent='Google Login ပြင်ဆင်မရသေးပါ။ Email/Password ဖြင့် ဝင်နိုင်ပါသည် သို့မဟုတ် Google ကို ပြန်စမ်းပါ။';}finally{if(remainsOpen())googleButton.disabled=false;}};
+  googleButton.onclick=async()=>{
+   if(busy||!remainsOpen())return;
+   if(!googleReady){await prepare();return;}
+   if(pass)pass.value='';if(confirmation)confirmation.value='';
+   const draft=chatInput.value;googleButton.disabled=true;googleStatus.textContent='Google အကောင့် ရွေးချယ်ပါ။';
+   try{
+    const result=await signInGoogleBuyer(remainsOpen);
+    if(!remainsOpen())return;
+    if(!result.ok){
+     googleStatus.textContent=result.reason==='cancelled'?'Google Login ပယ်ဖျက်ထားပါသည်။ ပြန်စမ်းနိုင်ပါသည်။':result.reason==='blocked'?'Popup ဖွင့်ခွင့်ပြုပြီး ပြန်စမ်းပါ သို့မဟုတ် Email/Password ဖြင့် ဝင်ပါ။':result.reason==='existing'?'ရှိပြီးသား အကောင့်ဖြင့် အရင်ဝင်ပါ။ အကောင့်များ အလိုအလျောက် မချိတ်ပါ။':result.reason==='configuration'?'Google Login မဖွင့်ရသေးပါ။ Email/Password ဖြင့် ဝင်နိုင်ပါသည်။':'Google အကောင့် အတည်မပြုရသေးပါ။ Email/Password ဖြင့် ဝင်နိုင်ပါသည်။';
+     return;
+    }
+    closeAccountView(false);
+    if(result.recovered)return;
+    if(fromChat)await resumeBuyerChat(draft);else openAccount();
+   }finally{if(remainsOpen())googleButton.disabled=false;}
+  };
+  prepare();
+ }
+ button(root,'အကောင့်မဖွင့်ဘဲ ဆက်ကြည့်မည်',()=>closeAccountView());
 }
-button(memberActions,'အကောင့်အသစ်ဖွင့်မည်',()=>openAccount('signup'));button(memberActions,'Password မေ့နေပါသလား?',()=>openAccount('reset'));
+button(memberActions,'အကောင့်အသစ်ဖွင့်မည်',()=>openAccount('signup'));button(memberActions,'Password မေ့နေပါသလား?',()=>openAccount('reset'));if(googleConfig)button(memberActions,'Google ဖြင့် ဆက်လုပ်မည်',()=>openAccount());
 const claim=Array.from(memberPanel.querySelectorAll('button')).find(x=>x.textContent.trim()==='ချိတ်ဆက်မည်');
 if(claim){claim.disabled=false;claim.removeAttribute('aria-disabled');claim.onclick=async()=>{if(busy||!memberToken)return;const code=by('tlmMemberCodeInput').value.trim();if(!/^[a-f0-9]{64}$/.test(code)){memberStatus('တစ်ကြိမ်သုံး အတည်ပြုကုဒ်ထည့်ပါ။');return;}busy=true;try{await send('member',{type:'claim',code});await loadMember();}catch{memberStatus('ကုဒ် အတည်မပြုရသေးပါ။');}finally{busy=false;}};}
 by('chkUseMemberWallet').onchange=()=>{if(!member)by('chkUseMemberWallet').checked=false;invalid();};
@@ -259,14 +367,14 @@ const applyCoupon=by('tlmCouponRow').querySelector('button');applyCoupon.disable
 window.addEventListener('pagehide',()=>{memberEpoch++;memberToken=null;member=null;receipt.clear();clearBenefits();renderMember();});
 renderMember();
 function choosePay(p){if(test&&!['cod','banking'].includes(p)){note('TEST တွင် COD/Banking သာ စမ်းပါ။ ငွေမလွှဲပါနှင့်။');return;}if(!test){if(p==='banking')p='cbpay';if(!paymentAvailable(p)){note('ငွေလွှဲလက်ခံမည့် အကောင့်ကို ဆိုင်ဘက်မှ အတည်ပြုနေပါသည်။ ယခု မလွှဲပါနှင့်။');return false;}if(p==='cod'&&town&&!codAllowed()){note('ဤပို့ဆောင်မှုအတွက် COD မရပါ။');return false;}}if(!test&&payment!==p){by('slipFileInput').value='';by('slipTrxIdInput').value='';}payment=p;invalid();for(const e of document.querySelectorAll('.payment-card'))e.classList.toggle('selected',e.id==='payMethod_'+(isBank(p)?'banking':p));by('slipUploadSection').style.display=p==='cod'?'none':'block';if(p==='cod'){by('slipFileInput').value='';by('slipTrxIdInput').value='';}else if(test)by('slipTrxIdInput').value='QA-PREPAID-20261223';return true;}
-const catalog=installStorefrontCatalog({target:window,doc:document,onAdd:addLine,onProduct:details,onPolicy:(p,browsing)=>{policy=browsing?null:p;stockInput.disabled=browsing;stockLabel.title=browsing?'Stock စာရင်းစစ်ဆဲ':'';if(browsing){note('ပစ္စည်းများ ကြည့်ရှုနိုင်ပါသည်။ Stock စာရင်း အတည်ပြုပြီးမှ အော်ဒါလက်ခံပါမည်။');}else{renderBanners(p.banners);renderArticles(p.articles);renderDelivery();renderPaymentPolicy();}const cats=by('categoryContainer');cats.replaceChildren();for(const name of ['All',...new Set(p.categories??[])]){const b=button(cats,name==='All'?'အားလုံး':name,()=>{for(const n of cats.children)n.setAttribute('aria-pressed',String(n===b));catalog.setCategory(name);});b.setAttribute('aria-pressed',String(name==='All'));}if(cartModal.classList.contains('active'))by('btnSubmitOrder').disabled=!cart.length||!policy;},onNotice:note});
-function togglePrivacy(){const enabled=document.body.classList.toggle('tlm-privacy-blur');try{sessionStorage.setItem('tlm-privacy-mode',enabled?'1':'0');}catch{}if(enabled)stopDetailMedia();for(const b of [by('tlmBtnPrivacy'),by('shopMenuPrivacy')])if(b){b.setAttribute('aria-pressed',String(enabled));if(b.id==='shopMenuPrivacy')b.textContent=enabled?'👁 Privacy Blur · ဖွင့်ထားသည်':'👁 Privacy Blur · ပိတ်ထားသည်';}}
+const catalog=installStorefrontCatalog({target:window,doc:document,onAdd:addLine,onProduct:details,onPolicy:(p,browsing)=>{policy=browsing?null:p;stockInput.disabled=browsing;stockLabel.title=browsing?'Stock စာရင်းစစ်ဆဲ':'';if(browsing){note('ပစ္စည်းများ ကြည့်ရှုနိုင်ပါသည်။ Stock စာရင်း အတည်ပြုပြီးမှ အော်ဒါလက်ခံပါမည်။');}else{renderBanners(p.banners);renderArticles(p.articles);renderDelivery();renderPaymentPolicy();}const cats=by('categoryContainer');cats.replaceChildren();for(const name of ['All',...new Set(p.categories??[])]){const b=button(cats,name==='All'?tr('အားလုံး','All'):name,()=>{for(const n of cats.children)n.setAttribute('aria-pressed',String(n===b));catalog.setCategory(name);});b.setAttribute('aria-pressed',String(name==='All'));}if(cartModal.classList.contains('active'))by('btnSubmitOrder').disabled=!cart.length||!policy;},onNotice:note});
+function togglePrivacy(){const enabled=document.body.classList.toggle('tlm-privacy-blur');try{sessionStorage.setItem('tlm-privacy-mode',enabled?'1':'0');}catch{}if(enabled)stopDetailMedia();for(const b of [by('tlmBtnPrivacy'),by('shopMenuPrivacy')])if(b){b.setAttribute('aria-pressed',String(enabled));if(b.id==='shopMenuPrivacy')b.textContent=enabled?tr('👁 Privacy Blur · ဖွင့်ထားသည်','👁 Privacy Blur · On'):tr('👁 Privacy Blur · ပိတ်ထားသည်','👁 Privacy Blur · Off');}}
 function openFavorites(){const root=auxOpen('သိမ်းထားသော ပစ္စည်းများ');add(root,'p','ယခုစာမျက်နှာသုံးနေစဉ်သာ သိမ်းထားပါသည်။ ကိုယ်ရေးလုံခြုံမှုအတွက် စက်တွင် အမြဲတမ်း မသိမ်းပါ။');const list=catalog.snapshot().products.filter(p=>favorites.has(p.id));if(!list.length)add(root,'p','သိမ်းထားသော ပစ္စည်း မရှိသေးပါ။');for(const p of list){const row=add(root,'div',undefined,'shop-favorite-row');const im=add(row,'img');im.src=productImage(p.images?.[0]);im.alt='';im.referrerPolicy='no-referrer';const b=button(row,p.name+' · '+fmt(p.price),()=>{close('shopAuxModal');details(p);});b.className='shop-favorite-name';button(row,'ဖယ်မည်',()=>{favorites.delete(p.id);openFavorites();});}}
 async function openDeliveryInfo(){const root=auxOpen('Deli နှင့် ဂိတ်ခွဲများ');const noticeBox=add(root,'p','ပို့ဆောင်ရေးစာရင်း ဖွင့်နေပါသည်။');noticeBox.setAttribute('role','status');try{const data=await send('delivery-info',{});if(!Array.isArray(data.companies)||!Array.isArray(data.stations))throw Error('delivery_unconfirmed');if(!aux.classList.contains('active')||!root.contains(noticeBox))return;noticeBox.remove();const input=add(root,'input');input.placeholder='မြို့နယ် / Deli / ဂိတ် ရှာပါ';input.setAttribute('aria-label','Delivery directory search');input.type='search';input.autocomplete='off';input.name='tlm_delivery_search';const count=add(root,'p','','shop-delivery-count');count.setAttribute('role','status');const result=add(root,'div',undefined,'shop-delivery-directory');const render=()=>{const q=input.value.trim().toLowerCase();result.replaceChildren();let townCount=0;for(const c of data.companies){const towns=c.townDetails.filter(t=>[c.name,t.name].some(v=>String(v).toLowerCase().includes(q)));if(!towns.length)continue;townCount+=towns.length;const section=add(result,'details');section.open=!!q;add(section,'summary',c.name+' · '+towns.length+' မြို့နယ်');if(c.days)add(section,'p',c.days);if(c.customerNotice)add(section,'p',c.customerNotice);for(const t of towns){const row=add(section,'div',undefined,'shop-delivery-row');add(row,'span',t.name);add(row,'strong',fmt(t.fee)+(t.cod?' · COD':' · ကြိုတင်ငွေချေ'));}}
  const ss=data.stations.filter(t=>[t.name,...(t.destinations??[])].some(x=>String(x).toLowerCase().includes(q)));if(ss.length){const section=add(result,'details');section.open=!!q;add(section,'summary','ကားဂိတ်များ · '+ss.length);for(const t of ss){const row=add(section,'div',undefined,'shop-delivery-row');add(row,'span',t.name);add(row,'small',t.duration||'');}}count.textContent=townCount+' မြို့နယ် · '+ss.length+' ကားဂိတ်';if(!result.children.length)add(result,'p','မတွေ့ရှိပါ။');};input.oninput=render;render();}catch{if(root.contains(noticeBox)){noticeBox.textContent='ပို့ဆောင်ရေးစာရင်း အတည်မပြုနိုင်သေးပါ။';button(root,'ပြန်စမ်းမည်',openDeliveryInfo);}}}
 function openTrack(){const root=auxOpen('ကိုယ်ပိုင်အော်ဒါ စစ်ရန်');add(root,'p','မှာယူခဲ့သော အကောင့် သို့မဟုတ် Guest အော်ဒါတင်ခဲ့သော စက်တွင်သာ ကြည့်နိုင်ပါသည်။');const id=add(root,'input');id.placeholder='ORD-...';id.setAttribute('aria-label','Order ID');const output=add(root,'div',undefined,'shop-track-result');button(root,'စစ်မည်',async()=>{output.replaceChildren();const v=id.value.trim();if(!/^ORD-\d{8}-[A-Za-z0-9_-]{16,32}$/.test(v)){add(output,'p','အော်ဒါနံပါတ် အမှန်ထည့်ပါ။');return;}try{const j=await send('receipt',{id:v});const r=j.receipt;if(!r||r.orderId!==v)throw Error('not_available');add(output,'strong',r.orderId);add(output,'p','အခြေအနေ: '+r.status);add(output,'p','ကျသင့်ငွေ: '+fmt(r.currentTotal??r.total));add(output,'p','ငွေပေးချေမှု: '+r.paymentState);}catch{add(output,'p','မတွေ့ရှိပါ သို့မဟုတ် ဤအကောင့်နှင့် မသက်ဆိုင်ပါ။');}});button(root,'အကောင့်ဝင်မည်',()=>openAccount());}
 function setupMenu(){const drawer=by('tlmMenuDrawer'),head=drawer.querySelector('.tlm-drawer-head');drawer.replaceChildren(head);drawer.inert=true;drawer.setAttribute('aria-hidden','true');drawer.setAttribute('aria-modal','true');for(const b of document.querySelectorAll('[data-tlm-action="menu"]')){b.setAttribute('aria-controls','tlmMenuDrawer');b.setAttribute('aria-expanded','false');}head.querySelector('button').setAttribute('aria-label','Close Menu');
- const group=label=>{const g=add(drawer,'section',undefined,'tlm-drawer-group');add(g,'div',label,'tlm-drawer-group-label');return g;};
+ const group=label=>{const g=add(drawer,'section',undefined,'tlm-drawer-group');const h=add(g,'div',label,'tlm-drawer-group-label');h.dataset.mmLabel=label;return g;};
  const item=(g,label,fn,id)=>{const b=button(g,label,()=>{closeDrawer();fn();});b.className='tlm-drawer-item';if(id)b.id=id;return b;};
  const account=group('ဝယ်သူအကောင့်');item(account,'👤 အကောင့်ဝင်ရန် / အသစ်ဖွင့်ရန်',()=>openAccount(),'shopMenuAccount');
  const news=group('သတင်းနှင့် ဗဟုသုတ');item(news,'📰 ဆောင်းပါးများ ဖတ်ရှုမည်',openArticles,'shopMenuArticles');
@@ -277,9 +385,46 @@ function setupMenu(){const drawer=by('tlmMenuDrawer'),head=drawer.querySelector(
  const shopping=group('ဈေးဝယ်နှင့် လုပ်ဆောင်ချက်များ');item(shopping,'📦 ကိုယ်ပိုင်အော်ဒါ စစ်ရန်',openTrack,'shopMenuTrack');item(shopping,'♡ သိမ်းထားသော ပစ္စည်းများ',openFavorites,'shopMenuFavorites');item(shopping,'💵 COD ရနိုင်သော ပစ္စည်းများ',()=>{catalog.resetAll();codInput.checked=true;codInput.dispatchEvent(new Event('change'));filterPanel.hidden=false;filterButton.setAttribute('aria-expanded','true');toolbar.scrollIntoView({block:'start'});},'shopMenuCod');
  item(help,'❔ မေးလေ့ရှိသော မေးခွန်းများ',()=>{const r=auxOpen('အကူအညီနှင့် FAQ');for(const [q,a] of [['အကောင့် မဖြစ်မနေဖွင့်ရမလား?','ပစ္စည်းကြည့်ရန် အကောင့်မလိုပါ။ Private Chat အတွက် အကောင့်ဝင်ပြီး Email အတည်ပြုရန်လိုပါသည်။'],['ပို့ဆောင်ခ ဘယ်လိုစစ်ရမလဲ?','Deli နှင့် ဂိတ်ခွဲများတွင် မြို့နယ်နှင့် ပို့ဆောင်ခ စစ်နိုင်ပါသည်။ COD သည် ပစ္စည်းနှင့် မြို့နယ်ပေါ် မူတည်ပါသည်။'],['ကိုယ်ပိုင်အော်ဒါ ဘယ်လိုစစ်ရမလဲ?','အော်ဒါတင်ခဲ့သည့် အကောင့် သို့မဟုတ် Guest စက်မှ Order ID ကို အသုံးပြုပါ။'],['Privacy Blur က ဘာလုပ်ပေးသလဲ?','ပစ္စည်းပုံ၊ အမည်၊ SKU နှင့် Category ကို ဝါးပေးသည်။ စက်၏ လုံခြုံရေးကို အစားမထိုးနိုင်ပါ။']]){const d=add(r,'details',undefined,'shop-faq');add(d,'summary',q);add(d,'p',a);}},'shopMenuHelp');
  const settings=group('ဆက်တင်များ');item(settings,'👁 Privacy Blur · ပိတ်ထားသည်',togglePrivacy,'shopMenuPrivacy').setAttribute('aria-pressed','false');by('tlmBtnPrivacy').setAttribute('aria-pressed','false');
+ const sound=item(settings,'',()=>setVideoMuted(!shopVideoMuted),'shopMenuSound');
+ sound.title='Product video playback only; external videos require sound to be enabled.';
+ const lang=item(settings,'',()=>{shopLocale=shopLocale==='en'?'my':'en';try{localStorage.setItem('tlm-shop-locale',shopLocale);}catch{}refreshShopLocale();},'shopMenuLanguage');
+ lang.setAttribute('aria-label','Menu and catalog language (မြန်မာ / English)');
+ const scope=add(settings,'p','','shop-locale-scope');scope.id='shopMenuLocaleScope';
+
  try{if(sessionStorage.getItem('tlm-privacy-mode')==='1'&&!document.body.classList.contains('tlm-privacy-blur'))togglePrivacy();}catch{}
 }
-setupMenu();
+const menuTranslations={
+ shopMenuAccount:['👤 အကောင့်ဝင်ရန် / အသစ်ဖွင့်ရန်','👤 Sign in / Create account'],
+ shopMenuArticles:['📰 ဆောင်းပါးများ ဖတ်ရှုမည်','📰 Articles'],
+ shopMenuChat:['💬 Admin Chat','💬 Admin Chat'],
+ shopMenuDeli:['🚚 Deli & ဂိတ်ခွဲများ','🚚 Delivery & Stations'],
+ shopMenuPrivacyInfo:['🔒 ကိုယ်ရေးလုံခြုံမှု အချက်အလက်','🔒 Privacy information'],
+ shopMenuPhone:['📞 ဖုန်းခေါ်မည်','📞 Call us'],
+ shopMenuTrack:['📦 ကိုယ်ပိုင်အော်ဒါ စစ်ရန်','📦 Track my order'],
+ shopMenuFavorites:['♡ သိမ်းထားသော ပစ္စည်းများ','♡ Saved products'],
+ shopMenuCod:['💵 COD ရနိုင်သော ပစ္စည်းများ','💵 COD-eligible products'],
+ shopMenuHelp:['❔ မေးလေ့ရှိသော မေးခွန်းများ','❔ Frequently asked questions']};
+const groupTranslations={'ဝယ်သူအကောင့်':'Account','သတင်းနှင့် ဗဟုသုတ':'News & articles','ဆက်သွယ်ရန်နှင့် အကူအညီ':'Contact & help','ဈေးဝယ်နှင့် လုပ်ဆောင်ချက်များ':'Shopping','ဆက်တင်များ':'Settings'};
+function refreshShopLocale(){
+ for(const [id,labels] of Object.entries(menuTranslations)){const e=by(id);if(e)e.textContent=tr(...labels);}
+ for(const e of by('tlmMenuDrawer').querySelectorAll('[data-mm-label]'))e.textContent=tr(e.dataset.mmLabel,groupTranslations[e.dataset.mmLabel]??e.dataset.mmLabel);
+ const privateOn=document.body.classList.contains('tlm-privacy-blur');by('shopMenuPrivacy').textContent=privateOn?tr('👁 Privacy Blur · ဖွင့်ထားသည်','👁 Privacy Blur · On'):tr('👁 Privacy Blur · ပိတ်ထားသည်','👁 Privacy Blur · Off');
+ by('shopMenuLanguage').textContent=tr('🌐 Menu & ပစ္စည်းစာရင်း · မြန်မာ → English','🌐 Menu & catalog · English → မြန်မာ');
+ by('shopMenuLocaleScope').textContent=tr('Menu နှင့် ပစ္စည်းစာရင်း အညွှန်းများသာ ဘာသာစကားပြောင်းမည်။ အခြားစာသားများ မူရင်းအတိုင်း ဖြစ်ပါသည်။','Changes menu and catalog labels only. Other content stays in its original language.');
+ by('tlmMenuDrawer').lang=shopLocale;
+ searchField.placeholder=tr('ပစ္စည်းအမည်၊ SKU ရှာရန်…','Search product name or SKU…');searchField.setAttribute('aria-label',tr('ပစ္စည်းအမည် သို့မဟုတ် SKU ရှာရန်','Search product name or SKU'));
+ catalogHeading.firstElementChild.textContent=tr('ပစ္စည်းများ','Products');
+ filterReset.textContent=tr('Filter ရှင်းမည်','Clear filters');
+ stockLabel.lastChild.nodeValue=tr(' လက်ကျန်ရှိသော ပစ္စည်း',' In-stock products');
+ codLabel.lastChild.nodeValue=tr(' COD ရသော ပစ္စည်း',' COD-eligible products');
+ rangeMin.firstChild.nodeValue=tr('အနည်းဆုံး (Ks) ','Minimum (Ks) ');
+ rangeMax.firstChild.nodeValue=tr('အများဆုံး (Ks) ','Maximum (Ks) ');maxInput.placeholder=tr('အကန့်အသတ်မရှိ','No maximum');
+ sortLabel.firstChild.nodeValue=tr('အစီအစဉ် ','Sort by ');
+ const sortLabels=[['ပုံမှန်','Default'],['ဈေးနိမ့်မှမြင့်','Price: low to high'],['ဈေးမြင့်မှနိမ့်','Price: high to low'],['Stock အများဆုံး','Most stock']];[...sortInput.options].forEach((e,i)=>e.textContent=tr(...sortLabels[i]));
+ const all=by('categoryContainer').firstElementChild;if(all)all.textContent=tr('အားလုံး','All');
+ refreshVideoSoundLabel();catalog.setLanguage(shopLocale);
+}
+setupMenu();refreshShopLocale();
 const bridge=installCheckoutButton({target:window,doc:document,client,getState:state,onNotice:note,onReceipt:async({orderId})=>{confirmed=orderId;close('cartModal');await receipt.show(orderId);await catalog.load();}});
 async function submit(){if(busy||!policy)return;busy=true;try{if(confirmed){await receipt.show(confirmed);return;}if(step===0){if(cart.length)renderStep(1);return;}if(step===1){if(await review())renderStep(2);return;}const old=quote?.total;if(!await review())return;if(old!==quote.total){note('ကျသင့်ငွေ ပြောင်းလဲပါသည်။ ထပ်မံအတည်ပြုပါ။');return;}await bridge.submit();}catch{note('အော်ဒါအတည်ပြုချက် မရသေးပါ။ ထပ်မတင်ပါနှင့်။');}finally{busy=false;}}
 document.addEventListener('click',async e=>{const el=e.target.closest('[data-tlm-action]');if(!el)return;e.preventDefault();const a=el.dataset.tlmAction;

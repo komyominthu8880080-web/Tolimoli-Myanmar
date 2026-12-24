@@ -2367,3 +2367,9 @@ body.tlm-shop-lux.shop-menu-open{overflow:hidden!important}
 .tlm-shop-lux .shop-faq summary{cursor:pointer;color:#ecd5a4;font-weight:600;line-height:1.8}
 .tlm-shop-lux .shop-faq p{padding-top:8px}
 .tlm-shop-lux .shop-delivery-count{color:#efd8a0!important;font-weight:600}
+
+/* Scoped storefront language labels and video-only sound preference. */
+.tlm-shop-lux #tlmMenuDrawer .shop-locale-scope{font-size:12px;line-height:1.7;color:#bdcde5;padding:0 4px;margin:8px 0;overflow-wrap:anywhere}
+.tlm-shop-lux .shop-video-muted-note{position:absolute;bottom:10px;left:10px;right:10px;z-index:3;background:#10274cf5;color:#f7dfab;border-radius:9px;padding:8px 10px;font-size:12px;line-height:1.5;margin:0;text-align:center;overflow-wrap:anywhere}
+.tlm-shop-lux .shop-video-unmute{position:absolute;right:10px;top:10px;max-width:calc(100% - 20px);z-index:4;min-height:40px;background:#10274ce8;color:#f7dfab;border:1px solid #6a85a5;border-radius:9px;padding:6px 9px;white-space:normal}
+body.tlm-shop-lux.tlm-privacy-blur .shop-video-unmute{pointer-events:none;opacity:.5}

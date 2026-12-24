@@ -6,8 +6,54 @@ const ID=/^[A-Za-z0-9_-]{1,120}$/;
 const string=(x,max=500)=>typeof x==='string'&&x.length<=max?x:'';
 const integer=x=>Number.isSafeInteger(x)&&x>=0;
 const image=x=>{if(typeof x!=='string'||x.length>1000)return '';try{const u=new URL(x,'https://www.tolimolimyanmar.com');return u.protocol==='https:'&&!u.username&&!u.password&&!/[<>"'\s]/.test(x)?u.href:'';}catch{return '';}};
-// Only owner-saved public media links; never forward signed credentials.
-const videoUrl=x=>{if(typeof x!=='string'||x.length>2000||/[<>"'\s]/u.test(x))return '';try{const u=new URL(x);if(u.protocol!=='https:'||u.username||u.password||u.hash)return '';const allowed=new Set(['v','t','start','autoplay','muted','loop','preload','responsive','rel','controls']);if([...u.searchParams.keys()].some(k=>!allowed.has(k)))return '';return u.href;}catch{return '';}};
+// Owner-saved public media links. Older Firebase products stored portrait
+// orientation as #vertical, YouTube aliases, and complete iframe snippets.
+// Parse only a single inert iframe wrapper and project only a validated URL;
+// never forward markup, arbitrary fragments, signed or credential query keys.
+const videoFrameAttrs=new Set(['src','title','width','height','style','frameborder','loading','allow','allowfullscreen','webkitallowfullscreen','mozallowfullscreen','referrerpolicy','sandbox']);
+function legacyVideoSource(value){
+ if(typeof value!=='string'||value.length>4000)return '';
+ const s=value.trim();if(!s.startsWith('<'))return s;
+ const match=s.match(/^<iframe\b([^<>]*)>\s*<\/iframe\s*>$/i);if(!match)return '';
+ let attrs=match[1],src='';const seen=new Set();
+ while(attrs.trim()){
+  const a=attrs.match(/^\s+([a-z][a-z0-9-]*)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'))?/i);if(!a)return '';
+  const name=a[1].toLowerCase(),v=a[2]??a[3];
+  if(!videoFrameAttrs.has(name)||seen.has(name)||v===undefined&&!['allowfullscreen','webkitallowfullscreen','mozallowfullscreen'].includes(name))return '';
+  seen.add(name);if(name==='src')src=(v??'').replace(/&amp;/gi,'&');attrs=attrs.slice(a[0].length);
+ }
+ return src;
+}
+function videoUrl(value){
+ const x=legacyVideoSource(value);if(!x||x.length>2000||/[<>"'\s]/u.test(x))return null;
+ try{
+  const u=new URL(x);if(u.protocol!=='https:'||u.username||u.password)return null;
+  const legacyPortrait=u.hash.toLowerCase()==='#vertical';if(u.hash&&!legacyPortrait)return null;
+  u.hash='';
+  const youtube=['www.youtube.com','youtube.com','m.youtube.com','youtu.be','www.youtube-nocookie.com'].includes(u.hostname.toLowerCase());
+  const boolKeys=new Set(['autoplay','muted','loop','preload','responsive','rel','controls']);
+  const seen=new Set();
+  for(const [k,v] of [...u.searchParams]){
+   if(seen.has(k))return null;seen.add(k);
+   // These are nonessential sharing/tracking values and never leave the server.
+   if(youtube&&['si','feature'].includes(k)){u.searchParams.delete(k);continue;}
+   if(k==='v'){if(!youtube||!/^[A-Za-z0-9_-]{11}$/.test(v))return null;}
+   else if(k==='t'){if(!/^(?:\d{1,9}|(?:\d{1,4}h)?(?:\d{1,4}m)?\d{1,4}s|\d{1,4}m)$/.test(v))return null;}
+   else if(k==='start'){if(!/^\d{1,9}$/.test(v))return null;}
+   else if(!boolKeys.has(k)||!/^(?:0|1|true|false)$/i.test(v))return null;
+  }
+  return {url:u.href,portrait:legacyPortrait||youtube&&/^\/shorts\//.test(u.pathname)};
+ }catch{return null;}
+}
+function legacyVideoList(value){
+ if(Array.isArray(value))return value.slice(0,50);
+ // Sparse numeric Firebase arrays can round-trip as objects.
+ if(value&&typeof value==='object'){
+  const keys=Object.keys(value);
+  if(keys.length<=50&&keys.every(k=>/^(?:0|[1-9]\d{0,3})$/.test(k)))return keys.sort((a,b)=>Number(a)-Number(b)).map(k=>value[k]);
+ }
+ return [];
+}
 const textArray=(x,max=20)=>Array.isArray(x)?x.slice(0,max).map(v=>string(v,120)).filter(Boolean):[];
 export async function publicCatalog(db,after){
  if(typeof after!=='string'||(after&&!ID.test(after)))throw Error('invalid_catalog_cursor');
@@ -21,8 +67,8 @@ export async function publicCatalog(db,after){
   const colors=textArray(p.colors,100);
   if(colors.length?(colors.length!==stock.length||colors.some(c=>!stock.some(s=>s.variant_key===c.normalize('NFC')))):(stock.length!==1||stock[0].variant_key!==''))throw Error('catalog_mapping_unconfirmed');
   const safe={id:key,name:string(p.name,300),name_en:string(p.name_en,300),sku:string(p.sku,120),category:string(p.category,120),categories:textArray(p.categories),price:p.price,description:string(p.description||p.desc,10000),images:(Array.isArray(p.images)?p.images.slice(0,12):[p.image]).map(image).filter(Boolean),stock:stock.reduce((n,s)=>n+s.qty,0),colors,colorVariants:colors.length?stock.map(s=>({color:s.variant_key,qty:s.qty})):[],isNonCod:isPrepaidOnly(p)};
-  const videos=[...new Set([p.video,...(Array.isArray(p.videos)?p.videos:[]),p.youtube].map(videoUrl).filter(Boolean))].slice(0,12);
-  if(videos.length){safe.videos=videos;safe.videoOrientation=p.videoOrientation==='9:16'?'9:16':'16:9';}
+  const parsed=[p.video,...legacyVideoList(p.videos),p.youtube,p.yt,p.pYtLink,p.ytLink].map(videoUrl).filter(Boolean),videos=[...new Set(parsed.map(v=>v.url))].slice(0,12);
+  if(videos.length){safe.videos=videos;safe.videoOrientation=['16:9','9:16'].includes(p.videoOrientation)?p.videoOrientation:parsed[0].portrait?'9:16':'16:9';}
   const specs={};for(const key of ['length','width','girth','weight']){const v=string(p[key],120).trim();if(v&&v!=='-'&&v!=='—')specs[key]=v;}if(Object.keys(specs).length)safe.specs=specs;
   if(integer(p.originalPrice))safe.originalPrice=p.originalPrice;
   if(integer(p.sortOrder))safe.sortOrder=p.sortOrder;
