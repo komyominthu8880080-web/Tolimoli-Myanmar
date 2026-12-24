@@ -12,7 +12,7 @@ const enc=new TextEncoder(), hex=x=>Array.from(x,v=>v.toString(16).padStart(2,'0
 const hash=async x=>hex(new Uint8Array(await crypto.subtle.digest('SHA-256',enc.encode(x))));
 const textOK=x=>typeof x==='string'&&x.startsWith('TEST ONLY ')&&x===x.trim()&&x.length>=11&&x.length<=500&&!/[\p{Cc}\u202A-\u202E\u2066-\u2069]/u.test(x)&&!/(?:https?:|www\.|mailto:|@|[a-z0-9-]+\.(?:com|net|org|app|io)|(?:\p{Nd}[\s().+_-]*){7,})/iu.test(x.normalize('NFKC'));
 // This exact test scope check cannot pass on the Live DB, even if schema accidentally applied.
-const release=`(SELECT count(*) FROM bo_scope)=1 AND EXISTS(SELECT 1 FROM bo_scope WHERE marker='${QA_SCOPE}') AND EXISTS(SELECT 1 FROM bo_release_gate g JOIN bo_opening_receipt r ON r.singleton=1 AND r.source_sha=g.source_sha WHERE g.singleton=1 AND g.phase='active' AND g.archive_verified=1 AND g.writer_fence_verified=1 AND json_array_length(r.counts)>0 AND (SELECT COUNT(*) FROM bo_opening_movements)=json_array_length(r.counts))`;
+export const qaCommunityReleaseSQL=`(SELECT count(*) FROM bo_scope)=1 AND EXISTS(SELECT 1 FROM bo_scope WHERE marker='${QA_SCOPE}') AND EXISTS(SELECT 1 FROM bo_release_gate g JOIN bo_opening_receipt r ON r.singleton=1 AND r.source_sha=g.source_sha WHERE g.singleton=1 AND g.phase='active' AND g.archive_verified=1 AND g.writer_fence_verified=1 AND json_array_length(r.counts)>0 AND (SELECT COUNT(*) FROM bo_opening_movements)=json_array_length(r.counts))`;
 const gate=`EXISTS(SELECT 1 FROM qa_comm_config WHERE singleton=1 AND enabled=1 AND policy='${CONSENT}')`;
 const actor=`EXISTS(SELECT 1 FROM qa_comm_acl WHERE uid=NEW.uid AND role=NEW.role AND active=1)`;
 const member=(uid)=>`EXISTS(SELECT 1 FROM qa_comm_members WHERE uid=${uid} AND active=1 AND banned=0 AND consent='${CONSENT}')`;
@@ -34,8 +34,8 @@ export const qaCommunitySchema=[
  `CREATE TABLE qa_comm_reports(post_id TEXT NOT NULL REFERENCES qa_comm_posts(post_id),uid TEXT NOT NULL REFERENCES qa_comm_members(uid),reason TEXT NOT NULL CHECK(reason IN('privacy','abuse','other')),at INTEGER NOT NULL,PRIMARY KEY(post_id,uid))`,
  `CREATE TABLE qa_comm_receipts(uid TEXT NOT NULL,role TEXT NOT NULL CHECK(role IN('owner','shopper')),op TEXT NOT NULL,action TEXT NOT NULL CHECK(action IN('configure','invite','join','leave','submit','moderate','ban','report')),fingerprint TEXT NOT NULL,payload TEXT CHECK(payload IS NULL OR json_valid(payload)),result TEXT NOT NULL DEFAULT '{}' CHECK(json_valid(result)),at INTEGER NOT NULL,PRIMARY KEY(uid,op))`,
  `CREATE TRIGGER qa_comm_receipt_guard BEFORE INSERT ON qa_comm_receipts BEGIN
- ${ensure(release,'release_inactive')}${ensure(actor,'actor_inactive')}
- ${ensure("NEW.action='configure' OR "+gate,'community_inactive')}
+ ${ensure(qaCommunityReleaseSQL,'release_inactive')}${ensure(actor,'actor_inactive')}
+ ${ensure("NEW.action IN('configure','leave') OR "+gate,'community_inactive')}
  ${ensure("(NEW.role='owner' AND NEW.action IN('configure','invite','moderate','ban')) OR (NEW.role='shopper' AND NEW.action IN('join','leave','submit','report'))",'actor_inactive')}
  END`,
  action('configure',`
@@ -92,7 +92,7 @@ export const qaCommunitySchema=[
  `)
 ];
 async function ready(db,actor){
- const row=await db.prepare(`SELECT 1 ready WHERE (${release}) AND EXISTS(SELECT 1 FROM qa_comm_acl WHERE uid=? AND role=? AND active=1)`).bind(actor.uid,actor.role).first();return row?.ready===1;
+ const row=await db.prepare(`SELECT 1 ready WHERE (${qaCommunityReleaseSQL}) AND EXISTS(SELECT 1 FROM qa_comm_acl WHERE uid=? AND role=? AND active=1)`).bind(actor.uid,actor.role).first();return row?.ready===1;
 }
 async function isEnabled(db){return (await db.prepare(`SELECT 1 enabled WHERE ${gate}`).first())?.enabled===1;}
 // Only call after the existing rehearsal HTTP wrapper has verified the Test Firebase bearer and role.
@@ -107,11 +107,12 @@ export async function qaCommunity({db,actor,command:c,enabled=false,now=Date.now
   if(c.type==='config'&&owner&&exact(c,['type'])){
    const r=await db.prepare('SELECT enabled,version,policy FROM qa_comm_config WHERE singleton=1').first();return r?O(r):F(503,'community_unavailable');
   }
-  if(c.type!=='configure'&&!await isEnabled(db))return F(503,'community_unavailable');
+  if(!['configure','leave','status'].includes(c.type)&&!await isEnabled(db))return F(503,'community_unavailable');
   if(c.type==='status'&&!owner&&exact(c,['type'])){
    const m=await db.prepare(`SELECT alias,active,banned,consent FROM qa_comm_members WHERE uid=?`).bind(actor.uid).first();
-   if(!await ready(db,actor)||!await isEnabled(db))return F(503,'community_unavailable');
-   const joined=m?.active===1&&m.banned===0&&m.consent===CONSENT;return O({member:joined,banned:m?.banned===1,policy:CONSENT,...(joined?{alias:m.alias}:{})});
+   if(!await ready(db,actor))return F(503,'community_unavailable');
+   const enabledNow=await isEnabled(db);
+   const joined=m?.active===1&&m.banned===0&&m.consent===CONSENT;return O({member:joined,enabled:enabledNow,banned:m?.banned===1,policy:CONSENT,...(joined?{alias:m.alias}:{})});
   }
   if(['feed','my_posts','moderation'].includes(c.type)){
    if(!exact(c,['type','after','limit'])||!versionOK(c.after)||!Number.isInteger(c.limit)||c.limit<1||c.limit>50)return F(400,'invalid_request');

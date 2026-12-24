@@ -25,11 +25,11 @@ function renderRows(el,rows,kind,append){if(!append)el.replaceChildren();if(!row
 function askConfirm(message,c){confirmCommand=c;$('confirm-text').textContent=message;show('moderation-confirm',true);$('moderation-confirm').scrollIntoView({block:'nearest'})}
 async function list(kind,append=false,e=epoch){const command={type:({queue:'moderation',feed:'feed',mine:'my_posts'})[kind],after:append?pages[kind]??0:0,limit:30};const r=await req('command',command,e);if(!r.ok)throw Error(r.code||'not_available');renderRows($(kind),r.rows,kind,append);pages[kind]=r.next;show(kind+'-more',r.next!==null)}
 async function refresh(message=''){
- const e=epoch,before=current;show('migration',false);show('settings',false);show('moderator',false);show('join',false);show('member',false);
+ const e=epoch,before=current;show('migration',false);show('settings',false);show('moderator',false);show('join',false);show('member',false);show('active-chat',false);
  try{const id=await req('identity',{},e);if(!id.ok||id.role!==mode||id.binding!==before?.binding){await logout('ဤ TEST အကောင့်ကို အတည်မပြုနိုင်ပါ။');return}
  if(!id.migrated){if(mode==='owner'){show('migration',true);status(message||'TEST-only setup လိုအပ်ပါသည်။')}else status('TEST Group Chat မဖွင့်ရသေးပါ။');return}
  if(mode==='owner'){const c=await req('command',{type:'config'},e);if(!c.ok)throw Error(c.code);settings=c;show('settings',true);$('gate').textContent=c.enabled===1?'TEST Group Chat ဖွင့်ထားပါသည်။':'TEST Group Chat ပိတ်ထားပါသည်။';$('toggle').textContent=c.enabled===1?'TEST Group Chat ပိတ်မည်':'TEST Group Chat ဖွင့်မည်';if(c.enabled===1){show('moderator',true);await list('queue',false,e)}}
- else{const st=await req('command',{type:'status'},e);if(!st.ok){status('TEST Group Chat မရနိုင်သေးပါ။');return}if(st.banned){status('Group Chat ဝင်ခွင့် မရရှိပါ။');return}if(!st.member){show('join',true);status(message||'TEST ဖိတ်ကြားချက်နှင့် သဘောတူညီချက် လိုပါသည်။');return}$('alias').textContent=st.alias;show('member',true);await Promise.all([list('feed',false,e),list('mine',false,e)])}
+ else{const st=await req('command',{type:'status'},e);if(!st.ok){status('TEST Group Chat မရနိုင်သေးပါ။');return}if(st.banned){status('Group Chat ဝင်ခွင့် မရရှိပါ။');return}if(!st.member){show('join',st.enabled===true);status(message||(st.enabled===true?'TEST ဖိတ်ကြားချက်နှင့် သဘောတူညီချက် လိုပါသည်။':'TEST Group Chat ပိတ်ထားပါသည်။'));return}$('alias').textContent=st.alias;show('member',true);show('leave-confirm',false);if(st.enabled!==true){$('feed').replaceChildren();$('mine').replaceChildren();status(message||'TEST Group Chat ပိတ်ထားပါသည်။ သင် အဖွဲ့မှ ထွက်နိုင်ပါသည်။');return}show('active-chat',true);await Promise.all([list('feed',false,e),list('mine',false,e)])}
  status(message||'TEST အကောင့် အတည်ပြုပြီးပါပြီ။');
  }catch{if(e===epoch)status('TEST လုပ်ဆောင်ချက် မရနိုင်သေးပါ။ ပြန်ကြည့်ပါ။')}
 }
@@ -42,9 +42,9 @@ async function login(provider,credential){
 }
 async function run(command,path='command'){
  if(busy||!current)return;if(pending&&JSON.stringify(pending.body)!==JSON.stringify(command)){status('ယခင် TEST တောင်းဆိုမှုကို အရင်ထပ်စစ်ပါ။');return}
- pending={body:command,path};disableActions(true);try{const r=await req(path,command);if(!r.ok){if(!['community_unconfirmed_retry_same_id','test_unconfirmed','migration_unconfirmed','community_unconfirmed'].includes(r.code))pending=null;status('TEST လုပ်ဆောင်ချက် မအောင်မြင်ပါ။ '+(r.code||''));return}
+ pending={body:command,path};disableActions(true);try{const r=await req(path,command);if(!r.ok){if(!['community_unconfirmed_retry_same_id','test_unconfirmed','migration_unconfirmed','community_unconfirmed'].includes(r.code))pending=null;status('TEST လုပ်ဆောင်ချက် မအောင်မြင်ပါ။ '+(r.code||''));$('status').scrollIntoView({block:'nearest'});return}
  pending=null;show('moderation-confirm',false);show('leave-confirm',false);let message='TEST လုပ်ဆောင်ချက် ပြီးပါပြီ။';if(command.type==='invite'){show('token-card',true);$('invite-result').value=command.token;message='TEST ဖိတ်ကြားချက် ဖန်တီးပြီးပါပြီ။ ပြင်ပသို့ မပို့ပါ။'}
- if(command.type==='submit'){$('post').value='';message='Admin အတည်ပြုရန် စာပို့ပြီးပါပြီ။'}if(command.type==='join'){$('invite').value='';$('consent').checked=false}if(command.type==='leave'){$('post').value='';$('invite').value='';$('consent').checked=false}await refresh(message);
+ if(command.type==='submit'){$('post').value='';message='Admin အတည်ပြုရန် စာပို့ပြီးပါပြီ။'}if(command.type==='join'){$('invite').value='';$('consent').checked=false}if(command.type==='leave'){$('post').value='';$('invite').value='';$('consent').checked=false;$('feed').replaceChildren();$('mine').replaceChildren();message='TEST Group Chat မှ ထွက်ပြီး သင့်စာများ ဖယ်ရှားပြီးပါပြီ။'}await refresh(message);
  }catch{status('Network မပြည့်စုံပါ။ မူလ TEST တောင်းဆိုမှုကို ထပ်စစ်ပါ။')}finally{disableActions(false)}
 }
 if(ORIGIN!==location.origin||!['owner','shopper'].includes(mode)){status('TEST origin မဟုတ်ပါ။');}
