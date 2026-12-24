@@ -14,6 +14,7 @@ import {validateProof} from './payment-proof.mjs';
 import {publicCatalog,ownedReceipt,publicPolicy,publicNews} from './storefront-read.mjs';
 import {boundedAdmin} from './bounded-admin.mjs';
 import {variantTopologyPolicy} from './variant-topology.mjs';
+import {generalPolicy} from './variant-topology-general.mjs';
 const PROJECT='tolimoli-myanmar',UID=/^[A-Za-z0-9_-]{1,128}$/,KEY=/^[A-Za-z0-9_-]{30,100}$/,ID=/^ORD-\d{8}-[A-Za-z0-9_-]{16,32}$/,GUEST=/^[a-f0-9]{64}$/;
 const COOKIE='__Host-tlm_guest', GUEST_TTL=7*86400000;
 const headers={'Cache-Control':'private, no-store, max-age=0','X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer'};
@@ -112,7 +113,7 @@ export async function businessHttp({request,env,waitUntil},{transport=fetch,cloc
   if(url.pathname.endsWith('/identity')){if(!exact(c,[])||actor.role!=='shopper')return error(403,'shopper_required');return out(200,{ok:true,binding:await hash(BUSINESS_SCOPE+':'+actor.uid)});}
   if(url.pathname.endsWith('/admin')){
    if(actor.role!=='owner')return error(403,'owner_required');
-   return publicResult(await boundedAdmin({db,origin:BUSINESS_ORIGIN,mode:'production-candidate',actor,command:c,now,variantPolicy:variantTopologyPolicy(env,actor)}));
+   return publicResult(await boundedAdmin({db,origin:BUSINESS_ORIGIN,mode:'production-candidate',actor,command:c,now,variantPolicy:variantTopologyPolicy(env,actor),generalVariantPolicy:generalPolicy(env,actor)}));
   }
   if(actor.role!=='shopper')return error(403,'shopper_required');
   if(env.BUSINESS_UI_READY==='1'&&['/api/business/quote','/api/business/checkout'].includes(url.pathname)&&c.pricing?.payment!=='COD'){
@@ -136,3 +137,4 @@ export async function businessHttp({request,env,waitUntil},{transport=fetch,cloc
   const result=await boundedCheckout({db,origin:BUSINESS_ORIGIN,mode:'production-candidate',actor,command:c,now});if(result.orderId===c.id)queueNotify('order',c.id,result);return publicResult(result);
  }catch(e){return error(503,'request_unconfirmed');}
 }
+
