@@ -58,13 +58,25 @@ check(!(await call(owner,write('moderate',{post:sent2.post,version:0,decision:'r
 check((await call(b,write('report',{post:sent2.post,reason:'privacy'}),later)).ok,'report privacy issue');
 const reported=(await call(owner,{...page,type:'moderation'},later)).rows.find(x=>x.id===sent2.post);
 check(reported.reports===1,'report visible, identity hidden');
+const pendingCleanup=await call(b,write('submit',{text:'Pending cleanup'}),later),publishedCleanup=await call(b,write('submit',{text:'Published cleanup'}),later);
+check(pendingCleanup.ok&&publishedCleanup.ok,'privacy cleanup fixtures entered');
+check((await call(owner,write('moderate',{post:publishedCleanup.post,version:0,decision:'approved'}),later)).ok,'cleanup approved before OFF');
 check((await call(owner,write('configure',{enabled:false,version:3}),later)).ok,'owner OFF again');
+check((await call(owner,write('moderate',{post:pendingCleanup.post,version:0,decision:'approved'}),later)).code==='community_inactive','OFF blocks publication');
+check(!(await call(b,write('moderate',{post:pendingCleanup.post,version:0,decision:'rejected'}),later)).ok,'shopper cannot reject');
+const reject=write('moderate',{post:pendingCleanup.post,version:0,decision:'rejected'});check((await call(owner,reject,later)).ok,'OFF owner reject');
+check((await call(owner,reject,later)).replayed,'OFF rejection idempotent');
+check((await call(owner,write('moderate',{post:publishedCleanup.post,version:1,decision:'removed'}),later)).ok,'OFF owner remove');
+for(const p of [pendingCleanup,publishedCleanup])check(dbRaw.prepare('SELECT text FROM bo_community_posts WHERE post_id=?').get(p.post).text==='[removed]','OFF cleanup scrubs text');
 check((await call(owner,write('ban',{post:sent2.post,version:1}),later)).ok,'ban works OFF');
 check((await call(a,{type:'status'},later)).banned,'ban state');
 check(dbRaw.prepare("SELECT text FROM bo_community_posts WHERE post_id=?").get(sent2.post).text==='[removed]','ban scrubs text');
 check(!(await call(a,write('request'),later+86400001)).ok,'banned account cannot request');
+check((await call(owner,write('configure',{enabled:true,version:4}),later)).ok,'OFF cleanup preserves ON toggle');
+check((await call(b,page,later)).rows.length===0,'reopened feed cannot resurrect rejected/removed text');
+check((await call(owner,write('configure',{enabled:false,version:5}),later)).ok,'restore OFF');
 dbRaw.exec("UPDATE bo_release_gate SET phase='frozen'");
-check(!(await call(owner,write('configure',{enabled:true,version:4}),later)).ok,'frozen release blocks mutation');
+check(!(await call(owner,write('configure',{enabled:true,version:6}),later)).ok,'frozen release blocks mutation');
 
 const ownerUid='owner',now=1000000000000;
 dbRaw.exec("UPDATE bo_release_gate SET phase='active';CREATE TABLE bo_member_identities(uid TEXT PRIMARY KEY,member_code TEXT,verified INTEGER);");
