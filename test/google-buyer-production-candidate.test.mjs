@@ -101,3 +101,31 @@ test('existing mapped Firebase UID or reserved Google business identity cannot a
  for(const id of [buyer,namespaced]){const f=fixture();f.sql.prepare('INSERT INTO bo_member_identities VALUES(?,?,1)').run(id,'M1');
  assert.equal((await f.request('identity',{},f.token())).status,401);assert.equal((await f.request('member',{type:'self'},f.token())).status,401);assert.equal(JSON.parse(f.sql.prepare("SELECT body FROM bo_documents WHERE kind='member'").get().body).walletCredit,2000);}
 });
+
+test('combined Group feature preserves independent gates and isolates Google from prior password membership',async()=>{
+ const {communitySchema,COMMUNITY_POLICY}=await import('../server/business/community.mjs');
+ const f=fixture({enabled:false});for(const q of communitySchema)f.sql.exec(q);
+ const pw=f.token(buyer,'password'),go=f.token(buyer),ow=f.token(owner,'password');
+ let serial=0;const write=(type,extra={})=>({type,op:'OP-'+String(++serial).padStart(32,'0'),...extra});
+ const call=(auth,c)=>f.request('community',c,auth);
+ assert.equal((await call(pw,{type:'status'})).status,404);
+ f.env.BUSINESS_COMMUNITY_READY='1';
+ assert.equal((await call(go,{type:'status'})).status,401);
+ const before=await call(pw,{type:'status'});assert.equal((await before.json()).enabled,false);
+ assert.equal((await call(ow,write('configure',{enabled:true,version:0}))).status,200);
+ assert.equal((await call(pw,write('request'))).status,200);
+ const queue=await call(ow,{type:'requests'}),requests=(await queue.json()).rows;assert.equal(requests.length,1);
+ assert.equal((await call(ow,write('invite',{request:requests[0].id}))).status,200);
+ assert.equal((await call(pw,write('join',{consent:COMMUNITY_POLICY}))).status,200);
+ const accepted=await call(pw,{type:'status'});assert.equal((await accepted.json()).member,true);
+ f.env.BUSINESS_GOOGLE_BUYER_ENABLED='1';
+ const separately=await call(go,{type:'status'});const separateStatus=await separately.json();
+ assert.equal(separateStatus.member,false);assert.equal(separateStatus.request,null);
+ assert.equal((await call(go,{type:'feed',after:0,limit:10})).status,403);
+ assert.equal((await call(go,write('join',{consent:COMMUNITY_POLICY}))).status,403);
+ assert.equal((await call(go,write('request'))).status,200);
+ const newQueue=await call(ow,{type:'requests'}),rows=(await newQueue.json()).rows;assert.equal(rows.length,1);assert.notEqual(rows[0].id,requests[0].id);
+ assert.equal(f.sql.prepare('SELECT count(*) n FROM bo_community_members WHERE uid=?').get(namespaced).n,0);
+ f.env.BUSINESS_COMMUNITY_READY='0';assert.equal((await call(go,{type:'status'})).status,404);
+ assert.equal((await f.request('identity',{},go)).status,200);
+});

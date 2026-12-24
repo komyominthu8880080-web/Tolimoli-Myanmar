@@ -4,6 +4,7 @@ import {notificationSchema} from './notification-schema.mjs';
 import {freeChatMedia,chatMediaSchema} from './free-chat-media.mjs';
 import {boundedPrivateChat} from './bounded-private-chat.mjs';
 import {chatSchema} from './chat-schema.mjs';
+import {community} from './community.mjs';
 import {zeroStockSchema,checkoutEnabled} from './zero-stock-opening.mjs';
 import {memberEnrollment,memberEnrollmentSchema} from './member-enrollment.mjs';
 // Production-shaped HTTP boundary. Routes are not mounted in root Pages yet.
@@ -70,9 +71,10 @@ export async function businessHttp({request,env,waitUntil},{transport=fetch,cloc
  if(url.origin!==BUSINESS_ORIGIN||url.search||request.method!=='POST'||!sameOrigin(request)||!config(env))return error(404,'unavailable');
  // Notification attempts never hold up, fail or replay a committed business operation.
  const queueNotify=(kind,id,result)=>{if(env.BUSINESS_UI_READY==='1'&&env.BUSINESS_TELEGRAM_AUTODISPATCH==='1'&&typeof waitUntil==='function'&&result?.ok&&id){try{waitUntil(dispatchCommittedNotification({db,kind,id,env,transport,now}).catch(()=>{}));}catch{}}};
- const allowed=['/api/business/guest','/api/business/identity','/api/business/quote','/api/business/checkout','/api/business/recover','/api/business/admin','/api/business/payment-proof','/api/business/catalog','/api/business/receipt','/api/business/policy','/api/business/member','/api/business/chat','/api/business/chat-media','/api/business/notifications','/api/business/news','/api/business/browse','/api/business/delivery-info'];
+ const allowed=['/api/business/guest','/api/business/identity','/api/business/quote','/api/business/checkout','/api/business/recover','/api/business/admin','/api/business/payment-proof','/api/business/catalog','/api/business/receipt','/api/business/policy','/api/business/member','/api/business/chat','/api/business/chat-media','/api/business/notifications','/api/business/news','/api/business/browse','/api/business/delivery-info','/api/business/community'];
  if(!allowed.includes(url.pathname))return error(404,'unavailable');
  try{
+  if(url.pathname.endsWith('/community')&&env.BUSINESS_COMMUNITY_READY!=='1')return error(404,'unavailable');
   if(!await releaseActive(db))return error(503,'release_not_active');
   if(['/api/business/catalog','/api/business/policy','/api/business/quote','/api/business/checkout','/api/business/guest'].includes(url.pathname)&&!await checkoutEnabled(db))return error(503,'physical_recount_required');
   // Separate, read-only catalog during physical count. No guest, order, quote,
@@ -113,7 +115,8 @@ export async function businessHttp({request,env,waitUntil},{transport=fetch,cloc
   // New self-registered shoppers must prove email ownership before private messaging.
   // Existing owner-verified member bindings and owner access remain unchanged.
   if(['/api/business/chat','/api/business/chat-media'].includes(url.pathname)&&actor.role==='shopper'&&!actor.uid.startsWith('guest_')&&!actor.memberOwnershipVerified&&!actor.emailVerified)return error(403,'email_verification_required');
-  const c=await body(request,url.pathname.endsWith('/checkout')?1100000:url.pathname.endsWith('/chat-media')?5700000:150000);
+  const c=await body(request,url.pathname.endsWith('/community')?4096:url.pathname.endsWith('/checkout')?1100000:url.pathname.endsWith('/chat-media')?5700000:150000);
+  if(url.pathname.endsWith('/community'))return publicResult(await community({db,actor,command:c,enabled:env.BUSINESS_COMMUNITY_READY==='1',now}));
   if(url.pathname.endsWith('/notifications'))return publicResult(await ownerNotifications({db,actor,command:c,env,transport,now}));
   if(url.pathname.endsWith('/chat-media')){const r=await freeChatMedia({db,actor,command:c,now});if(actor.role==='shopper'&&c.type==='chat_media_send'&&r.id===c.id)queueNotify('chat',c.id,r);return publicResult(r);}
   if(url.pathname.endsWith('/chat')){const r=await boundedPrivateChat({db,actor,command:c,now});if(actor.role==='shopper'&&c.type==='chat_send'&&r.id===c.id)queueNotify('chat',c.id,r);return publicResult(r);}
