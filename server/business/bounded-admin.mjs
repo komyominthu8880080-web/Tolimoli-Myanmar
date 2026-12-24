@@ -1,3 +1,4 @@
+import {reviewRestrictedVariant,planRestrictedVariant,restrictedVariantEnabled,restrictedVariantErrorCodes} from './restricted-variant-preview.mjs';
 import {dashboardSummary} from './dashboard-summary.mjs';
 import {buildLegacyAction,legacyOrderView} from './bounded-legacy-orders.mjs';
 import {isPrepaidOnly} from './payment-policy.mjs';
@@ -283,10 +284,13 @@ async function build(db,c,now){
  }else require(false,'unknown_command');
  return {plan,result};
 }
-export async function boundedAdmin({db,origin,mode,actor,command:c,now=Date.now()}){
+export async function boundedAdmin({db,origin,mode,actor,command:c,now=Date.now(),restrictedVariantPreviewEnabled=false}){
  if(origin!==BUSINESS_ORIGIN||mode!=='production-candidate'||!assertActor(actor,'owner')||!sid(actor.uid)||!obj(c))return no(403,'owner_required');
  try{
   if(!await releaseActive(db))return no(503,'release_not_active');
+  const restricted=c.type==='variant_topology_review'||c.type==='variant_topology_convert';
+  if(restricted&&!restrictedVariantEnabled(actor,restrictedVariantPreviewEnabled))return no(403,'restricted_variant_preview_disabled');
+  if(c.type==='variant_topology_review')return reviewRestrictedVariant({db,actor,enabled:restrictedVariantPreviewEnabled,command:c});
   if(c.type==='operation_recover'){
    if(!exact(c,['type','id'])||!/^OP-[a-f0-9]{32}$/.test(c.id))return no(400,'invalid_command');
    const row=await db.prepare('SELECT uid,result FROM bo_admin_receipts WHERE id=?').bind(c.id).first();
@@ -471,11 +475,11 @@ export async function boundedAdmin({db,origin,mode,actor,command:c,now=Date.now(
    return {ok:true,status:200,...JSON.parse(row.result),events:movements.results.map(x=>({...x,delta:x.after-x.before})),replayed:true};
   };
   const old=await prior();if(old)return recover(old);
-  const {plan,result}=await build(db,c,now);
+  const {plan,result}=restricted?await planRestrictedVariant({db,actor,enabled:restrictedVariantPreviewEnabled,command:c}):await build(db,c,now);
   try{
    const r=await db.prepare('INSERT INTO bo_admin_receipts VALUES(?,?,?,?,?,?)').bind(c.id,actor.uid,intent,JSON.stringify(plan),JSON.stringify(result),now).run();
    if(r.success!==true)throw Error('write_unconfirmed');
    const stored=await prior();if(!stored)return no(503,'write_not_confirmed_retry_same_key');const saved=await recover(stored);return {...saved,replayed:false};
-  }catch(e){const saved=await prior();if(saved)return recover(saved);const m=String(e.message??'').match(/\b(stock_changed|catalog_or_finance_changed|order_changed|legacy_order_changed|legacy_review_required|payment_reference_reused|request_id_reused|quote_changed|duplicate_or_missing_sku)\b/);return m?no(409,m[1]):no(503,'write_not_confirmed_retry_same_key');}
+  }catch(e){const saved=await prior();if(saved)return recover(saved);const restrictedCode=restricted&&restrictedVariantErrorCodes.find(k=>String(e.message??'').includes(k));if(restrictedCode)return no(409,restrictedCode);const m=String(e.message??'').match(/\b(stock_changed|catalog_or_finance_changed|order_changed|legacy_order_changed|legacy_review_required|payment_reference_reused|request_id_reused|quote_changed|duplicate_or_missing_sku)\b/);return m?no(409,m[1]):no(503,'write_not_confirmed_retry_same_key');}
  }catch(e){const code=String(e?.message??'');return /^[a-z_]{3,70}$/.test(code)?no(409,code):no(503,'admin_not_confirmed');}
 }
