@@ -16,7 +16,7 @@ This is a separate candidate from PR #30, not a production rollout. Uses the exi
 
 ## Release gates (all OFF/unset in this candidate)
 1. Review full policy, staff moderation process, retention period, handling abuse and privacy requests, and separate hosted synthetic end-to-end validation (including actual UI). Request references are not secrets.
-2. Review namespace migration, verify backup/scope and D1 compatibility; only apply the explicit exported `communitySchema` in an owner-authorized atomic migration. **It is not part of normal boundarySchema and is never run by HTTP.** Never apply automatically to Live. Schema initializes enabled=0.
+2. Review [the additive migration plan and operator checklist](GROUP-CHAT-MIGRATION-PREVIEW.md), backup/scope/fence and D1 compatibility; only apply the exact reviewed plan in a separately owner-authorized atomic migration. **It is not part of normal boundarySchema and is never run by HTTP.** Never apply automatically to Live. Schema initializes enabled=0.
 3. Verify `BUSINESS_COMMUNITY_READY=1` explicitly on authorized release environment and `profile.community=true` on separately approved frontend release. Neither is enabled in this branch. The UI remains absent and endpoint returns unavailable when disabled. Only owner may change the operational ON/OFF setting after those release gates.
 4. Test with distinct synthetic shopper accounts, provider identities, and owner. Existing TEST-only rehearsal is not equivalent to production identity. No live Firebase/D1 writes or actual chat data creation were performed.
 
