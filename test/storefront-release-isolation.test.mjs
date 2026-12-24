@@ -50,3 +50,12 @@ test('ordinary approved static pages still reach deployment; test scripts never 
  assert.equal((await f.call(BUSINESS_ORIGIN,'/test/storefront-release-isolation.test.mjs')).status,404);
  assert.equal(f.downstream(),4);
 });
+
+test('combined customer feature gates remain dormant, wheel has no live route, and only safe module source is served',async()=>{
+ assert.equal(profile.googleAuth.enabled,false);assert.equal(profile.community,undefined);assert.equal(profile.promotionPreview,undefined);
+ const f=fixture();
+ for(const p of ['/api/business/lucky-wheel','/api/business/promotion-wheel','/api/business/campaign-wheel','/api/business/wheel-draw','/api/business/wheel-redeem'])assert.ok([410,404].includes((await f.call(BUSINESS_ORIGIN,p,'POST')).status));
+ assert.equal(f.downstream(),0);
+ assert.equal((await f.call(BUSINESS_ORIGIN,'/client/promotion-wheel-preview.mjs')).status,200);assert.equal(f.downstream(),1);
+ const client=await read('client/promotion-wheel-preview.mjs');assert.doesNotMatch(client,/\/api\/|\blocalStorage\b|\bsessionStorage\b|\bfetch\b|\brandomUUID\b/);
+});

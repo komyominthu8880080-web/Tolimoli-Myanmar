@@ -1,4 +1,5 @@
 import {profile} from './profile.mjs';
+import {mountPromotionPreview} from '../client/promotion-wheel-preview.mjs';
 import {communityPanel} from '../client/community-ui.mjs';
 import {installPrivateChatUi} from '../client/existing-chat-ui.mjs';
 import {installProductUi} from '../client/existing-product-ui.mjs';
@@ -449,7 +450,7 @@ async function refreshDiscounts(){
  const e=epoch,t=token,load=++discountsLoading;discountsRoot.replaceChildren();add(discountsRoot,'p','Discounts ဖတ်နေပါသည်။');
  let after='',coupons=[],vip;
  do{const r=await call({type:'discount_policy_view',after});if(e!==epoch||t!==token||load!==discountsLoading)return;if(!r.vip||!Array.isArray(r.coupons))throw Error('settings_unconfirmed');if(vip&&JSON.stringify(vip)!==JSON.stringify(r.vip))throw Error('settings_changed');vip=r.vip;coupons.push(...r.coupons);after=r.next;if(coupons.length>1000)throw Error('coupon_limit');}while(after);
- discountsRoot.replaceChildren();add(discountsRoot,'h4','ရှိပြီးသား ကူပွန်များနှင့် VIP Settings');const wheelState=add(discountsRoot,'p','Lucky Wheel · Live မဖွင့်ရသေးပါ။ ဆုတန်ဖိုး၊ အသုံးပြုနိုင်မှုနှင့် ဘတ်ဂျက် အတည်ပြုပြီးမှ ဖွင့်နိုင်ပါမည်။');wheelState.id='luckyWheelReleaseState';add(discountsRoot,'p','ကူပွန် အသုံးပြုပြီး အရေအတွက်၊ Wallet နှင့် Points လက်ကျန်ကို ပြင်မည် မဟုတ်ပါ။');
+ discountsRoot.replaceChildren();add(discountsRoot,'h4','ရှိပြီးသား ကူပွန်များနှင့် VIP Settings');const wheelState=add(discountsRoot,'p','Lucky Wheel · Live မဖွင့်ရသေးပါ။ ဆုတန်ဖိုး၊ အသုံးပြုနိုင်မှုနှင့် ဘတ်ဂျက် အတည်ပြုပြီးမှ ဖွင့်နိုင်ပါမည်။');wheelState.id='luckyWheelReleaseState';if(!test&&profile.promotionPreview===true&&adminReady&&verifiedOwner)mountPromotionPreview(discountsRoot,{isCurrent:()=>!test&&profile.promotionPreview===true&&adminReady&&verifiedOwner&&e===epoch&&t===token&&load===discountsLoading});add(discountsRoot,'p','ကူပွန် အသုံးပြုပြီး အရေအတွက်၊ Wallet နှင့် Points လက်ကျန်ကို ပြင်မည် မဟုတ်ပါ။');
  let busy=false;
  const save=async(b,command,message)=>{
   if(busy||!adminReady||e!==epoch||t!==token||!window.confirm(message))return;
