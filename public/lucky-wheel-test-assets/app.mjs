@@ -8,7 +8,7 @@ const messages={qa_wheel_off:'OFF ဖြစ်နေပါသည်။ ယခင
 const friendly=e=>messages[e?.message]??'TEST လုပ်ဆောင်ချက် မအတည်ပြုနိုင်သေးပါ။ ပြန်စစ်ပါ။';
 async function request(path,body={},expectedEpoch=sessionEpoch){
  if(!token||origin!==location.origin||expectedEpoch!==sessionEpoch)throw Error('qa_wheel_test_account_required');
- const r=await fetch('/api/lucky-wheel-test/'+path,{method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},credentials:'omit',cache:'no-store',body:JSON.stringify(body)});
+ const r=await fetch('/api/lucky-wheel-test/'+path,{method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},credentials:'omit',cache:'no-store',signal:AbortSignal.timeout(15000),body:JSON.stringify(body)});
  const x=await r.json();if(expectedEpoch!==sessionEpoch)throw Error('qa_wheel_test_account_required');
  if(!r.ok||x.ok!==true||x.testOnly!==true||x.simulation!==true)throw Error(x.code??'qa_wheel_unconfirmed');return x;
 }
@@ -29,23 +29,39 @@ function renderShopper(s){
  set('draw',!busy&&s.enabled&&!grant);set('consume',!busy&&s.enabled&&grant&&!grant.consumedDemoOnly);set('refresh',!busy);
 }
 function renderHistory(rows){const el=$('history');el.replaceChildren();for(const g of rows??[]){if(!safeGrant(g))continue;const a=document.createElement('article'),title=document.createElement('p'),text=document.createElement('p');title.textContent=g.day+' · '+themeLabel(g.theme);text.textContent=g.id+' · '+(g.consumedDemoOnly?'TEST အသုံးပြုပြီး':'TEST သာ၊ တန်ဖိုးမရှိ');a.append(title,text);el.append(a);}}
-async function refresh(){
- const epoch=sessionEpoch;try{
-  if(role==='owner'){renderOwner(await request('owner-status',{},epoch));}
-  else {const s=await request('status',{},epoch),h=await request('history',{},epoch);renderShopper(s);renderHistory(h.rows);}
- }catch(e){if(epoch===sessionEpoch&&token){state=null;say('status',friendly(e));if(role==='owner'){for(const id of ['migrate','configure','enable','disable'])set(id,false);}else{set('draw',false);set('consume',false);}}}
+function lockControls(){
+ const ids=role==='owner'?['migrate','configure','enable','disable','refresh']:['draw','consume','refresh'];
+ for(const id of ids)set(id,false);
+}
+async function refresh(manual=false){
+ if(busy||!token)return false;
+ busy=true;lockControls();
+ const epoch=sessionEpoch;
+ if(manual)say('status','TEST Server အခြေအနေ ပြန်စစ်နေသည်…');
+ try{
+  const s=await request(role==='owner'?'owner-status':'status',{},epoch);
+  const h=role==='shopper'?await request('history',{},epoch):null;
+  if(epoch!==sessionEpoch)return false;
+  busy=false;
+  if(role==='owner')renderOwner(s);else{renderShopper(s);renderHistory(h.rows);}
+  if(manual)say('status','TEST Server အခြေအနေ ပြန်စစ်ပြီးပါပြီ။');
+  return true;
+ }catch(e){
+  if(epoch===sessionEpoch&&token){state=null;say('state','TEST အခြေအနေ မအတည်ပြုနိုင်သေးပါ။');say('status',friendly(e));}
+  return false;
+ }finally{
+  if(epoch===sessionEpoch){busy=false;if(token)set('refresh',true);}
+ }
 }
 async function work(fn){
- if(busy||!token)return;busy=true;const epoch=sessionEpoch;
- if(role==='owner')for(const id of ['migrate','configure','enable','disable','refresh'])set(id,false);
- else for(const id of ['draw','consume','refresh'])set(id,false);
+ if(busy||!token)return;busy=true;const epoch=sessionEpoch;lockControls();
  say('status','TEST Server အတည်ပြုချက် စောင့်နေသည်…');
  try{await fn();if(epoch===sessionEpoch)say('status','TEST လုပ်ဆောင်ချက် အတည်ပြုပြီးပါပြီ။');}
  catch(e){if(epoch===sessionEpoch)say('status',friendly(e));}
- finally{busy=false;if(epoch===sessionEpoch&&token){await refresh();}}
+ finally{if(epoch===sessionEpoch){busy=false;if(token)await refresh();}}
 }
 function reset(){
- sessionEpoch++;token=null;state=null;op=null;$('logout').hidden=true;$(role+'-panel').hidden=true;
+ sessionEpoch++;busy=false;token=null;state=null;op=null;$('logout').hidden=true;$(role+'-panel').hidden=true;
  if(role==='shopper'){renderHistory([]);say('receipt','');set('google',!!auth);}else{ $('email').hidden=false;$('password').hidden=false;set('owner-login',true);$('password').value='';}
 }
 async function logout(){reset();if(auth&&sdk){try{await sdk.signOut(auth);}catch{set('google',false);say('auth-status','Sign out မအတည်ပြုနိုင်ပါ။ TEST tab ကိုပိတ်ပါ။');return;}}say('auth-status','အကောင့်ထွက်ပြီးပါပြီ။');}
@@ -55,7 +71,7 @@ async function establish(path,newToken){
  catch(e){reset();throw e;}
 }
 if(location.origin===origin&&['owner','shopper'].includes(role)){
- $('logout').addEventListener('click',logout);$('refresh').addEventListener('click',refresh);
+ $('logout').addEventListener('click',logout);$('refresh').addEventListener('click',()=>refresh(true));
  addEventListener('pagehide',()=>{sessionEpoch++;token=null;state=null;op=null;if(role==='owner')$('password').value='';});
  if(role==='owner'){
   set('owner-login',true);

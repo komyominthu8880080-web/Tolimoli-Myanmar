@@ -100,10 +100,13 @@ export async function boundedQaWheel({db,origin:callerOrigin,mode,actor,command,
    if(!Number.isSafeInteger(command.expectedVersion)||command.expectedVersion!==config.version)return no(409,'qa_wheel_configuration_changed');
    if(!configure&&command.enabled&&config.configured!==1)return no(409,'qa_wheel_configure_first');
    // Config edits do not turn on a campaign; explicit ON/OFF switch only.
-   const r=await run(db,'UPDATE qa_lucky_wheel_config SET enabled=?,configured=?,max_demo_daily=?,version=version+1,updated_at=?,updated_by=? WHERE singleton=1 AND version=?',
+   // D1 meta.changes includes the audit trigger's insert. Confirm the
+   // conditional UPDATE using its own returned row, not total changes.
+   const changed=await first(db,'UPDATE qa_lucky_wheel_config SET enabled=?,configured=?,max_demo_daily=?,version=version+1,updated_at=?,updated_by=? WHERE singleton=1 AND version=? RETURNING version',
      configure?config.enabled:Number(command.enabled),configure?1:config.configured,configure?command.maxDemoDaily:config.max_demo_daily,now,actor.binding,config.version);
-   if(r?.success!==true||r.meta?.changes!==1)return no(409,'qa_wheel_configuration_changed');
-   return ok({updated:true,version:config.version+1});
+   if(!changed)return no(409,'qa_wheel_configuration_changed');
+   if(changed.version!==config.version+1)return no(503,'qa_wheel_unconfirmed');
+   return ok({updated:true,version:changed.version});
   }
   if(actor.role!=='shopper')return no(403,'qa_wheel_shopper_required');
   const lookup=()=>first(db,readGrantBase+' WHERE g.owner_binding=? AND g.day=?',actor.binding,day);
