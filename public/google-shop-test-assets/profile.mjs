@@ -1,0 +1,1 @@
+export const profile=Object.freeze({"rehearsal":true,"apiKey":"AIzaSyCnXAi9HtugIyYP21yUCE5JkgSAj9EE3MQ","buyerEmail":null,"buyerUid":null,"ownerEmail":null,"ownerUid":null,"googleAuth":{"enabled":true,"projectId":"tolimoli-myanmar-test","authDomain":"tolimoli-myanmar-test.firebaseapp.com","appId":"1:335018722434:web:48aa96dbf87ea83bf0a09b"}});
