@@ -1,6 +1,7 @@
 // Dedicated TEST-only restricted Admin workflow, no other binding or arbitrary SQL.
+import {migrationStatements} from './variant-topology-rehearsal/depth-migration.mjs';
 import {verifiedTestOwner} from './group-migration-rehearsal/test-owner.mjs';
-import {DEDICATED_DB_ID,SOURCE_COMMIT,OWNER,NOW,colors,scenarios,productRows,docs,stockRows,orderRows,fixtureStatements,injectedFault,prep,verifyManifest,protectedChecks,checkResults} from './variant-topology-rehearsal/fixture.mjs';
+import {DEDICATED_DB_ID,SOURCE_COMMIT,OWNER,NOW,colors,scenarios,productRows,docs,stockRows,orderRows,fixtureStatements,injectedFault,prep,verifyManifest,protectedChecks,checkResults,readObjects,schemaHash,expectedSchemaHash} from './variant-topology-rehearsal/fixture.mjs';
 import {boundedAdmin} from './variant-topology-rehearsal/production-source/bounded-admin.mjs';
 import {BUSINESS_ORIGIN,BUSINESS_SCOPE} from './variant-topology-rehearsal/production-source/release-gate.mjs';
 export const TEST_ORIGIN='https://tolimoli-business-rehearsal-20261223.pages.dev';
@@ -48,7 +49,7 @@ async function state(db){
   const positive=count.find(x=>x.variant_key===colors[0].name);
   if(positive?!same(movement,[{receipt_id:positive.receipt_id,product_id:'P1',variant_key:colors[0].name,before_qty:0,after_qty:1,version:1,reason:'physical_sellable_count'}]):movement.length!==0)return {ok:false};
  }
- return {ok:true,empty:false,converted:!!retired,stock:stock.map(s=>{const c=count.find(x=>x.variant_key===s.variant_key);return {name:s.variant_key,qty:s.qty,version:s.version,counted:c?.counted??null,countReceipt:c?.receipt_id??null}}),sku:'SKU-1',metadataVersion:product.version,receipt:retired?.op??null,retired:retired?{qty:retired.old_qty,version:retired.old_version}:null,allCounted:count.length===3,checkout:'OFF',fixture:{products:336,stockRows:423,orders:456},protectedPreserved:true};
+ return {ok:true,empty:false,needsDepthMigration:m.needsDepthMigration===true,converted:!!retired,stock:stock.map(s=>{const c=count.find(x=>x.variant_key===s.variant_key);return {name:s.variant_key,qty:s.qty,version:s.version,counted:c?.counted??null,countReceipt:c?.receipt_id??null}}),sku:'SKU-1',metadataVersion:product.version,receipt:retired?.op??null,retired:retired?{qty:retired.old_qty,version:retired.old_version}:null,allCounted:count.length===3,checkout:'OFF',fixture:{products:336,stockRows:423,orders:456},protectedPreserved:true};
 }
 const statusBody=(s,metrics)=>({ok:true,phase:s.empty?'empty':'ready',...(!s.empty?{...s,rollbackVerified:true}:{}),sourceCommit:SOURCE_COMMIT,metrics});
 async function setup(db){
@@ -59,20 +60,39 @@ async function setup(db){
  try{await batch(db,rows)}catch{}
  const s=await state(db);return s.ok&&!s.empty?{ok:true,s}:{ok:false,code:'qa_setup_unconfirmed'};
 }
+async function migrateDepth(db,clock){
+ const initial=await state(db);
+ if(!initial.ok||initial.empty)return {ok:false,code:'qa_depth_fixture_unconfirmed'};
+ if(!initial.needsDepthMigration)return {ok:true,s:initial,alreadyMigrated:true};
+ if(initial.converted||initial.stock.length!==1||initial.stock[0].name!==''||initial.stock[0].qty!==0||initial.stock[0].version!==1||initial.stock[0].countReceipt)return {ok:false,code:'qa_depth_preconversion_required'};
+ const objs=await readObjects(db);if(await schemaHash(objs)!==expectedSchemaHash)return {ok:false,code:'qa_depth_old_manifest_required'};
+ const at=clock();let faultVerified=false;
+ try{await batch(db,await migrationStatements(objs,at,{fault:true}));}
+ catch(e){faultVerified=String(e?.message??'').includes('qa_variant_depth_evidence_pass');}
+ const rolled=await state(db);
+ if(!faultVerified||!rolled.ok||rolled.empty||!rolled.needsDepthMigration||rolled.converted)return {ok:false,code:'qa_depth_rollback_unconfirmed'};
+ // No user data, no D1 reset. Exact old manifest+fixture conditions run
+ // again INSIDE successful swap batch, not merely in the preflight.
+ try{await batch(db,await migrationStatements(objs,at));}catch{}
+ const after=await state(db);
+ return after.ok&&!after.empty&&!after.needsDepthMigration?{ok:true,s:after,depthRollbackVerified:true}:{ok:false,code:'qa_depth_migration_unconfirmed'};
+}
 export async function variantTopologyTestHttp({request,env},options={}){
  const u=new URL(request.url);if(u.origin!==TEST_ORIGIN||u.search||request.method!=='POST'||request.headers.get('origin')!==TEST_ORIGIN||request.headers.has('sec-fetch-site')&&request.headers.get('sec-fetch-site')!=='same-origin'||!variantTestConfig(env))return fail(404,'test_only_unavailable');
- const action=u.pathname.startsWith(prefix)?u.pathname.slice(prefix.length):'';if(!['status','setup','review','convert','count'].includes(action))return fail(404,'test_only_unavailable');
+ const action=u.pathname.startsWith(prefix)?u.pathname.slice(prefix.length):'';if(!['status','setup','migrate-depth','review','convert','count'].includes(action))return fail(404,'test_only_unavailable');
  if(!await verifiedTestOwner(request,options))return fail(403,'test_owner_required');
  let c;try{c=await body(request);}catch{return fail(400,'invalid_request')}
  const target=Object.hasOwn(scenarios,c?.scenario)?scenarios[c.scenario]:null;
- const valid=action==='status'?exact(c,[]):action==='setup'?exact(c,['ack'])&&c.ack==='TEST ONLY VARIANT TOPOLOGY':action==='review'?exact(c,['scenario'])&&!!target:action==='convert'?exact(c,['scenario','id','metadataVersion','stockVersion','colors','confirmPhysicalCounts','confirmNoHistoricalMapping'])&&!!target&&op(c.id)&&c.metadataVersion===2&&c.stockVersion===1&&same(c.colors,colors)&&c.confirmPhysicalCounts===true&&c.confirmNoHistoricalMapping===true:exact(c,['id','name','counted','expectedVersion'])&&op(c.id)&&colors.some(x=>x.name===c.name&&x.counted===c.counted)&&c.expectedVersion===0;
+ const valid=action==='status'?exact(c,[]):action==='setup'?exact(c,['ack'])&&c.ack==='TEST ONLY VARIANT TOPOLOGY':action==='migrate-depth'?exact(c,['ack'])&&c.ack==='TEST ONLY VARIANT DEPTH MIGRATION':action==='review'?exact(c,['scenario'])&&!!target:action==='convert'?exact(c,['scenario','id','metadataVersion','stockVersion','colors','confirmPhysicalCounts','confirmNoHistoricalMapping'])&&!!target&&op(c.id)&&c.metadataVersion===2&&c.stockVersion===1&&same(c.colors,colors)&&c.confirmPhysicalCounts===true&&c.confirmNoHistoricalMapping===true:exact(c,['id','name','counted','expectedVersion'])&&op(c.id)&&colors.some(x=>x.name===c.name&&x.counted===c.counted)&&c.expectedVersion===0;
  if(!valid)return fail(400,'invalid_request');
  const meter=metered(env.QA_VARIANT_TOPOLOGY_DB),db=meter.db;
  try{
   if(action==='setup'){const r=await setup(db);return r.ok?out(200,statusBody(r.s,meter.metrics)):fail(409,r.code,{metrics:meter.metrics});}
+  if(action==='migrate-depth'){const r=await migrateDepth(db,options.clock??Date.now);return r.ok?out(200,{...statusBody(r.s,meter.metrics),depthRollbackVerified:r.depthRollbackVerified??true,alreadyMigrated:r.alreadyMigrated??false}):fail(409,r.code,{metrics:meter.metrics});}
   const s=await state(db);if(!s.ok)return fail(409,'qa_fixture_conflict',{metrics:meter.metrics});
   if(action==='status')return out(200,statusBody(s,meter.metrics));
   if(s.empty)return fail(409,'qa_setup_required',{metrics:meter.metrics});
+  if(s.needsDepthMigration)return fail(409,'qa_depth_migration_required',{state:s,metrics:meter.metrics});
   if(action==='review'){
    if(target.id==='P1'&&s.converted)return out(200,{ok:true,alreadyConverted:true,state:s,metrics:meter.metrics});
    const r=await admin(db,{type:'variant_topology_review',productId:target.id,expectedSKU:target.sku});

@@ -1,4 +1,5 @@
 // Dedicated synthetic fixture. No live or existing TEST database access.
+import {legacyRestrictedGuardSQL} from './legacy-restricted-guard.mjs';
 import schema from './production-source/schema.mjs';
 import {boundarySchema} from './production-source/boundary-schema.mjs';
 import {restrictedVariantPreviewSchema,restrictedVariantPreviewMarker} from './production-source/restricted-variant-preview.mjs';
@@ -34,7 +35,7 @@ const reviews=[{orderId:'SYN-HIST-1',disposition:'deferred_pending',evidence:'SY
 export const injectedFault=S("UPDATE "+ctl+" SET probe=1 WHERE singleton=1");
 export function fixtureStatements(){return [
  ...DDL.map(x=>S(x)),S("INSERT INTO "+ctl+" VALUES(1,?,?,?,0)",tag,DEDICATED_DB_ID,SOURCE_COMMIT),
- ...[...schema,...boundarySchema,...restrictedVariantPreviewSchema].map(x=>S(x)),
+ ...[...schema,...boundarySchema,...restrictedVariantPreviewSchema.map(x=>x.startsWith('CREATE TRIGGER qa_restricted_variant_guard ')?legacyRestrictedGuardSQL:x)].map(x=>S(x)),
  S("INSERT INTO qa_restricted_variant_scope VALUES(1,?,?)",restrictedVariantPreviewMarker,OWNER),
  S("INSERT INTO bo_scope VALUES(?)",BUSINESS_SCOPE),
  S("INSERT INTO bo_documents SELECT json_extract(value,'$.kind'),json_extract(value,'$.key'),json_extract(value,'$.version'),json_extract(value,'$.body') FROM json_each(?)",JSON.stringify(docs)),
@@ -51,11 +52,18 @@ export const readObjects=async db=>(await db.prepare("SELECT type,name,tbl_name,
 const norm=x=>String(x??'').trim().replace(/;$/,'').replace(/\s+/g,' ');
 export const schemaHash=async objects=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(JSON.stringify(objects.map(x=>[x.type,x.name,x.tbl_name,norm(x.sql)]))))),x=>x.toString(16).padStart(2,'0')).join('');
 export const expectedSchemaHash='e3c9bed58eb23ed9bc4db8994c47fef1c2498479965e1d09e73102cc06a881ef';
+export const expectedMigratedSchemaHash='ad27ff698fec55166345230979142578bc6064efa4dbb50b6ceb7fe7cfccb8bc';
+export const migrationNames=['schema_match','pre_conversion','protected_1','protected_2','protected_3','protected_4','protected_5','protected_6','complete'];
 export async function verifyManifest(db){
  const objects=await readObjects(db);if(!objects.length)return {ok:true,empty:true};
- if(await schemaHash(objects)!==expectedSchemaHash)return {ok:false};
+ const hash=await schemaHash(objects);if(hash!==expectedSchemaHash&&hash!==expectedMigratedSchemaHash)return {ok:false};
  const r=await db.prepare("SELECT tag,db_id,source_commit,probe FROM "+ctl+" WHERE singleton=1").first();
- return {ok:r?.tag===tag&&r.db_id===DEDICATED_DB_ID&&r.source_commit===SOURCE_COMMIT&&r.probe===0,empty:false};
+ const ok=r?.tag===tag&&r.db_id===DEDICATED_DB_ID&&r.source_commit===SOURCE_COMMIT&&r.probe===0;
+ if(!ok)return {ok:false};
+ if(hash===expectedSchemaHash)return {ok:true,empty:false,needsDepthMigration:true};
+ const ev=(await db.prepare("SELECT name,passed,source_schema,policy,db_id,at_ms FROM qa_variant_depth_migration_evidence ORDER BY name").all()).results;
+ const good=Array.isArray(ev)&&ev.length===migrationNames.length&&migrationNames.every(n=>ev.some(x=>x.name===n&&x.passed===1&&x.source_schema===expectedSchemaHash&&x.policy==='expr-depth-100-v1'&&x.db_id===DEDICATED_DB_ID&&Number.isSafeInteger(x.at_ms)&&x.at_ms>0))&&new Set(ev.map(x=>x.at_ms)).size===1;
+ return {ok:good,empty:false,needsDepthMigration:false};
 }
 const eq=(table,base,keys,columns,where='1')=>S("SELECT CASE WHEN (SELECT count(*) FROM "+table+" a WHERE "+where+")=json_array_length(?) AND NOT EXISTS(SELECT 1 FROM json_each(?) e WHERE NOT EXISTS(SELECT 1 FROM "+table+" a WHERE "+where+" AND "+[...keys,...columns].map(k=>"a."+k+"=json_extract(e.value,'$."+k+"')").join(' AND ')+")) THEN 1 ELSE 0 END ok",JSON.stringify(base),JSON.stringify(base));
 export const protectedChecks=()=>[
