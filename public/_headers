@@ -71,3 +71,11 @@
   ! Content-Security-Policy
   Content-Security-Policy: default-src 'self'; script-src 'self' https://www.gstatic.com/firebasejs/13.5.1/ https://apis.google.com; style-src 'self'; img-src 'self' data: blob: https://www.gstatic.com; connect-src 'self' https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://www.googleapis.com https://www.gstatic.com https://tolimoli-shopper-auth-qa24.firebaseapp.com; frame-src https://tolimoli-shopper-auth-qa24.firebaseapp.com https://accounts.google.com; object-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'
   Cross-Origin-Opener-Policy: same-origin-allow-popups
+
+/general-variant-test
+  ! Content-Security-Policy
+  Content-Security-Policy: default-src 'self'; script-src 'self' 'sha256-ckLCt4/D8K20Iu+Nx0epXhtd63cC1+Aug7cCj1nlt8s='; style-src 'self'; img-src 'self' data:; connect-src 'self' https://identitytoolkit.googleapis.com; object-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'
+
+/general-variant-test.html
+  ! Content-Security-Policy
+  Content-Security-Policy: default-src 'self'; script-src 'self' 'sha256-ckLCt4/D8K20Iu+Nx0epXhtd63cC1+Aug7cCj1nlt8s='; style-src 'self'; img-src 'self' data:; connect-src 'self' https://identitytoolkit.googleapis.com; object-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'
