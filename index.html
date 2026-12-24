@@ -1406,7 +1406,6 @@
               <div><label style="color:#cbd5e1; display:block; font-size:0.67rem;">Restock ရက်ပေါင်း</label><input type="number" id="cfgRestockDays" value="30" style="width:100%; box-sizing:border-box; padding:5px; background:#0b1329; border:1px solid #334155; border-radius:5px; color:#fff;"></div>
             </div>
             <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-top:10px;">
-              <label style="display:flex; align-items:center; gap:5px; color:#e2e8f0; cursor:pointer; font-size:0.74rem;"><input type="checkbox" id="cfgLuckyWheelEnabled" checked=""> Lucky Wheel ဖွင့်ထားမည်</label>
               <button type="button" style="background:linear-gradient(135deg,#10b981,#059669); color:#fff; border:none; border-radius:7px; padding:7px 14px; font-size:0.76rem; font-weight:800; cursor:pointer;" aria-disabled="true" disabled=""><i class="fas fa-save"></i> စည်းကမ်းချက်များ သိမ်းဆည်းမည်</button>
             </div>
           </div>
@@ -2060,29 +2059,6 @@
     </div>
   </div>
 
-  <!-- 10. SPIN-THE-WHEEL / LUCKY DRAW MODAL -->
-  <div class="modal-overlay" id="spinWheelModal" style="z-index: 10008;">
-    <div class="modal-content" style="max-width:360px; text-align:center; padding:18px 14px;">
-      <button type="button" class="modal-close" aria-label="ပိတ်မည်" data-tlm-action="close:spinWheelModal"><svg class="tlm-close-glyph" aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m6 6 12 12M18 6 6 18"></path></svg></button>
-      <h3 style="color:var(--gold); font-size:1.1rem; margin-bottom:2px;">🎡 Tolimoli Lucky Wheel</h3>
-      <p style="font-size:0.73rem; color:var(--text-muted); margin-bottom:10px;">ဖုန်းနံပါတ်ဖြည့်ပြီး အထူးလျှော့ဈေးများ ကံစမ်းရယူပါ!</p>
-      <div class="wheel-outer-wrap">
-        <div class="wheel-indicator"></div>
-        <canvas id="spinWheelCanvas" width="280" height="280"></canvas>
-      </div>
-      <div id="wheelFormBox">
-        <input type="tel" id="wheelUserPhone" placeholder="09xxxxxxxxx ဖုန်းနံပါတ် ရိုက်ထည့်ပါ..." style="width:100%; padding:8px; background:#0f172a; border:1px solid #334155; color:#fff; border-radius:8px; font-size:0.8rem; margin-bottom:8px; text-align:center;">
-        <button type="button" class="btn-gold" id="btnSpinStart" aria-disabled="true" disabled="">🎯 ကံစမ်းမဲ လှည့်မည်!</button>
-      </div>
-      <div id="wheelPrizeResultBox" style="display:none; background:rgba(16,185,129,0.12); border:1px solid #10b981; border-radius:8px; padding:10px; margin-top:8px;">
-        <div style="font-size:1.5rem; margin-bottom:4px;">🎉</div>
-        <h4 style="color:#00ff88; font-size:0.95rem; margin-bottom:2px;" id="wheelPrizeTitle"></h4>
-        <p style="font-size:0.75rem; color:#fff; margin-bottom:6px;" id="wheelPrizeDesc"></p>
-        <button type="button" class="btn-secondary" style="background:#10b981; color:#fff; font-size:0.75rem; padding:6px 12px;" data-tlm-action="close:spinWheelModal">ခြင်းတောင်းတွင် သုံးမည်</button>
-      </div>
-    </div>
-  </div>
-
   <!-- IN-APP MEDIA & YOUTUBE LIGHTBOX VIEWER -->
   <div class="modal-overlay" id="inAppMediaModal" style="z-index: 2147483646; background: rgba(0,0,0,0.92);">
     <div class="modal-content" style="max-width: 500px; padding: 12px; background: #0b1329; border: 1px solid var(--gold); text-align: center; position: relative;">
@@ -2193,17 +2169,9 @@
   <div class="floating-action-container">
     <div class="fab-speed-dial" id="fabSpeedDial">
       <div class="fab-options" id="fabOptions">
-        <button type="button" class="fab-item fab-community" style="cursor:pointer;" title="Community Chat" aria-disabled="true" disabled="">
-          <span class="fab-label" style="pointer-events:none;">Group Chat</span>
-          <i class="fas fa-users" style="pointer-events:none;"></i>
-        </button>
         <button type="button" class="fab-item fab-admin" style="cursor:pointer;" title="Admin နှင့် ပြောမည်" data-tlm-action="private-chat">
           <span class="fab-label" style="pointer-events:none;">Admin နှင့် ပြောမည်</span>
           <i class="fas fa-headset" style="pointer-events:none;"></i>
-        </button>
-        <button type="button" class="fab-item fab-spin" style="cursor:pointer;" title="ကံစမ်းမဲ လှည့်မည်" aria-disabled="true" disabled="">
-          <span class="fab-label" style="pointer-events:none;">ကံစမ်းမဲ လှည့်မည်</span>
-          <i class="fas fa-dharmachakra" style="pointer-events:none;"></i>
         </button>
       </div>
       <button type="button" class="fab-main-btn" id="fabMainBtn" title="စကားပြောရန်" aria-disabled="true" disabled="">
