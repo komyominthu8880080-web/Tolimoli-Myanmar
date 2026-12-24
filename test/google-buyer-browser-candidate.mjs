@@ -25,7 +25,7 @@ if(state.mode==='account-exists')throw Object.assign(Error('existing'),{code:'au
 if(state.mode==='delay')await new Promise(resolve=>state.resolve=resolve);
 return {providerId:state.mode==='wrong-provider'?'password':'google.com',user:{emailVerified:state.mode!=='unverified-email',uid:state.mode==='wrong-uid'?'different-uid':'synthetic-buyer',getIdToken:async()=>{state.events.push('getIdToken');return 'SYNTHETIC_FIREBASE_ID_TOKEN';}}};}
 export async function signOut(){window.mockGoogle.events.push('signOut');}`;
-async function install(pg,{enabled=true,rehearsal=false,badProject=false,badApp=false,badKey=false,badDomain=false,badPin=false,closedGate=false,actualProfile=false}={}){
+async function install(pg,{enabled=true,rehearsal=false,badProject=false,badApp=false,badKey=false,badDomain=false,badPin=false,reservedProject=false,reservedNumber='',closedGate=false,actualProfile=false}={}){
  const calls=[],errors=[],external=[];
  let rejectIdentity=false,identityHold=null;
  pg.on('pageerror',e=>errors.push(e.message));
@@ -47,7 +47,7 @@ async function install(pg,{enabled=true,rehearsal=false,badProject=false,badApp=
    if(u.pathname.endsWith('/google-config')){
     assert.equal(auth,null);assert.deepEqual(cmd,{});
     if(closedGate){body={ok:false,code:'unavailable'};status=404;}
-    else{const projectId=badProject?'tolimoli-myanmar':separateProject,projectNumber=separateNumber,authDomain=badDomain?'tolimoli-myanmar.firebaseapp.com':projectId+'.firebaseapp.com',appId=badApp?'1:123:web:abcd':separateApp,apiKey=badKey?oldKey:separateKey;
+    else{const projectId=reservedProject?'tolimoli-shopper-auth-qa24':badProject?'tolimoli-myanmar':separateProject,projectNumber=reservedNumber||separateNumber,authDomain=badDomain?'tolimoli-myanmar.firebaseapp.com':projectId+'.firebaseapp.com',appId=badApp?'1:123:web:abcd':'1:'+projectNumber+':web:0123456789abcdef',apiKey=badKey?oldKey:separateKey;
     body={ok:true,config:{projectId,projectNumber,authDomain,appId,apiKey},fingerprint:badPin?'f'.repeat(64):digest(JSON.stringify([projectId,projectNumber,authDomain,appId,apiKey]))};status=200;}
    }
    if(u.pathname.endsWith('/browse')){body={ok:true,products:[{id:'QA-P1',sku:'QA-101',name:'TEST ONLY product',price:15000,stock:0,category:'Test',colorVariants:[],images:['/original/logo.webp']}],next:null};status=200;}
@@ -68,7 +68,7 @@ async function account(pg){await pg.locator('button[data-tlm-action="menu"]').fi
 const buyerCalls=state=>state.calls.filter(c=>c.path.endsWith('/identity')||c.path.endsWith('/member'));
 const browser=await chromium.launch({headless:true,...(chrome?{executablePath:chrome}:{}),args:['--no-sandbox','--disable-dev-shm-usage']});
 try{
- for(const options of [{actualProfile:true},{enabled:false},{closedGate:true},{badProject:true},{badApp:true},{badDomain:true},{badKey:true},{badPin:true}]){
+ for(const options of [{actualProfile:true},{enabled:false},{closedGate:true},{badProject:true},{badApp:true},{badDomain:true},{badKey:true},{badPin:true},{reservedProject:true},{reservedNumber:'335018722434'},{reservedNumber:'863659181413'}]){
   await test('dormant default and cross-project: no Google button or SDK requests '+JSON.stringify(options),async()=>{
    const pg=await browser.newPage();try{const state=await install(pg,options);await account(pg);assert.equal(await pg.locator('#shopGoogleLoginButton').count(),0);assert.equal(state.external.filter(x=>x.startsWith(sdkBase)).length,0);if(options.actualProfile||options.enabled===false)assert.equal(state.calls.filter(c=>c.path.endsWith('/google-config')).length,0);assert.deepEqual(state.errors,[]);}finally{await pg.close();}
   });

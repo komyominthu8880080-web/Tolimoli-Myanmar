@@ -17,9 +17,12 @@ async function approvedGoogleConfig(){
   const r=await fetch('/api/business/google-config',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}',cache:'no-store',credentials:'same-origin',redirect:'error',signal:AbortSignal.timeout(2500)});
   if(!r.ok)return null;const result=await r.json(),c=result?.config;
   if(result?.ok!==true||!c||Object.keys(c).length!==5||![c.projectId,c.projectNumber,c.authDomain,c.appId,c.apiKey].every(v=>typeof v==='string')||
-     !/^tolimoli-shopper-auth-[a-z0-9]{3,8}$/.test(c.projectId)||!(/^[1-9][0-9]{5,19}$/).test(c.projectNumber)||c.projectNumber==='735927568202'||
+     !/^tolimoli-shopper-auth-[a-z0-9]{3,8}$/.test(c.projectId)||!(/^[1-9][0-9]{5,19}$/).test(c.projectNumber)||['735927568202','335018722434','863659181413'].includes(c.projectNumber)||c.projectId==='tolimoli-shopper-auth-qa24'||
      c.authDomain!==c.projectId+'.firebaseapp.com'||!/^1:[0-9]+:web:[a-f0-9]{12,64}$/.test(c.appId)||!c.appId.startsWith('1:'+c.projectNumber+':web:')||
      !/^AIza[A-Za-z0-9_-]{35}$/.test(c.apiKey)||c.apiKey===profile.apiKey)return null;
+  const keyBytes=new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(c.apiKey)));
+  const keyHash=Array.from(keyBytes,v=>v.toString(16).padStart(2,'0')).join('');
+  if(['1e81be18f59a7f2b33ff86a6e4a3f12d08af4931a65fa24ed583f4cdc53b4890','3e97309d5c6c797927666237c5981968bb273b70f1268824bf3d4c1f37c6db59'].includes(keyHash))return null;
   const bytes=new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(JSON.stringify([c.projectId,c.projectNumber,c.authDomain,c.appId,c.apiKey]))));
   const fingerprint=Array.from(bytes,v=>v.toString(16).padStart(2,'0')).join('');
   if(result.fingerprint!==fingerprint)return null;

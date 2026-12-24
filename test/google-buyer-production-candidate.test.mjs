@@ -121,6 +121,9 @@ test('only deployment-pinned separate public Firebase config is returned; wrong 
  for(const overrides of [
   {GOOGLE_SHOPPER_AUTH_PROJECT:originalProject},
   {GOOGLE_SHOPPER_AUTH_PROJECT:'tolimoli-myanmar-test'},
+  {GOOGLE_SHOPPER_AUTH_PROJECT:'tolimoli-shopper-auth-qa24',GOOGLE_SHOPPER_AUTH_DOMAIN:'tolimoli-shopper-auth-qa24.firebaseapp.com'},
+  {GOOGLE_SHOPPER_AUTH_PROJECT_NUMBER:'335018722434',GOOGLE_SHOPPER_AUTH_APP_ID:'1:335018722434:web:0123456789abcdef'},
+  {GOOGLE_SHOPPER_AUTH_PROJECT_NUMBER:'863659181413',GOOGLE_SHOPPER_AUTH_APP_ID:'1:863659181413:web:0123456789abcdef'},
   {GOOGLE_SHOPPER_AUTH_PROJECT_NUMBER:'735927568202',GOOGLE_SHOPPER_AUTH_APP_ID:'1:735927568202:web:0123456789abcdef'},
   {GOOGLE_SHOPPER_AUTH_DOMAIN:'tolimoli-myanmar.firebaseapp.com'},
   {GOOGLE_SHOPPER_AUTH_APP_ID:'1:123456789:web:0123456789abcdef'},
@@ -138,6 +141,7 @@ test('old production Google, TEST Google, cross-project password and mixed issue
  for(const a of [
   f.token(buyer,'google.com',{aud:originalProject,iss:'https://securetoken.google.com/'+originalProject}),
   f.token(buyer,'google.com',{aud:'tolimoli-myanmar-test',iss:'https://securetoken.google.com/tolimoli-myanmar-test'}),
+  f.token(buyer,'google.com',{aud:'tolimoli-shopper-auth-qa24',iss:'https://securetoken.google.com/tolimoli-shopper-auth-qa24'}),
   f.token(buyer,'password',{aud:separateProject,iss:'https://securetoken.google.com/'+separateProject}),
   f.token(buyer,'google.com',{iss:'https://securetoken.google.com/'+originalProject}),
   f.token(buyer,'password',{iss:'https://securetoken.google.com/'+separateProject}),
@@ -189,4 +193,14 @@ test('combined Group feature preserves independent gates and isolates Google fro
  assert.equal(f.sql.prepare('SELECT count(*) n FROM bo_community_members WHERE uid=?').get(namespaced).n,0);
  f.env.BUSINESS_COMMUNITY_READY='0';assert.equal((await call(go,{type:'status'})).status,404);
  assert.equal((await f.request('identity',{},go)).status,200);
+});
+
+test('rollback disables a previously valid Google token without password owner or M810 regression',async()=>{
+ const f=fixture();const token=f.token();
+ assert.equal((await f.request('google-config',{})).status,200);assert.equal((await f.request('identity',{},token)).status,200);
+ const before=f.calls();f.env.BUSINESS_GOOGLE_BUYER_ENABLED='0';
+ assert.equal((await f.request('google-config',{})).status,404);assert.equal((await f.request('identity',{},token)).status,401);assert.equal(f.calls(),before);
+ assert.equal((await f.request('admin',{type:'inventory_view'},f.token(owner,'password'))).status,200);
+ assert.equal((await f.issue(f.token(native,'password'))).status,200);
+ assert.equal((await f.request('identity',{},f.token(buyer,'password'))).status,200);
 });

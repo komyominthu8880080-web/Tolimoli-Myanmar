@@ -7,7 +7,7 @@ import {BUSINESS_ORIGIN,BUSINESS_SCOPE} from '../server/business/release-gate.mj
 
 const read=path=>readFile(new URL('../'+path,import.meta.url),'utf8');
 const qaOrigin='https://tolimoli-business-rehearsal-20261223.pages.dev';
-const qaPaths=['/google-login-test','/google-shop-test','/feature-admin-test','/group-chat-test','/group-chat-admin-test','/lucky-wheel-test','/lucky-wheel-admin-test','/group-chat-test-assets/app.mjs','/lucky-wheel-test-assets/app.mjs','/api/group-chat-test/command','/api/lucky-wheel-test/draw','/api/google-shop-test/chat'];
+const qaPaths=['/independent-google-test','/independent-shop-test','/independent-shop-admin-test','/coupon-ownership-test','/coupon-ownership-admin-test','/api/independent-google-test/config','/api/independent-shop-test/identity','/api/coupon-ownership-test/status','/google-login-test','/google-shop-test','/feature-admin-test','/group-chat-test','/group-chat-admin-test','/lucky-wheel-test','/lucky-wheel-admin-test','/group-chat-test-assets/app.mjs','/lucky-wheel-test-assets/app.mjs','/api/group-chat-test/command','/api/lucky-wheel-test/draw','/api/google-shop-test/chat'];
 function fixture(){
  let reads=0,downstream=0;
  const db={prepare(sql){assert.match(sql,/SELECT 1 AS ready/);return {bind(scope){assert.equal(scope,BUSINESS_SCOPE);return {first:async()=>{reads++;return {ready:1}}}}}}};
@@ -48,6 +48,7 @@ test('ordinary approved static pages still reach deployment; test scripts never 
  for(const path of ['/','/admin/','/original/runtime.mjs','/client/existing-storefront-ui.mjs'])assert.equal((await f.call(BUSINESS_ORIGIN,path)).status,200);
  assert.equal(f.downstream(),4);
  assert.equal((await f.call(BUSINESS_ORIGIN,'/test/storefront-release-isolation.test.mjs')).status,404);
+ assert.equal((await f.call(BUSINESS_ORIGIN,'/scripts/google-shopper-preflight.mjs')).status,404);
  assert.equal(f.downstream(),4);
 });
 
@@ -58,4 +59,15 @@ test('combined customer feature gates remain dormant, wheel has no live route, a
  assert.equal(f.downstream(),0);
  assert.equal((await f.call(BUSINESS_ORIGIN,'/client/promotion-wheel-preview.mjs')).status,200);assert.equal(f.downstream(),1);
  const client=await read('client/promotion-wheel-preview.mjs');assert.doesNotMatch(client,/\/api\/|\blocalStorage\b|\bsessionStorage\b|\bfetch\b|\brandomUUID\b/);
+});
+
+test('apex redirects only approved clean static GET/HEAD to exact canonical www; OAuth/config is never redirected',async()=>{
+ const f=fixture(),apex='https://tolimolimyanmar.com';
+ for(const method of ['GET','HEAD'])for(const p of ['/','/index.html','/original/','/original/index.html','/admin','/admin/']){
+   const r=await f.call(apex,p,method);assert.equal(r.status,308);assert.equal(r.headers.get('location'),BUSINESS_ORIGIN+p);assert.equal(r.headers.get('cache-control'),'no-store');
+ }
+ for(const [p,m] of [['/?a=1','GET'],['/api/business/google-config','GET'],['/api/business/google-config','POST'],['/','POST'],['/__/auth/handler','GET'],['/independent-google-test','GET']])assert.equal((await f.call(apex,p,m)).status,404);
+ assert.equal(f.reads(),0);assert.equal(f.downstream(),0);
+ assert.equal((await f.call(BUSINESS_ORIGIN,'/__/auth/handler')).status,404);
+ const r=await f.call(BUSINESS_ORIGIN,'/admin');assert.equal(r.status,308);assert.equal(r.headers.get('location'),BUSINESS_ORIGIN+'/admin/');
 });
