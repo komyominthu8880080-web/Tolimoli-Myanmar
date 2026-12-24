@@ -29,7 +29,7 @@ export const communitySchema=[
  `CREATE TABLE bo_community_receipts(uid TEXT NOT NULL,role TEXT NOT NULL CHECK(role IN('owner','shopper')),op TEXT NOT NULL,action TEXT NOT NULL,fingerprint TEXT NOT NULL,payload TEXT CHECK(payload IS NULL OR json_valid(payload)),result TEXT NOT NULL DEFAULT '{}' CHECK(json_valid(result)),at INTEGER NOT NULL,PRIMARY KEY(uid,op))`,
  `CREATE TRIGGER bo_community_receipt_guard BEFORE INSERT ON bo_community_receipts BEGIN
  ${ensure(release,'release_inactive')}
- ${ensure("NEW.action IN('configure','leave','deny','ban') OR (NEW.action='moderate' AND "+v('decision')+"='removed') OR "+gate,'community_inactive')}
+ ${ensure("NEW.action IN('configure','leave','deny','ban') OR (NEW.action='moderate' AND "+v('decision')+" IN('removed','rejected')) OR "+gate,'community_inactive')}
  ${ensure("(NEW.role='owner' AND NEW.action IN('configure','invite','deny','moderate','ban')) OR (NEW.role='shopper' AND NEW.action IN('request','join','leave','submit','report'))",'actor_inactive')}
  END`,
  trigger('configure',`
