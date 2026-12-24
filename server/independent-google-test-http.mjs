@@ -27,7 +27,7 @@ async function verify(request,authority,{transport=fetch,clock=Date.now,designat
  // authority key, authenticates the actual token before any positive result.
  if(c.aud!==project||c.iss!=='https://securetoken.google.com/'+project||c.firebase?.sign_in_provider!=='google.com'||c.firebase?.tenant!=null||
     typeof c.sub!=='string'||!/^[A-Za-z0-9_-]{1,128}$/.test(c.sub)||c.sub.startsWith('guest_')||c.sub.startsWith('google_')||
-    !Number.isSafeInteger(c.exp)||!Number.isSafeInteger(c.iat)||!Number.isSafeInteger(c.auth_time)||c.exp<=now||c.iat>now+60||c.auth_time>now+60||
+    !Number.isSafeInteger(c.exp)||!Number.isSafeInteger(c.iat)||!Number.isSafeInteger(c.auth_time)||c.exp<=now||c.iat>now+60||c.auth_time>now+60||now-c.auth_time>3600||
     c.email_verified!==true||typeof c.email!=='string'||c.email.length>320||!c.email.includes('@')||
     await sha(c.email.trim().toLowerCase())!==designatedEmailHash||await sha(c.sub)===OLD_UID_HASH||
     !Array.isArray(subject)||subject.length!==1||typeof subject[0]!=='string'||!/^[0-9]{1,128}$/.test(subject[0]))return false;
@@ -44,7 +44,7 @@ async function verify(request,authority,{transport=fetch,clock=Date.now,designat
  const uid='google_'+await sha(project+':google.com:'+subject[0]);
  const old='google_'+await sha('tolimoli-myanmar-test:google.com:'+subject[0]);
  const prod='google_'+await sha('tolimoli-myanmar:google.com:'+subject[0]);
- return uid!==old&&uid!==prod;
+ return uid!==old&&uid!==prod?uid:null;
 }
 export async function independentGoogleTestHttp({request,env},options={}){
  const u=new URL(request.url);
@@ -63,4 +63,17 @@ export async function independentGoogleTestHttp({request,env},options={}){
   const designatedEmailHash=typeof options.transport==='function'&&/^[a-f0-9]{64}$/.test(options.designatedEmailHash||'')?options.designatedEmailHash:EMAIL_HASH;
   return await verify(request,authority,{...options,designatedEmailHash})?result(200,{ok:true,testOnly:true,providerVerified:true,separateAuthority:true,designatedAccountVerified:true,distinctFirebaseUid:true,isolatedBusinessUid:true,noBusinessDataAccess:true}):no(401,'test_google_identity_required');
  }catch{return no(503,'test_unconfirmed');}
+}
+
+// Internal shopper boundary for the new isolated private-chat TEST only.
+// No raw UID, email, provider subject or Firebase token escapes this module.
+export async function independentShopperActor({request,env},options={}){
+ const u=new URL(request.url);
+ if(u.origin!==ORIGIN||u.search||request.method!=='POST'||request.headers.get('origin')!==ORIGIN||(request.headers.has('sec-fetch-site')&&request.headers.get('sec-fetch-site')!=='same-origin')||
+    env.APP_ENV!=='rehearsal'||env.BUSINESS_RELEASE_SCOPE!==SCOPE||env.REHEARSAL_DB_ID!==DB_ID||
+    !['/api/independent-shop-test/identity','/api/independent-shop-test/read','/api/independent-shop-test/send'].includes(u.pathname))return null;
+ const authority=await googleShopperAuthority(pinInput);if(!authority)return null;
+ const designatedEmailHash=typeof options.transport==='function'&&/^[a-f0-9]{64}$/.test(options.designatedEmailHash||'')?options.designatedEmailHash:EMAIL_HASH;
+ const uid=await verify(request,authority,{...options,designatedEmailHash});
+ return uid?Object.freeze({role:'shopper',verified:true,binding:await sha('qa-independent-private-chat-v1:'+uid)}):null;
 }
