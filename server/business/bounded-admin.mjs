@@ -1,4 +1,4 @@
-import {reviewVariantTopology,planVariantTopology,variantTopologyTarget,verifyVariantTopologyReceipt,variantTopologyErrorCodes} from './variant-topology.mjs';
+import {reviewVariantTopology,installVariantTopology,planVariantTopology,variantTopologyTarget,verifyVariantTopologyReceipt,variantTopologyErrorCodes} from './variant-topology.mjs';
 import {dashboardSummary} from './dashboard-summary.mjs';
 import {buildLegacyAction,legacyOrderView} from './bounded-legacy-orders.mjs';
 import {isPrepaidOnly} from './payment-policy.mjs';
@@ -288,8 +288,9 @@ export async function boundedAdmin({db,origin,mode,actor,command:c,now=Date.now(
  if(origin!==BUSINESS_ORIGIN||mode!=='production-candidate'||!assertActor(actor,'owner')||!sid(actor.uid)||!obj(c))return no(403,'owner_required');
  try{
   if(!await releaseActive(db))return no(503,'release_not_active');
-  const topology=c.type==='variant_topology_review'||c.type==='variant_topology_convert';
+  const topology=['variant_topology_review','variant_topology_convert','variant_topology_install'].includes(c.type);
   if(topology&&!variantTopologyTarget(variantPolicy,actor,c.productId,c.expectedSKU))return no(403,'variant_topology_disabled');
+  if(c.type==='variant_topology_install')return installVariantTopology({db,actor,policy:variantPolicy,command:c});
   if(c.type==='variant_topology_review')return reviewVariantTopology({db,actor,policy:variantPolicy,command:c});
   if(c.type==='variant_topology_convert'&&variantPolicy.convertEnabled!==true)return no(403,'variant_topology_disabled');
   if(c.type==='operation_recover'){
