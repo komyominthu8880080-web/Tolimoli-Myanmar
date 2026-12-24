@@ -134,3 +134,17 @@ export async function syntheticConvert({db,mode,actor,command:c,now=Date.now(),b
  }catch{return F('conversion_unconfirmed')}
 }
 export const syntheticMode=MODE;
+
+export async function inspectSyntheticTopology({db,mode,actor,productId}={}){
+ if(mode!==MODE||!id(productId)||!await gate(db,actor))return F('synthetic_scope_or_checkout_changed');
+ const p=await db.prepare("SELECT version,body FROM bo_documents WHERE kind='product' AND key=?").bind(productId).first();
+ if(!p)return F('catalog_changed');
+ const body=JSON.parse(p.body);
+ const stocks=(await db.prepare("SELECT s.variant_key,s.qty,s.version,c.receipt_id,c.counted FROM bo_stock s LEFT JOIN bo_stock_recount_confirmed c ON c.product_id=s.product_id AND c.variant_key=s.variant_key WHERE s.product_id=? ORDER BY s.variant_key").bind(productId).all()).results;
+ const receipt=await db.prepare('SELECT op,metadata_version,draft_colors,review_refs FROM qa_variant_topology_receipts WHERE product_id=?').bind(productId).first();
+ const retired=await db.prepare('SELECT old_qty,old_version,old_recount,conversion_op FROM qa_variant_retired_blank WHERE product_id=?').bind(productId).first();
+ const h=await db.prepare(historySQL).first();
+ const prior=!receipt&&stocks.length===1&&stocks[0].receipt_id?{receiptId:stocks[0].receipt_id,counted:stocks[0].counted}:null;
+ const history=receipt?null:await reviewSyntheticHistory(JSON.parse(h.snapshot),{productId,sku:body.sku});
+ return O({syntheticOnly:true,checkout:'OFF',productId,sku:body.sku,name:body.name,metadataVersion:p.version,stocks,prior,history,receipt:receipt?{op:receipt.op,oldMetadataVersion:receipt.metadata_version,draft:JSON.parse(receipt.draft_colors),reviewRefs:JSON.parse(receipt.review_refs)}:null,retired:retired?{...retired,old_recount:JSON.parse(retired.old_recount)}:null});
+}

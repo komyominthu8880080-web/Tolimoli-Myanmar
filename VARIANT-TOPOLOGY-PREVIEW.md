@@ -32,3 +32,25 @@ After owner approval: operate on one verified SKU at a time in isolated hosted T
 ## Tests
 
 Run `node --test test/variant-topology-preview.test.mjs` (Node with built-in SQLite). 9 local synthetic tests passed on actual production-shaped schema and existing `boundedAdmin` and `publicCatalog` APIs. Covers preserved guard, zero/unconfirmed color rows then real physical count, old count evidence and discrepancy refusal, invalid/duplicate/stale inputs, historical/return ambiguity and explicit terminal review, concurrent/stale history and injected partial write rollback, lost-response/idempotency. No production data or account identities in the tests.
+
+## Standalone owner-screen rehearsal (not hosted, not production)
+
+Run on a machine where this exact branch is checked out with Node 24+:
+
+```sh
+node test/variant-topology-ui/server.mjs
+```
+
+Open the printed **127.0.0.1** URL ending in `/variant-topology-test` in that machine's browser. Enter the generated one-time local owner token from the local terminal (never a real Firebase account or password). The token is not persistent. Session uses HttpOnly, SameSite=Strict cookie with a 30-minute lifetime; only exact local origin, host, JSON requests allowed. No environment-variable DB URLs, cloud credentials, live database, file-backed database, forwarded headers, external network API, real SKUs or customer data. Stop with Ctrl+C; all fixture states vanish. Sign-out ends the session; restart server to get a fresh token.
+
+Steps: A safe synthetic SKU with no colors; B unresolved historical pending is blocked; C owner-verified historical closure needs separate acknowledgement of exact evidence reference. In A/C enter exact color names and physical test counts, including explicit zero. Confirm physical test count and no automatic historical mapping. Review immutable conversion receipt and retired blank row; each new color starts at zero and uncounted. Confirm each color separately through the actual bounded admin count command. Receipt persists across browser reload while server session stays alive. Checkout remains OFF throughout. The UI has no activation route, and cannot select arbitrary products or arbitrary admin commands; all scenarios are fixed synthetic fixtures. The existing real catalog edit guard stays unchanged.
+
+Run backend and HTTP/Chromium checks:
+
+```sh
+node --test test/variant-topology-preview.test.mjs
+# Playwright dependency with Chromium installed; optional local executable path:
+QA_CHROMIUM_PATH=/path/to/chromium node --test test/variant-topology-ui.test.mjs
+```
+
+Local proof: backend 9/9; HTTP and real Chromium 3/3, desktop 1440px/mobile 390px, synthetic closed evidence acknowledgement, fresh count rows + explicit zero, count receipts on reload, block unresolved pending, isolated owner/guest and origin checks. The test server and all UI code live only under `test/`; there is no Cloudflare Pages function or public asset and no deployment. Do not publish the loopback token system or expose this server on a non-loopback interface. A separately reviewed hosted TEST implementation needs an independently isolated synthetic DB or session store, exact TEST hostname and existing verified TEST owner authority, fixed fixture scope, default-disabled feature flag, no production binding, a reviewed migration, and explicit deployment approval. Production also needs the unresolved late-return/retired blank mapping policy and independent review of all historical lookup and return paths.
