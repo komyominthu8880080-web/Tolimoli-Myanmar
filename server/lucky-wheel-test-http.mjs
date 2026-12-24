@@ -10,8 +10,8 @@ const exact=(x,ks)=>x&&typeof x==='object'&&!Array.isArray(x)&&Object.keys(x).le
 const shot=s=>Array.from(new Uint8Array(s),x=>x.toString(16).padStart(2,'0')).join('');
 const sha=async s=>shot(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s)));
 const routes=Object.freeze({
- status:['shopper','status',[]],history:['shopper','history',[]],draw:['shopper','draw',[]],redeem:['shopper','redeem',['grantId','operationId']],
- 'owner-status':['owner','owner_status',[]], 'owner-config':['owner','owner_config',['expectedVersion','maxDemoDaily']], 'owner-toggle':['owner','owner_toggle',['expectedVersion','enabled']],migrate:['owner','migrate',[]]
+ status:['shopper','status',[]],history:['shopper','history',[]],draw:['shopper','draw',[]],redeem:['shopper','redeem',['grantId','operationId','subtotal','deliveryFee','vip','otherCoupon']],
+ 'owner-status':['owner','owner_status',[]], 'owner-config':['owner','owner_config',['expectedVersion']], 'owner-toggle':['owner','owner_toggle',['expectedVersion','enabled']],migrate:['owner','migrate',[]]
 });
 async function body(r){
  if(r.headers.get('content-type')?.split(';')[0]!=='application/json'||!r.body)return null;
@@ -61,7 +61,7 @@ export async function luckyWheelTestHttp({request,env},options={}){
   // bookmark; authoritative triggers also check release and toggle at write.
   const primary=typeof db.withSession==='function'?db.withSession('first-primary'):db;
   if(!await releaseActive(primary))return no(503,'qa_wheel_rehearsal_not_ready');
-  const r=await boundedQaWheel({db:primary,origin:ORIGIN,mode:'qa-lucky-wheel-only',actor,command:{type,...command},now});
+  const r=await boundedQaWheel({db:primary,origin:ORIGIN,mode:'qa-lucky-wheel-only',actor,command:{type,...command},now,randomByte:options.randomByte});
   return result(r.status,r);
  }catch{return no(503,'qa_wheel_unconfirmed');}
 }

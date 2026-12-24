@@ -17,3 +17,5 @@ section{border-top:1px solid #466385;padding-top:.8rem;margin-top:.8rem}section[
 #history article{border-bottom:1px solid #466385;padding:.7rem 0;font-size:.87rem;overflow-wrap:anywhere}
 #history article p{margin:.2rem 0}
 a{color:#efd6a1}a:focus-visible{outline:2px solid white}.state-on{color:#b2eac4}.state-off{color:#ffe6ac}
+
+select{width:100%;padding:10px;margin:8px 0;background:#13284b;color:#e8c98d;border:1px solid #bb9b61;border-radius:8px}input[type=checkbox]{width:auto;display:inline-block;margin-right:8px}label{overflow-wrap:anywhere}article{overflow-wrap:anywhere}
