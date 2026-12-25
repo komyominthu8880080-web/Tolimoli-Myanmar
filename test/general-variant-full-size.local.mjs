@@ -3,3 +3,5 @@ const s=new DatabaseSync(':memory:');s.exec("PRAGMA foreign_keys=ON; CREATE TABL
 const stmt=(q,p=[])=>({q,p,bind:(...x)=>stmt(q,x),all:async()=>{try{return {success:true,results:s.prepare(q).all(...p),meta:{rows_read:123,rows_written:0,duration:1}}}catch(e){console.error(q.slice(0,800),e.message);throw e}},run:async()=>{s.prepare(q).run(...p);return {success:true,meta:{rows_read:1,rows_written:1,duration:1}}}});
 const db={prepare:stmt,batch:async a=>{s.exec('BEGIN');try{const r=[];for(const x of a)r.push(await x.all());s.exec('COMMIT');return r}catch(e){s.exec('ROLLBACK');throw e}}};
 for(const a of ['cost-status','cost-setup','cost-baseline','cost-optimized','cost-adversarial']){console.log(a,await runCost(db,a));}
+import {runRuntime} from '../server/general-variant-rehearsal/full-runtime.mjs';
+for(const a of ['runtime-status','runtime-install','runtime-fault','runtime-convert','runtime-recover'])console.log(a,await runRuntime(db,a));
