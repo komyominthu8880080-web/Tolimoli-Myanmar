@@ -3,6 +3,8 @@ import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {createRequire} from 'node:module';
 import {createHash} from 'node:crypto';
+import {googleStorefrontResponse} from '../server/business/google-storefront-response.mjs';
+import {profile as staticProfile} from '../original/profile.mjs';
 // All page and SDK traffic is intercepted by synthetic fixtures. No live calls.
 const {chromium}=createRequire(import.meta.url)('playwright');
 const root=new URL('../',import.meta.url);
@@ -25,8 +27,9 @@ if(state.mode==='account-exists')throw Object.assign(Error('existing'),{code:'au
 if(state.mode==='delay')await new Promise(resolve=>state.resolve=resolve);
 return {providerId:state.mode==='wrong-provider'?'password':'google.com',user:{emailVerified:state.mode!=='unverified-email',uid:state.mode==='wrong-uid'?'different-uid':'synthetic-buyer',getIdToken:async()=>{state.events.push('getIdToken');return 'SYNTHETIC_FIREBASE_ID_TOKEN';}}};}
 export async function signOut(){window.mockGoogle.events.push('signOut');}`;
-async function install(pg,{enabled=true,rehearsal=false,badProject=false,badApp=false,badKey=false,badDomain=false,badPin=false,reservedProject=false,reservedNumber='',closedGate=false,actualProfile=false}={}){
+async function install(pg,{enabled=true,rehearsal=false,badProject=false,badApp=false,badKey=false,badDomain=false,badPin=false,reservedProject=false,reservedNumber='',closedGate=false,actualProfile=false,dynamicProfile=false}={}){
  const calls=[],errors=[],external=[];
+ const dynamicEnv={APP_ENV:'production',FIREBASE_AUTH_PROJECT:'tolimoli-myanmar',FIREBASE_WEB_API_KEY:staticProfile.apiKey,BUSINESS_GOOGLE_BUYER_ENABLED:closedGate?'0':'1',BUSINESS_GOOGLE_ACCOUNT_POLICY:'separate-project-unbound-v1',GOOGLE_SHOPPER_AUTH_PROJECT:separateProject,GOOGLE_SHOPPER_AUTH_PROJECT_NUMBER:separateNumber,GOOGLE_SHOPPER_AUTH_DOMAIN:separateProject+'.firebaseapp.com',GOOGLE_SHOPPER_AUTH_APP_ID:separateApp,GOOGLE_SHOPPER_AUTH_WEB_API_KEY:separateKey,GOOGLE_SHOPPER_AUTH_CONFIG_SHA256:digest(JSON.stringify([separateProject,separateNumber,separateProject+'.firebaseapp.com',separateApp,separateKey]))};
  let rejectIdentity=false,identityHold=null;
  pg.on('pageerror',e=>errors.push(e.message));
  await pg.addInitScript(()=>{window.mockGoogle={events:[],mode:'success'};});
@@ -35,6 +38,12 @@ async function install(pg,{enabled=true,rehearsal=false,badProject=false,badApp=
   if(u.href===sdkBase+'firebase-app.js'||u.href===sdkBase+'firebase-auth.js'){external.push(u.href);return route.fulfill({status:200,headers:{'Access-Control-Allow-Origin':'*'},contentType:'text/javascript',body:u.href.endsWith('firebase-app.js')?mockApp:mockAuth});}
   if(u.origin!==origin){external.push('blocked:'+u.origin);return route.abort();}
   if(rehearsal&&u.pathname==='/original/admin-runtime.mjs')return route.fulfill({status:200,contentType:'text/javascript',body:'export {};'});
+  if(dynamicProfile&&(u.pathname==='/'||u.pathname==='/original/profile.mjs')){
+   const path=u.pathname==='/'?'index.html':'original/profile.mjs';
+   const contentType=u.pathname==='/'?'text/html':'text/javascript';
+   const r=await googleStorefrontResponse({request:new Request(u.href),env:dynamicEnv,next:async()=>new Response(await readFile(new URL(path,root)),{headers:{'Content-Type':contentType}})},u.pathname);
+   return route.fulfill({status:r.status,headers:Object.fromEntries(r.headers),body:Buffer.from(await r.arrayBuffer())});
+  }
   if(u.pathname==='/original/profile.mjs'&&!actualProfile){
    const profile={rehearsal,apiKey:oldKey,buyerEmail:'fixture@example.test',buyerUid:'synthetic-buyer',ownerEmail:null,ownerUid:null};
    if(enabled)profile.googleAuth={enabled:true};
@@ -91,6 +100,17 @@ try{
    }finally{await pg.close();}
   });
  }
+ await test('actual server-generated profile and CSP allow only the mocked approved SDK; OFF keeps default',async()=>{
+  for(const closedGate of [true,false]){
+   const pg=await browser.newPage({viewport:{width:390,height:780}});try{
+    const state=await install(pg,{dynamicProfile:true,closedGate});
+    await account(pg);const button=pg.locator('#shopGoogleLoginButton');
+    if(closedGate){assert.equal(await button.count(),0);assert.equal(state.external.length,0);assert.ok(!state.calls.some(c=>c.path.endsWith('/google-config')));}
+    else{await button.waitFor();await button.click();await pg.getByText('အကောင့်ဝင်ပြီးပါပြီ။',{exact:true}).waitFor();assert.deepEqual(state.external.filter(x=>x.startsWith(sdkBase)).sort(),[sdkBase+'firebase-app.js',sdkBase+'firebase-auth.js']);assert.equal(buyerCalls(state).length,2);}
+    assert.deepEqual(state.errors,[]);
+   }finally{await pg.close();}
+  }
+ });
  await test('cancel, popup blocked, existing identity, non-Google provider and rejected shopper do not become logged-in',async()=>{
   const pg=await browser.newPage();try{
    const state=await install(pg);await account(pg);const button=pg.locator('#shopGoogleLoginButton');
