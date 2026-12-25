@@ -37,3 +37,21 @@ test('admin and all unrelated assets remain byte-for-byte original CSP; drift/no
   const {r}=await call('/',{},opt);assert.equal(r.headers.get('Content-Security-Policy'),opt.headers?.['Content-Security-Policy']??baseline);assert.equal(r.headers.get('Cross-Origin-Opener-Policy'),opt.headers?.['Cross-Origin-Opener-Policy']??null);
  }
 });
+
+test('Group storefront and admin profile gate is independent of Google; only current installed OFF/ON manifest enables UI',async()=>{
+ const {communityMigrationPlan}=await import('../server/business/community-migration-plan.mjs');
+ const {COMMUNITY_INSTALLED_SCHEMA_SHA}=await import('../server/business/google-storefront-response.mjs');
+ const p=await communityMigrationPlan({archiveSha:'a'.repeat(64),reviewedCommit:'b'.repeat(40),approvalDigest:'c'.repeat(64),at:1797984000000});
+ assert.equal(COMMUNITY_INSTALLED_SCHEMA_SHA,p.schemaSha);
+ let seen=0;
+ const groupDb={prepare(sql){assert.match(sql,/SELECT 1 AS ready/);return {bind(...args){return {first:async()=>{if(sql.includes('bo_community_migration_manifest')){seen++;assert.deepEqual(args,[BUSINESS_SCOPE,COMMUNITY_INSTALLED_SCHEMA_SHA,'community-consent-v1']);}return {ready:1};}}}}}};
+ const g=await call('/original/profile.mjs',{BUSINESS_GOOGLE_BUYER_ENABLED:'0',BUSINESS_COMMUNITY_READY:'1',TLM_BUSINESS_DB:groupDb});
+ assert.equal(seen,1);assert.match(await g.r.text(),/"community":true/);
+ const disabled=await call('/original/profile.mjs',{BUSINESS_GOOGLE_BUYER_ENABLED:'0',BUSINESS_COMMUNITY_READY:'0',TLM_BUSINESS_DB:groupDb});
+ assert.equal(disabled.reads,1);assert.equal(seen,1);
+ const pending=await call('/original/profile.mjs',{BUSINESS_GOOGLE_BUYER_ENABLED:'0',BUSINESS_COMMUNITY_READY:'1',BUSINESS_COMMUNITY_INSTALL_READY:'1',TLM_BUSINESS_DB:groupDb});
+ assert.equal(pending.reads,1);assert.equal(seen,1);
+ const missingDb={prepare(sql){return {bind(){return {first:async()=>{if(sql.includes('bo_community_migration_manifest'))throw Error('missing');return {ready:1};}}}}}};
+ assert.equal((await call('/original/profile.mjs',{BUSINESS_GOOGLE_BUYER_ENABLED:'0',BUSINESS_COMMUNITY_READY:'1',TLM_BUSINESS_DB:missingDb})).reads,1);
+ const both=await call('/original/profile.mjs',{BUSINESS_COMMUNITY_READY:'1',TLM_BUSINESS_DB:groupDb});const text=await both.r.text();assert.match(text,/"googleAuth":\{"enabled":true\}/);assert.match(text,/"community":true/);
+});

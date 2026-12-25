@@ -1,11 +1,12 @@
 import test from 'node:test';import assert from 'node:assert/strict';import {DatabaseSync} from 'node:sqlite';import {readFile} from 'node:fs/promises';import {createRequire} from 'node:module';
 import schema from '../server/business/schema.mjs';import {businessHttp,boundarySchema} from '../server/business/business-http.mjs';import {BUSINESS_SCOPE,BUSINESS_ORIGIN as origin} from '../server/business/release-gate.mjs';
 import {profile} from '../original/profile.mjs';
+import {communityInstallDigest} from '../server/business/community-schema-install.mjs';
 const {chromium}=createRequire(import.meta.url)('playwright'),root=new URL('../',import.meta.url);
 const now=1797984000000,owner='fixture-owner',sha='c'.repeat(64);
 const token='e30.'+Buffer.from(JSON.stringify({sub:owner,aud:'tolimoli-myanmar',iss:'https://securetoken.google.com/tolimoli-myanmar',auth_time:now/1000,iat:now/1000,exp:now/1000+3600,firebase:{sign_in_provider:'password'}})).toString('base64url')+'.dGVzdA';
 const photo=origin+'/original/logo.webp';
-function fixture(){
+function fixture(extraEnv={}){
  const sql=new DatabaseSync(':memory:');sql.exec('PRAGMA foreign_keys=ON;');for(const q of [...schema,...boundarySchema])sql.exec(q);
  const products=[
  {id:'P1',sku:'QA-P1-SKU',name:'နမူနာ Care',name_en:'Fixture Care',price:15000,cost:8000,description:'Fixture description '.repeat(80),category:'Care',categories:['Care'],images:[photo],videos:{0:'https://youtu.be/FIXTUREabcd?si=fixture#vertical',2:'<iframe src="https://www.youtube-nocookie.com/embed/ABCDEFGHIJK?rel=0"></iframe>',3:'https://example.test/video?token=DO_NOT_PROJECT'},youtube:'https://www.youtube.com/watch?v=FIXTUREabcd&feature=share',colors:[]},
@@ -22,8 +23,8 @@ function fixture(){
  sql.prepare('INSERT INTO bo_stock_opening_mode VALUES(1,?,?,?,?)').run('zero_pending',0,owner,now);
  sql.exec("UPDATE bo_release_gate SET phase='active'");
  const statement=(q,a=[])=>({first:async()=>sql.prepare(q).get(...a)??null,all:async()=>({results:sql.prepare(q).all(...a)}),run:async()=>{const r=sql.prepare(q).run(...a);return {success:true,meta:{changes:Number(r.changes)}}},bind(...args){return statement(q,args)}});
- const db={prepare:statement,batch:async xs=>{sql.exec('BEGIN');try{const r=[];for(const x of xs)r.push(await x.all());sql.exec('COMMIT');return r;}catch(e){sql.exec('ROLLBACK');throw e;}}};
- const env={APP_ENV:'production',BUSINESS_RELEASE_SCOPE:BUSINESS_SCOPE,FIREBASE_AUTH_PROJECT:'tolimoli-myanmar',BUSINESS_OWNER_UID:owner,FIREBASE_WEB_API_KEY:'A'.repeat(40),TLM_BUSINESS_DB:db,BUSINESS_UI_READY:'1'};
+ const db={prepare:statement,batch:async xs=>{sql.exec('BEGIN');try{const r=[];for(const x of xs)r.push({success:true,...await x.all()});sql.exec('COMMIT');return r;}catch(e){sql.exec('ROLLBACK');throw e;}}};
+ const env={APP_ENV:'production',BUSINESS_RELEASE_SCOPE:BUSINESS_SCOPE,FIREBASE_AUTH_PROJECT:'tolimoli-myanmar',BUSINESS_OWNER_UID:owner,FIREBASE_WEB_API_KEY:'A'.repeat(40),TLM_BUSINESS_DB:db,BUSINESS_UI_READY:'1',...extraEnv};
  const opts={clock:()=>now,transport:async(u,r)=>{assert.equal(new URL(u).origin,'https://identitytoolkit.googleapis.com');assert.equal(JSON.parse(r.body).idToken,token);return Response.json({users:[{localId:owner,emailVerified:true,providerUserInfo:[{providerId:'password'}]}]});}};
  const snapshot=()=>JSON.stringify(sql.prepare('SELECT * FROM bo_stock ORDER BY product_id,variant_key').all());
  const requests=[],external=[],issues=[];
@@ -102,4 +103,20 @@ try{for(const width of [320,390,1440])await test('actual buyer/admin final Previ
  assert.equal(JSON.parse(f.sql.prepare("SELECT body FROM bo_documents WHERE kind='product' AND key='P2'").get().body).name,'Fixture metadata only');assert.deepEqual(f.issues,[]);
  assert.equal(profile.googleAuth.enabled,false);assert.equal(profile.community,undefined);assert.equal(profile.promotionPreview,undefined);
  }finally{await buyer.close();await admin.close();f.sql.close();}
-})}finally{await browser.close()}
+})
+for(const width of [390,1440])await test('actual owner isolated Group installer panel, exact guarded action and preserved stock '+width,async()=>{
+ const id='01234567-89ab-cdef-0123-456789abcdef',packet={ownerUid:owner,databaseId:id,sourceSha:sha,backupSha:'b'.repeat(64),reviewedCommit:'d'.repeat(40),bookmarkSha:'e'.repeat(64),day:new Date(now).toISOString().slice(0,10),approvedAt:now-100};
+ const digest=await communityInstallDigest(packet),f=fixture({BUSINESS_COMMUNITY_INSTALL_READY:'1',BUSINESS_COMMUNITY_INSTALL_DB_ID:id,BUSINESS_COMMUNITY_INSTALL_PACKET:JSON.stringify(packet),BUSINESS_COMMUNITY_INSTALL_DIGEST:digest});
+ const admin=await browser.newPage({viewport:{width,height:850}}),stock=f.snapshot();
+ try{
+  await f.setup(admin);await admin.goto(origin+'/admin/');await admin.locator('#originalOwnerLogin').waitFor();await admin.locator('#originalOwnerLogin input[type=email]').fill('owner@example.test');await admin.locator('#originalOwnerLogin input[type=password]').fill('fixture-only');await admin.getByRole('button',{name:'Owner login',exact:true}).click();await admin.locator('#adminModal.active').waitFor();
+  if(width<700)await admin.locator('#ownerMobileSection').selectOption('liveChatAdminTab');else await admin.getByRole('button',{name:'Live Chat (Inbox)',exact:true}).click();
+  const panel=admin.locator('#communityInstallPanel'),button=panel.getByRole('button',{name:'Group Chat သီးခြားဇယား ပြင်ဆင်မည်'});await panel.waitFor();assert.ok(await button.isDisabled());
+  await panel.locator('input[type=checkbox]').check();assert.ok(await button.isEnabled());await button.click();await panel.getByText('သီးခြား Group Chat ဇယားများ အတည်ပြုပြီးပါပြီ။',{exact:false}).waitFor();
+  const c=f.requests.filter(x=>x.command.type==='community_schema_install');assert.equal(c.length,1);assert.deepEqual(c[0].command,{type:'community_schema_install',approvalDigest:digest,confirmInstall:true});
+  assert.equal(f.sql.prepare('SELECT enabled FROM bo_community_config WHERE singleton=1').get().enabled,0);
+  assert.equal(f.sql.prepare('SELECT checkout_enabled FROM bo_stock_opening_mode WHERE singleton=1').get().checkout_enabled,0);assert.equal(f.snapshot(),stock);assert.equal(f.sql.prepare('SELECT phase FROM bo_release_gate WHERE singleton=1').get().phase,'active');
+  assert.equal(await button.isVisible(),false);assert.deepEqual(f.issues,[]);
+ }finally{await admin.close();f.sql.close();}
+});
+}finally{await browser.close()}
