@@ -1,0 +1,41 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {fixture,op} from './variant-topology-production-candidate.test.mjs';
+
+test('scoped inventory read: owner only, exact one SKU projection, index search, no writes or install offers',async t=>{
+ const f=fixture({large:true});t.after(()=>f.sql.close());
+ const before=f.snapshot(),queries=[],db={prepare(q){queries.push(q);return f.db.prepare(q);},batch:f.db.batch};
+ const env={...f.env,TLM_BUSINESS_DB:db};
+ const all=await f.api({type:'inventory_view'},{env});assert.equal(all.status,200);
+ assert.ok(all.data.rows.length>=336);
+ queries.length=0;
+ const scoped=await f.api({type:'inventory_product_view',productId:'SYN-P4'},{env});
+ assert.equal(scoped.status,200);assert.equal(scoped.data.productId,'SYN-P4');
+ assert.deepEqual(scoped.data.rows,all.data.rows.filter(x=>x.productId==='SYN-P4'));
+ assert.ok(scoped.data.rows.length>0);assert.ok(scoped.data.rows.length<all.data.rows.length);
+ assert.equal(Object.hasOwn(scoped.data,'categories'),false);
+ assert.equal(Object.hasOwn(scoped.data,'generalInstallOffer'),false);
+ const q=queries.find(x=>x.includes('SELECT s.product_id productId'));
+ assert.ok(q.includes('WHERE s.product_id=?'));assert.ok(!queries.some(x=>x.includes("key='shop_categories'")));
+ const plan=f.sql.prepare('EXPLAIN QUERY PLAN '+q).all('SYN-P4').map(x=>x.detail).join('\n');
+ assert.match(plan,/SEARCH s USING INDEX .*\(product_id=\?\)/);
+ assert.doesNotMatch(plan,/SCAN s\b/);
+ assert.equal((await f.api({type:'inventory_product_view',productId:'SYN-P4',extra:1},{env})).status,400);
+ assert.equal((await f.api({type:'inventory_product_view',productId:'SYN-MISSING'},{env})).status,404);
+ assert.equal((await f.api({type:'inventory_product_view',productId:'SYN-P4'},{env,token:null})).status,401);
+ assert.equal((await f.api({type:'inventory_product_view',productId:'SYN-P4'},{env,token:f.token({sub:'other-shopper'})})).status,403);
+ assert.equal(f.snapshot(),before);
+ console.log('Scoped query target rows:',scoped.data.rows.length,'vs full inventory rows:',all.data.rows.length);
+});
+test('scoped inventory read returns confirmed explicit zero and new stock/version after count; Checkout stays OFF',async t=>{
+ const f=fixture();t.after(()=>f.sql.close());
+ const request={type:'inventory_product_view',productId:'SYN-P4'};
+ const before=await f.api(request);
+ assert.equal(before.data.rows[0].openingCountConfirmed,0);
+ const r=await f.call({type:'count',id:op(9001),rows:[{productId:'SYN-P4',variantKey:'',counted:0,expectedVersion:before.data.rows[0].version}]});
+ assert.equal(r.ok,true,JSON.stringify(r));
+ const zero=(await f.api(request)).data.rows[0];assert.equal(zero.available,0);assert.equal(zero.openingCountConfirmed,1);
+ const positive=await f.call({type:'count',id:op(9002),rows:[{productId:'SYN-P4',variantKey:'',counted:2,expectedVersion:zero.version}]});assert.equal(positive.ok,true);
+ const fresh=(await f.api(request)).data.rows[0];assert.equal(fresh.available,2);assert.equal(fresh.version,zero.version+1);assert.equal(fresh.openingCountConfirmed,1);
+ assert.equal(f.sql.prepare('SELECT checkout_enabled FROM bo_stock_opening_mode').get().checkout_enabled,0);
+});

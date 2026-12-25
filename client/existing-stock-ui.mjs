@@ -11,13 +11,13 @@ export function createProductionStockUi({origin,storage,locks,send,newId,openMod
   if(r.ok!==true||r.id!==p.id){if(['stock_changed','invalid_adjustment','invalid_count','stock_unavailable','stock_mapping_missing','product_archived','catalog_or_finance_changed'].includes(r.code)){storage.removeItem(key);return fail(r.code==='stock_changed'?'stock_changed_refresh_required':r.code);}return fail(r.code??'save_unconfirmed');}
   storage.removeItem(key);
   if(storage.getItem(key)!==null)return fail('save_unconfirmed');
-  onConfirmed?.(r.events??[]);
-  return {ok:true,events:r.events??[],replayed:r.replayed};
+  let refreshUnconfirmed=false;try{const refreshed=await onConfirmed?.(r.events??[],p);refreshUnconfirmed=refreshed===false;}catch{refreshUnconfirmed=true;}
+  return {ok:true,events:r.events??[],replayed:r.replayed,refreshUnconfirmed};
  }
  async function openStockAdjustment({productId,variantKey,doc,batch=false,suggestedCounts}){
   const request=++opening;view=null;doc.getElementById('tlmQuickCount')?.remove();
   try{
-   const r=await send({type:'inventory_view'});if(request!==opening)return fail('stock_view_unconfirmed');if(!r.ok||!Array.isArray(r.rows))return fail('stock_view_unconfirmed');
+   const r=await send({type:'inventory_product_view',productId});if(request!==opening)return fail('stock_view_unconfirmed');if(!r.ok||r.productId!==productId||!Array.isArray(r.rows)||r.rows.some(x=>x.productId!==productId))return fail('stock_view_unconfirmed');
    const rows=r.rows.filter(p=>p.productId===productId&&!p.archived);
    const targeted=variantKey!==undefined,selected=targeted?rows.find(p=>p.variantKey===variantKey):rows[0];
    if(!selected||!rows.length||rows.some(p=>!Number.isSafeInteger(p.available)||p.available<0||!Number.isSafeInteger(p.version)))return fail('stock_view_unconfirmed');
@@ -49,7 +49,7 @@ export function createProductionStockUi({origin,storage,locks,send,newId,openMod
     const read=()=>inputs.map(x=>({productId,variantKey:x.row.variantKey,counted:parse(x.input),expectedVersion:x.row.version}));
     const update=()=>{const values=read();submit.disabled=values.some(x=>x.counted===null)||view?.productId!==productId;total.textContent=submit.disabled?'အရောင်တိုင်း၏ အရေအတွက် ဖြည့်ပါ။':'စုစုပေါင်း '+values.reduce((a,x)=>a+x.counted,0)+' ခု';};for(const {input} of inputs)input.addEventListener('input',update);
     const batchView=view;
-    submit.onclick=async()=>{const values=read();if(submit.disabled||view!==batchView||!panel.isConnected)return;submit.disabled=true;inputs.forEach(x=>x.input.disabled=true);let result;try{result=await locks.request(key,async()=>{if(view!==batchView)return fail('stock_view_unconfirmed');if(pending())return fail('pending_stock_recovery_required');if(values.some(x=>x.counted===null))return fail('invalid_count');const command={id:newId(),type:'count',rows:values},data=JSON.stringify(command);storage.setItem(key,data);if(storage.getItem(key)!==data)return fail('journal_unconfirmed');const r=await recover(command);if(r.ok){if(view===batchView)view=null;onNotice?.('အရောင်အားလုံး အတည်ပြု သိမ်းပြီးပါပြီ။');}return r;});}catch{result=fail('stock_not_confirmed');}if(!result?.ok){onNotice?.('Stock အတည်မပြုရသေးပါ။ ('+(result?.reason??'stock_not_confirmed')+')');if(result?.reason==='stock_changed_refresh_required'){if(view===batchView)view=null;total.textContent='Stock ပြောင်းထားပါသည်။ ပြန်ဖတ်ပြီးမှ ပြင်ပါ။';}else{inputs.forEach(x=>x.input.disabled=false);update();}}else{total.textContent='သိမ်းပြီးပါပြီ။';}};
+    submit.onclick=async()=>{const values=read();if(submit.disabled||view!==batchView||!panel.isConnected)return;submit.disabled=true;inputs.forEach(x=>x.input.disabled=true);let result;try{result=await locks.request(key,async()=>{if(view!==batchView)return fail('stock_view_unconfirmed');if(pending())return fail('pending_stock_recovery_required');if(values.some(x=>x.counted===null))return fail('invalid_count');const command={id:newId(),type:'count',rows:values},data=JSON.stringify(command);storage.setItem(key,data);if(storage.getItem(key)!==data)return fail('journal_unconfirmed');const r=await recover(command);if(r.ok){if(view===batchView)view=null;onNotice?.(r.refreshUnconfirmed?'အရောင်အားလုံး သိမ်းပြီးပါပြီ။ စာရင်းပြရန် Refresh လုပ်ပေးပါ။':'အရောင်အားလုံး အတည်ပြု သိမ်းပြီးပါပြီ။');}return r;});}catch{result=fail('stock_not_confirmed');}if(!result?.ok){onNotice?.('Stock အတည်မပြုရသေးပါ။ ('+(result?.reason??'stock_not_confirmed')+')');if(result?.reason==='stock_changed_refresh_required'){if(view===batchView)view=null;total.textContent='Stock ပြောင်းထားပါသည်။ ပြန်ဖတ်ပြီးမှ ပြင်ပါ။';}else{inputs.forEach(x=>x.input.disabled=false);update();}}else{total.textContent=result.refreshUnconfirmed?'သိမ်းပြီးပါပြီ။ စာရင်းပြရန် Refresh လုပ်ပေးပါ။':'သိမ်းပြီးပါပြီ။';}};
     info.after(panel);if(batch)info.textContent=selected.name+' · SKU: '+selected.sku;update();
    }
    if(rows.length===1&&rows[0].variantKey===''&&rows[0].openingCountConfirmed===0){const warning=doc.createElement('p');warning.id='tlmQuickCount';warning.textContent='အရောင်အသစ်ခွဲလိုပါက ဒီအရောင်မဲ့စာရင်းကို အရင်အတည်မပြုပါနှင့်။ Stock Inventory မှ အရောင်ထည့်မည် ကို ရွေးပါ။';warning.style.cssText='color:#f0d29b;padding:8px';info.after(warning);}
@@ -68,7 +68,7 @@ export function createProductionStockUi({origin,storage,locks,send,newId,openMod
    const command=action==='physical_count'?{id:newId(),type:'count',rows:[{productId:view.productId,variantKey,counted:units,expectedVersion:row.version}]}:{id:newId(),type:'adjust',productId:view.productId,variantKey,delta:action==='in'?units:-units,expectedVersion:row.version,reason:action+': '+reason};
    const data=JSON.stringify(command);storage.setItem(key,data);if(storage.getItem(key)!==data)return fail('journal_unconfirmed');
    const result=await recover(command);
-   if(result.ok){view=null;onNotice?.('Stock မှတ်တမ်း အတည်ပြု သိမ်းပြီးပါပြီ။');}
+   if(result.ok){view=null;onNotice?.(result.refreshUnconfirmed?'Stock သိမ်းပြီးပါပြီ။ စာရင်းပြရန် Refresh လုပ်ပေးပါ။':'Stock မှတ်တမ်း အတည်ပြု သိမ်းပြီးပါပြီ။');}
    return result;
   });}catch{return fail('stock_not_confirmed');}
  }
@@ -87,6 +87,6 @@ export function installProductionStockUi({target,doc,storage,locks,transport=fet
  const report=async f=>{const r=await f();if(!r.ok)onNotice?.(r.reason==='pending_stock_recovery_required'?'အရင် Stock သိမ်းဆည်းချက် ပြန်စစ်မည် ခလုတ်နှိပ်ပါ။':r.reason==='stock_changed_refresh_required'?'Stock ပြောင်းထားပါသည်။ ပြန်ဖတ်ပြီး အမှန်ပြင်ပါ။':r.reason==='use_order_return_confirmation'?'Return ကို အော်ဒါမှ အကောင်း/အပျက် ခွဲ၍ အတည်ပြုပါ။':r.reason==='invalid_adjustment'?'အရေအတွက် မှန်ကန်စွာထည့်ပါ။ Stock In/Out/Damage အတွက် အကြောင်းပြချက်လိုပါသည်။':r.reason==='stock_unavailable'?'လက်ကျန်ထက် ကျော်ပြီး ထုတ်၍ မရပါ။':'Stock စာရင်း အတည်မပြုရသေးပါ။ ('+r.reason+')');return r;};
  target.openStockAdjustmentModal=(productId,variantKey,options={})=>report(()=>bridge.openStockAdjustment({productId,variantKey,doc,batch:options.batch===true,suggestedCounts:options.suggestedCounts}));
  target.confirmStockAdjustment=()=>report(()=>bridge.confirmStockAdjustment({doc}));
- const modal=doc.getElementById('stockAdjustmentModal');if(modal){const recovery=doc.createElement('button');recovery.type='button';recovery.className='btn-secondary';recovery.id='recoverPendingStock';recovery.textContent='Stock သိမ်းဆည်းချက် ပြန်စစ်မည်';recovery.onclick=async()=>{const r=await report(()=>bridge.recoverPending());if(r.ok){const panel=doc.getElementById('tlmQuickCount');for(const el of panel?.querySelectorAll('input,button')??[])el.disabled=true;onNotice?.('Stock အတည်ပြု မှတ်တမ်း ပြန်တွေ့ပါပြီ။');}};(modal.querySelector('.modal-content')??modal).append(recovery);}
+ const modal=doc.getElementById('stockAdjustmentModal');if(modal){const recovery=doc.createElement('button');recovery.type='button';recovery.className='btn-secondary';recovery.id='recoverPendingStock';recovery.textContent='Stock သိမ်းဆည်းချက် ပြန်စစ်မည်';recovery.onclick=async()=>{const r=await report(()=>bridge.recoverPending());if(r.ok){const panel=doc.getElementById('tlmQuickCount');for(const el of panel?.querySelectorAll('input,button')??[])el.disabled=true;onNotice?.(r.refreshUnconfirmed?'Stock မှတ်တမ်း ပြန်တွေ့ပြီးပါပြီ။ စာရင်းပြရန် Refresh လုပ်ပေးပါ။':'Stock အတည်ပြု မှတ်တမ်း ပြန်တွေ့ပါပြီ။');}};(modal.querySelector('.modal-content')??modal).append(recovery);}
  return bridge;
 }

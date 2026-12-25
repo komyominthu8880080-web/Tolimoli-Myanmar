@@ -463,14 +463,18 @@ export async function boundedAdmin({db,origin,mode,actor,command:c,now=Date.now(
   if(c.type==='dashboard_summary'){
    if(!exact(c,['type']))return no(400,'invalid_command');const summary=await dashboardSummary(db);if(!await releaseActive(db))return no(503,'release_not_active');return {ok:true,status:200,summary};
   }
-  if(c.type==='inventory_view'){
-   const r=await db.prepare("SELECT s.product_id productId,s.variant_key variantKey,s.qty available,s.version,d.version metadataVersion,d.body,CASE WHEN EXISTS(SELECT 1 FROM bo_stock_opening_mode WHERE singleton=1 AND mode='zero_pending' AND checkout_enabled=0) THEN CASE WHEN rc.product_id IS NULL THEN 0 ELSE 1 END ELSE NULL END openingCountConfirmed FROM bo_stock s JOIN bo_documents d ON d.kind='product' AND d.key=s.product_id LEFT JOIN bo_stock_recount_confirmed rc ON rc.product_id=s.product_id AND rc.variant_key=s.variant_key ORDER BY s.product_id,s.variant_key").all();
-   if(!exact(c,['type']))return no(400,'invalid_command');
-   const categoryDoc=await db.prepare("SELECT body,version FROM bo_documents WHERE kind='config' AND key='shop_categories'").first();
+  if(c.type==='inventory_view'||c.type==='inventory_product_view'){
+   const scoped=c.type==='inventory_product_view';
+   if(scoped?(!exact(c,['type','productId'])||!sid(c.productId)):!exact(c,['type']))return no(400,'invalid_command');
+   const query="SELECT s.product_id productId,s.variant_key variantKey,s.qty available,s.version,d.version metadataVersion,d.body,CASE WHEN EXISTS(SELECT 1 FROM bo_stock_opening_mode WHERE singleton=1 AND mode='zero_pending' AND checkout_enabled=0) THEN CASE WHEN rc.product_id IS NULL THEN 0 ELSE 1 END ELSE NULL END openingCountConfirmed FROM bo_stock s JOIN bo_documents d ON d.kind='product' AND d.key=s.product_id LEFT JOIN bo_stock_recount_confirmed rc ON rc.product_id=s.product_id AND rc.variant_key=s.variant_key"+(scoped?' WHERE s.product_id=?':'')+' ORDER BY s.product_id,s.variant_key';
+   const stmt=db.prepare(query),r=await (scoped?stmt.bind(c.productId):stmt).all();
    const strs=x=>Array.isArray(x)?x.filter(v=>typeof v==='string'&&v.trim()).slice(0,100):typeof x==='string'&&x.trim()?[x]:[];
+   const rows=r.results.map(({body,...x})=>{const p=JSON.parse(body);return {...x,name:p.name??'',sku:p.sku??'',price:p.price??0,cost:p.cost??0,originalPrice:p.originalPrice??'',categories:strs(p.categories).length?strs(p.categories):strs(p.category),suppliers:strs(p.suppliers),image:typeof p.image==='string'?p.image:strs(p.images)[0]??'',images:strs(p.images),discountReason:typeof p.discountReason==='string'?p.discountReason:'',expiryDate:typeof p.expiryDate==='string'?p.expiryDate:'',isPromo:p.isPromo===true,isHidden:p.isHidden===true,archived:p.stockArchived===true};});
+   if(scoped){if(!await releaseActive(db))return no(503,'release_not_active');if(!rows.length)return no(404,'product_not_found');return {status:200,ok:true,productId:c.productId,rows};}
+   const categoryDoc=await db.prepare("SELECT body,version FROM bo_documents WHERE kind='config' AND key='shop_categories'").first();
    const categoryBody=categoryDoc?JSON.parse(categoryDoc.body):null,categories=categoryBody?strs(Object.values(categoryBody)):[],categoryVersion=categoryList(categoryBody)!==null?categoryDoc.version:null;
    if(!await releaseActive(db))return no(503,'release_not_active');
-   return {status:200,ok:true,categories,categoryVersion,rows:r.results.map(({body,...x})=>{const p=JSON.parse(body);return {...x,name:p.name??'',sku:p.sku??'',price:p.price??0,cost:p.cost??0,originalPrice:p.originalPrice??'',categories:strs(p.categories).length?strs(p.categories):strs(p.category),suppliers:strs(p.suppliers),image:typeof p.image==='string'?p.image:strs(p.images)[0]??'',images:strs(p.images),discountReason:typeof p.discountReason==='string'?p.discountReason:'',expiryDate:typeof p.expiryDate==='string'?p.expiryDate:'',isPromo:p.isPromo===true,isHidden:p.isHidden===true,archived:p.stockArchived===true};})};
+   return {status:200,ok:true,categories,categoryVersion,rows};
   }
   if(c.type==='order_view'){
    const r=await db.prepare('SELECT id orderId,status,version FROM bo_order_state ORDER BY id').all();return {ok:true,status:200,rows:r.results};
