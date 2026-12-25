@@ -1,0 +1,38 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFile} from 'node:fs/promises';
+import {createRequire} from 'node:module';
+import {fixture,approval,NOW} from './variant-topology-production-candidate.test.mjs';
+import {generalSchema} from '../server/business/variant-topology-general.mjs';
+const {chromium}=createRequire(import.meta.url)('playwright');
+const origin='https://www.tolimolimyanmar.com';
+test('exact owner Dashboard entry routes Stock color and all-color count buttons; existing historical guard and checkout OFF',async t=>{
+ const f=fixture({safeExtra:2});t.after(()=>f.sql.close());
+ const approval1=await f.install();let r=await f.call(f.convert(approval1));assert.equal(r.ok,true);
+ await f.db.batch(generalSchema.map(q=>f.db.prepare(q)));
+ const env={...f.env,BUSINESS_UI_READY:'1',BUSINESS_VARIANT_GENERAL_REVIEW_READY:'1',BUSINESS_VARIANT_GENERAL_CONVERT_READY:'1',BUSINESS_VARIANT_GENERAL_SOURCE_SHA:approval.sourceSha,BUSINESS_VARIANT_GENERAL_BACKUP_SHA:'b'.repeat(64),BUSINESS_VARIANT_GENERAL_REVIEWED_COMMIT:'c'.repeat(40),BUSINESS_VARIANT_GENERAL_LEGACY_ALIASES:'[]',BUSINESS_VARIANT_GENERAL_BUDGET_DAY:new Date(NOW).toISOString().slice(0,10),BUSINESS_VARIANT_GENERAL_DAILY_SCAN_LIMIT:'4'};
+ const browser=await chromium.launch({headless:true,...(process.env.QA_CHROMIUM_PATH?{executablePath:process.env.QA_CHROMIUM_PATH}:{}),args:['--no-sandbox']});t.after(()=>browser.close());
+ const p=await browser.newPage({viewport:{width:390,height:844}}),sent=[],errors=[];p.on('pageerror',e=>errors.push(e.message));p.setDefaultTimeout(15000);
+ await p.route('**/*',async route=>{const q=route.request(),u=new URL(q.url());if(u.origin==='https://identitytoolkit.googleapis.com'&&u.pathname.endsWith('/accounts:signInWithPassword'))return route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({localId:approval.ownerUid,idToken:f.token().slice(7)})});
+  if(u.origin!==origin)return route.abort();
+  if(u.pathname==='/api/business/admin'){const c=JSON.parse(q.postData());sent.push(c);const r=await f.api(c,{env,token:q.headers().authorization});return route.fulfill({status:r.status,contentType:'application/json',body:JSON.stringify(r.data)});}
+  const path=u.pathname==='/admin/'?'admin/index.html':u.pathname.slice(1);if(!/^(admin|original|client|css)\//.test(path)||path.includes('..'))return route.abort();
+  try{return route.fulfill({status:200,contentType:path.endsWith('.mjs')?'text/javascript':path.endsWith('.html')?'text/html':path.endsWith('.css')?'text/css':'image/png',body:await readFile(new URL('../'+path,import.meta.url))});}catch{return route.abort();}
+ });
+ await p.goto(origin+'/admin/');await p.getByLabel('Owner email').fill('qa-stock@example.com');await p.getByLabel('Owner password').fill('synthetic-fixture');await p.getByRole('button',{name:'Owner login',exact:true}).click();await p.locator('#adminModal.active').waitFor();
+ await p.locator('#ownerMobileSection').selectOption('stockTab');await p.locator('#adminStockSearchInput').fill('SYN-SKU-1');
+ const table=p.locator('#adminStockTableContainer');await table.getByRole('button',{name:'အရောင်အားလုံးရေတွက်မည်',exact:true}).first().click();
+ const quick=p.locator('#tlmQuickCount');await quick.waitFor();assert.equal(await quick.locator('input').count(),3);
+ for(const name of ['အကြည်','ပန်းရောင်','ခရမ်းရောင်'])await quick.getByLabel(name+' အရေအတွက်').fill(name==='အကြည်'?'1':'0');
+ await quick.getByRole('button',{name:'အရောင်အားလုံး အတည်ပြုသိမ်းမည်'}).click();await quick.getByText('သိမ်းပြီးပါပြီ။').waitFor();
+ assert.equal(f.sql.prepare("SELECT SUM(qty) n FROM bo_stock WHERE product_id='SYN-P1'").get().n,1);
+ assert.equal(f.sql.prepare("SELECT count(*) n FROM bo_stock_recount_confirmed WHERE product_id='SYN-P1'").get().n,3);
+ assert.equal(sent.filter(c=>c.type==='count').length,1);
+ await p.locator('#stockAdjustmentModal [data-tlm-action="close:stockAdjustmentModal"]').click();await p.locator('#adminModal.active').waitFor();
+ await p.locator('#ownerMobileSection').selectOption('stockTab');await p.locator('#adminStockSearchInput').fill('SYN-SKU-7');
+ await table.getByRole('button',{name:'အရောင်ထည့်မည်',exact:true}).click();await p.locator('#tlmRestrictedVariantPanel').waitFor();assert.equal(await p.locator('#editProductId').inputValue(),'SYN-P7');assert.equal(await p.locator('#tlmGeneralColorDraft').isVisible(),true);
+ assert.equal(await p.locator('#ownerMobileSection').inputValue(),'productsTab');
+ assert.equal(sent.filter(c=>c.type==='variant_topology_general_review'||c.type==='variant_topology_general_convert').length,0);
+ assert.equal(f.sql.prepare('SELECT checkout_enabled FROM bo_stock_opening_mode').get().checkout_enabled,0);
+ assert.deepEqual(errors,[]);await p.close();
+});

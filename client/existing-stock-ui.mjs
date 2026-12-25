@@ -14,8 +14,8 @@ export function createProductionStockUi({origin,storage,locks,send,newId,openMod
   onConfirmed?.(r.events??[]);
   return {ok:true,events:r.events??[],replayed:r.replayed};
  }
- async function openStockAdjustment({productId,variantKey,doc}){
-  const request=++opening;view=null;
+ async function openStockAdjustment({productId,variantKey,doc,batch=false,suggestedCounts}){
+  const request=++opening;view=null;doc.getElementById('tlmQuickCount')?.remove();
   try{
    const r=await send({type:'inventory_view'});if(request!==opening)return fail('stock_view_unconfirmed');if(!r.ok||!Array.isArray(r.rows))return fail('stock_view_unconfirmed');
    const rows=r.rows.filter(p=>p.productId===productId&&!p.archived);
@@ -35,7 +35,25 @@ export function createProductionStockUi({origin,storage,locks,send,newId,openMod
    doc.getElementById('adjActionReason').value='';
    doc.getElementById('adjRecentLogsBox').style.display='none';
    doc.getElementById('adjColorSummaryBadges').style.display='none';
-   view={productId,rows,targeted,variantKey};openModal?.('stockAdjustmentModal');onNotice?.('');return {ok:true,rows};
+   view={productId,rows,targeted,variantKey};
+   if(!targeted&&rows.length<=20&&rows.every(x=>x.variantKey&&[0,1].includes(x.openingCountConfirmed))&&rows.some(x=>x.openingCountConfirmed===0)){
+    const panel=doc.createElement('section');panel.id='tlmQuickCount';panel.style.cssText='background:#14284a;border:1px solid #d8b77c;border-radius:12px;padding:12px;margin:12px 0';
+    const heading=doc.createElement('strong');heading.textContent='အရောင်အားလုံး တစ်ခါတည်း ရေတွက်မည်';panel.append(heading);
+    const note=doc.createElement('p');note.textContent='SKU: '+selected.sku+' · မရေတွက်ရသေးသော အရောင်များသာ။ ၀ ဖြစ်ပါက ၀ ကိုယ်တိုင်ထည့်ပါ။ ရေတွက်ပြီးသားများ မပြောင်းပါ။';panel.append(note);
+    const uncounted=rows.filter(x=>x.openingCountConfirmed===0),inputs=[];
+    const suggested=Array.isArray(suggestedCounts)&&suggestedCounts.length===rows.length&&rows.every(x=>x.openingCountConfirmed===0&&x.available===0&&suggestedCounts.filter(c=>c.productId===productId&&c.variantKey===x.variantKey&&c.expectedVersion===x.version&&Number.isSafeInteger(c.counted)&&c.counted>=0&&c.counted<=1000000).length===1)?new Map(suggestedCounts.map(c=>[c.variantKey,c.counted])):null;
+    for(const row of uncounted){const label=doc.createElement('label');label.style.cssText='display:grid;grid-template-columns:minmax(0,1fr) 110px;align-items:center;gap:8px;margin:8px 0';const name=doc.createElement('span');name.textContent=row.variantKey;const input=doc.createElement('input');input.type='text';input.inputMode='numeric';input.placeholder='အရေအတွက်';input.setAttribute('aria-label',row.variantKey+' အရေအတွက်');input.style.cssText='width:100%;min-width:0';input.value=suggested?String(suggested.get(row.variantKey)):'';label.append(name,input);panel.append(label);inputs.push({row,input});}
+    const total=doc.createElement('p');total.setAttribute('role','status');panel.append(total);
+    const submit=doc.createElement('button');submit.type='button';submit.className='btn-gold';submit.textContent='အရောင်အားလုံး အတည်ပြုသိမ်းမည်';panel.append(submit);
+    const parse=input=>{const v=input.value.trim().replace(/[၀-၉]/g,d=>String(d.charCodeAt(0)-0x1040));return /^\d+$/.test(v)&&Number.isSafeInteger(+v)&&+v<=1000000?+v:null;};
+    const read=()=>inputs.map(x=>({productId,variantKey:x.row.variantKey,counted:parse(x.input),expectedVersion:x.row.version}));
+    const update=()=>{const values=read();submit.disabled=values.some(x=>x.counted===null)||view?.productId!==productId;total.textContent=submit.disabled?'အရောင်တိုင်း၏ အရေအတွက် ဖြည့်ပါ။':'စုစုပေါင်း '+values.reduce((a,x)=>a+x.counted,0)+' ခု';};for(const {input} of inputs)input.addEventListener('input',update);
+    const batchView=view;
+    submit.onclick=async()=>{const values=read();if(submit.disabled||view!==batchView||!panel.isConnected)return;submit.disabled=true;inputs.forEach(x=>x.input.disabled=true);let result;try{result=await locks.request(key,async()=>{if(view!==batchView)return fail('stock_view_unconfirmed');if(pending())return fail('pending_stock_recovery_required');if(values.some(x=>x.counted===null))return fail('invalid_count');const command={id:newId(),type:'count',rows:values},data=JSON.stringify(command);storage.setItem(key,data);if(storage.getItem(key)!==data)return fail('journal_unconfirmed');const r=await recover(command);if(r.ok){if(view===batchView)view=null;onNotice?.('အရောင်အားလုံး အတည်ပြု သိမ်းပြီးပါပြီ။');}return r;});}catch{result=fail('stock_not_confirmed');}if(!result?.ok){onNotice?.('Stock အတည်မပြုရသေးပါ။ ('+(result?.reason??'stock_not_confirmed')+')');if(result?.reason==='stock_changed_refresh_required'){if(view===batchView)view=null;total.textContent='Stock ပြောင်းထားပါသည်။ ပြန်ဖတ်ပြီးမှ ပြင်ပါ။';}else{inputs.forEach(x=>x.input.disabled=false);update();}}else{total.textContent='သိမ်းပြီးပါပြီ။';}};
+    info.after(panel);if(batch)info.textContent=selected.name+' · SKU: '+selected.sku;update();
+   }
+   if(rows.length===1&&rows[0].variantKey===''&&rows[0].openingCountConfirmed===0){const warning=doc.createElement('p');warning.id='tlmQuickCount';warning.textContent='အရောင်အသစ်ခွဲလိုပါက ဒီအရောင်မဲ့စာရင်းကို အရင်အတည်မပြုပါနှင့်။ Stock Inventory မှ အရောင်ထည့်မည် ကို ရွေးပါ။';warning.style.cssText='color:#f0d29b;padding:8px';info.after(warning);}
+   openModal?.('stockAdjustmentModal');if(batch)doc.getElementById('tlmQuickCount')?.scrollIntoView?.({block:'nearest'});onNotice?.('');return {ok:true,rows};
   }catch{return fail('stock_view_unconfirmed');}
  }
  async function confirmStockAdjustment({doc}){
@@ -54,7 +72,7 @@ export function createProductionStockUi({origin,storage,locks,send,newId,openMod
    return result;
   });}catch{return fail('stock_not_confirmed');}
  }
- async function recoverPending(){try{return await locks.request(key,async()=>{const p=pending();return p?recover(p):fail('no_pending_stock');});}catch{return fail('stock_not_confirmed');}}
+ async function recoverPending(){try{return await locks.request(key,async()=>{const p=pending();if(!p)return fail('no_pending_stock');const r=await recover(p);if(r.ok)view=null;return r;});}catch{return fail('stock_not_confirmed');}}
  return Object.freeze({openStockAdjustment,confirmStockAdjustment,recoverPending});
 }
 
@@ -67,8 +85,8 @@ export function installProductionStockUi({target,doc,storage,locks,transport=fet
  const bridge=createProductionStockUi({origin:BUSINESS_ORIGIN,storage,locks,send,newId,openModal,onConfirmed,onNotice});
  if(!bridge)return null;
  const report=async f=>{const r=await f();if(!r.ok)onNotice?.(r.reason==='pending_stock_recovery_required'?'အရင် Stock သိမ်းဆည်းချက် ပြန်စစ်မည် ခလုတ်နှိပ်ပါ။':r.reason==='stock_changed_refresh_required'?'Stock ပြောင်းထားပါသည်။ ပြန်ဖတ်ပြီး အမှန်ပြင်ပါ။':r.reason==='use_order_return_confirmation'?'Return ကို အော်ဒါမှ အကောင်း/အပျက် ခွဲ၍ အတည်ပြုပါ။':r.reason==='invalid_adjustment'?'အရေအတွက် မှန်ကန်စွာထည့်ပါ။ Stock In/Out/Damage အတွက် အကြောင်းပြချက်လိုပါသည်။':r.reason==='stock_unavailable'?'လက်ကျန်ထက် ကျော်ပြီး ထုတ်၍ မရပါ။':'Stock စာရင်း အတည်မပြုရသေးပါ။ ('+r.reason+')');return r;};
- target.openStockAdjustmentModal=(productId,variantKey)=>report(()=>bridge.openStockAdjustment({productId,variantKey,doc}));
+ target.openStockAdjustmentModal=(productId,variantKey,options={})=>report(()=>bridge.openStockAdjustment({productId,variantKey,doc,batch:options.batch===true,suggestedCounts:options.suggestedCounts}));
  target.confirmStockAdjustment=()=>report(()=>bridge.confirmStockAdjustment({doc}));
- const modal=doc.getElementById('stockAdjustmentModal');if(modal){const recovery=doc.createElement('button');recovery.type='button';recovery.className='btn-secondary';recovery.id='recoverPendingStock';recovery.textContent='Stock သိမ်းဆည်းချက် ပြန်စစ်မည်';recovery.onclick=async()=>{const r=await report(()=>bridge.recoverPending());if(r.ok)onNotice?.('Stock အတည်ပြု မှတ်တမ်း ပြန်တွေ့ပါပြီ။');};(modal.querySelector('.modal-content')??modal).append(recovery);}
+ const modal=doc.getElementById('stockAdjustmentModal');if(modal){const recovery=doc.createElement('button');recovery.type='button';recovery.className='btn-secondary';recovery.id='recoverPendingStock';recovery.textContent='Stock သိမ်းဆည်းချက် ပြန်စစ်မည်';recovery.onclick=async()=>{const r=await report(()=>bridge.recoverPending());if(r.ok){const panel=doc.getElementById('tlmQuickCount');for(const el of panel?.querySelectorAll('input,button')??[])el.disabled=true;onNotice?.('Stock အတည်ပြု မှတ်တမ်း ပြန်တွေ့ပါပြီ။');}};(modal.querySelector('.modal-content')??modal).append(recovery);}
  return bridge;
 }
