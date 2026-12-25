@@ -14,6 +14,7 @@ import {validateProof} from './payment-proof.mjs';
 import {publicCatalog,ownedReceipt,publicPolicy,publicNews} from './storefront-read.mjs';
 import {boundedAdmin} from './bounded-admin.mjs';
 import {variantTopologyPolicy} from './variant-topology.mjs';
+import {installGeneralTopologySchema} from './general-topology-install.mjs';
 import {generalPolicy} from './variant-topology-general.mjs';
 const PROJECT='tolimoli-myanmar',UID=/^[A-Za-z0-9_-]{1,128}$/,KEY=/^[A-Za-z0-9_-]{30,100}$/,ID=/^ORD-\d{8}-[A-Za-z0-9_-]{16,32}$/,GUEST=/^[a-f0-9]{64}$/;
 const COOKIE='__Host-tlm_guest', GUEST_TTL=7*86400000;
@@ -113,6 +114,7 @@ export async function businessHttp({request,env,waitUntil},{transport=fetch,cloc
   if(url.pathname.endsWith('/identity')){if(!exact(c,[])||actor.role!=='shopper')return error(403,'shopper_required');return out(200,{ok:true,binding:await hash(BUSINESS_SCOPE+':'+actor.uid)});}
   if(url.pathname.endsWith('/admin')){
    if(actor.role!=='owner')return error(403,'owner_required');
+   if(c.type==='variant_topology_general_install')return publicResult(await installGeneralTopologySchema({db,actor,env,command:c,now}));
    return publicResult(await boundedAdmin({db,origin:BUSINESS_ORIGIN,mode:'production-candidate',actor,command:c,now,variantPolicy:variantTopologyPolicy(env,actor),generalVariantPolicy:generalPolicy(env,actor,now)}));
   }
   if(actor.role!=='shopper')return error(403,'shopper_required');
