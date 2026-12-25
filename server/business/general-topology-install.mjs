@@ -11,6 +11,16 @@ const sha=async x=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256
 export const generalInstallDigest=p=>sha(['GENERAL-V2-ADDITIVE-INSTALL',...packetKeys.map(k=>p[k])]);
 const no=(status,code)=>({ok:false,status,code});
 const schemaRead="SELECT name,type,sql FROM sqlite_master WHERE name GLOB 'bo_variant_topology_*' ORDER BY name";
+export async function generalInstallOffer({db,actor,env,now=Date.now()}){
+ if(!assertActor(actor,'owner')||env.APP_ENV!=='production'||env.BUSINESS_RELEASE_SCOPE!==BUSINESS_SCOPE||actor.uid!==env.BUSINESS_OWNER_UID||env.BUSINESS_UI_READY!=='1'||env.BUSINESS_VARIANT_GENERAL_INSTALL_READY!=='1'||env.BUSINESS_VARIANT_GENERAL_REVIEW_READY==='1'||env.BUSINESS_VARIANT_GENERAL_CONVERT_READY==='1')return null;
+ try{
+  const p=JSON.parse(env.BUSINESS_VARIANT_GENERAL_INSTALL_PACKET??'null');
+  if(!keys(p,packetKeys)||p.ownerUid!==actor.uid||!hex(p.sourceSha,64)||!hex(p.backupSha,64)||!hex(p.reviewedCommit,40)||!hex(p.bookmarkSha,64)||p.day!==new Date(now).toISOString().slice(0,10))return null;
+  const digest=await generalInstallDigest(p);if(env.BUSINESS_VARIANT_GENERAL_INSTALL_DIGEST!==digest||!await releaseActive(db)||await checkoutEnabled(db)||(await db.prepare('SELECT source_sha FROM bo_release_gate WHERE singleton=1').first())?.source_sha!==p.sourceSha||await topologyNamespace(db)!=='installed')return null;
+  const state=await generalTopologyNamespace(db);if(state==='installed')return {schemaReady:true};if(state!=='empty')return null;
+  return {schemaReady:false,approvalDigest:digest};
+ }catch{return null}
+}
 export async function installGeneralTopologySchema({db,actor,env,command:c,now=Date.now()}){
  if(!assertActor(actor,'owner')||env.APP_ENV!=='production'||env.BUSINESS_RELEASE_SCOPE!==BUSINESS_SCOPE||actor.uid!==env.BUSINESS_OWNER_UID||env.BUSINESS_UI_READY!=='1'||env.BUSINESS_VARIANT_GENERAL_INSTALL_READY!=='1'||env.BUSINESS_VARIANT_GENERAL_REVIEW_READY==='1'||env.BUSINESS_VARIANT_GENERAL_CONVERT_READY==='1')return no(403,'general_install_disabled');
  if(!keys(c,['type','approvalDigest','confirmInstall'])||c.type!=='variant_topology_general_install'||c.confirmInstall!==true||!hex(c.approvalDigest,64))return no(400,'general_install_invalid');

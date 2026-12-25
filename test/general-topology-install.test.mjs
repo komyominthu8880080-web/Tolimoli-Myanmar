@@ -37,3 +37,27 @@ test('owner HTTP route uses verified actor and exact install-only authorization'
  assert.equal(f.snapshot(),before);
  const r=await f.api(command,{env});assert.equal(r.status,200,JSON.stringify(r));assert.equal(r.data.schemaReady,true);assert.equal(await generalTopologyNamespace(f.db),'installed');
 });
+test('install offer appears only in armed authenticated inventory response, reports installed without another write',async t=>{
+ const {f,env,command}=await init();t.after(()=>f.sql.close());const before=f.snapshot();
+ const off=await f.api({type:'inventory_view'},{env:{...env,BUSINESS_VARIANT_GENERAL_INSTALL_READY:'0'}});assert.equal(off.status,200);assert.equal(off.data.generalInstallOffer,undefined);
+ const offer=await f.api({type:'inventory_view'},{env});assert.equal(offer.data.generalInstallOffer.approvalDigest,command.approvalDigest);assert.equal(offer.data.generalInstallOffer.schemaReady,false);assert.equal(f.snapshot(),before);
+ assert.equal((await f.api(command,{env})).status,200);
+ const done=f.snapshot(),result=await f.api({type:'inventory_view'},{env});assert.deepEqual(result.data.generalInstallOffer,{schemaReady:true});assert.equal(f.snapshot(),done);
+});
+test('actual owner install-only panel remains hidden by default and calls exact installer at 390 and 1440',async t=>{
+ const {readFile}=await import('node:fs/promises');const {createRequire}=await import('node:module');const {chromium}=createRequire(import.meta.url)('playwright');
+ const browser=await chromium.launch({headless:true,...(process.env.QA_CHROMIUM_PATH?{executablePath:process.env.QA_CHROMIUM_PATH}:{}),args:['--no-sandbox']});t.after(()=>browser.close());
+ const origin='https://www.tolimolimyanmar.com',markup=(await readFile(new URL('../admin/index.html',import.meta.url),'utf8')).replace(/<script\b[^>]*>[\s\S]*?<\/script\s*>/gi,'').replace(/<link\b[^>]*>/gi,''),module=await readFile(new URL('../client/existing-product-ui.mjs',import.meta.url),'utf8');
+ for(const width of [390,1440]){
+  const {f,env,command}=await init();try{const old=snapshot(f),p=await browser.newPage({viewport:{width,height:844}}),errors=[];p.on('pageerror',e=>errors.push(e.message));
+  await p.route('**/*',async route=>{const u=new URL(route.request().url());if(u.origin!==origin)return route.abort();if(u.pathname==='/admin/')return route.fulfill({contentType:'text/html',body:markup});if(u.pathname==='/client/existing-product-ui.mjs')return route.fulfill({contentType:'text/javascript',body:module});return route.abort()});
+  const sent=[];await p.exposeFunction('syntheticOwnerSend',async c=>{sent.push(c);return (await f.api(c,{env})).data});await p.goto(origin+'/admin/');
+  await p.evaluate(async()=>{const {installProductUi}=await import('/client/existing-product-ui.mjs');const f=document.getElementById('productForm');for(let e=f;e;e=e.parentElement){e.hidden=false;e.style.display='block';e.style.visibility='visible';}window.ui=installProductUi({target:window,doc:document,storage:localStorage,locks:navigator.locks,send:syntheticOwnerSend});const i=await syntheticOwnerSend({type:'inventory_view'});window.inv=i;window.ui.render(i.rows,i.categories,i.categoryVersion);});
+  const panel=p.locator('#tlmGeneralInstallPanel');assert.equal(await panel.isVisible(),false);
+  await p.evaluate(()=>window.ui.render(window.inv.rows,window.inv.categories,window.inv.categoryVersion,window.inv.generalInstallOffer));await panel.waitFor();
+  const button=panel.getByRole('button',{name:'အတည်ပြု၍ စနစ်ပြင်ဆင်မည်'});assert.equal(await button.isEnabled(),false);
+  await panel.locator('input[type=checkbox]').check();await button.click();await panel.getByText('အရောင်ခွဲစနစ် ပြင်ဆင်ပြီးပါပြီ။ Stock မပြောင်းပါ။ Checkout OFF ဖြစ်နေဆဲ။').waitFor();
+  assert.deepEqual(sent.filter(x=>x.type==='variant_topology_general_install'),[command]);assert.equal(await generalTopologyNamespace(f.db),'installed');assert.equal(snapshot(f),old);assert.equal(errors.length,0,errors.join('\n'));await p.close();
+  }finally{f.sql.close();}
+ }
+});
