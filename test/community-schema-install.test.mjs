@@ -128,3 +128,17 @@ test('owner UI is hidden until explicit armed inventory offer and only invokes f
  assert.match(ui,/groupInstallPanel\.hidden=true/);assert.match(ui,/renderGroupInstall\(inventory\.communityInstallOffer\?\?null\)/);assert.match(ui,/!groupInstallAck\.checked/);
  assert.equal((ui.match(/type:\s*'community_schema_install'/g)||[]).length,1);assert.equal((ui.match(/type:\s*'community_schema_install_status'/g)||[]).length,1);assert.match(ui,/function logout\(\)\{renderGroupInstall\(null\)/);
 });
+
+test('Free-plan HTTP boundary provides only the fixed reviewed Live D1 ID when duplicate variable is absent; exact digest unchanged',async()=>{
+ const {communityInstallRuntimeEnv,REVIEWED_LIVE_COMMUNITY_DATABASE_ID}=await import('../server/business/community-install-runtime-env.mjs');
+ const f=fixture();try{
+  const a=await armed(f,{databaseId:REVIEWED_LIVE_COMMUNITY_DATABASE_ID});delete a.env.BUSINESS_COMMUNITY_INSTALL_DB_ID;
+  const cfg=communityInstallRuntimeEnv(a.env);
+  assert.equal(cfg.BUSINESS_COMMUNITY_INSTALL_DB_ID,REVIEWED_LIVE_COMMUNITY_DATABASE_ID);
+  assert.equal(cfg.BUSINESS_COMMUNITY_INSTALL_DIGEST,a.env.BUSINESS_COMMUNITY_INSTALL_DIGEST);
+  const before=snapshot(f.sql);
+  assert.equal((await installCommunitySchema({...a.input,env:cfg})).ok,true);
+  assert.equal(snapshot(f.sql),before);assert.equal(a.batches(),1);
+  for(const overrides of [{BUSINESS_COMMUNITY_INSTALL_READY:'0'},{BUSINESS_COMMUNITY_INSTALL_PACKET:'{}'},{BUSINESS_COMMUNITY_INSTALL_DB_ID:'unrelated-qa'},{BUSINESS_COMMUNITY_INSTALL_PACKET:JSON.stringify({databaseId:'01234567-89ab-cdef-0123-456789abcdef'})}]){const base={...a.env,...overrides};assert.equal(communityInstallRuntimeEnv(base),base);}
+ }finally{f.sql.close()}
+});
