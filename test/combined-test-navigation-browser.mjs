@@ -1,7 +1,7 @@
 import test from 'node:test';import assert from 'node:assert/strict';import {readFile} from 'node:fs/promises';import {createRequire} from 'node:module';
 const {chromium}=createRequire(import.meta.url)('playwright'),origin='https://tolimoli-business-rehearsal-20261223.pages.dev';
 const env={APP_ENV:'rehearsal',BUSINESS_RELEASE_SCOPE:'tolimoli-business-rehearsal-v1',REHEARSAL_DB_ID:'5c0ad4a1-819d-40c3-987a-002508d5a7a2'};
-const mw=await import('data:text/javascript;base64,'+Buffer.from(await readFile(new URL('../functions/_middleware.js',import.meta.url))).toString('base64'));
+const mw=await import('../functions/_middleware.js');
 const buyer='/independent-shop-test',owner='/feature-admin-test',buyerLinks=['/independent-google-test','/group-chat-test','/lucky-wheel-test','/coupon-ownership-test',owner],ownerLinks=['/independent-shop-admin-test','/group-chat-admin-test','/lucky-wheel-admin-test','/coupon-ownership-admin-test',buyer];
 const paths=[buyer,owner,...buyerLinks,...ownerLinks];
 await test('existing combined route guards remain closed outside exact TEST origin/scope, all links allowed only on TEST',async()=>{
