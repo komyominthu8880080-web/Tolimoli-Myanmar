@@ -8,3 +8,10 @@
 #btnSubmitOrder:disabled{opacity:.65;cursor:not-allowed}
 
 .qa-wheel-preview{margin:16px auto;display:grid;place-items:center;border-radius:50%;width:min(55vw,14rem);aspect-ratio:1;background:conic-gradient(#cfb277 0 40%,#173d6e 40% 70%,#b68f50 70% 90%,#3b6083 90% 100%);border:5px solid #bfa77a;box-shadow:0 0 0 4px #09182e}.qa-wheel-preview span{width:60%;aspect-ratio:1;display:grid;place-items:center;text-align:center;background:#102647;color:#f0daaa;border:2px solid #cfb277;border-radius:50%;font-size:.9rem;font-weight:bold;line-height:1.35;padding:.45rem}
+
+.tlm-shop-lux .qa-video-actions{display:grid;gap:7px;margin:7px 0;padding:9px;border:1px solid #486795;border-radius:12px;background:#10274c;color:#f7dfab;text-align:center}
+.tlm-shop-lux .qa-video-actions[hidden]{display:none!important}
+.tlm-shop-lux .qa-video-actions .qa-video-status{font-size:13px;line-height:1.5;margin:0;overflow-wrap:anywhere}
+.tlm-shop-lux .qa-video-actions .qa-video-control{min-height:44px;background:#d4b77e;color:#081a3a;border:1px solid #e8d19a;border-radius:9px;padding:8px 12px;font-weight:700}
+.tlm-shop-lux .qa-video-actions .qa-video-fallback{color:#f7dfab;text-decoration:underline;font-size:13px;display:block;padding:8px;overflow-wrap:anywhere}
+body.tlm-shop-lux.tlm-privacy-blur .qa-video-actions .qa-video-control,body.tlm-shop-lux.tlm-privacy-blur .qa-video-actions .qa-video-fallback{pointer-events:none;opacity:.5}

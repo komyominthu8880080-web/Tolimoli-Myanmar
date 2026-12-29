@@ -48,9 +48,9 @@ try{for(const [label,width,height,mobile,touch] of [['Android-emulated',360,800,
  await buyer.locator('#tlmOverlaySearchInput').fill('QA-CASE-02');assert.equal(await buyer.locator('#productGrid .product-card').count(),1);
  await buyer.locator('#tlmOverlaySearchClear').click();assert.equal(await buyer.locator('#productGrid .product-card').count(),8);
  await card.locator('.shop-view').click();assert.equal(await buyer.locator('#detailSku').textContent(),'SKU: QA-CARE-01');
- assert.ok(await buyer.locator('#detailGalleryThumbs button[aria-label^=Video]').count());await buyer.locator('#detailGalleryThumbs button[aria-label^=Video]').first().click();await buyer.locator('.shop-video-play').click();
+ assert.ok(await buyer.locator('#detailGalleryThumbs button[aria-label^=Video]').count());await buyer.locator('#detailGalleryThumbs button[aria-label^=Video]').first().click();
  const video=buyer.locator('#detailMediaContainer video');await video.waitFor();assert.equal(await video.getAttribute('src'),origin+'/full-shop-test-assets/media/sample.mp4');
- await video.evaluate(v=>v.play());await buyer.waitForFunction(()=>document.querySelector('#detailMediaContainer video')?.currentTime>.1);await video.evaluate(v=>v.pause());
+ assert.equal(await video.getAttribute('playsinline'),'');assert.ok(await buyer.locator('.qa-video-fallback').isVisible());await buyer.waitForFunction(()=>document.querySelector('#detailMediaContainer video')?.currentTime>.1);await buyer.waitForFunction(()=>document.querySelector('#detailMediaContainer video')?.ended===true);assert.match(await buyer.locator('.qa-video-status').textContent(),/ပြီးဆုံး/);await buyer.locator('.qa-video-control').click();await buyer.waitForFunction(()=>{const v=document.querySelector('#detailMediaContainer video');return v&&v.currentTime>.1&&!v.ended});await buyer.locator('.qa-video-control').click();assert.equal(await video.evaluate(v=>v.paused),true);
  const foot=buyer.locator('.shop-detail-foot');const before=await foot.boundingBox();assert.ok(before.y+before.height<=height+2);
  const favorite=buyer.locator('#shopDetailFavorite');await favorite.click();assert.equal(await favorite.getAttribute('aria-pressed'),'true');
  await buyer.getByRole('button',{name:'Navy (5)',exact:true}).click();

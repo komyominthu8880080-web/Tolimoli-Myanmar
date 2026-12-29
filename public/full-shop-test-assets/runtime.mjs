@@ -102,6 +102,7 @@ detailContent.replaceChildren();detailContent.classList.add('shop-product-detail
 const detailHead=add(detailContent,'header',undefined,'shop-detail-head');add(detailHead,'span','Tolimoli Myanmar · Product Detail');detailHead.append(detailClose);
 const detailScroll=add(detailContent,'div',undefined,'shop-detail-scroll'),detailGrid=add(detailScroll,'div',undefined,'shop-detail-grid');
 const gallery=add(detailGrid,'section',undefined,'shop-detail-gallery'),media=add(gallery,'div',undefined,'shop-detail-media');media.id='detailMediaContainer';
+const videoActions=add(gallery,'div',undefined,'qa-video-actions');videoActions.hidden=true;
 const thumbs=add(gallery,'div',undefined,'shop-detail-thumbs');thumbs.id='detailGalleryThumbs';
 const detailInfo=add(detailGrid,'section',undefined,'shop-detail-info');
 const meta=add(detailInfo,'div',undefined,'shop-detail-meta'),sku=add(meta,'span','','shop-sku');sku.id='detailSku';
@@ -122,7 +123,8 @@ const displayProductName=p=>shopLocale==='en'&&typeof p.name_en==='string'&&p.na
 function refreshVideoSoundLabel(){const b=by('shopMenuSound');if(b){b.textContent=shopVideoMuted?tr('🔇 Video အသံ · ပိတ်ထားသည်','🔇 Video sound · Muted'):tr('🔊 Video အသံ · ဖွင့်ထားသည်','🔊 Video sound · On');b.setAttribute('aria-pressed',String(shopVideoMuted));}}
 function setVideoMuted(value){shopVideoMuted=!!value;try{previewStorage.setItem('tlm-shop-video-muted',shopVideoMuted?'1':'0');}catch{}for(const v of media.querySelectorAll('video'))v.muted=shopVideoMuted;if(shopVideoMuted)for(const f of media.querySelectorAll('iframe'))f.remove();refreshVideoSoundLabel();}
 
-function stopDetailMedia(){for(const e of media.querySelectorAll('video'))e.pause();for(const e of media.querySelectorAll('iframe'))e.remove();}
+let cancelVideoAttempt=()=>{};
+function stopDetailMedia(){cancelVideoAttempt();cancelVideoAttempt=()=>{};for(const e of media.querySelectorAll('video'))e.pause();for(const e of media.querySelectorAll('iframe'))e.remove();}
 new MutationObserver(()=>{if(!detailModal.classList.contains('active'))stopDetailMedia();}).observe(detailModal,{attributes:true,attributeFilter:['class']});
 function publicVideo(x){try{const u=new URL(x);if(u.protocol!=='https:'||u.username||u.password||u.hash||/[<>"'\s]/u.test(x)||[...u.searchParams.keys()].some(k=>!['v','t','start','autoplay','muted','loop','preload','responsive','rel','controls'].includes(k)))return null;return u;}catch{return null;}}
 function mediaPlayer(u){return u.origin===location.origin&&u.pathname==='/full-shop-test-assets/media/sample.mp4'&&!u.search&&!u.hash?{direct:u.href}:{};}
@@ -135,15 +137,40 @@ function details(p){
  related.replaceChildren();const matches=catalog.snapshot().products.filter(x=>x.id!==p.id&&p.category&&(x.category===p.category||x.categories?.includes(p.category))).slice(0,4);related.hidden=!matches.length;if(matches.length){add(related,'h3','ဆက်စပ်ပစ္စည်းများ');const row=add(related,'div',undefined,'shop-related-row');for(const x of matches){const b=button(row,'',()=>details(x));const im=add(b,'img');im.src=productImage(x.images?.[0]);im.alt='';im.referrerPolicy='no-referrer';add(b,'span',displayProductName(x));add(b,'strong',fmt(x.price));}}
  if(p.category){const row=add(specs,'div');add(row,'span','အမျိုးအစား');add(row,'strong',p.category);}desc.hidden=!descr.textContent&&!specs.children.length;
  const images=p.images?.length?p.images:['/full-shop-test-assets/logo.webp'],videos=(Array.isArray(p.videos)?p.videos:[]).map(publicVideo).filter(u=>u&&mediaPlayer(u).direct),items=[...images.map(src=>({src})),...videos.map(video=>({video}))];
- function selectMedia(i){stopDetailMedia();media.replaceChildren();media.classList.remove('shop-video-portrait','shop-video-active','shop-detail-zoom');const item=items[i];for(const [j,e] of [...thumbs.children].entries())e.setAttribute('aria-pressed',String(i===j));
+ function selectMedia(i,playRequested=false){stopDetailMedia();media.replaceChildren();videoActions.replaceChildren();videoActions.hidden=true;media.classList.remove('shop-video-portrait','shop-video-active','shop-detail-zoom');const item=items[i];for(const [j,e] of [...thumbs.children].entries())e.setAttribute('aria-pressed',String(i===j));
  const im=add(media,'img');im.src=productImage(item.src??images[0]);im.alt=p.name;im.referrerPolicy='no-referrer';
- if(item.video){const player=mediaPlayer(item.video);const play=button(media,'▶ Video ကြည့်မည်',()=>{if(document.body.classList.contains('tlm-privacy-blur')){note('Video ကြည့်ရန် Privacy Blur ကို ပိတ်ပါ။');return;}if(shopVideoMuted&&!player.direct){if(!media.querySelector('.shop-video-unmute')){const why=add(media,'p',tr('ပြင်ပ Video အသံကို ဆိုင်မှ မထိန်းနိုင်ပါ။','External video audio cannot be controlled here.'),'shop-video-muted-note');why.setAttribute('role','status');const unmute=button(media,tr('Video အသံ ပြန်ဖွင့်မည်','Enable video sound'),()=>{setVideoMuted(false);unmute.remove();why.remove();});unmute.className='shop-video-unmute';}return;}if(!player.embed&&!player.direct){const link=add(media,'a','Video Link ဖွင့်မည်','shop-video-link');link.href=item.video.href;link.target='_blank';link.rel='noopener noreferrer';play.remove();return;}media.replaceChildren();media.classList.add('shop-video-active');if(p.videoOrientation==='9:16')media.classList.add('shop-video-portrait');
- if(player.embed){const f=add(media,'iframe');f.src=player.embed;f.title='Product video';f.allowFullscreen=true;f.referrerPolicy='no-referrer';f.setAttribute('sandbox','allow-scripts allow-same-origin allow-presentation');f.setAttribute('allow','fullscreen; encrypted-media');}
- else{const v=add(media,'video');v.src=player.direct;v.controls=true;v.muted=shopVideoMuted;v.addEventListener('volumechange',()=>{if(shopVideoMuted&&!v.muted)v.muted=true;});if(shopVideoMuted){const unmute=button(media,tr('Video အသံ ပြန်ဖွင့်မည်','Enable video sound'),()=>{setVideoMuted(false);unmute.remove();});unmute.className='shop-video-unmute';}v.preload='none';v.playsInline=true;v.referrerPolicy='no-referrer';}
- if(!shopVideoMuted){const fallback=add(media,'a','Video Link ဖွင့်မည်','shop-video-link');fallback.href=item.video.href;fallback.target='_blank';fallback.rel='noopener noreferrer';}});play.className='shop-video-play';}
+ if(item.video){
+  const player=mediaPlayer(item.video);let v=null,timer=0,active=true;
+  videoActions.hidden=false;
+  const status=add(videoActions,'p',tr('TEST နမူနာ Video · အသံမပါပါ','TEST sample video · no audio'),'qa-video-status');status.setAttribute('role','status');status.setAttribute('aria-live','polite');
+  const control=button(videoActions,tr('▶ Video ဖွင့်မည်','▶ Play video'),()=>{if(v&&!v.paused&&!v.ended){v.pause();return;}start();});control.className='qa-video-control';
+  const fallback=add(videoActions,'a',tr('↗ Video Link သီးခြားဖွင့်မည်','↗ Open video directly'),'qa-video-fallback');fallback.href=player.direct;fallback.target='_blank';fallback.rel='noopener noreferrer';fallback.onclick=e=>{if(document.body.classList.contains('tlm-privacy-blur')){e.preventDefault();note('Video ကြည့်ရန် Privacy Blur ကို ပိတ်ပါ။');}};
+  const play=button(media,tr('▶ Video ဖွင့်မည်','▶ Play video'),()=>start());play.className='shop-video-play';
+  const clear=()=>{clearTimeout(timer);timer=0;};
+  const update=(my,en,labelMy='▶ Video ပြန်ဖွင့်မည်',labelEn='▶ Retry video')=>{if(!active)return;status.textContent=tr(my,en);control.textContent=tr(labelMy,labelEn);control.disabled=false;};
+  function start(){
+   if(document.body.classList.contains('tlm-privacy-blur')){note('Video ကြည့်ရန် Privacy Blur ကို ပိတ်ပါ။');return;}
+   active=true;cancelVideoAttempt=()=>{active=false;clear();};clear();if(!v){
+    media.replaceChildren();media.classList.add('shop-video-active');if(p.videoOrientation==='9:16')media.classList.add('shop-video-portrait');
+    v=add(media,'video');v.controls=true;v.playsInline=true;v.setAttribute('playsinline','');v.setAttribute('webkit-playsinline','');v.preload='metadata';v.poster=productImage(images[0]);v.muted=shopVideoMuted;v.referrerPolicy='no-referrer';v.setAttribute('aria-label',tr('TEST နမူနာ Video','TEST sample video'));
+    v.addEventListener('volumechange',()=>{if(shopVideoMuted&&!v.muted)v.muted=true;});
+    v.addEventListener('playing',()=>{clear();update('TEST Video ဖွင့်နေပါသည်။','TEST video playing.','⏸ ခဏရပ်မည်','⏸ Pause video');});
+    v.addEventListener('ended',()=>{clear();update('TEST Video ပြီးဆုံးပါပြီ။','TEST video finished.','▶ ထပ်ကြည့်မည်','▶ Replay video');});
+    v.addEventListener('pause',()=>{if(!v.ended){clear();update('Video ခဏရပ်ထားသည်။','Video paused.','▶ ဆက်ကြည့်မည်','▶ Resume video');}});
+    v.addEventListener('error',()=>{clear();update('Video မဖွင့်နိုင်ပါ။ ပြန်ကြိုးစားပါ သို့မဟုတ် Video Link ကို ဖွင့်ပါ။','Video could not load. Retry or open the video link.');});
+    v.src=player.direct;
+   }else if(v.error){v.load();}else if(v.ended){v.currentTime=0;}
+   update('Video ဖွင့်နေပါသည်…','Loading video…');control.disabled=true;
+   timer=setTimeout(()=>{if(v&&v.readyState<2)update('Video ဖွင့်ရန် ကြာနေပါသည်။ ပြန်ကြိုးစားပါ သို့မဟုတ် Video Link ကို ဖွင့်ပါ။','Video loading slowly. Retry or open the video link.');else if(v?.paused)update('Video မစတင်သေးပါ။ ပြန်ဖွင့်ပါ။','Video has not started. Press Play again.');},7000);
+   // This call stays inside the original trusted thumbnail/button gesture, never autoplay.
+   try{const result=v.play();Promise.resolve(result).catch(()=>{clear();update('Video မစတင်သေးပါ။ ပြန်ဖွင့်ပါ သို့မဟုတ် Video Link ကို ဖွင့်ပါ။','Video did not start. Retry or open the video link.');});}catch{clear();update('Video မဖွင့်နိုင်ပါ။ ပြန်ကြိုးစားပါ။','Video could not start. Please retry.');}
+  }
+  cancelVideoAttempt=()=>{active=false;clear();};
+  if(playRequested)start();
+ }
  else {const zoom=button(media,'⌕',()=>media.classList.toggle('shop-detail-zoom'));zoom.className='shop-detail-zoom-button';zoom.setAttribute('aria-label','ပုံချဲ့ကြည့်ရန်');media.classList.remove('shop-detail-zoom');}
- add(media,'span',(i+1)+' / '+items.length,'shop-media-count');}
- for(const [i,item] of items.entries()){const b=button(thumbs,'',()=>selectMedia(i));b.className='shop-detail-thumb';b.setAttribute('aria-label',item.video?'Video '+(i-images.length+1):'ပုံ '+(i+1));const t=add(b,'img');t.src=productImage(item.src??images[0]);t.alt='';t.referrerPolicy='no-referrer';if(item.video)add(b,'span','▶','shop-thumb-play');}
+ if(!item.video||!playRequested)add(media,'span',(i+1)+' / '+items.length,'shop-media-count');}
+ for(const [i,item] of items.entries()){const b=button(thumbs,'',()=>selectMedia(i,Boolean(item.video)));b.className='shop-detail-thumb';b.setAttribute('aria-label',item.video?'Video '+(i-images.length+1)+' · '+tr('ဖွင့်မည်','Play'):'ပုံ '+(i+1));const t=add(b,'img');t.src=productImage(item.src??images[0]);t.alt='';t.referrerPolicy='no-referrer';if(item.video)add(b,'span','▶','shop-thumb-play');}
  selectMedia(0);colorRoot.replaceChildren();options.querySelector('h3').hidden=!p.colorVariants.length;
  let selected='',qty=1;qtyRoot.replaceChildren();add(qtyRoot,'span','အရေအတွက်');const minus=button(qtyRoot,'−',()=>{qty=Math.max(1,qty-1);refresh();});const num=add(qtyRoot,'span','1');const plus=button(qtyRoot,'+',()=>{if(qty<limit())qty++;refresh();});
  const limit=()=>p.colorVariants.length?p.colorVariants.find(v=>v.color===selected)?.qty??0:p.stock;
