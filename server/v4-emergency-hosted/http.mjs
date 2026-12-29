@@ -1,6 +1,6 @@
 import {verifiedTestOwner} from '../group-migration-rehearsal/test-owner.mjs';
 import {runSuite,TEST_STAGES} from './suite.mjs';
-const ORIGIN='https://qa-v4-emergency-hosted-20261229.tolimoli-business-rehearsal-20261223.pages.dev';
+const ORIGIN='https://qa-v4-emergency-hosted-20261.tolimoli-business-rehearsal-20261223.pages.dev';
 const DB_ID='8ab6267f-879e-413a-9c63-f2f6dcb98350';
 const prefix='/api/v4-emergency-hosted/';
 const out=(status,body)=>Response.json({...body,testOnly:true},{status,headers:{'Cache-Control':'private, no-store','X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer'}});
