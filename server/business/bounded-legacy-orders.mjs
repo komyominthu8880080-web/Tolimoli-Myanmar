@@ -1,3 +1,4 @@
+import {historyTopologyNamespace,verifyHistoryTopologyReceipt} from './variant-topology-history.mjs';
 // Owner-only test adapter for old pending orders. Never rewrites old receipts,
 // charges payment, infers wallet debits, or deducts previously segregated stock.
 const obj=x=>x&&typeof x==='object'&&!Array.isArray(x);
@@ -20,18 +21,39 @@ export async function legacyOrderView(db,orderId){
  const state=await db.prepare('SELECT version,state FROM bo_legacy_state WHERE id=?').bind(orderId).first();
  return {source,disposition:r.disposition,version:state?.version??-1,state:state?JSON.parse(state.state):null};
 }
-async function demand(db,source){
+// Preview candidate: a retired uncolored historical line can be mapped only
+// by the Owner with explicit per-variant quantities. Never guess the color,
+// change original order JSON, or touch an old blank stock row. No mapping if
+// the line already has a color or never underwent the separate v3 conversion.
+async function demand(db,source,mappings=null){
  require(Array.isArray(source.items)&&source.items.length>0&&source.items.length<=100,'legacy_item_mapping_required');
- const result=new Map();
+ require(mappings===null||Array.isArray(mappings)&&mappings.length>0&&mappings.length<=100,'legacy_item_mapping_required');
+ const unresolved=new Map(),result=new Map(),seen=new Set();
+ const add=(productId,variantKey,n)=>{const k=key({productId,variantKey}),prev=result.get(k)??{productId,variantKey,qty:0};prev.qty+=n;require(qty(prev.qty),'legacy_item_mapping_required');result.set(k,prev);};
  for(const l of source.items){
   require(sid(l.id)&&qty(l.qty)&&l.qty>0&&norm(l.color??'')!==null,'legacy_item_mapping_required');
   const productId=l.id,variantKey=norm(l.color??'');
   const p=await db.prepare("SELECT body FROM bo_documents WHERE kind='product' AND key=?").bind(productId).first();
+  require(p&&(!l.sku||JSON.parse(p.body).sku===l.sku),'legacy_item_mapping_required');
   const s=await db.prepare('SELECT qty FROM bo_stock WHERE product_id=? AND variant_key=?').bind(productId,variantKey).first();
-  require(p&&s&&(!l.sku||JSON.parse(p.body).sku===l.sku),'legacy_item_mapping_required');
-  const k=key({productId,variantKey}),prev=result.get(k)??{productId,variantKey,qty:0};
-  prev.qty+=l.qty;require(qty(prev.qty),'legacy_item_mapping_required');result.set(k,prev);
+  if(s){add(productId,variantKey,l.qty);continue;}
+  // Only explicit v3 retirement evidence qualifies, not any missing row.
+  require(mappings!==null&&variantKey===''&&!l.isCombo&&typeof l.sku==='string'&&l.sku===JSON.parse(p.body).sku,'legacy_item_mapping_required');
+  require(await db.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name='bo_variant_history_retired'").first(),'legacy_item_mapping_required');
+  const retired=await db.prepare("SELECT op,old_body,old_qty,old_version,variant_key,colors FROM bo_variant_history_retired WHERE product_id=?").bind(productId).first();
+  require(retired&&retired.variant_key===''&&retired.old_qty===0&&retired.old_version===1&&JSON.parse(retired.old_body).id===productId&&JSON.parse(retired.old_body).sku===l.sku,'legacy_item_mapping_required');
+  const receipt=await db.prepare("SELECT intent,result FROM bo_admin_receipts WHERE id=?").bind(retired.op).first();
+  require(receipt&&await historyTopologyNamespace(db)==='installed'&&JSON.parse(receipt.intent).type==='variant_topology_history_convert'&&await verifyHistoryTopologyReceipt(db,JSON.parse(receipt.intent),JSON.parse(receipt.result)),'legacy_item_mapping_required');
+  const prev=unresolved.get(productId)??{qty:0,mapped:0,colors:JSON.parse(retired.colors).map(x=>x.name)};prev.qty+=l.qty;require(qty(prev.qty),'legacy_item_mapping_required');unresolved.set(productId,prev);
  }
+ for(const m of mappings??[]){
+  require(exact(m,['productId','variantKey','qty'])&&sid(m.productId)&&typeof m.variantKey==='string'&&m.variantKey.length>0&&norm(m.variantKey)===m.variantKey&&qty(m.qty)&&m.qty>0,'legacy_item_mapping_required');
+  const entry=unresolved.get(m.productId),k=key(m);require(entry&&!seen.has(k)&&entry.colors.includes(m.variantKey),'legacy_item_mapping_required');seen.add(k);
+  require(await db.prepare('SELECT qty FROM bo_stock WHERE product_id=? AND variant_key=?').bind(m.productId,m.variantKey).first(),'legacy_item_mapping_required');
+  entry.mapped+=m.qty;require(entry.mapped<=entry.qty,'legacy_item_mapping_required');add(m.productId,m.variantKey,m.qty);
+ }
+ for(const u of unresolved.values())require(u.mapped===u.qty,'legacy_item_mapping_required');
+ require(mappings===null||unresolved.size>0,'legacy_item_mapping_required');
  return [...result.values()];
 }
 export async function buildLegacyAction(db,c,now,movement){
@@ -45,10 +67,12 @@ export async function buildLegacyAction(db,c,now,movement){
   state={status:c.resolution==='settled_before_opening'?'settled':'returned_closed',paymentReview:'historical_owner_confirmed',demand:[],received:[],returnStatus:c.resolution==='returned_before_opening'?'historical_closed':null,returnFinancialReview:false,settledAmount:null,historicalResolution:true,at:now,evidence:c.evidence};
  }else if(c.type==='legacy_enroll'){
   const deferred=v.disposition==='deferred_pending';
-  const fields=['id','type','orderId','expectedVersion','physicalStatus','paymentReview','evidence',...(deferred?['openingTreatment','priorReturnsConfirmedNone']:[])];
+  const hasMapping=Object.hasOwn(c,'colorMappings')||Object.hasOwn(c,'confirmLegacyColorMapping');
+  const fields=['id','type','orderId','expectedVersion','physicalStatus','paymentReview','evidence',...(deferred?['openingTreatment','priorReturnsConfirmedNone']:[]),...(hasMapping?['colorMappings','confirmLegacyColorMapping']:[])];
   require(exact(c,fields)&&v.version===-1&&evidence(c.evidence),'legacy_enrollment_invalid');
   require(['uncollected_cod','payment_review'].includes(c.paymentReview)&&(c.paymentReview!=='uncollected_cod'||v.source.payment==='COD'&&amount(v.source.total)&&v.source.total>0),'legacy_payment_review_required');
-  const lines=await demand(db,v.source);
+  require(!hasMapping||c.confirmLegacyColorMapping===true&&Array.isArray(c.colorMappings),'legacy_item_mapping_required');
+  const lines=await demand(db,v.source,hasMapping?c.colorMappings:null);
   if(deferred){
    require(c.priorReturnsConfirmedNone===true&&['packed','dispatched','delivered'].includes(c.physicalStatus)&&['excluded_from_opening','counted_and_reserve_now'].includes(c.openingTreatment),'legacy_physical_status_unverified');
    // Already segregated/dispatched implies no count movement. If still

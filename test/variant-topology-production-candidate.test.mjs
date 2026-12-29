@@ -17,7 +17,7 @@ const flags={BUSINESS_UI_READY:'1',BUSINESS_VARIANT_TOPOLOGY_REVIEW_READY:'1',BU
 const prod=n=>({id:'SYN-P'+n,sku:'SYN-SKU-'+n,name:'SYNTHETIC product '+n,price:10000,cost:5000,category:'TEST',colors:n>=250?['Red','Blue']:[],isHidden:false});
 const item=n=>({id:'SYN-P'+n,sku:'SYN-SKU-'+n,name:'SYNTHETIC item',color:n>=250?'Red':'',qty:1,price:10000});
 const hist=(id,items=[item(4)],extra={})=>({id,items,payment:'COD',total:10000,status:'Settled',customer:'SYNTHETIC',...extra});
-function fixture({large=false,extraOrders=[],legacyShape=false,safeExtra=0}={}){
+function fixture({large=false,extraOrders=[],legacyShape=false,safeExtra=0,reviewPending=false}={}){
  const sql=new DatabaseSync(':memory:',{limits:D1});sql.exec('PRAGMA foreign_keys=ON');for(const q of [...schema,...boundarySchema])sql.exec(q);
  const d=(kind,key,version,body)=>sql.prepare('INSERT INTO bo_documents VALUES(?,?,?,?)').run(kind,key,version,JSON.stringify(body));
  const counts=[];for(let n=1;n<=(large?336:6)+safeExtra;n++){const p=prod(n);d('product',p.id,n===1?0:1,p);for(const v of p.colors.length?p.colors:['']){sql.prepare('INSERT INTO bo_stock VALUES(?,?,0,0)').run(p.id,v);counts.push({productId:p.id,variantKey:v,qty:0});}}
@@ -25,8 +25,8 @@ function fixture({large=false,extraOrders=[],legacyShape=false,safeExtra=0}={}){
  const orders=[hist('SYN-PENDING',[item(2)],{status:'Pending'}),hist('SYN-SETTLED',[item(3)]),...Array.from({length:large?454:2},(_,i)=>hist('SYN-HIST-'+i,[item(4+(i%(large?333:3)))])),...extraOrders];if(legacyShape)orders.push(hist('SYN-UNKNOWN',[item(4)],{unknownLegacyField:{unmapped:'SYNTHETIC'}}));
  for(const o of orders)sql.prepare('INSERT INTO bo_orders VALUES(?,?,1)').run(o.id,JSON.stringify(o));
  sql.prepare('INSERT INTO bo_scope VALUES(?)').run(BUSINESS_SCOPE);sql.prepare('INSERT INTO bo_release_gate VALUES(1,?,?,?,?)').run('frozen',source,1,1);
- sql.prepare('INSERT INTO bo_opening_stage VALUES(1,?,?,?)').run(source,counts.length,'[]');sql.prepare('INSERT INTO bo_stock_opening_mode VALUES(1,?,?,?,?)').run('zero_pending',0,owner,NOW-100);
- sql.prepare('INSERT INTO bo_opening_receipt VALUES(1,?,?,?,?,?)').run(source,owner,NOW-90,JSON.stringify(counts),'[]');sql.exec("UPDATE bo_release_gate SET phase='active'");
+ sql.prepare('INSERT INTO bo_opening_stage VALUES(1,?,?,?)').run(source,counts.length,JSON.stringify(reviewPending?['SYN-PENDING']:[]));sql.prepare('INSERT INTO bo_stock_opening_mode VALUES(1,?,?,?,?)').run('zero_pending',0,owner,NOW-100);
+ sql.prepare('INSERT INTO bo_opening_receipt VALUES(1,?,?,?,?,?)').run(source,owner,NOW-90,JSON.stringify(counts),JSON.stringify(reviewPending?[{orderId:'SYN-PENDING',disposition:'deferred_pending',evidence:'synthetic owner review'}]:[]));sql.exec("UPDATE bo_release_gate SET phase='active'");
  function stmt(q,args=[]){return {q,args,bind:(...p)=>stmt(q,p),first:async()=>sql.prepare(q).get(...args)??null,all:async()=>({success:true,results:sql.prepare(q).all(...args)}),run:async()=>{const r=sql.prepare(q).run(...args);return {success:true,meta:{changes:Number(r.changes)}}}}}
  const db={prepare:stmt,batch:async rows=>{sql.exec('BEGIN IMMEDIATE');try{const out=rows.map(x=>({success:true,results:sql.prepare(x.q).all(...x.args)}));sql.exec('COMMIT');return out}catch(e){sql.exec('ROLLBACK');throw e}}};
  const env=envFor(db,flags);
@@ -243,6 +243,183 @@ test('actual existing Product form general mode works at 390 and 1440 with synth
    assert.equal(f.sql.prepare('SELECT count(*) n FROM bo_variant_general_retired').get().n,2);
    await p.evaluate(()=>window.ui.open('SYN-P2'));await panel.waitFor();await p.locator('#tlmGeneralColorDraft').fill('Red | 1');await panel.getByRole('button',{name:'အရောင်ခွဲနိုင်မှု စစ်မည်'}).click();await panel.getByText('any_order_or_return_reference',{exact:false}).waitFor();assert.equal(await panel.getByRole('button',{name:'အတည်ပြု၍ အရောင်ခွဲမည်'}).isVisible(),false);
    assert.equal(errors.length,0,errors.join('\n'));assert.equal(await checkoutEnabled(f.db),false);await p.close();
+  }finally{f.sql.close();}
+ }
+});
+
+test('SYNTHETIC history-safe color boundary keeps original historical order bytes and stock proof; active or ambiguous reference blocks',async t=>{
+ const {historySchema,proposeHistory}=await import('./fixtures/historical-color-boundary-preview.mjs');
+ const {generalSchema:liveGeneralSchema,generalTopologyNamespace}=await import('../server/business/variant-topology-general.mjs');
+ const cases=[['direct_pending',null],['direct_settled',null],['active','active'],['nested','nested'],['other_id','other_id'],['nonblank','nonblank'],['enrolled','enrolled'],['target_note','target_note'],['late_reference','late_reference']];
+ for(const [label,invalid] of cases){
+  const f=fixture();try{
+   await f.install();await f.db.batch(liveGeneralSchema.map(q=>f.db.prepare(q)));await f.db.batch(historySchema.map(q=>f.db.prepare(q)));
+   const target=prod(2),packet={...approval,productId:target.id,sku:target.sku,expectedMetadataVersion:1,colors:[{name:'Gold',counted:6},{name:'Black',counted:5}]};
+   // Fixture contains a pending direct uncolored item for target 2.
+   const original=f.sql.prepare("SELECT body FROM bo_orders WHERE id='SYN-PENDING'").get().body;
+   if(label==='direct_settled')f.sql.prepare('INSERT INTO bo_orders VALUES(?,?,1)').run('SYN-SETTLED-V3',JSON.stringify(hist('SYN-SETTLED-V3',[item(2)],{status:'ငွေစာရင်းရှင်းပြီး (COD Settled)'})));
+   if(invalid==='active')f.sql.prepare('INSERT INTO bo_orders VALUES(?,?,0)').run('SYN-ACTIVE',JSON.stringify(hist('SYN-ACTIVE',[item(2)])));
+   if(invalid==='nested')f.sql.prepare('INSERT INTO bo_orders VALUES(?,?,1)').run('SYN-NEST',JSON.stringify(hist('SYN-NEST',[item(4)],{focGift:{id:target.id,qty:1}})));
+   if(invalid==='other_id')f.sql.prepare('INSERT INTO bo_orders VALUES(?,?,1)').run('SYN-ALIAS',JSON.stringify(hist('SYN-ALIAS',[{...item(4),sku:target.sku}])));
+   if(invalid==='nonblank')f.sql.prepare('INSERT INTO bo_orders VALUES(?,?,1)').run('SYN-COLOR',JSON.stringify(hist('SYN-COLOR',[{...item(2),color:'Red'}])));
+   if(invalid==='enrolled')f.sql.prepare('INSERT INTO bo_legacy_state VALUES(?,?,?)').run('SYN-PENDING',0,JSON.stringify({status:'packed',demand:[{productId:target.id,variantKey:'',qty:1}],received:[]}));
+   if(invalid==='target_note')f.sql.prepare('INSERT INTO bo_orders VALUES(?,?,1)').run('SYN-NOTE',JSON.stringify(hist('SYN-NOTE',[item(2)],{note:target.sku})));
+   const oldBody=f.sql.prepare("SELECT body FROM bo_documents WHERE key=? AND kind='product'").get(target.id).body;
+   const p=await proposeHistory(packet,oldBody,op(850));const before=f.snapshot();
+   const plans=[f.db.prepare(p.sql).bind(...p.args),f.db.prepare('INSERT INTO bo_admin_receipts VALUES(?,?,?,?,?,?)').bind(p.intent.id,owner,JSON.stringify(p.intent),JSON.stringify(p.plan),JSON.stringify(p.result),NOW)];
+   if(invalid==='late_reference'){
+    // Even if eligibility and approval happened first, the receipt rechecks the complete state atomically.
+    plans.splice(1,0,f.db.prepare('INSERT INTO bo_orders VALUES(?,?,1)').bind('SYN-LATE',JSON.stringify(hist('SYN-LATE',[item(4)],{note:target.sku}))));
+   }
+   if(invalid){await assert.rejects(()=>f.db.batch(plans),undefined,label);assert.equal(f.snapshot(),before,label);continue;}
+   const oldOrders=JSON.stringify(f.sql.prepare('SELECT * FROM bo_orders ORDER BY id').all()),opening=JSON.stringify(f.sql.prepare('SELECT * FROM bo_opening_movements ORDER BY product_id,variant_key').all());
+   await f.db.batch(plans);assert.equal(JSON.stringify(f.sql.prepare('SELECT * FROM bo_orders ORDER BY id').all()),oldOrders);
+   assert.equal(f.sql.prepare("SELECT body FROM bo_orders WHERE id='SYN-PENDING'").get().body,original);
+   assert.equal(JSON.stringify(f.sql.prepare('SELECT * FROM bo_opening_movements ORDER BY product_id,variant_key').all()),opening);
+   assert.equal(await generalTopologyNamespace(f.db),'installed');assert.equal(await topologyNamespace(f.db),'installed');
+   assert.deepEqual(f.sql.prepare("SELECT variant_key,qty FROM bo_stock WHERE product_id=? ORDER BY variant_key").all(target.id).map(x=>[x.variant_key,x.qty]),[['Black',0],['Gold',0]]);
+   assert.equal(f.sql.prepare('SELECT count(*) n FROM bo_variant_history_retired').get().n,1);
+   for(const [i,row] of p.result.draftCounts.entries())ok(await f.call({type:'count',id:op(860+i),rows:[row]}));
+   assert.equal(f.sql.prepare('SELECT sum(qty) n FROM bo_stock WHERE product_id=?').get(target.id).n,11);
+   assert.equal(await checkoutEnabled(f.db),false);
+   assert.equal(JSON.stringify(f.sql.prepare('SELECT * FROM bo_orders ORDER BY id').all()),oldOrders);
+  }finally{f.sql.close();}
+ }
+});
+
+test('SYNTHETIC pending color conversion requires explicit owner allocation; pending/return history stays intact and stock moves once',async t=>{
+ const {historySchema,proposeHistory}=await import('./fixtures/historical-color-boundary-preview.mjs');
+ const {generalSchema:liveGeneralSchema}=await import('../server/business/variant-topology-general.mjs');
+ const f=fixture({reviewPending:true});t.after(()=>f.sql.close());
+ await f.install();await f.db.batch(liveGeneralSchema.map(q=>f.db.prepare(q)));await f.db.batch(historySchema.map(q=>f.db.prepare(q)));
+ const target=prod(2),packet={...approval,productId:target.id,sku:target.sku,expectedMetadataVersion:1,colors:[{name:'Gold',counted:6},{name:'Black',counted:5}]};
+ const original=f.sql.prepare("SELECT body FROM bo_orders WHERE id='SYN-PENDING'").get().body;
+ const origBody=f.sql.prepare("SELECT body FROM bo_documents WHERE key=? AND kind='product'").get(target.id).body;
+ const p=await proposeHistory(packet,origBody,op(900));await f.db.batch([f.db.prepare(p.sql).bind(...p.args),f.db.prepare('INSERT INTO bo_admin_receipts VALUES(?,?,?,?,?,?)').bind(p.intent.id,owner,JSON.stringify(p.intent),JSON.stringify(p.plan),JSON.stringify(p.result),NOW)]);
+ for(const [i,row] of p.result.draftCounts.entries())ok(await f.call({type:'count',id:op(905+i),rows:[row]}));
+ const enroll={id:op(910),type:'legacy_enroll',orderId:'SYN-PENDING',expectedVersion:-1,physicalStatus:'packed',paymentReview:'uncollected_cod',evidence:'synthetic physical check',openingTreatment:'counted_and_reserve_now',priorReturnsConfirmedNone:true};
+ const before=f.snapshot();
+ for(const extra of [{},{colorMappings:[{productId:target.id,variantKey:'Gold',qty:1}],confirmLegacyColorMapping:false},{colorMappings:[{productId:target.id,variantKey:'Gold',qty:2}],confirmLegacyColorMapping:true},{colorMappings:[{productId:target.id,variantKey:'Blue',qty:1}],confirmLegacyColorMapping:true},{colorMappings:[{productId:'SYN-P4',variantKey:'Gold',qty:1}],confirmLegacyColorMapping:true}]){
+  const r=await f.call({...enroll,...extra});assert.equal(r.ok,false,JSON.stringify(r));assert.equal(f.snapshot(),before);
+ }
+ const valid={...enroll,colorMappings:[{productId:target.id,variantKey:'Gold',qty:1}],confirmLegacyColorMapping:true};
+ const r=ok(await f.call(valid));assert.equal(r.version,0);assert.equal(f.sql.prepare("SELECT qty FROM bo_stock WHERE product_id=? AND variant_key='Gold'").get(target.id).qty,5);
+ assert.equal(ok(await f.call(valid)).replayed,true);assert.equal(f.sql.prepare("SELECT qty FROM bo_stock WHERE product_id=? AND variant_key='Gold'").get(target.id).qty,5);
+ const ret={id:op(911),type:'legacy_return_intake',orderId:'SYN-PENDING',expectedVersion:0,evidence:'synthetic inspected return',reason:'buyer_refused',rows:[{productId:target.id,variantKey:'Gold',sellable:1,damaged:0}]};
+ assert.equal((await f.call({...ret,rows:[{productId:target.id,variantKey:'Black',sellable:1,damaged:0}]})).ok,false);
+ ok(await f.call(ret));assert.equal(f.sql.prepare("SELECT qty FROM bo_stock WHERE product_id=? AND variant_key='Gold'").get(target.id).qty,6);assert.equal(ok(await f.call(ret)).replayed,true);
+ assert.equal(f.sql.prepare("SELECT qty FROM bo_stock WHERE product_id=? AND variant_key='Gold'").get(target.id).qty,6);
+ assert.equal(f.sql.prepare("SELECT body FROM bo_orders WHERE id='SYN-PENDING'").get().body,original);assert.equal(await checkoutEnabled(f.db),false);
+});
+
+test('SYNTHETIC history runtime exact target owner HTTP, shared budget, atomic conversion and recovery',async t=>{
+ const f=fixture({reviewPending:true});t.after(()=>f.sql.close());
+ const {generalSchema}=await import('../server/business/variant-topology-general.mjs');
+ const {historySchema,historyTopologyNamespace}=await import('../server/business/variant-topology-history.mjs');
+ const target=prod(2),review={type:'variant_topology_history_review',productId:target.id,expectedSKU:target.sku,expectedMetadataVersion:1,expectedStockVersion:1,colors:[{name:'Gold',counted:6},{name:'Black',counted:5}]};
+ const env=envFor(f.db,{BUSINESS_UI_READY:'1',BUSINESS_VARIANT_GENERAL_REVIEW_READY:'1',BUSINESS_VARIANT_GENERAL_SOURCE_SHA:source,BUSINESS_VARIANT_GENERAL_BACKUP_SHA:'b'.repeat(64),BUSINESS_VARIANT_GENERAL_REVIEWED_COMMIT:'c'.repeat(40),BUSINESS_VARIANT_GENERAL_LEGACY_ALIASES:'[]',BUSINESS_VARIANT_HISTORY_POLICY:JSON.stringify({reviewReady:true,convertReady:true,backupSha:'b'.repeat(64),reviewedCommit:'c'.repeat(40),targets:[{productId:target.id,sku:target.sku}]}),BUSINESS_VARIANT_GENERAL_BUDGET_DAY:new Date(NOW).toISOString().slice(0,10),BUSINESS_VARIANT_GENERAL_DAILY_SCAN_LIMIT:'12'});
+ const call=(c,extra={})=>f.api(c,{env,...extra});
+ assert.equal((await f.api(review)).status,403);assert.equal((await call(review,{token:null})).status,401);assert.equal((await call({...review,productId:prod(4).id,expectedSKU:prod(4).sku})).status,403);
+ await f.install();await f.db.batch(generalSchema.map(q=>f.db.prepare(q)));
+ assert.equal((await call(review)).data.code,'variant_topology_schema_unconfirmed');
+ await f.db.batch(historySchema.map(q=>f.db.prepare(q)));assert.equal(await historyTopologyNamespace(f.db),'installed');
+ const orig=f.snapshot();const r=ok((await call(review)).data);assert.equal(r.eligible,true,JSON.stringify(r));assert.equal(r.convertReady,true);assert.equal(f.snapshot(),orig);
+ assert.equal((await call({type:'product_view',productId:target.id})).data.historyVariantReviewEnabled,true);
+ const c={...review,type:'variant_topology_history_convert',id:op(981),approvedAt:r.approvedAt,approvalDigest:r.approvalDigest,confirmPhysicalCounts:true,confirmNoHistoricalMapping:true};
+ assert.equal((await call({...c,approvalDigest:'0'.repeat(64)})).data.ok,false);assert.equal(f.snapshot(),orig);
+ const original=f.sql.prepare("SELECT body FROM bo_orders WHERE id='SYN-PENDING'").get().body;
+ const x=ok((await call(c)).data);assert.equal(x.variantTopologyHistory,true);
+ assert.equal((await call(c)).data.replayed,true);assert.equal((await f.api({type:'operation_recover',id:c.id})).data.replayed,true);
+ assert.equal(f.sql.prepare('SELECT reserved FROM bo_variant_general_budget').get().reserved,4);
+ for(const [i,row] of x.draftCounts.entries())ok(await f.call({type:'count',id:op(982+i),rows:[row]}));
+ assert.equal(f.sql.prepare('SELECT sum(qty) n FROM bo_stock WHERE product_id=?').get(target.id).n,11);
+ assert.equal(f.sql.prepare("SELECT body FROM bo_orders WHERE id='SYN-PENDING'").get().body,original);
+ assert.equal(await checkoutEnabled(f.db),false);
+});
+
+test('SYNTHETIC history Product form works on mobile and desktop; source history stays immutable',async t=>{
+ const {readFile}=await import('node:fs/promises');const {createRequire}=await import('node:module');const {chromium}=createRequire(import.meta.url)('playwright');
+ const browser=await chromium.launch({headless:true,...(process.env.QA_CHROMIUM_PATH?{executablePath:process.env.QA_CHROMIUM_PATH}:{}),args:['--no-sandbox']});t.after(()=>browser.close());
+ const {generalSchema:runtimeSchema}=await import('../server/business/variant-topology-general.mjs');
+ const {historySchema}=await import('../server/business/variant-topology-history.mjs');
+ const markup=(await readFile(new URL('../admin/index.html',import.meta.url),'utf8')).replace(/<script\b[^>]*>[\s\S]*?<\/script\s*>/gi,'').replace(/<link\b[^>]*>/gi,'');
+ const module=await readFile(new URL('../client/existing-product-ui.mjs',import.meta.url),'utf8');const stockModule=await readFile(new URL('../client/existing-stock-ui.mjs',import.meta.url),'utf8');
+ for(const width of [390,1440]){
+  const f=fixture({safeExtra:2});try{
+   const v1=await f.install();ok(await f.call(f.convert(v1)));await f.db.batch(runtimeSchema.map(q=>f.db.prepare(q)));await f.db.batch(historySchema.map(q=>f.db.prepare(q)));const priorOrders=JSON.stringify(f.sql.prepare('SELECT * FROM bo_orders ORDER BY id').all());
+   const env=envFor(f.db,{BUSINESS_UI_READY:'1',BUSINESS_VARIANT_GENERAL_REVIEW_READY:'1',BUSINESS_VARIANT_GENERAL_CONVERT_READY:'1',BUSINESS_VARIANT_HISTORY_POLICY:JSON.stringify({reviewReady:true,convertReady:true,backupSha:'b'.repeat(64),reviewedCommit:'c'.repeat(40),targets:[{productId:'SYN-P2',sku:'SYN-SKU-2'}]}),BUSINESS_VARIANT_GENERAL_SOURCE_SHA:source,BUSINESS_VARIANT_GENERAL_BACKUP_SHA:'b'.repeat(64),BUSINESS_VARIANT_GENERAL_REVIEWED_COMMIT:'c'.repeat(40),BUSINESS_VARIANT_GENERAL_LEGACY_ALIASES:'[]',BUSINESS_VARIANT_GENERAL_BUDGET_DAY:new Date(NOW).toISOString().slice(0,10),BUSINESS_VARIANT_GENERAL_DAILY_SCAN_LIMIT:'12'});
+   const p=await browser.newPage({viewport:{width,height:844}});const errors=[];p.on('pageerror',e=>errors.push(e.message));
+   await p.route('**/*',async route=>{const u=new URL(route.request().url());if(u.origin!==BUSINESS_ORIGIN)return route.abort();if(u.pathname==='/admin/')return route.fulfill({contentType:'text/html',body:markup});if(u.pathname==='/client/existing-product-ui.mjs')return route.fulfill({contentType:'text/javascript',body:module});if(u.pathname==='/client/existing-stock-ui.mjs')return route.fulfill({contentType:'text/javascript',body:stockModule});return route.abort()});
+   await p.exposeFunction('syntheticOwnerSend',async c=>(await f.api(c,{env})).data);
+   await p.goto(BUSINESS_ORIGIN+'/admin/');
+   await p.evaluate(async()=>{const {installProductUi}=await import('/client/existing-product-ui.mjs');const f=document.getElementById('productForm');for(let e=f;e;e=e.parentElement){e.hidden=false;e.style.display='block';e.style.visibility='visible';}const {createProductionStockUi}=await import('/client/existing-stock-ui.mjs');let id=9200;const stock=createProductionStockUi({origin:location.origin,storage:localStorage,locks:navigator.locks,send:syntheticOwnerSend,newId:()=> 'OP-'+String(id++).padStart(32,'0'),openModal:()=>{document.getElementById('stockAdjustmentModal').style.display='block';}});window.ui=installProductUi({target:window,doc:document,storage:localStorage,locks:navigator.locks,send:syntheticOwnerSend,onNotice:t=>window.currentNotice=t,onStock:(productId,o)=>stock.openStockAdjustment({productId,doc:document,...o})});const i=await syntheticOwnerSend({type:'inventory_view'});window.ui.render(i.rows,i.categories,i.categoryVersion);await window.ui.open('SYN-P2');});
+   const panel=p.locator('#tlmRestrictedVariantPanel');await panel.waitFor();
+   assert.equal(await p.locator('#tlmGeneralColorDraft').inputValue(),'');
+   await panel.getByRole('button',{name:'အရောင်ခွဲနိုင်မှု စစ်မည်'}).click();
+   await panel.getByText('နမူနာစာသာ ဖြစ်ပါသည်။',{exact:false}).waitFor();
+   assert.equal(f.sql.prepare('SELECT count(*) n FROM bo_variant_general_budget').get().n,0);
+   await p.locator('#tlmGeneralColorDraft').fill('Red');
+   await panel.getByRole('button',{name:'အရောင်ခွဲနိုင်မှု စစ်မည်'}).click();
+   await panel.getByText('နမူနာစာသာ ဖြစ်ပါသည်။',{exact:false}).waitFor();
+   assert.equal(f.sql.prepare('SELECT count(*) n FROM bo_variant_general_budget').get().n,0);
+   await p.locator('#tlmGeneralColorDraft').fill('');await p.locator('[aria-label="အရောင်အမည်အသစ်"]').fill('အကြည်');await p.locator('[aria-label="အရောင်အသစ် အရေအတွက်"]').fill('၁');await panel.getByRole('button',{name:'အရောင်ထည့်မည်',exact:true}).click();await p.locator('[aria-label="အရောင်အမည်အသစ်"]').fill('ပန်းရောင်');await p.locator('[aria-label="အရောင်အသစ် အရေအတွက်"]').fill('၀');await panel.getByRole('button',{name:'အရောင်ထည့်မည်',exact:true}).click();
+   await panel.getByRole('button',{name:'အရောင်ခွဲနိုင်မှု စစ်မည်'}).click();await panel.getByRole('button',{name:'အတည်ပြု၍ အရောင်ခွဲမည်'}).waitFor();
+   await panel.locator('input[type=checkbox]').nth(0).check();await panel.locator('input[type=checkbox]').nth(1).check();
+   await p.locator('#tlmGeneralColorDraft').fill('အကြည် | 2\nပန်းရောင် | 0');assert.equal(await panel.getByRole('button',{name:'အတည်ပြု၍ အရောင်ခွဲမည်'}).isVisible(),false);
+   await p.locator('#tlmGeneralColorDraft').fill('အကြည် | 1\nပန်းရောင် | 0');await panel.getByRole('button',{name:'အရောင်ခွဲနိုင်မှု စစ်မည်'}).click();await panel.getByRole('button',{name:'အတည်ပြု၍ အရောင်ခွဲမည်'}).waitFor();
+   await panel.locator('input[type=checkbox]').nth(0).check();await panel.locator('input[type=checkbox]').nth(1).check();await panel.getByRole('button',{name:'အတည်ပြု၍ အရောင်ခွဲမည်'}).click();try{await p.waitForFunction(()=>window.currentNotice?.includes('အရောင်ခွဲခြင်း အတည်ပြုပြီး'),{},{timeout:30000})}catch(e){throw Error('UI notice: '+await p.evaluate(()=>window.currentNotice)+' errors:'+errors.join(';'))};
+   assert.equal(f.sql.prepare("SELECT count(*) n FROM bo_variant_history_retired WHERE product_id='SYN-P2'").get().n,1);
+   const quick=p.locator('#tlmQuickCount');await quick.waitFor();assert.equal(await quick.getByLabel('အကြည် အရေအတွက်').inputValue(),'1');assert.equal(await quick.getByLabel('ပန်းရောင် အရေအတွက်').inputValue(),'0');
+   assert.equal(f.sql.prepare("SELECT sum(qty) n FROM bo_stock WHERE product_id='SYN-P2'").get().n,0);
+   await quick.getByRole('button',{name:'အရောင်အားလုံး အတည်ပြုသိမ်းမည်'}).click();await quick.getByText('သိမ်းပြီးပါပြီ။').waitFor();
+   assert.equal(f.sql.prepare("SELECT sum(qty) n FROM bo_stock WHERE product_id='SYN-P2'").get().n,1);
+   assert.equal(f.sql.prepare("SELECT count(*) n FROM bo_stock_recount_confirmed WHERE product_id='SYN-P2'").get().n,2);
+   await p.evaluate(()=>document.getElementById('stockAdjustmentModal').style.display='none');
+
+   assert.equal(JSON.stringify(f.sql.prepare('SELECT * FROM bo_orders ORDER BY id').all()),priorOrders);
+   assert.equal(errors.length,0,errors.join('\n'));assert.equal(await checkoutEnabled(f.db),false);await p.close();
+  }finally{f.sql.close();}
+ }
+});
+
+test('SYNTHETIC V3 additive install authorization, rollback, unchanged stock/history and exact namespace',async t=>{
+ const {generalSchema,generalTopologyNamespace}=await import('../server/business/variant-topology-general.mjs');
+ const {historyTopologyNamespace}=await import('../server/business/variant-topology-history.mjs');
+ const {historyInstallDigest}=await import('../server/business/history-topology-install.mjs');
+ const f=fixture();t.after(()=>f.sql.close());await f.install();await f.db.batch(generalSchema.map(q=>f.db.prepare(q)));
+ const packet={ownerUid:owner,sourceSha:source,backupSha:'e'.repeat(64),reviewedCommit:'f'.repeat(40),bookmarkSha:'c'.repeat(64),day:new Date(NOW).toISOString().slice(0,10)},approvalDigest=await historyInstallDigest(packet);
+ const env=envFor(f.db,{BUSINESS_UI_READY:'1',BUSINESS_VARIANT_GENERAL_REVIEW_READY:'0',BUSINESS_VARIANT_GENERAL_CONVERT_READY:'0',BUSINESS_VARIANT_HISTORY_POLICY:JSON.stringify({installPacket:packet,installDigest:approvalDigest})});
+ const command={type:'variant_topology_history_install',approvalDigest,confirmInstall:true},call=(c,extra={})=>f.api(c,{env,...extra});
+ const snapshot=()=>JSON.stringify(f.sql.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name NOT GLOB 'sqlite_*' AND name NOT GLOB 'bo_variant_history_*' ORDER BY name").all().map(({name})=>[name,f.sql.prepare('SELECT * FROM '+name+' ORDER BY 1').all()]));
+ const prior=snapshot();
+ assert.equal((await f.api(command)).status,403);assert.equal((await call(command,{token:null})).status,401);assert.equal((await call(command,{env:{...env,BUSINESS_VARIANT_GENERAL_CONVERT_READY:'1'}})).status,403);
+ assert.equal((await call({...command,approvalDigest:'0'.repeat(64)})).status,409);
+ assert.equal((await call(command,{env:{...env,BUSINESS_VARIANT_HISTORY_POLICY:JSON.stringify({installPacket:{...packet,day:'2000-01-01'},installDigest:approvalDigest})}})).status,409);
+ f.sql.exec('CREATE TABLE bo_variant_history_unknown(x)');assert.equal((await call(command)).status,409);f.sql.exec('DROP TABLE bo_variant_history_unknown');
+ const offer=(await call({type:'inventory_view'})).data.generalInstallOffer;assert.equal(offer.approvalDigest,approvalDigest);assert.equal(offer.kind,'history');assert.equal(snapshot(),prior);
+ const batch=f.db.batch;f.db.batch=rows=>batch([...rows.slice(0,4),f.db.prepare('SELECT synthetic_fault()'),...rows.slice(4)]);
+ assert.equal((await call(command)).status,409);assert.equal(await historyTopologyNamespace(f.db),'empty');assert.equal(snapshot(),prior);
+ f.db.batch=batch;const done=ok((await call(command)).data);assert.equal(done.schemaReady,true);assert.equal(snapshot(),prior);
+ assert.equal(await historyTopologyNamespace(f.db),'installed');assert.equal(await generalTopologyNamespace(f.db),'installed');assert.equal((await call(command)).data.alreadyInstalled,true);
+ assert.equal(await checkoutEnabled(f.db),false);
+});
+
+test('SYNTHETIC history install-only panel hidden by default and exact owner installer at 390 and 1440',async t=>{
+ const {readFile}=await import('node:fs/promises');const {createRequire}=await import('node:module');const {chromium}=createRequire(import.meta.url)('playwright');
+ const browser=await chromium.launch({headless:true,...(process.env.QA_CHROMIUM_PATH?{executablePath:process.env.QA_CHROMIUM_PATH}:{}),args:['--no-sandbox']});t.after(()=>browser.close());
+ const origin='https://www.tolimolimyanmar.com',markup=(await readFile(new URL('../admin/index.html',import.meta.url),'utf8')).replace(/<script\b[^>]*>[\s\S]*?<\/script\s*>/gi,'').replace(/<link\b[^>]*>/gi,''),module=await readFile(new URL('../client/existing-product-ui.mjs',import.meta.url),'utf8');
+ for(const width of [390,1440]){
+  const {generalSchema}=await import('../server/business/variant-topology-general.mjs');const {historyTopologyNamespace}=await import('../server/business/variant-topology-history.mjs');const {historyInstallDigest}=await import('../server/business/history-topology-install.mjs');const f=fixture();await f.install();await f.db.batch(generalSchema.map(q=>f.db.prepare(q)));
+ const packet={ownerUid:owner,sourceSha:source,backupSha:'e'.repeat(64),reviewedCommit:'f'.repeat(40),bookmarkSha:'c'.repeat(64),day:new Date(NOW).toISOString().slice(0,10)},approvalDigest=await historyInstallDigest(packet),env=envFor(f.db,{BUSINESS_UI_READY:'1',BUSINESS_VARIANT_GENERAL_REVIEW_READY:'0',BUSINESS_VARIANT_GENERAL_CONVERT_READY:'0',BUSINESS_VARIANT_HISTORY_POLICY:JSON.stringify({installPacket:packet,installDigest:approvalDigest})}),command={type:'variant_topology_history_install',approvalDigest,confirmInstall:true};
+ const snapshot=f=>JSON.stringify(f.sql.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name NOT GLOB 'sqlite_*' AND name NOT GLOB 'bo_variant_history_*' ORDER BY name").all().map(({name})=>[name,f.sql.prepare('SELECT * FROM '+name+' ORDER BY 1').all()]));try{const old=snapshot(f),p=await browser.newPage({viewport:{width,height:844}}),errors=[];p.on('pageerror',e=>errors.push(e.message));
+  await p.route('**/*',async route=>{const u=new URL(route.request().url());if(u.origin!==origin)return route.abort();if(u.pathname==='/admin/')return route.fulfill({contentType:'text/html',body:markup});if(u.pathname==='/client/existing-product-ui.mjs')return route.fulfill({contentType:'text/javascript',body:module});return route.abort()});
+  const sent=[];await p.exposeFunction('syntheticOwnerSend',async c=>{sent.push(c);return (await f.api(c,{env})).data});await p.goto(origin+'/admin/');
+  await p.evaluate(async()=>{const {installProductUi}=await import('/client/existing-product-ui.mjs');const f=document.getElementById('productForm');for(let e=f;e;e=e.parentElement){e.hidden=false;e.style.display='block';e.style.visibility='visible';}window.ui=installProductUi({target:window,doc:document,storage:localStorage,locks:navigator.locks,send:syntheticOwnerSend});const i=await syntheticOwnerSend({type:'inventory_view'});window.inv=i;window.ui.render(i.rows,i.categories,i.categoryVersion);});
+  const panel=p.locator('#tlmGeneralInstallPanel');assert.equal(await panel.isVisible(),false);
+  await p.evaluate(()=>window.ui.render(window.inv.rows,window.inv.categories,window.inv.categoryVersion,window.inv.generalInstallOffer));await panel.waitFor();
+  const button=panel.getByRole('button',{name:'အတည်ပြု၍ စနစ်ပြင်ဆင်မည်'});assert.equal(await button.isEnabled(),false);
+  await panel.locator('input[type=checkbox]').check();await button.click();await panel.getByText('အရောင်ခွဲစနစ် ပြင်ဆင်ပြီးပါပြီ။ Stock မပြောင်းပါ။ Checkout OFF ဖြစ်နေဆဲ။').waitFor();
+  assert.deepEqual(sent.filter(x=>x.type==='variant_topology_history_install'),[command]);assert.equal(await historyTopologyNamespace(f.db),'installed');assert.equal(snapshot(f),old);assert.equal(errors.length,0,errors.join('\n'));await p.close();
   }finally{f.sql.close();}
  }
 });

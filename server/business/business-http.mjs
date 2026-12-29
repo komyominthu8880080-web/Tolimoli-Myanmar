@@ -1,3 +1,5 @@
+import {installHistoryTopologySchema,historyInstallOffer} from './history-topology-install.mjs';
+import {historyPolicy} from './variant-topology-history.mjs';
 import {communityInstallOffer,communityInstallStatus,installCommunitySchema} from './community-schema-install.mjs';
 import {communityInstallRuntimeEnv} from './community-install-runtime-env.mjs';
 import {validatedPublicPayments} from './public-payment-accounts.mjs';
@@ -155,9 +157,10 @@ export async function businessHttp({request,env,waitUntil},{transport=fetch,cloc
    if(actor.role!=='owner')return error(403,'owner_required');
    if(c.type==='community_schema_install')return publicResult(await installCommunitySchema({db,actor,env:communityInstallRuntimeEnv(env),command:c,now}));
    if(c.type==='community_schema_install_status')return publicResult(await communityInstallStatus({db,actor,env:communityInstallRuntimeEnv(env),command:c,now}));
+   if(c.type==='variant_topology_history_install')return publicResult(await installHistoryTopologySchema({db,actor,env,command:c,now}));
    if(c.type==='variant_topology_general_install')return publicResult(await installGeneralTopologySchema({db,actor,env,command:c,now}));
-   const result=await boundedAdmin({db,origin:BUSINESS_ORIGIN,mode:'production-candidate',actor,command:c,now,variantPolicy:variantTopologyPolicy(env,actor),generalVariantPolicy:generalPolicy(env,actor,now)});
-   if(result.ok&&c.type==='inventory_view'&&env.BUSINESS_VARIANT_GENERAL_INSTALL_READY==='1'){const offer=await generalInstallOffer({db,actor,env,now});if(offer)result.generalInstallOffer=offer;}if(result.ok&&c.type==='inventory_view'&&env.BUSINESS_COMMUNITY_INSTALL_READY==='1'){const offer=await communityInstallOffer({db,actor,env:communityInstallRuntimeEnv(env),now});if(offer)result.communityInstallOffer=offer;}return publicResult(result);
+   const result=await boundedAdmin({db,origin:BUSINESS_ORIGIN,mode:'production-candidate',actor,command:c,now,variantPolicy:variantTopologyPolicy(env,actor),generalVariantPolicy:generalPolicy(env,actor,now),historyVariantPolicy:historyPolicy(env,actor,now)});
+   if(result.ok&&c.type==='inventory_view'&&env.BUSINESS_VARIANT_GENERAL_INSTALL_READY==='1'){const offer=await generalInstallOffer({db,actor,env,now});if(offer)result.generalInstallOffer=offer;}if(result.ok&&c.type==='inventory_view'&&env.BUSINESS_VARIANT_HISTORY_POLICY&&!result.generalInstallOffer){const offer=await historyInstallOffer({db,actor,env,now});if(offer)result.generalInstallOffer=offer;}if(result.ok&&c.type==='inventory_view'&&env.BUSINESS_COMMUNITY_INSTALL_READY==='1'){const offer=await communityInstallOffer({db,actor,env:communityInstallRuntimeEnv(env),now});if(offer)result.communityInstallOffer=offer;}return publicResult(result);
   }
   if(actor.role!=='shopper')return error(403,'shopper_required');
   if(env.BUSINESS_UI_READY==='1'&&['/api/business/quote','/api/business/checkout'].includes(url.pathname)&&c.pricing?.payment!=='COD'){
