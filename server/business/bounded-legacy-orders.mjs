@@ -1,3 +1,4 @@
+import {reallocationNamespace,verifyReallocationReceipt} from './variant-stock-reallocation.mjs';
 import {historyTopologyNamespace,verifyHistoryTopologyReceipt} from './variant-topology-history.mjs';
 // Owner-only test adapter for old pending orders. Never rewrites old receipts,
 // charges payment, infers wallet debits, or deducts previously segregated stock.
@@ -39,11 +40,14 @@ async function demand(db,source,mappings=null){
   if(s){add(productId,variantKey,l.qty);continue;}
   // Only explicit v3 retirement evidence qualifies, not any missing row.
   require(mappings!==null&&variantKey===''&&!l.isCombo&&typeof l.sku==='string'&&l.sku===JSON.parse(p.body).sku,'legacy_item_mapping_required');
-  require(await db.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name='bo_variant_history_retired'").first(),'legacy_item_mapping_required');
-  const retired=await db.prepare("SELECT op,old_body,old_qty,old_version,variant_key,colors FROM bo_variant_history_retired WHERE product_id=?").bind(productId).first();
-  require(retired&&retired.variant_key===''&&retired.old_qty===0&&retired.old_version===1&&JSON.parse(retired.old_body).id===productId&&JSON.parse(retired.old_body).sku===l.sku,'legacy_item_mapping_required');
+  const historyReady=await historyTopologyNamespace(db)==='installed',allocationReady=await reallocationNamespace(db)==='installed';
+  const old=historyReady?await db.prepare("SELECT op,old_body,old_qty,old_version,variant_key,colors FROM bo_variant_history_retired WHERE product_id=?").bind(productId).first():null;
+  const split=allocationReady?await db.prepare("SELECT op,old_body,old_qty,old_version,variant_key,colors FROM bo_variant_reallocation_retired WHERE product_id=?").bind(productId).first():null;
+  require(!!old!==!!split,'legacy_item_mapping_required');
+  const retired=old??split;
+  require(retired&&retired.variant_key===''&&(old?retired.old_qty===0&&retired.old_version===1:retired.old_qty>0&&retired.old_version>=1)&&JSON.parse(retired.old_body).id===productId&&JSON.parse(retired.old_body).sku===l.sku,'legacy_item_mapping_required');
   const receipt=await db.prepare("SELECT intent,result FROM bo_admin_receipts WHERE id=?").bind(retired.op).first();
-  require(receipt&&await historyTopologyNamespace(db)==='installed'&&JSON.parse(receipt.intent).type==='variant_topology_history_convert'&&await verifyHistoryTopologyReceipt(db,JSON.parse(receipt.intent),JSON.parse(receipt.result)),'legacy_item_mapping_required');
+  require(receipt&&(old?JSON.parse(receipt.intent).type==='variant_topology_history_convert'&&await verifyHistoryTopologyReceipt(db,JSON.parse(receipt.intent),JSON.parse(receipt.result)):JSON.parse(receipt.intent).type==='variant_topology_reallocate'&&await verifyReallocationReceipt(db,JSON.parse(receipt.intent),JSON.parse(receipt.result))),'legacy_item_mapping_required');
   const prev=unresolved.get(productId)??{qty:0,mapped:0,colors:JSON.parse(retired.colors).map(x=>x.name)};prev.qty+=l.qty;require(qty(prev.qty),'legacy_item_mapping_required');unresolved.set(productId,prev);
  }
  for(const m of mappings??[]){
