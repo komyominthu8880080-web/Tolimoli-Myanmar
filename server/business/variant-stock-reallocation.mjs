@@ -1,6 +1,7 @@
 // V4 preview candidate; additive namespace, separate from V1/V2/V3.
 // Positive, already-recorded blank stock may be split only as a zero-sum
 // transfer. No order/finance changes. Not imported into production yet.
+import {emergencyCheckoutStatus} from './checkout-emergency.mjs';
 import {historySchema} from './variant-topology-history.mjs';
 import {generalApprovalStatement,generalIntent,generalPlan} from './variant-topology-general.mjs';
 const V3='bo_variant_history_',V4='bo_variant_reallocation_',marker='bo-variant-reallocation-v4',cmd='variant_topology_reallocate',planKey='stockReallocation';
@@ -120,8 +121,8 @@ async function inspect(db,actor,policy,c,approvedAt,now,units,expectedDigest=nul
  const reserved=await reserveGeneralScan(db,policy.budget,units,now);if(!reserved)return no(429,'variant_topology_daily_budget_unavailable');
  const r=await db.prepare(diag).bind(c.productId,c.expectedSKU,c.expectedMetadataVersion,c.expectedStockVersion,p.body,canonical(policy.legacyAliases)).first();
  if(!r)return no(409,'reference_scan_shape_unconfirmed');
- const blockers=Object.keys(r).filter(x=>r[x]!==1),mode=await db.prepare('SELECT checkout_enabled FROM bo_stock_opening_mode WHERE singleton=1').first();
- return {ok:true,status:200,eligible:blockers.length===0,blockers,productId:c.productId,sku:c.expectedSKU,metadataVersion:c.expectedMetadataVersion,stockVersion:c.expectedStockVersion,blankQty:p.qty,checkout:mode?.checkout_enabled===0?'OFF':mode?.checkout_enabled===1?'ON':'UNCONFIRMED',approvedColors:c.colors,approvedAt,approvalDigest:proposal.intent.approvalDigest,convertReady:blockers.length===0&&policy.convertReady===true&&(units===3||reserved.remaining>=3),dailyBudgetRemaining:reserved.remaining,proposal};
+ const blockers=Object.keys(r).filter(x=>r[x]!==1),mode=await emergencyCheckoutStatus(db);
+ return {ok:true,status:200,eligible:blockers.length===0,blockers,productId:c.productId,sku:c.expectedSKU,metadataVersion:c.expectedMetadataVersion,stockVersion:c.expectedStockVersion,blankQty:p.qty,checkout:mode.checkoutEnabled?'ON':'OFF',approvedColors:c.colors,approvedAt,approvalDigest:proposal.intent.approvalDigest,convertReady:blockers.length===0&&policy.convertReady===true&&(units===3||reserved.remaining>=3),dailyBudgetRemaining:reserved.remaining,proposal};
 }
 export async function reviewReallocation({db,actor,policy,command:c,now}){
  if(!reallocationTarget(policy,actor,c?.productId,c?.expectedSKU))return no(403,'variant_topology_disabled');

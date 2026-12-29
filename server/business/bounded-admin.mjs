@@ -9,6 +9,7 @@ import {validatedPriceFilters,validatedArticle,validatedArticleCollection,articl
 // Row-scoped Admin writer for the isolated bounded D1 candidate. Only the
 // server constructs the guarded plan; clients never submit plan/SQL fields.
 import {BUSINESS_ORIGIN,assertActor,releaseActive} from './release-gate.mjs';
+import {emergencyCheckoutControl,emergencyCheckoutStatus} from './checkout-emergency.mjs';
 const sid=x=>typeof x==='string'&&/^[A-Za-z0-9_-]{1,120}$/.test(x)&&!['__proto__','constructor','prototype'].includes(x);
 const money=x=>Number.isSafeInteger(x)&&x>=0;
 const qty=x=>money(x)&&x<=1000000;
@@ -292,6 +293,7 @@ export async function boundedAdmin({db,origin,mode,actor,command:c,now=Date.now(
  if(origin!==BUSINESS_ORIGIN||mode!=='production-candidate'||!assertActor(actor,'owner')||!sid(actor.uid)||!obj(c))return no(403,'owner_required');
  try{
   if(!await releaseActive(db))return no(503,'release_not_active');
+  if(['checkout_emergency_status','checkout_emergency_set','checkout_emergency_recover'].includes(c.type))return emergencyCheckoutControl({db,actor,command:c,now});
   const topology=['variant_topology_review','variant_topology_convert','variant_topology_install'].includes(c.type);
   const realloc=['variant_topology_reallocation_review','variant_topology_reallocate'].includes(c.type);
   if(realloc&&!reallocationTarget(reallocationVariantPolicy,actor,c.productId,c.expectedSKU))return no(403,'variant_topology_disabled');
@@ -444,10 +446,10 @@ export async function boundedAdmin({db,origin,mode,actor,command:c,now=Date.now(
    return {ok:true,status:200,order:JSON.parse(r.body),version:r.version,orderStatus:r.status};
   }
   if(c.type==='stock_recount_status'){
-   if(!exact(c,['type']))return no(400,'invalid_command');const r=await db.prepare("SELECT (SELECT checkout_enabled FROM bo_stock_opening_mode WHERE singleton=1) AS checkoutEnabled, (SELECT count(*) FROM bo_stock s JOIN bo_documents d ON d.kind='product' AND d.key=s.product_id WHERE coalesce(json_extract(d.body,'$.stockArchived'),0)=0) AS required, (SELECT count(*) FROM bo_stock_recount_confirmed r JOIN bo_stock s ON s.product_id=r.product_id AND s.variant_key=r.variant_key JOIN bo_documents d ON d.kind='product' AND d.key=s.product_id WHERE coalesce(json_extract(d.body,'$.stockArchived'),0)=0) AS counted").first();return {ok:true,status:200,...r};
+   if(!exact(c,['type']))return no(400,'invalid_command');const r=await db.prepare("SELECT (SELECT checkout_enabled FROM bo_stock_opening_mode WHERE singleton=1) AS checkoutEnabled, (SELECT count(*) FROM bo_stock s JOIN bo_documents d ON d.kind='product' AND d.key=s.product_id WHERE coalesce(json_extract(d.body,'$.stockArchived'),0)=0) AS required, (SELECT count(*) FROM bo_stock_recount_confirmed r JOIN bo_stock s ON s.product_id=r.product_id AND s.variant_key=r.variant_key JOIN bo_documents d ON d.kind='product' AND d.key=s.product_id WHERE coalesce(json_extract(d.body,'$.stockArchived'),0)=0) AS counted").first();const emergency=await emergencyCheckoutStatus(db);return {ok:true,status:200,...r,physicalActivated:r?.checkoutEnabled===1,effectiveCheckoutEnabled:emergency.checkoutEnabled===true,emergency};
   }
   if(c.type==='stock_recount_activate'){
-   if(!exact(c,['type','confirmAllCounts'])||c.confirmAllCounts!==true)return no(403,'owner_count_confirmation_required');const q=await db.prepare("SELECT checkout_enabled FROM bo_stock_opening_mode WHERE singleton=1 AND mode='zero_pending'").first();if(!q)return no(409,'zero_opening_required');if(q.checkout_enabled===0)await db.prepare("UPDATE bo_stock_opening_mode SET checkout_enabled=1 WHERE singleton=1 AND mode='zero_pending' AND checkout_enabled=0").run();const r=await db.prepare("SELECT checkout_enabled FROM bo_stock_opening_mode WHERE singleton=1 AND mode='zero_pending'").first();return r?.checkout_enabled===1?{ok:true,status:200,checkoutEnabled:true}:no(409,'complete_physical_recount_required');
+   if(!exact(c,['type','confirmAllCounts'])||c.confirmAllCounts!==true)return no(403,'owner_count_confirmation_required');const q=await db.prepare("SELECT checkout_enabled FROM bo_stock_opening_mode WHERE singleton=1 AND mode='zero_pending'").first();if(!q)return no(409,'zero_opening_required');if(q.checkout_enabled===0)await db.prepare("UPDATE bo_stock_opening_mode SET checkout_enabled=1 WHERE singleton=1 AND mode='zero_pending' AND checkout_enabled=0").run();const r=await db.prepare("SELECT checkout_enabled FROM bo_stock_opening_mode WHERE singleton=1 AND mode='zero_pending'").first();return r?.checkout_enabled===1?{ok:true,status:200,physicalActivated:true,checkoutEnabled:(await emergencyCheckoutStatus(db)).checkoutEnabled===true}:no(409,'complete_physical_recount_required');
   }
   if(c.type==='ledger_view'){
    if(!exact(c,['type']))return no(400,'invalid_command');

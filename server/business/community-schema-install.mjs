@@ -1,7 +1,7 @@
 // Owner-only exact bounded one-time Group schema installation.
 // Must remain disabled until isolated hosted D1 verification and exact operator approval.
 import {assertActor,BUSINESS_SCOPE,releaseActive} from './release-gate.mjs';
-import {checkoutEnabled} from './zero-stock-opening.mjs';
+import {physicalRecountPending} from './zero-stock-opening.mjs';
 import {communityMigrationPlan,communityMigrationNames,inspectCommunityMigration} from './community-migration-plan.mjs';
 const keys=(x,k)=>x&&typeof x==='object'&&!Array.isArray(x)&&Object.keys(x).length===k.length&&k.every(y=>Object.hasOwn(x,y));
 const hex=(s,n)=>typeof s==='string'&&s.length===n&&/^[a-f0-9]+$/.test(s);
@@ -22,7 +22,7 @@ export async function communityInstallOffer({db,actor,env,now=Date.now()}){
  if(!allowed(actor,env))return null;
  try{
   const a=await approved(actor,env,now);
-  if(!a||!await releaseActive(db)||await checkoutEnabled(db)||(await db.prepare('SELECT source_sha FROM bo_release_gate WHERE singleton=1').first())?.source_sha!==a.p.sourceSha)return null;
+  if(!a||!await releaseActive(db)||!await physicalRecountPending(db)||(await db.prepare('SELECT source_sha FROM bo_release_gate WHERE singleton=1').first())?.source_sha!==a.p.sourceSha)return null;
   const s=await inspectCommunityMigration(db,a.metadata);
   if(s.ok&&s.state==='installed_fresh_off')return {schemaReady:true};
   if(s.state!=='maintenance_fence_required')return null;
@@ -43,7 +43,7 @@ export async function installCommunitySchema({db,actor,env,command:c,now=Date.no
   const a=await approved(actor,env,now);
   if(!a||a.digest!==c.approvalDigest)return no(409,'community_install_approval_unconfirmed');
   const {p,metadata}=a;
-  const checkpoint=async()=>await releaseActive(db)&&!await checkoutEnabled(db)&&(await db.prepare('SELECT source_sha FROM bo_release_gate WHERE singleton=1').first())?.source_sha===p.sourceSha;
+  const checkpoint=async()=>await releaseActive(db)&&await physicalRecountPending(db)&&(await db.prepare('SELECT source_sha FROM bo_release_gate WHERE singleton=1').first())?.source_sha===p.sourceSha;
   if(!await checkpoint())return no(409,'community_install_gate_unconfirmed');
   const initial=await inspectCommunityMigration(db,metadata);
   if(initial.ok&&initial.state==='installed_fresh_off')return {ok:true,status:200,alreadyInstalled:true,community:'OFF',checkout:'OFF'};

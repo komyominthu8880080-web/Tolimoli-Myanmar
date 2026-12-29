@@ -13,6 +13,7 @@ import {chatSchema} from './chat-schema.mjs';
 import {community} from './community.mjs';
 import {googleShopperAuthority} from './google-shopper-auth.mjs';
 import {zeroStockSchema,checkoutEnabled} from './zero-stock-opening.mjs';
+import {emergencyInstallOffer,installCheckoutEmergency} from './checkout-emergency-install.mjs';
 import {memberEnrollment,memberEnrollmentSchema} from './member-enrollment.mjs';
 // Production-shaped HTTP boundary. Routes are not mounted in root Pages yet.
 // The browser cannot supply an actor, D1 binding, release evidence, or SQL.
@@ -116,11 +117,11 @@ export async function businessHttp({request,env,waitUntil},{transport=fetch,cloc
    if(!exact(await body(request,128),[]))return error(400,'invalid_request');const news=await publicNews(db);if(!await releaseActive(db))return error(503,'release_not_active');return out(200,{ok:true,news});
   }
   if(url.pathname.endsWith('/policy')){
-   if(!exact(await body(request,128),[]))return error(400,'invalid_request');const policy=await publicPolicy(db);if(!await releaseActive(db))return error(503,'release_not_active');return out(200,{ok:true,policy});
+   if(!exact(await body(request,128),[]))return error(400,'invalid_request');const policy=await publicPolicy(db);if(!await releaseActive(db)||!await checkoutEnabled(db))return error(503,'physical_recount_required');return out(200,{ok:true,policy});
   }
   if(url.pathname.endsWith('/catalog')){
    const c=await body(request,256);if(!exact(c,['after']))return error(400,'invalid_request');
-   const result=await publicCatalog(db,c.after);if(!await releaseActive(db))return error(503,'release_not_active');return out(200,{ok:true,...result});
+   const result=await publicCatalog(db,c.after);if(!await releaseActive(db)||!await checkoutEnabled(db))return error(503,'physical_recount_required');return out(200,{ok:true,...result});
   }
   if(url.pathname.endsWith('/guest')){
    if(request.headers.has('authorization')||!exact(await body(request,128),[]))return error(400,'invalid_request');
@@ -157,12 +158,14 @@ export async function businessHttp({request,env,waitUntil},{transport=fetch,cloc
   if(url.pathname.endsWith('/identity')){if(!exact(c,[])||actor.role!=='shopper')return error(403,'shopper_required');return out(200,{ok:true,binding:await hash(BUSINESS_SCOPE+':'+actor.uid)});}
   if(url.pathname.endsWith('/admin')){
    if(actor.role!=='owner')return error(403,'owner_required');
+   if(c.type==='checkout_emergency_install')return publicResult(await installCheckoutEmergency({db,actor,env,command:c,now}));
    if(c.type==='community_schema_install')return publicResult(await installCommunitySchema({db,actor,env:communityInstallRuntimeEnv(env),command:c,now}));
    if(c.type==='community_schema_install_status')return publicResult(await communityInstallStatus({db,actor,env:communityInstallRuntimeEnv(env),command:c,now}));
    if(c.type==='variant_topology_reallocation_install')return publicResult(await installReallocationSchema({db,actor,env,command:c,now}));
    if(c.type==='variant_topology_history_install')return publicResult(await installHistoryTopologySchema({db,actor,env,command:c,now}));
    if(c.type==='variant_topology_general_install')return publicResult(await installGeneralTopologySchema({db,actor,env,command:c,now}));
    const result=await boundedAdmin({db,origin:BUSINESS_ORIGIN,mode:'production-candidate',actor,command:c,now,variantPolicy:variantTopologyPolicy(env,actor),generalVariantPolicy:generalPolicy(env,actor,now),historyVariantPolicy:historyPolicy(env,actor,now),reallocationVariantPolicy:reallocationPolicy(env,actor,now)});
+   if(result.ok&&c.type==='stock_recount_status'&&env.BUSINESS_CHECKOUT_EMERGENCY_INSTALL_POLICY){const offer=await emergencyInstallOffer({db,actor,env,now});if(offer)result.emergencyInstallOffer=offer;}
    if(result.ok&&c.type==='inventory_view'&&env.BUSINESS_VARIANT_GENERAL_INSTALL_READY==='1'){const offer=await generalInstallOffer({db,actor,env,now});if(offer)result.generalInstallOffer=offer;}if(result.ok&&c.type==='inventory_view'&&env.BUSINESS_VARIANT_HISTORY_POLICY&&!result.generalInstallOffer){const offer=await historyInstallOffer({db,actor,env,now});if(offer)result.generalInstallOffer=offer;}if(result.ok&&c.type==='inventory_view'&&env.BUSINESS_VARIANT_REALLOCATION_POLICY&&!result.generalInstallOffer){const offer=await reallocationInstallOffer({db,actor,env,now});if(offer)result.generalInstallOffer=offer;}if(result.ok&&c.type==='inventory_view'&&env.BUSINESS_COMMUNITY_INSTALL_READY==='1'){const offer=await communityInstallOffer({db,actor,env:communityInstallRuntimeEnv(env),now});if(offer)result.communityInstallOffer=offer;}return publicResult(result);
   }
   if(actor.role!=='shopper')return error(403,'shopper_required');
@@ -181,7 +184,7 @@ export async function businessHttp({request,env,waitUntil},{transport=fetch,cloc
   }
   if(!validCommand(c))return error(400,'invalid_request');
   if(url.pathname.endsWith('/quote')){
-   const r=await readBoundedQuote(db,actor,c,now),o=r.prepared.order;
+   const r=await readBoundedQuote(db,actor,c,now),o=r.prepared.order;if(!await releaseActive(db)||!await checkoutEnabled(db))return error(503,'physical_recount_required');
    return out(200,{ok:true,orderId:o.id,total:o.total,subtotal:o.subtotal,deliveryFee:o.deliveryFee,discount:o.discount,pointsUsed:o.pointsUsed,walletUsed:o.walletUsed,paymentState:o.paymentState});
   }
   const result=await boundedCheckout({db,origin:BUSINESS_ORIGIN,mode:'production-candidate',actor,command:c,now});if(result.orderId===c.id)queueNotify('order',c.id,result);return publicResult(result);

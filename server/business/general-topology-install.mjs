@@ -3,7 +3,7 @@
 import {generalSchema,generalTopologyNamespace} from './variant-topology-general.mjs';
 import {topologyNamespace} from './variant-topology.mjs';
 import {BUSINESS_SCOPE,assertActor,releaseActive} from './release-gate.mjs';
-import {checkoutEnabled} from './zero-stock-opening.mjs';
+import {physicalRecountPending} from './zero-stock-opening.mjs';
 const hex=(s,n)=>typeof s==='string'&&s.length===n&&/^[0-9a-f]+$/.test(s);
 const keys=(x,k)=>x&&typeof x==='object'&&!Array.isArray(x)&&Object.keys(x).length===k.length&&k.every(y=>Object.hasOwn(x,y));
 const packetKeys=['ownerUid','sourceSha','backupSha','reviewedCommit','bookmarkSha','day'];
@@ -16,7 +16,7 @@ export async function generalInstallOffer({db,actor,env,now=Date.now()}){
  try{
   const p=JSON.parse(env.BUSINESS_VARIANT_GENERAL_INSTALL_PACKET??'null');
   if(!keys(p,packetKeys)||p.ownerUid!==actor.uid||!hex(p.sourceSha,64)||!hex(p.backupSha,64)||!hex(p.reviewedCommit,40)||!hex(p.bookmarkSha,64)||p.day!==new Date(now).toISOString().slice(0,10))return null;
-  const digest=await generalInstallDigest(p);if(env.BUSINESS_VARIANT_GENERAL_INSTALL_DIGEST!==digest||!await releaseActive(db)||await checkoutEnabled(db)||(await db.prepare('SELECT source_sha FROM bo_release_gate WHERE singleton=1').first())?.source_sha!==p.sourceSha||await topologyNamespace(db)!=='installed')return null;
+  const digest=await generalInstallDigest(p);if(env.BUSINESS_VARIANT_GENERAL_INSTALL_DIGEST!==digest||!await releaseActive(db)||!await physicalRecountPending(db)||(await db.prepare('SELECT source_sha FROM bo_release_gate WHERE singleton=1').first())?.source_sha!==p.sourceSha||await topologyNamespace(db)!=='installed')return null;
   const state=await generalTopologyNamespace(db);if(state==='installed')return {schemaReady:true};if(state!=='empty')return null;
   return {schemaReady:false,approvalDigest:digest};
  }catch{return null}
@@ -27,7 +27,7 @@ export async function installGeneralTopologySchema({db,actor,env,command:c,now=D
  try{
   const p=JSON.parse(env.BUSINESS_VARIANT_GENERAL_INSTALL_PACKET??'null');
   if(!keys(p,packetKeys)||p.ownerUid!==actor.uid||!hex(p.sourceSha,64)||!hex(p.backupSha,64)||!hex(p.reviewedCommit,40)||!hex(p.bookmarkSha,64)||p.day!==new Date(now).toISOString().slice(0,10)||await generalInstallDigest(p)!==c.approvalDigest||env.BUSINESS_VARIANT_GENERAL_INSTALL_DIGEST!==c.approvalDigest)return no(409,'general_install_approval_unconfirmed');
-  const gate=async()=>await releaseActive(db)&&!await checkoutEnabled(db)&&(await db.prepare('SELECT source_sha FROM bo_release_gate WHERE singleton=1').first())?.source_sha===p.sourceSha;
+  const gate=async()=>await releaseActive(db)&&await physicalRecountPending(db)&&(await db.prepare('SELECT source_sha FROM bo_release_gate WHERE singleton=1').first())?.source_sha===p.sourceSha;
   if(!await gate()||await topologyNamespace(db)!=='installed')return no(409,'general_install_gate_unconfirmed');
   const state=await generalTopologyNamespace(db);
   if(state==='installed')return {ok:true,status:200,alreadyInstalled:true,checkout:'OFF',schemaReady:true};

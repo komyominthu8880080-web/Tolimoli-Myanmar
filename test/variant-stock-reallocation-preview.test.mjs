@@ -4,11 +4,12 @@ import {fixture,approval,NOW,op} from './variant-topology-production-candidate.t
 import {generalSchema} from '../server/business/variant-topology-general.mjs';
 import {historySchema} from '../server/business/variant-topology-history.mjs';
 import {reallocationSchema,proposeReallocation} from '../server/business/variant-stock-reallocation.mjs';
+import {emergencySchema,emergencyInitialInsert,emergencySchemaReady} from '../server/business/checkout-emergency.mjs';
 import {checkoutEnabled} from '../server/business/zero-stock-opening.mjs';
 const ok=r=>{assert.equal(r.ok,true,JSON.stringify(r));return r};
 const initial=async(p=7)=>{
  const f=fixture({safeExtra:2,reviewPending:true});
- await f.install();await f.db.batch(generalSchema.map(q=>f.db.prepare(q)));await f.db.batch(historySchema.map(q=>f.db.prepare(q)));await f.db.batch(reallocationSchema.map(q=>f.db.prepare(q)));
+ await f.install();await f.db.batch(generalSchema.map(q=>f.db.prepare(q)));await f.db.batch(historySchema.map(q=>f.db.prepare(q)));await f.db.batch(reallocationSchema.map(q=>f.db.prepare(q)));await f.db.batch([...emergencySchema,emergencyInitialInsert].map(q=>f.db.prepare(q)));
  const productId='SYN-P'+p,sku='SYN-SKU-'+p;
  ok(await f.call({type:'count',id:op(4000),rows:[{productId,variantKey:'',counted:10,expectedVersion:1}]}));
  return {f,productId,sku};
@@ -78,9 +79,9 @@ test('V4 existing positive stock can split after checkout enabled with no order 
  const x=await initial(7);const {f,productId}=x;t.after(()=>f.sql.close());
  const uncounted=f.sql.prepare("SELECT product_id,variant_key,version FROM bo_stock WHERE product_id<>?").all(productId);
  ok(await f.call({type:'count',id:op(4200),rows:uncounted.map(r=>({productId:r.product_id,variantKey:r.variant_key,counted:0,expectedVersion:r.version}))}));
- ok(await f.call({type:'stock_recount_activate',confirmAllCounts:true}));assert.equal(await checkoutEnabled(f.db),true);
+ ok(await f.call({type:'stock_recount_activate',confirmAllCounts:true}));assert.equal(await checkoutEnabled(f.db),false);ok(await f.call({type:'checkout_emergency_set',id:op(4201),expectedVersion:0,paused:false,confirm:true}));assert.equal(await checkoutEnabled(f.db),true);
  const before=f.sql.prepare('SELECT sum(qty) n FROM bo_stock').get().n,p=await proposal(x);await apply(f,p);
- assert.equal(await checkoutEnabled(f.db),true);assert.equal(f.sql.prepare('SELECT sum(qty) n FROM bo_stock').get().n,before);
+ assert.equal(await checkoutEnabled(f.db),true);assert.equal(f.sql.prepare('SELECT sum(qty) n FROM bo_stock').get().n,before);ok(await f.call({type:'checkout_emergency_set',id:op(4202),expectedVersion:1,paused:true,confirm:true}));assert.equal(await checkoutEnabled(f.db),false);assert.equal(f.sql.prepare('SELECT sum(qty) n FROM bo_stock').get().n,before);assert.equal(await emergencySchemaReady(f.db),true);
 });
 test('V4 newly created colorless product with recorded stock can use same conservation guard',async t=>{
  const {f}=await initial(7);t.after(()=>f.sql.close());
@@ -127,4 +128,46 @@ test('V4 install-only owner authorization is additive and rolls back on failure'
  const old=f.db.batch;f.db.batch=rows=>old([...rows.slice(0,4),f.db.prepare('SELECT synthetic_fault()'),...rows.slice(4)]);
  assert.equal((await call(c)).status,409);assert.equal(await reallocationNamespace(f.db),'empty');assert.equal(snapshot(),before);
  f.db.batch=old;assert.equal(ok((await call(c)).data).schemaReady,true);assert.equal(await reallocationNamespace(f.db),'installed');assert.equal(snapshot(),before);assert.equal(ok((await call(c)).data).alreadyInstalled,true);
+});
+
+test('integrated V4 and emergency separately approved installers coexist; synthetic file backup restores exact schemas, data and receipt guards',async t=>{
+ const {backup,DatabaseSync}=await import('node:sqlite');
+ const {mkdtemp,copyFile,rm,readFile}=await import('node:fs/promises');
+ const {tmpdir}=await import('node:os');const {join}=await import('node:path');const {createHash}=await import('node:crypto');
+ const {reallocationInstallDigest}=await import('../server/business/reallocation-topology-install.mjs');
+ const {reallocationNamespace}=await import('../server/business/variant-stock-reallocation.mjs');
+ const {emergencySchemaDigest,emergencyInstallDigest}=await import('../server/business/checkout-emergency-install.mjs');
+ const f=fixture({safeExtra:2,reviewPending:true});t.after(()=>f.sql.close());
+ const dir=await mkdtemp(join(tmpdir(),'tlm-synthetic-local-recovery-'));t.after(()=>rm(dir,{recursive:true,force:true}));
+ await f.install();await f.db.batch(generalSchema.map(q=>f.db.prepare(q)));await f.db.batch(historySchema.map(q=>f.db.prepare(q)));
+ const packet={ownerUid:approval.ownerUid,sourceSha:approval.sourceSha,backupSha:approval.backupSha,reviewedCommit:approval.reviewedCommit,bookmarkSha:'d'.repeat(64),day:new Date(NOW).toISOString().slice(0,10)};
+ const vd=await reallocationInstallDigest(packet),em={...packet,schemaSha:await emergencySchemaDigest()},ed=await emergencyInstallDigest(em);
+ const baseEnv={...f.env,BUSINESS_UI_READY:'1',BUSINESS_VARIANT_TOPOLOGY_REVIEW_READY:'0',BUSINESS_VARIANT_TOPOLOGY_CONVERT_READY:'0',BUSINESS_VARIANT_GENERAL_REVIEW_READY:'0',BUSINESS_VARIANT_GENERAL_CONVERT_READY:'0'};
+ const venv={...baseEnv,BUSINESS_VARIANT_REALLOCATION_POLICY:JSON.stringify({installPacket:packet,installDigest:vd})};
+ const eenv={...baseEnv,BUSINESS_VARIANT_REALLOCATION_POLICY:'',BUSINESS_CHECKOUT_EMERGENCY_INSTALL_POLICY:JSON.stringify({installPacket:em,installDigest:ed})};
+ const vc={type:'variant_topology_reallocation_install',approvalDigest:vd,confirmInstall:true},ec={type:'checkout_emergency_install',approvalDigest:ed,confirmInstall:true};
+ const businessSnapshot=()=>JSON.stringify(f.sql.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name NOT GLOB 'sqlite_*' AND name NOT GLOB 'bo_checkout_emergency_v1*' AND name NOT GLOB 'bo_variant_reallocation_*' ORDER BY name").all().map(({name})=>[name,f.sql.prepare('SELECT * FROM '+name+' ORDER BY 1').all()]));
+ const before=businessSnapshot();assert.equal((await f.api(ec,{env:{...eenv,BUSINESS_VARIANT_REALLOCATION_POLICY:venv.BUSINESS_VARIANT_REALLOCATION_POLICY}})).status,403);
+ ok((await f.api(vc,{env:venv})).data);ok((await f.api(ec,{env:eenv})).data);assert.equal(businessSnapshot(),before);assert.equal(await checkoutEnabled(f.db),false);assert.equal(await reallocationNamespace(f.db),'installed');assert.equal(await emergencySchemaReady(f.db),true);
+ const productId='SYN-P7',sku='SYN-SKU-7';ok(await f.call({type:'count',id:op(4800),rows:[{productId,variantKey:'',counted:10,expectedVersion:1}]}));
+ const p=await proposal({f,productId,sku},[{name:'Black',counted:6},{name:'White',counted:4}],op(4801));await apply(f,p);
+ const snapshot=sql=>{
+  const objects=sql.prepare("SELECT name,type,sql FROM sqlite_master WHERE name NOT GLOB 'sqlite_*' ORDER BY name").all();
+  const tables=objects.filter(x=>x.type==='table').map(({name})=>[name,sql.prepare('SELECT * FROM '+name).all().map(v=>JSON.stringify(v)).sort()]);
+  return JSON.stringify({objects,tables});
+ };
+ const sha=v=>createHash('sha256').update(v).digest('hex'),expected=sha(snapshot(f.sql)),backupFile=join(dir,'backup.sqlite'),restoredFile=join(dir,'restored.sqlite');
+ await backup(f.sql,backupFile);const physicalSha=sha(await readFile(backupFile));await copyFile(backupFile,restoredFile);
+ // Intervening synthetic action must survive in original (no broad restore).
+ ok(await f.call({type:'create_product',id:op(4802),productId:'SYN-AFTER-BACKUP',fields:{sku:'SYN-NEW-BACKUP',name:'Synthetic',price:1000,cost:500},colors:[]}));
+ assert.notEqual(sha(snapshot(f.sql)),expected);const later=sha(snapshot(f.sql)),restored=new DatabaseSync(restoredFile);
+ try{
+  assert.equal(sha(await readFile(restoredFile)),physicalSha);assert.equal(sha(snapshot(restored)),expected);
+  assert.equal(restored.prepare('PRAGMA integrity_check').get().integrity_check,'ok');assert.deepEqual(restored.prepare('PRAGMA foreign_key_check').all(),[]);
+  assert.equal(restored.prepare("SELECT count(*) n FROM bo_orders WHERE historical=1").get().n,f.sql.prepare("SELECT count(*) n FROM bo_orders WHERE historical=1").get().n);
+  assert.equal(restored.prepare("SELECT sum(qty) n FROM bo_stock").get().n,10);assert.equal(restored.prepare("SELECT paused,version FROM bo_checkout_emergency_v1").get().paused,1);
+  assert.throws(()=>restored.exec("UPDATE bo_checkout_emergency_v1 SET paused=0,version=1"));assert.equal(sha(snapshot(restored)),expected);
+  assert.equal(sha(snapshot(f.sql)),later);assert.equal(f.sql.prepare("SELECT count(*) n FROM bo_documents WHERE key='SYN-AFTER-BACKUP'").get().n,1);
+  console.log('LOCAL SYNTHETIC backup physical SHA256='+physicalSha+' logical SHA256='+expected+' later source SHA256='+later+' sqlite integrity=ok; original newer receipt retained; restored separate copy only');
+ }finally{restored.close()}
 });

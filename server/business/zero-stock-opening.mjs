@@ -1,3 +1,4 @@
+import {emergencyCheckoutEnabled} from './checkout-emergency.mjs';
 // Zero balances are intentionally a placeholder, not a physical stock count.
 // During manual recount Admin may save absolute counts (including zero) while
 // Checkout remains blocked in both HTTP and database triggers.
@@ -11,5 +12,11 @@ export const zeroStockSchema=[
  "CREATE TRIGGER bo_zero_opening_unlock_guard BEFORE UPDATE ON bo_stock_opening_mode BEGIN SELECT CASE WHEN NEW.mode<>OLD.mode OR NEW.owner_uid<>OLD.owner_uid OR NEW.approved_at<>OLD.approved_at OR OLD.mode<>'zero_pending' OR OLD.checkout_enabled<>0 OR NEW.checkout_enabled<>1 OR NOT EXISTS(SELECT 1 FROM bo_release_gate WHERE singleton=1 AND phase='active' AND archive_verified=1 AND writer_fence_verified=1) OR EXISTS(SELECT 1 FROM bo_stock s JOIN bo_documents d ON d.kind='product' AND d.key=s.product_id LEFT JOIN bo_stock_recount_confirmed r ON r.product_id=s.product_id AND r.variant_key=s.variant_key WHERE coalesce(json_extract(d.body,'$.stockArchived'),0)=0 AND r.product_id IS NULL) THEN RAISE(ABORT,'complete_physical_recount_required') END; END;"
 ];
 export async function checkoutEnabled(db){
- try{const r=await db.prepare('SELECT mode,checkout_enabled FROM bo_stock_opening_mode WHERE singleton=1').first();return !r||r.checkout_enabled===1;}catch{return false;}
+ return emergencyCheckoutEnabled(db);
+}
+
+// Install-only prerequisites refer to the irreversible physical opening flag,
+// never the reversible effective checkout availability.
+export async function physicalRecountPending(db){
+ try{return (await db.prepare("SELECT 1 ready FROM bo_stock_opening_mode WHERE singleton=1 AND mode='zero_pending' AND checkout_enabled=0").first())?.ready===1}catch{return false}
 }

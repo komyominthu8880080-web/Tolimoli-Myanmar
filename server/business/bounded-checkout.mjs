@@ -94,6 +94,7 @@ export async function boundedCheckout({db,origin,mode,actor,command,now=Date.now
   }catch(e){
    const saved=await prior();if(saved)return recover(saved);
    const code=String(e?.message??'');
+   if(/\bcheckout_emergency_paused\b/.test(code))return no(503,'physical_recount_required');
    if(/bo_proof_(digest|reference)_unique|private_proof_capacity|payment_proof_required/.test(code))return no(409,'payment_proof_unavailable');
    if(/\b(stock_unavailable|quote_changed|balance_changed|coupon_changed|order_exists|release_not_active)\b/.test(code))return no(409,code.match(/\b(stock_unavailable|quote_changed|balance_changed|coupon_changed|order_exists|release_not_active)\b/)[1]);
    return no(503,'write_not_confirmed_retry_same_id');
