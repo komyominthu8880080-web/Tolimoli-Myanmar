@@ -6,6 +6,7 @@ import schema from '../server/business/schema.mjs';
 import {boundarySchema} from '../server/business/business-http.mjs';
 import {productionEntry} from '../server/business/production-entry.mjs';
 import {BUSINESS_SCOPE,BUSINESS_ORIGIN} from '../server/business/release-gate.mjs';
+import {emergencySchema,emergencyInitialInsert} from '../server/business/checkout-emergency.mjs';
 import {sessionSchema} from '../server/m810/lib/m810-production-route.mjs';
 const digest=s=>createHash('sha256').update(s).digest('hex');
 const now=1797984000000,t=Math.floor(now/1000),owner='fixture-owner',native='fixture-m810-owner',buyer='fixture-old-buyer',providerSubject='12345678901234567890',mail='synthetic@example.test';
@@ -20,8 +21,10 @@ function fixture({enabled=true,policy='separate-project-unbound-v1'}={}){
  sql.prepare('INSERT INTO bo_documents VALUES(?,?,0,?)').run('member','M1',JSON.stringify({code:'M1',name:'Fixture',walletCredit:2000,points:300,totalSpent:250000,orderCount:5,manualTier:'Gold'}));
  sql.prepare('INSERT INTO bo_stock VALUES(?,?,0,0)').run('P1','');
  sql.prepare('INSERT INTO bo_opening_stage VALUES(1,?,1,?)').run(sha,'[]');
- sql.prepare('INSERT INTO bo_opening_receipt VALUES(1,?,?,?,?,?)').run(sha,owner,now,JSON.stringify([{productId:'P1',variantKey:'',qty:10}]),'[]');
- sql.prepare('INSERT INTO bo_release_gate VALUES(1,?,?,?,?)').run('active',sha,1,1);
+ sql.prepare('INSERT INTO bo_release_gate VALUES(1,?,?,?,?)').run('frozen',sha,1,1);
+ sql.prepare("INSERT INTO bo_stock_opening_mode VALUES(1,'zero_pending',0,?,?)").run(owner,now);
+ sql.prepare('INSERT INTO bo_opening_receipt VALUES(1,?,?,?,?,?)').run(sha,owner,now,JSON.stringify([{productId:'P1',variantKey:'',qty:0}]),'[]');
+ sql.exec("UPDATE bo_release_gate SET phase='active'");
  const statement=(q,args=[])=>({first:async()=>sql.prepare(q).get(...args)??null,all:async()=>({results:sql.prepare(q).all(...args)}),run:async()=>({success:true,meta:{changes:Number(sql.prepare(q).run(...args).changes)}}),bind:(...p)=>statement(q,p)});
  const db={prepare:statement,batch:async xs=>{sql.exec('BEGIN');try{const out=[];for(const x of xs)out.push(await x.all());sql.exec('COMMIT');return out;}catch(e){sql.exec('ROLLBACK');throw e;}}};
  const env={APP_ENV:'production',BUSINESS_RELEASE_SCOPE:BUSINESS_SCOPE,FIREBASE_AUTH_PROJECT:'tolimoli-myanmar',BUSINESS_OWNER_UID:owner,FIREBASE_WEB_API_KEY:originalKey,TLM_BUSINESS_DB:db,BUSINESS_GOOGLE_BUYER_ENABLED:enabled?'1':'0',BUSINESS_GOOGLE_ACCOUNT_POLICY:policy,M810_RELEASE_SCOPE:BUSINESS_SCOPE,M810_DAILY_ENABLED:'1',M810_DAILY_MODE:'standard',M810_OWNER_UID:native,M810_DAILY_LINK_KEY:'1'.repeat(64),M810_DAILY_DEVICE_SHA256:'a'.repeat(64)};
@@ -161,10 +164,20 @@ test('lookup is bound to exactly the authority key; wrong key or forged authorit
  assert.equal(f.keys.at(-1),f.env.GOOGLE_SHOPPER_AUTH_WEB_API_KEY);
  assert.equal((await f.request('identity',{},f.token(buyer,'password'))).status,200);
  assert.equal(f.keys.at(-1),originalKey);
+ // Missing emergency schema and incomplete physical recount both fail closed.
+ const denied=async()=>{const r=await f.request('guest',{});assert.equal(r.status,503);assert.equal((await r.json()).code,'physical_recount_required');assert.equal(f.sql.prepare('SELECT count(*) n FROM bo_guest_sessions').get().n,0);};
+ await denied();await f.db.batch([...emergencySchema,emergencyInitialInsert].map(q=>f.db.prepare(q)));await denied();
+ const admin=async c=>f.request('admin',c,f.token(owner,'password'));
+ const prematurely=await admin({type:'checkout_emergency_set',id:'OP-'+ '1'.repeat(32),expectedVersion:0,paused:false,confirm:true});assert.equal(prematurely.status,409);
+ const count=await admin({type:'count',id:'OP-'+ '2'.repeat(32),rows:[{productId:'P1',variantKey:'',counted:10,expectedVersion:1}]});assert.equal(count.status,200,await count.clone().text());
+ const activate=await admin({type:'stock_recount_activate',confirmAllCounts:true});assert.equal(activate.status,200);assert.equal((await activate.json()).checkoutEnabled,false);await denied();
+ const resume=await admin({type:'checkout_emergency_set',id:'OP-'+ '3'.repeat(32),expectedVersion:0,paused:false,confirm:true});assert.equal(resume.status,200);assert.equal((await resume.json()).checkoutEnabled,true);
  const guest=await f.request('guest',{});assert.equal(guest.status,200);
  const cookie=guest.headers.get('set-cookie').split(';')[0];
  assert.equal((await f.request('identity',{},null,{cookie})).status,200);
  assert.equal((await f.request('identity',{},f.token(),{cookie})).status,401);
+ const paused=await admin({type:'checkout_emergency_set',id:'OP-'+ '4'.repeat(32),expectedVersion:1,paused:true,confirm:true});assert.equal(paused.status,200);assert.equal((await paused.json()).checkoutEnabled,false);
+ assert.equal((await f.request('guest',{})).status,503);assert.equal((await f.request('identity',{},null,{cookie})).status,200);assert.equal(f.sql.prepare('SELECT count(*) n FROM bo_guest_sessions').get().n,1);assert.equal(f.sql.prepare('SELECT count(*) n FROM bo_receipts').get().n,0);
 });
 
 test('combined Group feature preserves independent gates and isolates Google from prior password membership',async()=>{
