@@ -27,8 +27,15 @@ export async function googleActivationPlan({env,profile,headers}){
  // Read only the current known strict default CSP. If changed, re-review the
  // entire header policy; do not infer an automatically safe activation draft.
  const lines=headers.trim().split('\n'),csps=lines.filter(x=>x.trimStart().startsWith('Content-Security-Policy:'));
- if(lines[0]!=='/*'||csps.length!==1||!csps[0].startsWith('  Content-Security-Policy: '))return deny('header_review_required');
+ if(lines[0]!=='/*'||csps.length!==1+storefront.length||lines.filter(x=>x.trim()==='! Content-Security-Policy').length!==storefront.length||!csps[0].startsWith('  Content-Security-Policy: '))return deny('header_review_required');
  const baseline=csps[0].trim().slice('Content-Security-Policy: '.length);
+ const storefrontBase=baseline.replace('https://www.youtube-nocookie.com','https://www.youtube-nocookie.com https://www.youtube.com');
+ const blocks=headers.trim().split(/\n(?=\/)/g);
+ for(const path of storefront){
+  const match=blocks.filter(block=>block.split('\n')[0]===path);
+  if(match.length!==1||match[0].trim()!==path+'\n  ! Content-Security-Policy\n  Content-Security-Policy: '+storefrontBase)return deny('header_review_required');
+ }
+ if(blocks.slice(1).some(block=>!storefront.includes(block.split('\n')[0])&&/(?:! )?Content-Security-Policy(?::|$)/m.test(block)))return deny('header_review_required');
  const parts=baseline.split(';').map(x=>x.trim()).filter(Boolean).map(x=>x.split(/\s+/));
  const directives=new Map(parts.map(([d,...v])=>[d,v]));
  const exact=(d,v)=>JSON.stringify(directives.get(d))===JSON.stringify(v);
@@ -37,6 +44,7 @@ export async function googleActivationPlan({env,profile,headers}){
     !exact('frame-src',['https://iframe.mediadelivery.net','https://www.youtube-nocookie.com','https://player.vimeo.com'])||
     !['object-src','frame-ancestors','base-uri','form-action'].every(d=>exact(d,["'none'"]))||
     lines.some(x=>x.trimStart().startsWith('Cross-Origin-Opener-Policy:')))return deny('header_review_required');
+ directives.get('frame-src').splice(2,0,'https://www.youtube.com');
  const domain=authority.config.authDomain;
  for(const [d,values] of Object.entries(extras(domain)))directives.get(d).push(...values.filter(v=>!directives.get(d).includes(v)));
  const draft=[...directives].map(([d,v])=>d+' '+v.join(' ')).join('; ');

@@ -18,7 +18,8 @@ async function communityUiReady(env){
 const paths=new Set(['/','/index.html','/original/','/original/index.html']);
 const profilePath='/original/profile.mjs';
 const base="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' https: data: blob:; connect-src 'self' https://identitytoolkit.googleapis.com; media-src 'self' blob: https://*.b-cdn.net; frame-src https://iframe.mediadelivery.net https://www.youtube-nocookie.com https://player.vimeo.com; object-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'";
-export const googleStorefrontCsp=domain=>base.replace("script-src 'self';","script-src 'self' https://www.gstatic.com/firebasejs/13.5.1/ https://apis.google.com;").replace("connect-src 'self' https://identitytoolkit.googleapis.com;","connect-src 'self' https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://www.googleapis.com https://www.gstatic.com https://"+domain+";").replace("https://player.vimeo.com;","https://player.vimeo.com https://"+domain+" https://accounts.google.com;");
+const storefrontBase=base.replace('https://www.youtube-nocookie.com','https://www.youtube-nocookie.com https://www.youtube.com');
+export const googleStorefrontCsp=domain=>storefrontBase.replace("script-src 'self';","script-src 'self' https://www.gstatic.com/firebasejs/13.5.1/ https://apis.google.com;").replace("connect-src 'self' https://identitytoolkit.googleapis.com;","connect-src 'self' https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://www.googleapis.com https://www.gstatic.com https://"+domain+";").replace("https://player.vimeo.com;","https://player.vimeo.com https://"+domain+" https://accounts.google.com;");
 const canonical=x=>x?.trim().replace(/;\s*$/,'').replace(/\s+/g,' ');
 export async function googleStorefrontResponse(context,path){
  if(!paths.has(path)&&path!==profilePath)return context.next();
@@ -39,7 +40,7 @@ export async function googleStorefrontResponse(context,path){
  const opener=response.headers.get('Cross-Origin-Opener-Policy');
  // Don't overwrite unexpected site policy. A known absent or exact baseline
  // is anticipated from Pages asset responses; an unknown policy fails closed.
- if(current&&canonical(current)!==canonical(base)||opener&&opener!=='same-origin-allow-popups')return response;
+ if(current&&![canonical(base),canonical(storefrontBase)].includes(canonical(current))||opener&&opener!=='same-origin-allow-popups')return response;
  const headers=new Headers(response.headers);
  headers.set('Content-Security-Policy',googleStorefrontCsp(authority.config.authDomain));
  headers.set('Cross-Origin-Opener-Policy','same-origin-allow-popups');

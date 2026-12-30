@@ -2383,3 +2383,7 @@ body.tlm-shop-lux.tlm-privacy-blur .shop-video-unmute{pointer-events:none;opacit
 body.tlm-shop-lux.tlm-privacy-blur .shop-video-actions .shop-video-control,body.tlm-shop-lux.tlm-privacy-blur .shop-video-actions .shop-video-fallback{pointer-events:none;opacity:.5}
 
 .tlm-shop-lux .shop-video-actions .shop-video-fallback[hidden]{display:none!important}
+
+/* YouTube viewing notice remains visible before the explicit thumbnail gesture. */
+.tlm-shop-lux .shop-youtube-consent{font-size:12px;line-height:1.55;color:#f7dfab;background:#10274c;border:1px solid #486795;border-radius:8px;padding:7px 9px;margin:5px 0;overflow-wrap:anywhere}
+.tlm-shop-lux .shop-youtube-consent[hidden]{display:none!important}
