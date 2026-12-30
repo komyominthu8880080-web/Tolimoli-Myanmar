@@ -177,7 +177,16 @@ function mediaPlayer(u){const host=u.hostname.toLowerCase(),path=u.pathname;
  const bunny=path.match(/^\/(?:embed|play)\/(\d+)\/([a-f0-9-]{36})\/?$/i);
  if(host==='iframe.mediadelivery.net'&&bunny)return {embed:'https://iframe.mediadelivery.net/embed/'+bunny[1]+'/'+bunny[2]+'?autoplay=false'};
  let y;if(['www.youtube.com','youtube.com','m.youtube.com'].includes(host)){y=path==='/watch'?u.searchParams.get('v'):path.match(/^\/(?:embed|shorts)\/([A-Za-z0-9_-]{11})\/?$/)?.[1];}else if(host==='youtu.be')y=path.slice(1);
- if(/^[A-Za-z0-9_-]{11}$/.test(y||''))return {embed:'https://www.youtube-nocookie.com/embed/'+y+'?autoplay=0'};
+ if(/^[A-Za-z0-9_-]{11}$/.test(y||'')){
+  const embed=new URL('https://www.youtube-nocookie.com/embed/'+y);embed.searchParams.set('autoplay','0');
+  // YouTube requires client identification for embeds (Error 153). Only the
+  // canonical HTTPS shop origins may identify themselves; never send a path,
+  // query, account ID, or an origin supplied by a product's video link.
+  const shopOrigin=location.origin;
+  const identify=['https://www.tolimolimyanmar.com','https://tolimolimyanmar.com'].includes(shopOrigin);
+  if(identify)embed.searchParams.set('origin',shopOrigin);
+  return {embed:embed.href,referrerPolicy:identify?'strict-origin-when-cross-origin':'no-referrer'};
+ }
  const vimeo=path.match(/^\/(?:video\/)?(\d{5,15})\/?$/);if(['vimeo.com','www.vimeo.com','player.vimeo.com'].includes(host)&&vimeo)return {embed:'https://player.vimeo.com/video/'+vimeo[1]+'?autoplay=0'};
  if(host.endsWith('.b-cdn.net')&&/\.(mp4|webm)$/i.test(path))return {direct:u.href};return {};
 }
@@ -223,7 +232,7 @@ function details(p){
   if(playRequested)start();
  }
  else if(item.video){const player=mediaPlayer(item.video);const play=button(media,'▶ Video ကြည့်မည်',()=>{if(document.body.classList.contains('tlm-privacy-blur')){note('Video ကြည့်ရန် Privacy Blur ကို ပိတ်ပါ။');return;}if(shopVideoMuted){if(!media.querySelector('.shop-video-unmute')){const why=add(media,'p',tr('ပြင်ပ Video အသံကို ဆိုင်မှ မထိန်းနိုင်ပါ။','External video audio cannot be controlled here.'),'shop-video-muted-note');why.setAttribute('role','status');const unmute=button(media,tr('Video အသံ ပြန်ဖွင့်မည်','Enable video sound'),()=>{setVideoMuted(false);unmute.remove();why.remove();});unmute.className='shop-video-unmute';}return;}if(!player.embed){const link=add(media,'a','Video Link ဖွင့်မည်','shop-video-link');link.href=item.video.href;link.target='_blank';link.rel='noopener noreferrer';link.onclick=e=>{if(shopVideoMuted||document.body.classList.contains('tlm-privacy-blur'))e.preventDefault();};play.remove();return;}media.replaceChildren();media.classList.add('shop-video-active');if(p.videoOrientation==='9:16')media.classList.add('shop-video-portrait');
- if(player.embed){const f=add(media,'iframe');f.src=player.embed;f.title='Product video';f.allowFullscreen=true;f.referrerPolicy='no-referrer';f.setAttribute('sandbox','allow-scripts allow-same-origin allow-presentation');f.setAttribute('allow','fullscreen; encrypted-media');}
+ if(player.embed){const f=document.createElement('iframe');f.title='Product video';f.allowFullscreen=true;f.referrerPolicy=player.referrerPolicy||'no-referrer';f.setAttribute('sandbox','allow-scripts allow-same-origin allow-presentation');f.setAttribute('allow','fullscreen; encrypted-media');f.src=player.embed;media.append(f);}
  if(!shopVideoMuted){const fallback=add(media,'a','Video Link ဖွင့်မည်','shop-video-link');fallback.href=item.video.href;fallback.target='_blank';fallback.rel='noopener noreferrer';fallback.onclick=e=>{if(shopVideoMuted||document.body.classList.contains('tlm-privacy-blur'))e.preventDefault();};}});play.className='shop-video-play';}
  else {const zoom=button(media,'⌕',()=>media.classList.toggle('shop-detail-zoom'));zoom.className='shop-detail-zoom-button';zoom.setAttribute('aria-label','ပုံချဲ့ကြည့်ရန်');media.classList.remove('shop-detail-zoom');}
  if(!item.video||!playRequested)add(media,'span',(i+1)+' / '+items.length,'shop-media-count');}
