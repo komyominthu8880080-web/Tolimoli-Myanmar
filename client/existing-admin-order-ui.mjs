@@ -106,6 +106,12 @@ export function installAdminOrderUi({target,doc,storage,locks,getIdToken,transpo
    if(detail!==r||!panel.isConnected||await getIdToken()!==token||!fresh.ok||fresh.version!==r.version||!fd||JSON.stringify(fd)!==JSON.stringify(d))throw Error('waybill_changed_refresh_required');
    return {fd,token};
   };
+  // V8 opens the separate Owner-only queue; only the short public order alias
+  // is carried in a URL fragment, never customer details or authentication.
+  if(/^ORD-\d{8}-\d{4,9}$/.test(d.displayId||'')){
+   const v8=append(panel,'a','M810 V8 LIVE · Waybill Queue ဖွင့်မည်');v8.href='https://tolimoli-m810-v8-live.pages.dev/m810-v8-admin/#order='+d.displayId;v8.target='_blank';v8.rel='noopener noreferrer';v8.referrerPolicy='no-referrer';v8.style.display='inline-block';v8.style.padding='12px';v8.style.margin='4px';v8.style.background='#d4b572';v8.style.color='#121a2a';v8.style.borderRadius='8px';v8.style.fontWeight='bold';
+   append(panel,'p','V8: Owner ဝင်ပြီး အော်ဒါစစ်ရန်၊ Queue ထည့်ရန်၊ App မှာ Waybill စစ်ပြီးမှ ထုတ်ရန်။');
+  }
   mountM810AdminLink({target,doc,panel,orderId:d.id,freshWaybill,getIdToken,isCurrent:()=>detail===r,confirm});
   const print=append(panel,'button','Print / PDF');print.type='button';print.onclick=protectedAction(async()=>{
    const {fd,token}=await freshWaybill(),remark=includeRemark;
