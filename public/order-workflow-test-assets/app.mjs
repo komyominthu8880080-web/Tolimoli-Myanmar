@@ -27,7 +27,8 @@ if(!allowedDemoLocation(location)){by('blocked').hidden=false;}else{
  }}
  by('custPhone').value='09200000000';by('custPhone2').value='09200000001';
  by('qaTogglePhone').onclick=()=>{by('custPhone').value='09200000000';by('custPhone2').value=by('custPhone2').value?'':'09200000001';updatePhoneExamples()};
- by('qaWrongPhone').onclick=()=>{by('custPhone').value='097';by('custPhone2').value='';updatePhoneExamples()};
+ by('qaWrongPhone').onclick=()=>{by('custPhone').value='097680000';by('custPhone2').value='094210000';updatePhoneExamples()};
+ for(const id of ['custPhone','custPhone2'])by(id).addEventListener('input',()=>{const r=phoneUi.sync();by('qaPhoneState').textContent=r.ok?'TEST · ဖုန်းပုံစံ စစ်ပြီး နမူနာပြောင်းရန် ခလုတ်နှိပ်ပါ။':'TEST · ဖုန်းနံပါတ် ပြင်ရန် လိုပါသည်။ အော်ဒါမတင်နိုင်ပါ။';});
  by('qaCheckPhone').onclick=updatePhoneExamples;updatePhoneExamples();
 
  const open=id=>{for(const name of ['adminOrderDetailModal','orderEditModal']){const e=by(name);e.hidden=name!==id;e.classList.toggle('active',name===id);}by(id)?.querySelector('.modal-close')?.focus();};
