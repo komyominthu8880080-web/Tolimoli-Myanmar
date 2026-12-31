@@ -171,3 +171,7 @@
 
 /admin-install-test/sw.js
   Service-Worker-Allowed: /admin-install-test/
+
+/m810-admin-test/*
+  ! Content-Security-Policy
+  Content-Security-Policy: default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'none'; img-src 'self' data:; object-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'
