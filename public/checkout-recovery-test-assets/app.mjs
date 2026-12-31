@@ -9,7 +9,7 @@ const fmt=n=>n.toLocaleString('en-US')+' Ks';
 const companies=[
  {id:'demo-ygn',name:'TEST · ရန်ကုန်မြို့တွင်း Deli',days:'နမူနာ ၁–၂ ရက်',townDetails:[{name:'လှိုင်မြို့နယ်',fee:3000,cod:true}]},
  {id:'demo-royal',name:'TEST · Royal Express',days:'နမူနာ ၂–၃ ရက်',townDetails:[{name:'ကျောက်ပန်းတောင်းမြို့',fee:6000,cod:true},{name:'မန္တလေးမြို့',fee:5500,cod:true}]},
- {id:'demo-bus',name:'TEST · ကားဂိတ်ချ Deli',days:'နမူနာ ၃–၄ ရက်',townDetails:[{name:'ကျောက်ပန်းတောင်းမြို့',fee:4500,cod:false},{name:'မန္တလေးမြို့',fee:4000,cod:false}]}
+ {id:'demo-bus',name:'TEST · ကားဂိတ်ချ Deli',fallbackFee:2500,fallbackPrepaidOnly:true,days:'နမူနာ ၃–၄ ရက်',townDetails:[{name:'ကျောက်ပန်းတောင်းမြို့',fee:4500,cod:false},{name:'မန္တလေးမြို့',fee:4000,cod:false}]}
 ],cart=[{qty:1,product:{price:55000}}],payments=Object.fromEntries([['kpay','KBZPay'],['wave','WavePay'],['cbpay','CB Pay'],['ayapay','AYA Pay'],['uabpay','UAB Pay']].map(([k,title])=>[k,{title:'TEST '+title,name:'NOT REAL',account:'09000000000',qr:'/checkout-recovery-test-assets/sample-qr.svg'}]));
 let selection=null,step=1,payment='cod',quote=null,saved=null,status='none',sendCount=0,uncertainNext=false;
 const queuedAt=Date.UTC(2026,11,31),claimedAt=queuedAt+1000;

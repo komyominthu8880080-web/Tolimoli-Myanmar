@@ -1,3 +1,4 @@
+import {unknownTownDelivery,UNLISTED_TOWN_NOTICE} from './delivery-fallback.mjs';
 // Presentation only: browse the server-projected delivery policy and estimate
 // local catalogue totals. The exact configured carrier id and township name
 // are the only selection values passed to checkout; no invented fee or route.
@@ -20,7 +21,9 @@ export function resolveConfiguredDelivery(companies,carrierId,townName){
  const matching=(Array.isArray(companies)?companies:[]).filter(c=>validCompany(c)&&c.id===carrierId);
  if(matching.length!==1)return null;
  const carrier=matching[0],towns=carrier.townDetails.filter(t=>validTown(t)&&t.name===townName);
- return towns.length===1?{carrier,town:towns[0]}:null;
+ if(towns.length===1)return {carrier,town:towns[0]};
+ if(towns.length!==0)return null;
+ const fallback=unknownTownDelivery(companies,townName);return fallback?.carrier.id===carrierId?fallback:null;
 }
 export function checkoutDeliveryEstimate({cart=[],town=null,carrier=null,discountUnconfirmed=false}={}){
  if(!Array.isArray(cart)||cart.some(x=>!money(x?.product?.price)||!money(x?.qty)||x.qty===0||!money(x.qty*x.product.price)))return null;
@@ -51,7 +54,7 @@ export function renderConfirmedDeliveryQuote({doc,quote,carrier,town,step=1}){
  if(!quote||!carrier||!town||!['subtotal','discount','deliveryFee','total'].every(k=>money(quote[k])))return false;
  const txt=(id,v)=>{const el=doc.getElementById(id);if(el)el.textContent=String(v);};
  for(const [id,v] of Object.entries({cartSubTotal:quote.subtotal,cartDeliveryFeeText:quote.deliveryFee,cartTotalPrice:quote.total,tlmRecapFee:quote.deliveryFee,tlmRecapSub:quote.subtotal,tlmRecapGrand:quote.total}))txt(id,fmt(v));
- txt('cartDiscountText','- '+fmt(quote.discount));txt('tlmRecapCompany',carrier.name);txt('tlmRecapTown',town.name);txt('tlmRecapEta',carrier.days||'—');
+ txt('cartDiscountText','- '+fmt(quote.discount));txt('tlmRecapCompany',carrier.name);txt('tlmRecapTown',town.name);txt('tlmRecapEta',town.fallback?UNLISTED_TOWN_NOTICE:carrier.days||'—');
  txt('stickyCartTotalPrice',fmt(step===0?quote.subtotal:quote.total));
  txt('stickyDeliBadge',step===0?'(ပို့ခ မပါသေးပါ)':'('+town.name+' · အတည်ပြုကျသင့်ငွေ'+(carrier.id==='yangon_taxi_express'?' · Taxi ခ ပို့ချိန်ရှင်းရန်':'')+')');
  return true;
@@ -75,7 +78,19 @@ export function mountCheckoutDelivery({doc,getCompanies,getSelection,onSelect,on
    b.setAttribute('role','tab');b.setAttribute('aria-selected',String(browseId===c.id));
   }
   root.replaceChildren();root.hidden=false;const groups=deliverySearchGroups(companies,search.value,browseId);
-  if(!groups.length)add(root,'p',search.value.trim()?'မတွေ့ပါ — အခြားစာလုံးဖြင့် ရှာပါ သို့မဟုတ် Deli အားလုံး ရွေးပါ။':'မြို့နယ် ရိုက်ရှာပါ သို့မဟုတ် Deli ကုမ္ပဏီကို ရွေးပါ။','tlm-town-empty');
+  if(!groups.length){
+   const fallback=unknownTownDelivery(companies,search.value);
+   if(fallback&&(!browseId||browseId===fallback.carrier.id)){
+    add(root,'p',UNLISTED_TOWN_NOTICE,'tlm-town-empty');
+    const chosen=selected?.town?.fallback&&selected?.town?.name===fallback.town.name&&selected?.carrier?.id===fallback.carrier.id;
+    const b=button(root,undefined,'tlm-town-option'+(chosen?' is-selected':''),()=>{
+     const exact=unknownTownDelivery(getCompanies(),search.value);if(!exact)return;
+     search.value=exact.town.name;onSelect(exact);render();
+    });
+    b.setAttribute('role','option');b.setAttribute('aria-selected',String(!!chosen));
+    add(b,'span',fallback.town.name+' · '+fallback.carrier.name+' · ကြိုတင်ငွေလွှဲသာ','tn');add(b,'span',fmt(fallback.town.fee),'tf');
+   }else add(root,'p',search.value.trim()?'မတွေ့ပါ — အခြားစာလုံးဖြင့် ရှာပါ သို့မဟုတ် Deli အားလုံး ရွေးပါ။':'မြို့နယ် ရိုက်ရှာပါ သို့မဟုတ် Deli ကုမ္ပဏီကို ရွေးပါ။','tlm-town-empty');
+  }
   for(const {carrier,towns} of groups){
    const group=add(root,'div');group.setAttribute('role','group');group.setAttribute('aria-label',carrier.name);
    add(group,'strong',carrier.name,'tlm-town-empty');
@@ -94,7 +109,7 @@ export function mountCheckoutDelivery({doc,getCompanies,getSelection,onSelect,on
   clear.hidden=!search.value&&!selected;
   summary.hidden=!selected;
   summary.replaceChildren();
-  if(selected){add(summary,'strong',selected.carrier.name+' · '+selected.town.name);add(summary,'p','ပို့ဆောင်ခ: '+(selected.carrier.id==='yangon_taxi_express'?'Taxi ခ ပို့ချိန်ရှင်းရန်':fmt(selected.town.fee))+' · '+(selected.town.cod?'COD ရနိုင်သည်':'ကြိုတင်ငွေလွှဲသာ'));if(selected.carrier.days)add(summary,'p',selected.carrier.days);}
+  if(selected){add(summary,'strong',selected.carrier.name+' · '+selected.town.name);add(summary,'p','ပို့ဆောင်ခ: '+(selected.carrier.id==='yangon_taxi_express'?'Taxi ခ ပို့ချိန်ရှင်းရန်':fmt(selected.town.fee))+' · '+(selected.town.cod?'COD ရနိုင်သည်':'ကြိုတင်ငွေလွှဲသာ'));if(selected.carrier.days)add(summary,'p',selected.carrier.days);if(selected.town.fallback)add(summary,'p',UNLISTED_TOWN_NOTICE);}
  }
  // Typing always searches across all couriers (including after a tab browse).
  // A company tab can subsequently refine the same search without losing it.
