@@ -10,7 +10,16 @@ const orderText=id=>fixed.order+'\nOrder ID: '+id;
 const wait=ms=>new Promise(resolve=>setTimeout(resolve,ms));
 const transient=new Set(['provider_unavailable','provider_rate_limited']);
 // Independent Order-only opt-in avoids enabling the unrelated chat bot.
-export const telegramAutoDispatchEnabled=(env,kind)=>env.BUSINESS_UI_READY==='1'&&['order','chat'].includes(kind)&&(kind==='order'&&env.BUSINESS_ORDER_TELEGRAM_AUTODISPATCH!==undefined?env.BUSINESS_ORDER_TELEGRAM_AUTODISPATCH==='1':env.BUSINESS_TELEGRAM_AUTODISPATCH==='1');
+// The order-auto mode reuses the existing production mode variable on the
+// Workers Free binding cap. It selects the same pinned bots, never chat auto.
+export const telegramAutoDispatchEnabled=(env,kind)=>{
+ if(env.BUSINESS_UI_READY!=='1'||!['order','chat'].includes(kind))return false;
+ if(env.BUSINESS_TELEGRAM_MODE==='existing-live-bots-order-auto'){
+  if(kind!=='order'||config(env,'order')?.destination!=='private')return false;
+  return env.BUSINESS_ORDER_TELEGRAM_AUTODISPATCH===undefined||env.BUSINESS_ORDER_TELEGRAM_AUTODISPATCH==='1';
+ }
+ return kind==='order'&&env.BUSINESS_ORDER_TELEGRAM_AUTODISPATCH!==undefined?env.BUSINESS_ORDER_TELEGRAM_AUTODISPATCH==='1':env.BUSINESS_TELEGRAM_AUTODISPATCH==='1';
+};
 // Production keeps bot credentials in Cloudflare secrets. Only exact opt-in
 // configuration and pinned provider identities can reach the transport.
 export function createTelegramProvider(env,transport,kind='order'){

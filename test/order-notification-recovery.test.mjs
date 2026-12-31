@@ -81,6 +81,15 @@ test('order-only opt-in, real HTTP checkout, same-ID replay and recovery; no dup
  assert.equal((await f.request('checkout',f.packet,a)).data.replayed,true);assert.equal((await f.request('recover',{id},a)).status,200);await f.flush();assert.equal(f.sends().length,1);assert.equal(f.stock(),9);assert.equal(f.saved(),1);
  const text=f.sends()[0].body.text;assert.ok(text.includes(id));for(const sensitive of ['SYNTHETIC_PRIVATE','SYNTHETIC_PRODUCT','09000000000','61000','55000'])assert.equal(text.includes(sensitive),false);
 });
+test('binding-cap-compatible private order-auto mode: real checkout sends once, chat remains off, explicit OFF wins',async t=>{
+ const f=fixture();t.after(()=>f.sql.close());await f.open();const a=await f.guest();f.env.BUSINESS_TELEGRAM_MODE='existing-live-bots-order-auto';
+ assert.equal(telegramAutoDispatchEnabled(f.env,'order'),true);assert.equal(telegramAutoDispatchEnabled({...f.env,BUSINESS_TELEGRAM_AUTODISPATCH:'1'},'chat'),false);
+ for(const overrides of [{APP_ENV:'preview'},{BUSINESS_ORDER_DESTINATION_TYPE:'group'},{BUSINESS_UI_READY:'0'},{BUSINESS_ORDER_TELEGRAM_AUTODISPATCH:'0'},{ORDER_BOT_TOKEN:''}])assert.equal(telegramAutoDispatchEnabled({...f.env,...overrides},'order'),false);
+ assert.equal(telegramAutoDispatchEnabled({...f.env,BUSINESS_TELEGRAM_MODE:'existing-live-bots'},'order'),false);
+ const before=await f.notification(query);assert.equal(before.data.orderConfigured,true);assert.equal(before.data.autoDispatchEnabled,true);assert.equal((await f.notification({type:'verify_order'})).data.diagnostic,'verified');
+ await f.request('checkout',f.packet,a);await f.flush();assert.equal(f.saved(),1);assert.equal(f.stock(),9);assert.equal(f.outbox()[0].status,'sent');assert.equal(f.sends().length,1);
+ await f.request('recover',{id},a);await f.flush();assert.equal(f.sends().length,1);assert.equal(f.stock(),9);
+});
 test('bounded pre-send verification and explicit owner retry preserve queue and ledger; one successful send',async t=>{
  const f=fixture();t.after(()=>f.sql.close());await f.open();const a=await f.guest();f.env.BUSINESS_ORDER_TELEGRAM_AUTODISPATCH='1';f.mode('preflight-fail');
  assert.equal((await f.request('checkout',f.packet,a)).status,200);await f.flush();assert.equal(f.outbox()[0].status,'queued');assert.equal(f.providerCalls.filter(x=>x.action==='getMe').length,2);assert.equal(f.sends().length,0);const before=f.snapshot();
