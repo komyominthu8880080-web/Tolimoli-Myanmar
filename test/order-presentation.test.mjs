@@ -185,4 +185,74 @@ test('separate Admin host uses same actual owner-auth boundary, blocks customer 
  assert.notEqual((await asset(ADMIN_ORIGIN,'/admin/',{...f.env,BUSINESS_UI_READY:'0'})).status,200);
  assert.equal(served,before);
  assert.equal((await asset(BUSINESS_ORIGIN,'/')).status,200);
+ for(const path of ['/m810-print/','/m810-print/index.html','/js/m810-launch.js','/.well-known/assetlinks.json']){assert.equal((await asset(BUSINESS_ORIGIN,path)).status,200);assert.equal((await asset(ADMIN_ORIGIN,path)).status,404);}
+});
+
+test('native authenticated production route returns short ID and tracking through actual raster, with both phones and safe collection',async t=>{
+ const {productionEntry}=await import('../server/business/production-entry.mjs');
+ const {adminOriginEntry}=await import('../server/business/admin-origin-entry.mjs');
+ const {ADMIN_ORIGIN}=await import('../client/admin-origin.mjs');
+ const {sessionSchema}=await import('../server/m810/lib/m810-production-route.mjs');
+ const {waybillFields,renderWaybillRaster}=await import('../server/m810/lib/m810-waybill-raster.mjs');
+ const {createHash}=await import('node:crypto');
+ const {f,cookie}=await setup(t,true);
+ const bought=await f.request('checkout',{...f.command,contact:{...f.command.contact,phone2:'09200000002'}},{cookie});assert.equal(bought.status,200,JSON.stringify(bought));
+ assert.equal((await f.admin(track(467,0,'TEST-TRACK-42'))).status,200);
+ for(const q of sessionSchema)f.sql.exec(q);
+ const device='a'.repeat(43);
+ Object.assign(f.env,{M810_RELEASE_SCOPE:BUSINESS_SCOPE,M810_DAILY_ENABLED:'1',M810_DAILY_MODE:'standard-d1',M810_OWNER_UID:owner,M810_DAILY_DEVICE_SHA256:createHash('sha256').update(device).digest('hex'),M810_DAILY_LINK_KEY:'c'.repeat(64)});
+ const transport=async(u,r)=>{assert.equal(new URL(u).origin,'https://identitytoolkit.googleapis.com');const c=JSON.parse(Buffer.from(JSON.parse(r.body).idToken.split('.')[1],'base64url'));return Response.json({users:[{localId:c.sub,emailVerified:true}]})};
+ const call=async (path,method,headers={},body)=>productionEntry({request:new Request(BUSINESS_ORIGIN+path,{method,headers,body}),env:f.env},{transport,clock:()=>now});
+ const web=(method,headers={},body,path='/api/m810-daily')=>adminOriginEntry({request:new Request(ADMIN_ORIGIN+path,{method,headers,body}),env:f.env},{transport,clock:()=>now});
+ const pre=core(f),issue={'authorization':f.bearer(owner),origin:ADMIN_ORIGIN,'x-m810-action':'issue','sec-fetch-site':'same-origin'};
+ assert.equal((await web('POST',{...issue,origin:BUSINESS_ORIGIN})).status,404);
+ assert.equal((await web('POST',{...issue,'sec-fetch-site':'same-site'})).status,404);
+ assert.equal((await web('POST',{...issue,authorization:f.bearer('synthetic-shopper')})).status,401);
+ assert.equal((await web('POST',{...issue,authorization:''})).status,401);
+ f.env.M810_DAILY_ENABLED='0';assert.equal((await web('POST',issue)).status,404);f.env.M810_DAILY_ENABLED='1';
+ f.env.M810_DAILY_MODE='standard';assert.equal((await web('POST',issue)).status,404);f.env.M810_DAILY_MODE='standard-d1';
+ assert.equal(core(f),pre);
+ const auth=await web('POST',issue);
+ assert.equal(auth.status,200);const browser=(await auth.json()).token;
+ const pair=await web('POST',{origin:ADMIN_ORIGIN,'x-admin-token':browser,'x-m810-action':'pair','sec-fetch-site':'same-origin'});
+ assert.equal(pair.status,200);const {pairingCode}=await pair.json();
+ assert.equal((await web('POST',{'content-type':'application/json'},JSON.stringify({pin:pairingCode}),'/api/admin-auth')).status,404);
+ const native=await call('/api/admin-auth','POST',{'content-type':'application/json'},JSON.stringify({pin:pairingCode}));
+ assert.equal(native.status,200);const nativeToken=(await native.json()).token;
+ const prepare=await web('POST',{origin:ADMIN_ORIGIN,'x-admin-token':browser,'x-m810-action':'prepare','x-m810-order':id,'sec-fetch-site':'same-origin'});
+ assert.equal(prepare.status,200);const {ticket}=await prepare.json();
+ const headers={'x-admin-token':nativeToken,'x-m810-action':'read','x-m810-device':device,'x-m810-ticket':ticket};
+ assert.equal((await call('/api/m810-daily','GET',{...headers,'x-m810-device':'b'.repeat(43)})).status,404);
+ assert.equal((await web('GET',headers)).status,404);
+ const snapshot=core(f),response=await call('/api/m810-daily','GET',headers);
+ assert.equal(response.status,200);assert.match(response.headers.get('cache-control'),/no-store/);
+ const {order}=await response.json();assert.equal(order.id,id);assert.equal(order.phone,'09200000000');assert.equal(order.phone2,'09200000002');
+ const fields=Object.fromEntries(waybillFields(order));
+ assert.equal(core(f),snapshot);assert.equal(fields['ကောက်ခံရန်'],'COD: 33,000 MMK');assert.equal(fields['ဖုန်း 2'],'09200000002');assert.equal(fields.Product,'Discreet Parcel');
+ assert.equal(order.displayId,bought.data.displayId,'verified alias must reach native projection');
+ assert.equal(order.trackingNumber,'TEST-TRACK-42');assert.equal(fields['Order ID'],bought.data.displayId);assert.equal(fields.Tracking,'TEST-TRACK-42');assert.match(fields.Date,/31-12-2026/);
+ const ctx={txt:[],measureText:s=>({width:[...s].length*10}),fillRect(){},strokeRect(){},fillText(s){this.txt.push(s);}};
+ await renderWaybillRaster(order,{widthDots:576},{fonts:{ready:Promise.resolve()},createElement(){return {getContext:()=>ctx}}});
+ const text=ctx.txt.join(' ');for(const s of ['PS ONLINE SHOP',bought.data.displayId,'TEST-TRACK-42','09200000002','COD: 33,000 MMK'])assert.ok(text.includes(s),s);
+ assert.doesNotMatch(JSON.stringify(order),/deliveryNote|items|paymentProof|specialNote/);
+ // A compromised optional schema cannot disclose a stored alias or tracking.
+ f.sql.exec('DROP TRIGGER bo_order_tracking_v1_no_delete');
+ const fallback=await call('/api/m810-daily','GET',headers);assert.equal(fallback.status,200);
+ const fallbackOrder=(await fallback.json()).order;assert.equal(fallbackOrder.displayId,undefined);assert.equal(fallbackOrder.trackingNumber,undefined);assert.equal(Object.fromEntries(waybillFields(fallbackOrder))['Order ID'],id);
+ assert.equal(core(f),snapshot);
+});
+test('native prepaid gate slip distinguishes carrier freight from prepaid shop collection',async ()=>{
+ const {readM810Candidate}=await import('../server/m810/lib/m810-d1-reader.mjs');
+ const {waybillFields,renderWaybillRaster}=await import('../server/m810/lib/m810-waybill-raster.mjs');
+ // Deliberately a synthetic bounded reader fixture, not a real payment or live order.
+ const body={id,customer:'TEST receiver',phone:'09200000000',deliveryNote:'TLM-DELIVERY-PHONE2-V1:09200000002',address:'TEST only',township:'TEST unlisted',busGate:'TEST gate',deliveryService:'TEST bus gate',deliveryFee:2500,total:57500,payment:'WavePay',paymentState:'prepaid_verified',prepaidReceived:57500,serverVerifiedAt:now};
+ const db={prepare(q){return {bind(){return this},first:async()=>({id,body:JSON.stringify(body),historical:0,current_status:'pending',current_received:'[]',legacy_state:null}),all:async()=>({results:[]})}}};
+ const nativeActor={scope:BUSINESS_SCOPE,role:'owner',uid:owner,sessionVerified:true,deviceVerified:true};
+ const r=await readM810Candidate({db,actor:nativeActor,orderId:id});assert.equal(r.ok,true,JSON.stringify(r));
+ const fields=Object.fromEntries(waybillFields(r.order));
+ assert.equal(fields['ကောက်ခံရန်'],'DO NOT COLLECT');assert.match(fields['ဂိတ်ခ'],/ကားတန်ဆာခ.*ကားဂိတ်တွင် သီးသန့်ပေးချေ/);
+ assert.equal(fields['ဖုန်း 2'],'09200000002');assert.equal(fields['Order ID'],id);
+ const ctx={txt:[],measureText:s=>({width:[...s].length*10}),fillRect(){},strokeRect(){},fillText(s){this.txt.push(s);}};
+ await renderWaybillRaster(r.order,{widthDots:576},{fonts:{ready:Promise.resolve()},createElement(){return {getContext:()=>ctx}}});
+ assert.match(ctx.txt.join(' '),/DO NOT COLLECT/);assert.match(ctx.txt.join(' '),/ကားတန်ဆာခ/);assert.doesNotMatch(ctx.txt.join(' '),/COD:|57,500/);
 });

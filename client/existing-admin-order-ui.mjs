@@ -1,4 +1,5 @@
 import {isAdminOrigin} from './admin-origin.mjs';
+import {mountM810AdminLink} from './m810-admin-link.mjs';
 import {isBusReceipt,BUS_DELI_LABEL,BUS_COD_TOTAL_LABEL,BUS_FREIGHT_NOTICE} from './delivery-fallback.mjs';
 import {waybillData,renderWaybillSheet,renderWaybillPages,waybillFilename,waybillCss as printableWaybillCss,displayOrderId,verifiedTrackingNumber} from './waybill-artwork.mjs';
 // Existing admin order modal bridge. No legacy direct mutation, upload, or
@@ -105,6 +106,7 @@ export function installAdminOrderUi({target,doc,storage,locks,getIdToken,transpo
    if(detail!==r||!panel.isConnected||await getIdToken()!==token||!fresh.ok||fresh.version!==r.version||!fd||JSON.stringify(fd)!==JSON.stringify(d))throw Error('waybill_changed_refresh_required');
    return {fd,token};
   };
+  mountM810AdminLink({target,doc,panel,orderId:d.id,freshWaybill,getIdToken,isCurrent:()=>detail===r,confirm});
   const print=append(panel,'button','Print / PDF');print.type='button';print.onclick=protectedAction(async()=>{
    const {fd,token}=await freshWaybill(),remark=includeRemark;
    if(!await confirm('Waybill အချက်အလက် မှန်ကန်ကြောင်း အတည်ပြုပြီး Print / PDF ဖွင့်မည်လား?'))return {ok:false};

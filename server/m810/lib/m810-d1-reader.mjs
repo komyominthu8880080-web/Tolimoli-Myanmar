@@ -3,6 +3,7 @@
 // No Firebase fallback, no network access, no DB writes, no test DB marker.
 import {projectPrintable} from './m810-printable-projection.mjs';
 import {exposeSecondaryPhone} from '../../business/order-secondary-phone.mjs';
+import {readOrderPresentation,defaultOrderPresentation} from '../../business/order-presentation.mjs';
 export const LIVE_BUSINESS_SCOPE='tolimoli-business-live-v1';
 const ID=/^ORD-\d{8}-[0-9A-Za-z_-]{1,32}$/u;
 const labels={pending:'အော်ဒါလက်ခံရရှိ (Pending)',packed:'ထုပ်ပိုးပြီး',
@@ -48,7 +49,10 @@ AND EXISTS(SELECT 1 FROM bo_scope WHERE marker=?)
   }else return denied(422,'order_review_required');
   if(!Object.hasOwn(labels,state))return denied(422,'order_not_printable');
   if(body.customer&&body.customerName&&body.customer!==body.customerName)return denied(422,'order_review_required');
-  const order=projectPrintable({...(row.historical===0?exposeSecondaryPhone(body):body),customer:body.customer||body.customerName,status:labels[state]},orderId);
+  // Presentation is read only for this already authorized canonical order.
+  // Missing or altered optional schema falls back to the canonical ID.
+  const current=row.historical===0?await readOrderPresentation(db,orderId):defaultOrderPresentation(orderId);
+  const order=projectPrintable({...(row.historical===0?exposeSecondaryPhone(body):body),displayId:current.displayId,trackingNumber:current.trackingNumber,serverVerifiedAt:row.historical===0?body.serverVerifiedAt:undefined,customer:body.customer||body.customerName,status:labels[state]},orderId);
   return order?{ok:true,status:200,order}:denied(422,'order_not_printable');
  }catch{return denied(503,'order_read_unconfirmed');}
 }

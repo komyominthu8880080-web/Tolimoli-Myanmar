@@ -2,6 +2,7 @@
 // Native v7 protocol: auth_<milliseconds>_<64 hex>, short encrypted ticket,
 // x-m810-action/device/ticket. Unlike legacy PIN HMAC, token is random,
 // issued only after authenticated owner lookup, and stored as a hash.
+import {ADMIN_ORIGIN} from '../../../client/admin-origin.mjs';
 import {readM810Candidate,LIVE_BUSINESS_SCOPE} from './m810-d1-reader.mjs';
 const ORIGIN='https://www.tolimolimyanmar.com', PATH='/api/m810-daily';
 const PROJECT='tolimoli-myanmar', TTL=300000, SESSION=600000, NATIVE_SHIFT=28800000, PAIR_TTL=120000;
@@ -22,7 +23,9 @@ export const sessionSchema=[
 const fleetList=env=>{const values=(env.M810_DAILY_DEVICE_SHA256||'')+','+(env.M810_DAILY_EXTRA_DEVICE_SHA256||'');const a=values.replace(/,$/,'').split(',');return a.length<=3&&a.every(x=>HEX.test(x))&&new Set(a).size===a.length?a.sort():null;};
 function config(env){
  const devices=fleetList(env);
- return env.APP_ENV==='production'&&env.M810_RELEASE_SCOPE===LIVE_BUSINESS_SCOPE&&env.M810_DAILY_ENABLED==='1'&&env.M810_DAILY_MODE==='standard'&&env.FIREBASE_AUTH_PROJECT===PROJECT&&UID.test(env.M810_OWNER_UID||'')&&/^[A-Za-z0-9_-]{30,100}$/.test(env.FIREBASE_WEB_API_KEY||'')&&HEX.test(env.M810_DAILY_LINK_KEY||'')&&devices&&env.TLM_BUSINESS_DB?.prepare?devices:null;
+ // Existing D1 business scope and owner identity are authoritative. A new,
+ // separately approved mode is mandatory; legacy Firebase standard mode is inert.
+ return env.APP_ENV==='production'&&env.BUSINESS_RELEASE_SCOPE===LIVE_BUSINESS_SCOPE&&env.M810_DAILY_ENABLED==='1'&&env.M810_DAILY_MODE==='standard-d1'&&env.FIREBASE_AUTH_PROJECT===PROJECT&&UID.test(env.BUSINESS_OWNER_UID||'')&&/^[A-Za-z0-9_-]{30,100}$/.test(env.FIREBASE_WEB_API_KEY||'')&&HEX.test(env.M810_DAILY_LINK_KEY||'')&&devices&&env.TLM_BUSINESS_DB?.prepare?devices:null;
 }
 async function ownerFromFirebase(request,env,transport,now){
  const m=/^Bearer ([A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+)$/.exec(request.headers.get('authorization')||'');
@@ -31,7 +34,7 @@ async function ownerFromFirebase(request,env,transport,now){
  try{c=JSON.parse(dec.decode(unb64(jwt.split('.')[1])));}catch{return null;}
  const t=Math.floor(now/1000);
  // Decoded routing claims can only reject. Account lookup authenticates JWT.
- if(c.firebase?.sign_in_provider!=='password'||c.aud!==PROJECT||c.iss!=='https://securetoken.google.com/'+PROJECT||c.sub!==env.M810_OWNER_UID||!Number.isInteger(c.exp)||!Number.isInteger(c.iat)||!Number.isInteger(c.auth_time)||c.exp<=t||c.iat>t+60||c.auth_time>t+60||t-c.auth_time>3600)return null;
+ if(c.firebase?.sign_in_provider!=='password'||c.aud!==PROJECT||c.iss!=='https://securetoken.google.com/'+PROJECT||c.sub!==env.BUSINESS_OWNER_UID||!Number.isInteger(c.exp)||!Number.isInteger(c.iat)||!Number.isInteger(c.auth_time)||c.exp<=t||c.iat>t+60||c.auth_time>t+60||t-c.auth_time>3600)return null;
  const u=new URL('https://identitytoolkit.googleapis.com/v1/accounts:lookup');u.searchParams.set('key',env.FIREBASE_WEB_API_KEY);
  const r=await transport(u.href,{method:'POST',redirect:'manual',cache:'no-store',headers:{'Content-Type':'application/json'},body:JSON.stringify({idToken:jwt}),signal:AbortSignal.timeout(4500)});
  if(r.status!==200)return null;
@@ -39,7 +42,7 @@ async function ownerFromFirebase(request,env,transport,now){
  if(!user||user.localId!==c.sub||user.disabled===true||(user.validSince!=null&&(!Number.isFinite(Number(user.validSince))||Number(user.validSince)>c.auth_time)))return null;
  return c.sub;
 }
-const sameOrigin=r=>r.headers.get('origin')===ORIGIN&&(!r.headers.has('sec-fetch-site')||r.headers.get('sec-fetch-site')==='same-origin');
+const sameOrigin=r=>r.headers.get('origin')===new URL(r.url).origin&&(!r.headers.has('sec-fetch-site')||r.headers.get('sec-fetch-site')==='same-origin');
 const empty=r=>!r.headers.has('transfer-encoding')&&(!r.headers.has('content-length')||r.headers.get('content-length')==='0')&&r.body===null;
 async function scopeOK(db){let row=await db.prepare('SELECT count(*) n, min(marker) marker FROM bo_scope').first();return row?.n===1&&row.marker===LIVE_BUSINESS_SCOPE;}
 async function session(db,token,uid,fleet,now){
@@ -56,8 +59,12 @@ async function seal(id,s,fleet,env,now){const iv=crypto.getRandomValues(new Uint
 async function open(ticket,s,fleet,env,now){try{if(!/^[A-Za-z0-9_-]{56,234}$/.test(ticket||''))return null;const b=unb64(ticket);if(b64(b)!==ticket)return null;const v=JSON.parse(dec.decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:b.subarray(0,12),additionalData:aad(s,fleet)},await ticketKey(env,'decrypt'),b.subarray(12))));if(!Array.isArray(v)||v.length!==3||!ORDER.test(v[0])||!Number.isSafeInteger(v[1])||v[1]<=now||v[1]>now+TTL||v[1]>s.expires||!HEX.test(v[2]))return null;return {id:v[0],issuer:v[2]};}catch{return null;}}
 export async function productionM810({request,env},{transport=fetch,clock=Date.now}={}){
  const u=new URL(request.url), devices=config(env), now=clock();
- if(u.origin!==ORIGIN||u.pathname!==PATH||u.search||!devices||!Number.isSafeInteger(now))return unavailable();
- const db=env.TLM_BUSINESS_DB, action=request.headers.get('x-m810-action')||'available';
+ const admin=u.origin===ADMIN_ORIGIN, action=request.headers.get('x-m810-action')||'available';
+ if((u.origin!==ORIGIN&&!admin)||u.pathname!==PATH||u.search||!devices||!Number.isSafeInteger(now))return unavailable();
+ // The new host can issue browser-only credentials, never receive a native read
+ // or redeem device pairing. Both routes use the exact existing business Owner.
+ if(admin&&!['available','issue','prepare','pair','revoke'].includes(action))return unavailable();
+ const db=env.TLM_BUSINESS_DB;
  try{
   if(!await scopeOK(db))return unavailable();
   const fleet=await hash(devices.join(','));
@@ -71,7 +78,7 @@ export async function productionM810({request,env},{transport=fetch,clock=Date.n
    return response(200,{token,expires:issued+SESSION});
   }
   if(!((action==='prepare'&&request.method==='POST')||(action==='read'&&request.method==='GET')||(['revoke','pair'].includes(action)&&request.method==='POST')))return unavailable();
-  const token=request.headers.get('x-admin-token'), s=await session(db,token,env.M810_OWNER_UID,fleet,now);if(!s)return unavailable();
+  const token=request.headers.get('x-admin-token'), s=await session(db,token,env.BUSINESS_OWNER_UID,fleet,now);if(!s)return unavailable();
   if(action==='revoke'){
    if(!sameOrigin(request)||!empty(request))return unavailable();
    await db.prepare('UPDATE bo_m810_sessions SET revoked=1 WHERE token_hash=? AND uid=?').bind(s.tokenHash,s.uid).run();return response(200,{revoked:true});
@@ -96,7 +103,7 @@ export async function productionM810({request,env},{transport=fetch,clock=Date.n
   const id=opened.id;
   const r=await readM810Candidate({db,actor:{scope:LIVE_BUSINESS_SCOPE,role:'owner',uid:s.uid,sessionVerified:true,deviceVerified:true},orderId:id});
   // Check authorization again after database read; revoked sessions cannot receive results.
-  if(!await session(db,token,env.M810_OWNER_UID,fleet,clock())||!await scopeOK(db)||!await issuerActive())return unavailable();
+  if(!await session(db,token,env.BUSINESS_OWNER_UID,fleet,clock())||!await scopeOK(db)||!await issuerActive())return unavailable();
   return r.ok?response(200,{order:r.order}):response(r.status,{error:r.status===422?'Order not printable':'Unavailable'});
  }catch{return response(503,{error:'Temporarily unavailable'});}
 }
@@ -117,8 +124,8 @@ export async function nativeM810Pair({request,env},{clock=Date.now}={}){
   const input=JSON.parse(raw);if(!input||Object.keys(input).length!==1||typeof input.pin!=='string'||!/^M810-[a-f0-9]{32}$/.test(input.pin))return unavailable();
   const fleet=await hash(devices.join(','));
   // Atomic conditional claim: parallel resubmissions cannot both succeed.
-  const row=await db.prepare(`UPDATE bo_m810_pairs SET redeemed=1 WHERE code_hash=? AND uid=? AND fleet=? AND expires>? AND redeemed=0 AND EXISTS(SELECT 1 FROM bo_m810_sessions s WHERE s.token_hash=bo_m810_pairs.issuer AND s.uid=bo_m810_pairs.uid AND s.fleet=bo_m810_pairs.fleet AND s.kind='browser' AND s.revoked=0 AND s.expires>?) RETURNING uid`).bind(await hash(input.pin),env.M810_OWNER_UID,fleet,now,now).first();
-  if(row?.uid!==env.M810_OWNER_UID)return unavailable();
+  const row=await db.prepare(`UPDATE bo_m810_pairs SET redeemed=1 WHERE code_hash=? AND uid=? AND fleet=? AND expires>? AND redeemed=0 AND EXISTS(SELECT 1 FROM bo_m810_sessions s WHERE s.token_hash=bo_m810_pairs.issuer AND s.uid=bo_m810_pairs.uid AND s.fleet=bo_m810_pairs.fleet AND s.kind='browser' AND s.revoked=0 AND s.expires>?) RETURNING uid`).bind(await hash(input.pin),env.BUSINESS_OWNER_UID,fleet,now,now).first();
+  if(row?.uid!==env.BUSINESS_OWNER_UID)return unavailable();
   const issued=clock();if(issued<now||issued-now>10000)return unavailable();
   const token='auth_'+issued+'_'+hex(crypto.getRandomValues(new Uint8Array(32)));
   await db.prepare('INSERT INTO bo_m810_sessions(token_hash,uid,issued,expires,fleet,revoked,kind) VALUES(?,?,?,?,?,0,?)').bind(await hash(token),row.uid,issued,issued+NATIVE_SHIFT,fleet,'native').run();

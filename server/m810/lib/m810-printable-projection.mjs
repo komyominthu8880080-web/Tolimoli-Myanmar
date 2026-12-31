@@ -9,6 +9,15 @@ export function projectPrintable(row,id) {
   if (!row.status || !row.customer || !row.address || !row.phone || !/^[0-9၀-၉+ ().-]{8,25}$/u.test(row.phone)) return null;
   if(row.phone2!==undefined&&row.phone2!==''&&(typeof row.phone2!=='string'||!/^09[0-9]{7,10}$/.test(row.phone2))) return null;
   const out={id};
+  if(row.displayId!==undefined&&row.displayId!==id){
+    if(typeof row.displayId!=='string'||!/^ORD-\d{8}-\d{4,9}$/.test(row.displayId))return null;
+    out.displayId=row.displayId;
+  }
+  if(row.trackingNumber!==undefined&&row.trackingNumber!==''){
+    if(typeof row.trackingNumber!=='string'||! /^[A-Za-z0-9][A-Za-z0-9._/-]{0,79}$/.test(row.trackingNumber))return null;
+    out.trackingNumber=row.trackingNumber;
+  }
+  if(Number.isSafeInteger(row.serverVerifiedAt)&&row.serverVerifiedAt>=946684800000&&row.serverVerifiedAt<4102444800000)out.serverVerifiedAt=row.serverVerifiedAt;
   for (const [f,max] of Object.entries(fields)) {
     if (row[f]===undefined || row[f]===null || row[f]==='') continue;
     if (typeof row[f]!=='string' || row[f].length>max) return null;
