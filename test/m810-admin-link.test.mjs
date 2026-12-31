@@ -10,7 +10,7 @@ const fixture=({origin=site,ua='Android',standalone=true,allow=true,gate=true,fa
  let timer=0;const timers=new Map(),calls=[];
  const target={location:{origin},navigator:{userAgent:ua},matchMedia:()=>({matches:standalone}),setTimeout:(fn,ms)=>{timers.set(++timer,{fn,ms});return timer;},clearTimeout:n=>timers.delete(n)};
  const ui=mountM810AdminLink({target,doc,panel,orderId:order,clock:()=>now,getIdToken:async()=>identity,isCurrent:()=>current,freshWaybill:async()=>{reads++;if(changed)throw Error('changed');return {token:identity};},confirm:async()=>approved,transport:async(url,opt)=>{
-  assert.equal(url,'/api/m810-daily');assert.equal(opt.cache,'no-store');assert.equal(opt.redirect,'error');assert.equal(opt.credentials,'same-origin');assert.equal(opt.body,undefined);
+  assert.equal(url,'/api/m810-daily');assert.equal(opt.cache,'no-store');assert.equal(opt.redirect,'error');assert.equal(opt.credentials,'same-origin');assert.equal(opt.body,opt.method==='POST'?'{}':undefined);assert.equal(opt.mode,'same-origin');assert.equal(opt.referrerPolicy,'origin');assert.equal(opt.headers['Content-Type'],opt.method==='POST'?'application/json':undefined);
   const action=opt.headers['x-m810-action'];calls.push({action,headers:opt.headers,method:opt.method});onCall?.(action,{setIdentity:t=>identity=t});
   if(action===failAction||action==='available'&&!gate)return Response.json({},{status:404});
   if(action==='available')return Response.json({available:true});if(action==='issue')return Response.json({token:auth,expires:now+600000});

@@ -26,7 +26,7 @@ export function mountM810AdminLink({target=window,doc=document,panel,orderId,fre
  const expireAt=at=>{timer=target.setTimeout(clear,Math.max(0,at-clock()));};
  const call=async(method,headers)=>{
   const action=headers['x-m810-action'];let r;
-  try{r=await transport(API,{method,headers,redirect:'error',cache:'no-store',credentials:'same-origin'});}catch{throw Error('M810-network-'+action);}
+  try{r=await transport(API,{method,headers:method==='POST'?{...headers,'Content-Type':'application/json'}:headers,redirect:'error',cache:'no-store',credentials:'same-origin',mode:'same-origin',referrerPolicy:'origin',...(method==='POST'?{body:'{}'}:{})});}catch{throw Error('M810-network-'+action);}
   if(!r.ok)throw Error('M810-'+action+'-'+r.status);
   try{return await r.json();}catch{throw Error('M810-response-'+action);}
  };

@@ -43,7 +43,19 @@ async function ownerFromFirebase(request,env,transport,now){
  return c.sub;
 }
 const sameOrigin=r=>r.headers.get('origin')===new URL(r.url).origin&&(!r.headers.has('sec-fetch-site')||r.headers.get('sec-fetch-site')==='same-origin');
-const empty=r=>!r.headers.has('transfer-encoding')&&(!r.headers.has('content-length')||r.headers.get('content-length')==='0')&&r.body===null;
+// Some runtimes expose an empty browser POST as a stream and omit Origin
+// under a no-referrer policy. The actual client now uses an explicit
+// same-origin JSON control envelope; never accept a null/foreign Origin.
+// Legacy truly empty requests remain valid, but streamed bodies must be
+// exactly two literal bytes and may contain no credentials or other fields.
+const empty=async r=>{
+ if(r.headers.has('transfer-encoding'))return false;
+ const length=r.headers.get('content-length');
+ if(r.body===null)return length===null||length==='0';
+ if(r.headers.get('content-type')!=='application/json'||(length!==null&&length!=='2'))return false;
+ const reader=r.body.getReader();let bytes=[];
+ try{for(;;){const {done,value}=await reader.read();if(done)break;if(bytes.length+value.length>2){await reader.cancel();return false;}bytes.push(...value);}return bytes.length===2&&bytes[0]===123&&bytes[1]===125;}catch{return false;}
+};
 async function scopeOK(db){let row=await db.prepare('SELECT count(*) n, min(marker) marker FROM bo_scope').first();return row?.n===1&&row.marker===LIVE_BUSINESS_SCOPE;}
 async function session(db,token,uid,fleet,now){
  const m=TOKEN.exec(token||'');if(!m)return null;
@@ -70,7 +82,7 @@ export async function productionM810({request,env},{transport=fetch,clock=Date.n
   const fleet=await hash(devices.join(','));
   if(action==='available'&&request.method==='GET')return response(200,{available:true});
   if(action==='issue'&&request.method==='POST'){
-   if(!sameOrigin(request)||!empty(request))return unavailable();
+   if(!sameOrigin(request)||!await empty(request))return unavailable();
    const uid=await ownerFromFirebase(request,env,transport,now);if(!uid)return response(401,{error:'Sign in again'});
    const issued=clock();if(issued<now||issued-now>10000)return unavailable();
    const token='auth_'+issued+'_'+hex(crypto.getRandomValues(new Uint8Array(32)));
@@ -80,18 +92,18 @@ export async function productionM810({request,env},{transport=fetch,clock=Date.n
   if(!((action==='prepare'&&request.method==='POST')||(action==='read'&&request.method==='GET')||(['revoke','pair'].includes(action)&&request.method==='POST')))return unavailable();
   const token=request.headers.get('x-admin-token'), s=await session(db,token,env.BUSINESS_OWNER_UID,fleet,now);if(!s)return unavailable();
   if(action==='revoke'){
-   if(!sameOrigin(request)||!empty(request))return unavailable();
+   if(!sameOrigin(request)||!await empty(request))return unavailable();
    await db.prepare('UPDATE bo_m810_sessions SET revoked=1 WHERE token_hash=? AND uid=?').bind(s.tokenHash,s.uid).run();return response(200,{revoked:true});
   }
   if(action==='pair'){
-   if(s.kind!=='browser'||!sameOrigin(request)||!empty(request))return unavailable();
+   if(s.kind!=='browser'||!sameOrigin(request)||!await empty(request))return unavailable();
    const pairingCode='M810-'+hex(crypto.getRandomValues(new Uint8Array(16)));
    await db.prepare('INSERT INTO bo_m810_pairs(code_hash,issuer,uid,fleet,expires,redeemed) VALUES(?,?,?,?,?,0)').bind(await hash(pairingCode),s.tokenHash,s.uid,fleet,Math.min(now+PAIR_TTL,s.expires)).run();
    return response(200,{pairingCode,expires:Math.min(now+PAIR_TTL,s.expires)});
   }
   if(action==='prepare'){
    if(s.kind!=='browser')return unavailable();
-   if(!sameOrigin(request)||!empty(request)||!ORDER.test(request.headers.get('x-m810-order')||''))return unavailable();
+   if(!sameOrigin(request)||!await empty(request)||!ORDER.test(request.headers.get('x-m810-order')||''))return unavailable();
    const ticket=await seal(request.headers.get('x-m810-order'),s,fleet,env,now);return response(200,{ticket});
   }
   if(s.kind!=='native')return unavailable();
