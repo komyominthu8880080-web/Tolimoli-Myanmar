@@ -1,3 +1,4 @@
+import {configuredBusFallback} from '../../client/delivery-fallback.mjs';
 import {validatedPublicPayments} from './public-payment-accounts.mjs';
 import {isPrepaidOnly} from './payment-policy.mjs';
 // Public product view and owned immutable receipt. Never serialize raw documents,
@@ -139,11 +140,11 @@ export async function publicPolicy(db,{directory=false}={}){
  const cfg=Object.fromEntries(rows.map(r=>[r.key,JSON.parse(r.body)]));
  const stock=cfg.shop_stock_config,delivery=cfg.shop_delivery_config;
  if(!integer(stock?.minOrderAmount)||!delivery?.companies)throw Error('public_policy_unconfirmed');
- const arr=x=>Array.isArray(x)?x:Object.values(x??{}),companies=arr(delivery.companies).map(c=>{
+ const arr=x=>Array.isArray(x)?x:Object.values(x??{}),busFallback=configuredBusFallback(delivery.companies),companies=arr(delivery.companies).map(c=>{
   if(!ID.test(c.id??'')||!string(c.name,300))throw Error('public_policy_unconfirmed');
   const raw=Array.isArray(c.townDetails)?c.townDetails:arr(c.townships).map(name=>({name,fee:c.fee,cod:c.isCod}));
   const townDetails=raw.map(t=>{const name=typeof t==='string'?t:t.name,fee=typeof t==='string'?c.fee:t.fee??c.fee,cod=typeof t==='string'?c.isCod:t.cod??c.isCod;if(!string(name,150)||!integer(fee)||typeof cod!=='boolean')throw Error('public_policy_unconfirmed');return {name,fee,cod};});
-  return {id:c.id,name:c.name,townDetails,days:string(c.days,120),customerNotice:string(c.customerNotice,400)};
+  return {id:c.id,name:c.name,townDetails,days:string(c.days,120),customerNotice:string(c.customerNotice,400),...(busFallback?.carrier===c?{fallbackFee:busFallback.fee,fallbackPrepaidOnly:true}:{})};
  });
  const isBus=s=>!s.type||s.type==='bus'||String(s.type).includes('ကားဂိတ်');
  const sourceStations=arr(cfg.shop_delivery_stations).filter(s=>s&&ID.test(s.id??''));

@@ -52,6 +52,7 @@ export function createCheckoutClient({origin=location.origin,storage=localStorag
    throw Error('checkout_unconfirmed_retry_same_id');
   });},
   receipt(){return lock(async()=>{const v=read();if(!v||v.status!=='confirmed')throw Error('previous_order_review_required');await verifyBinding(v);const r=await call('receipt',{id:v.id});if(r.status!==200||r.body.receipt?.orderId!==v.id)throw Error('receipt_unconfirmed');return r.body.receipt;});},
+  receiptById(id){return lock(async()=>{if(!ID.test(id))throw Error('invalid_order_id');const before=await binding();const r=await call('receipt',{id});if(r.status!==200||r.body.receipt?.orderId!==id||await binding()!==before)throw Error('receipt_unconfirmed');return r.body.receipt;});},
   recover(){return lock(async()=>{const v=read();return v&&v.status!=='initializing'?recover(v):null;});},
   // Only after the UI shows the confirmed receipt and the user explicitly
   // chooses new purchase. Pending cannot be cleared by cart changes/reload.

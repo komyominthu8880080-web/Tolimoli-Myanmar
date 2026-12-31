@@ -107,7 +107,7 @@ test('missing seal falls back to real opening predicate; malformed or missing pr
 
 test('new buyer helper assets use exact canonical GET or HEAD only, with existing release and cache protections',async t=>{
  const f=fixture(t),before=f.snapshot(),apex='https://tolimolimyanmar.com';
- const paths=['/client/buyer-stock.mjs','/client/delivery-directory.mjs'];
+ const paths=['/client/buyer-stock.mjs','/client/delivery-directory.mjs','/client/checkout-delivery-ui.mjs','/client/payment-details-ui.mjs','/client/order-notification-ui.mjs','/client/delivery-fallback.mjs'];
  for(const path of paths){
   for(const method of ['GET','HEAD']){
    assert.equal((await f.call(BUSINESS_ORIGIN,path,method)).status,200);
@@ -118,11 +118,11 @@ test('new buyer helper assets use exact canonical GET or HEAD only, with existin
   }
   assert.equal((await f.call(BUSINESS_ORIGIN,path,'GET',{...f.env,BUSINESS_UI_READY:'0'})).status,503);
  }
- for(const p of ['/client/','/client/any-other-module.mjs','/client/buyer-stock.js','/client/buyer-stock.mjs.bak','/client/delivery-directory.js','/client/delivery-directory.mjs.bak','/test/buyer-stock-ui.test.mjs','/test/public-delivery-directory.test.mjs']){
+ for(const p of ['/client/','/client/any-other-module.mjs','/client/buyer-stock.js','/client/buyer-stock.mjs.bak','/client/delivery-directory.js','/client/delivery-directory.mjs.bak','/client/checkout-delivery-ui.js','/client/checkout-delivery-ui.mjs.bak','/client/payment-details-ui.mjs.bak','/client/order-notification-ui.mjs.bak','/test/checkout-delivery-ui.test.mjs','/test/buyer-stock-ui.test.mjs','/test/public-delivery-directory.test.mjs']){
   assert.equal((await f.call(BUSINESS_ORIGIN,p)).status,404);
   assert.equal((await f.call(apex,p)).status,404);
  }
- assert.equal(f.downstream(),4);
+ assert.equal(f.downstream(),paths.length*2);
  assert.equal(f.snapshot(),before);
  const headers=await read('_headers');
  const wildcard=headers.split('\n').slice(0,7).join('\n');

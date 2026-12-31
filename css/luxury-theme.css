@@ -1950,3 +1950,26 @@ body {
   cursor: pointer;
   letter-spacing: normal;
 }
+
+/* Checkout payment surfaces only render after a verified quote / recipient. */
+#paymentQrContainer{margin:12px 0;padding:12px;border:1px solid rgba(211,183,120,.35);border-radius:12px;text-align:center;background:#102b50}
+.tlm-payment-banks{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin:0 0 12px}
+.tlm-payment-banks button[aria-pressed=true]{border-color:#d3b778;background:#254363;color:#ffdf8b}
+.tlm-payment-recipient{display:block;margin:8px 0;overflow-wrap:anywhere}
+.tlm-payment-copy-row{display:flex;gap:8px;align-items:flex-end;justify-content:center;margin:8px auto;max-width:400px}
+.tlm-payment-copy-row label{flex:1;min-width:0;text-align:start;font-size:.8rem}
+.tlm-payment-copy-row input{display:block;width:100%;margin:4px 0 0;font-weight:700;text-align:center;min-width:0}
+.tlm-payment-copy-row button{min-height:40px;flex-shrink:0}
+.tlm-payment-qr{display:block;max-width:210px;width:100%;height:auto;object-fit:contain;background:#fff;padding:8px;border-radius:8px;margin:12px auto}
+.tlm-payment-qr[hidden],#originalNextOrder[hidden]{display:none!important}
+.tlm-payment-help{font-size:.78rem;color:#c9d4df;margin:8px 0;line-height:1.6}
+#tlmRcptId{overflow-wrap:anywhere}
+@media print{
+ body.tlm-print-voucher> :not(#tlmReceiptModal),body:has(#tlmReceiptModal.open)> :not(#tlmReceiptModal){display:none!important}
+ body.tlm-print-voucher,body:has(#tlmReceiptModal.open){background:#fff!important;height:auto!important;overflow:visible!important}
+ #tlmReceiptModal.open{display:block!important;position:static!important;inset:auto!important;background:#fff!important;padding:0!important;backdrop-filter:none!important}
+ #tlmReceiptModal.open .tlm-rcpt-card{max-width:none!important;width:auto!important;max-height:none!important;overflow:visible!important;box-shadow:none!important;background:#fff!important;color:#000!important;padding:16px!important;border:1px solid #777!important}
+ #tlmReceiptModal.open .tlm-rcpt-card *{color:#000!important}
+ #tlmReceiptModal.open .tlm-rcpt-card button,#tlmReceiptModal.open .tlm-rcpt-actions,#tlmReceiptModal.open #originalStatus{display:none!important}
+ #tlmReceiptModal.open .tlm-rcpt-row{break-inside:avoid;border-color:#ddd!important}
+}

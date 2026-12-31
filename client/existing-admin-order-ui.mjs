@@ -1,3 +1,4 @@
+import {isBusReceipt,BUS_DELI_LABEL,BUS_COD_TOTAL_LABEL,BUS_FREIGHT_NOTICE} from './delivery-fallback.mjs';
 // Existing admin order modal bridge. No legacy direct mutation, upload, or
 // automatic restock. Durable journal contains only an opaque op id & digest.
 const ORIGIN='https://www.tolimolimyanmar.com',KEY='tlm-admin-order-pending-v1';
@@ -24,7 +25,7 @@ export function recordedOrderVoucher(response,{historical=false}={}){
  const subtotal=exactAlias(o,'subtotal','subTotal'),discount=exactAlias(o,'discount','discountAmount'),deliveryFee=exactAlias(o,'deliveryFee','deliFee');
  if(subtotal===null||discount===null||deliveryFee===null||!money(o.total)||sum!==subtotal||!money(subtotal-discount+deliveryFee)||subtotal-discount+deliveryFee!==o.total)return null;
  let gift=null;if(!historical&&o.focGift!==undefined&&o.focGift!==null){const g=o.focGift;if(!nonempty(g.id)||!money(g.qty)||g.qty<1||typeof g.color!=='string')return null;gift={id:g.id,color:g.color,qty:g.qty};}
- return {historical,id:o.id,date,customer:o.customer,phone:o.phone,address:o.address,township:typeof o.township==='string'?o.township:'',payment:o.payment,paymentState:historical?'မူလငွေဝင် အတည်မပြုရသေး':o.paymentState,status:o.status,reviewedStatus:historical&&nonempty(response.reviewedStatus)?response.reviewedStatus:'',voucherNo:nonempty(o.voucherNo)?o.voucherNo:'',deliveryService:nonempty(o.deliveryService)?o.deliveryService:nonempty(o.deliveryType)?o.deliveryType:'',items,gift,subtotal,discount,deliveryFee,total:o.total};
+ return {historical,id:o.id,date,customer:o.customer,phone:o.phone,address:o.address,township:typeof o.township==='string'?o.township:'',payment:o.payment,paymentState:historical?'မူလငွေဝင် အတည်မပြုရသေး':o.paymentState,status:o.status,reviewedStatus:historical&&nonempty(response.reviewedStatus)?response.reviewedStatus:'',voucherNo:nonempty(o.voucherNo)?o.voucherNo:'',deliveryService:nonempty(o.deliveryService)?o.deliveryService:nonempty(o.deliveryType)?o.deliveryType:'',items,gift,subtotal,discount,deliveryFee,total:o.total,...(!historical&&isBusReceipt(o)?{busFreightAtGate:true}:{})};
 }
 export function orderStatusActions(r){
  const o=r?.order;if(!o)return [];
@@ -45,7 +46,8 @@ export function renderRecordedOrder(doc,parent,value){
  const table=add(parent,'table'),head=add(table,'tr');for(const t of ['ပစ္စည်း / အရောင် / SKU','Qty','တစ်ခုဈေး','သင့်ငွေ'])add(head,'th',t);
  for(const i of value.items){const row=add(table,'tr');for(const t of [[i.name,i.color,i.sku].filter(Boolean).join(' · '),i.qty,i.price.toLocaleString('en-US'),i.total.toLocaleString('en-US')])add(row,'td',t);}
  if(value.gift)add(parent,'p','Free Gift (မှတ်တမ်း) · '+[value.gift.id,value.gift.color].filter(Boolean).join(' · ')+' × '+value.gift.qty);
- for(const [k,n] of [['ပစ္စည်းခ',value.subtotal],['လျှော့ဈေး / အသုံးပြုခဲ့သော အကျိုးခံစားခွင့်',value.discount],['ပို့ခ',value.deliveryFee],['မှတ်တမ်းတန်ဖိုး စုစုပေါင်း',value.total]])add(parent,'p',k+': '+n.toLocaleString('en-US')+' Ks');
+ for(const [k,n] of [['ပစ္စည်းခ',value.subtotal],['လျှော့ဈေး / အသုံးပြုခဲ့သော အကျိုးခံစားခွင့်',value.discount],[value.busFreightAtGate?BUS_DELI_LABEL:'ပို့ခ',value.deliveryFee],[value.busFreightAtGate?BUS_COD_TOTAL_LABEL:'မှတ်တမ်းတန်ဖိုး စုစုပေါင်း',value.total]])add(parent,'p',k+': '+n.toLocaleString('en-US')+' Ks');
+ if(value.busFreightAtGate&&!value.historical)add(parent,'p',BUS_FREIGHT_NOTICE);
 }
 export function clearPrintedOrderRecord(doc){doc.getElementById('tlmOrderRecordPrintSheet')?.remove();doc.getElementById('tlmOrderRecordPrintCss')?.remove();doc.body.classList.remove('tlm-print-record-only');}
 export function printRecordedOrder(doc,target,value){

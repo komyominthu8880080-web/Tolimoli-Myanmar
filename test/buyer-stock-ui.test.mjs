@@ -59,7 +59,7 @@ test('catalog adapter renders low and sold-out cards without hiding details even
 });
 
 test('runtime quantity handlers auto-select the only variant, update price and bounds, do not bypass checkout',async()=>{
- const source=await readFile(new URL('../original/runtime.mjs',import.meta.url),'utf8'),start=source.indexOf(' // A product with exactly one available color'),end=source.indexOf('\n}\n\nfunction renderGate()',start);
+ const source=await readFile(new URL('../original/runtime.mjs',import.meta.url),'utf8'),start=source.indexOf(' // A product with exactly one available color'),end=source.indexOf('\n}\n\nfunction renderGate(',start);
  assert.ok(start>0&&end>start);
  const section=source.slice(start,end);
  const args=['p','cart','test','policy','confirmed','stock','shopLocale','options','qtyRoot','colorRoot','footPrice','buy','chatBtn','add','button','fmt','stockStatus','variantQty','availableToAdd','initialVariant','quantityControls','stopDetailMedia','close','openShopChat','addLine','open'];

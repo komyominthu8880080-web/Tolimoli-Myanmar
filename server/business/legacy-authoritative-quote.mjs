@@ -4,6 +4,7 @@
 import {BUSINESS_SCOPE,assertActor} from './release-gate.mjs';
 import {legacyStockProjection} from './legacy-stock-projection.mjs';
 import {isPrepaidOnly} from './payment-policy.mjs';
+import {unknownTownDelivery,isBusCarrier} from '../../client/delivery-fallback.mjs';
 const obj=x=>x&&typeof x==='object'&&!Array.isArray(x);
 const arr=x=>Array.isArray(x)?x.filter(Boolean):obj(x)?Object.values(x).filter(Boolean):[];
 const own=(o,k)=>obj(o)&&Object.hasOwn(o,k)?o[k]:undefined;
@@ -22,11 +23,14 @@ function route(snapshot,shipping){
  require(matches.length===1,'delivery_not_configured');
  const c=matches[0],list=Array.isArray(c.townDetails)?c.townDetails:arr(c.townships).map(t=>({name:t,fee:c.fee,cod:c.isCod}));
  const towns=list.filter(t=>townKey(typeof t==='string'?t:t.name)===townKey(shipping.township));
- // No heuristic/fallback fee, unconfigured taxi or bus, or fuzzy town match.
- require(townKey(shipping.township)&&towns.length===1,'delivery_not_configured');
- const t=towns[0],fee=typeof t==='string'?c.fee:t.fee??c.fee,cod=typeof t==='string'?c.isCod:t.cod??c.isCod;
+ require(townKey(shipping.township)&&towns.length<=1,'delivery_not_configured');
+ // Unknown town may use only the single configured prepaid-only bus default.
+ // The client cannot supply its own fee or change a known town's delivery policy.
+ const fallback=towns.length===0?unknownTownDelivery(snapshot.shop_delivery_config?.companies,shipping.township):null;
+ require(towns.length===1||fallback?.carrier?.id===shipping.carrierId,'delivery_not_configured');
+ const t=towns[0],fee=fallback?fallback.town.fee:typeof t==='string'?c.fee:t.fee??c.fee,cod=fallback?false:typeof t==='string'?c.isCod:t.cod??c.isCod;
  require(money(fee)&&typeof cod==='boolean','invalid_delivery_config');
- const isBus=c.id==='bus'||String(c.name??'').includes('ကားဂိတ်'),isTaxi=c.id==='yangon_taxi_express';
+ const isBus=isBusCarrier(c),isTaxi=c.id==='yangon_taxi_express';
  let gate='';
  require(!isTaxi||(fee===0&&cod===false),'taxi_config_not_verified');
  if(isBus){
@@ -42,7 +46,7 @@ function route(snapshot,shipping){
    gate=norm(st.name)+' ကားဂိတ်';
   }else require(false,'bus_gate_not_configured');
  }else require(shipping.gate===undefined,'unexpected_bus_gate');
- return {fee,cod,name:String(c.name??c.id),township:norm(shipping.township),gate,isTaxi};
+ return {fee,cod,name:String(c.name??c.id),township:norm(shipping.township),gate:fallback?'စာရင်းမပါသောမြို့ · '+gate:gate,isTaxi,fallback:!!fallback};
 }
 function member(snapshot,actor,request){
  if(request.memberCode===null){
@@ -134,5 +138,5 @@ export function resolveLegacyCatalogQuote({snapshot,actor,command,now=Date.now()
  }
  const combined=vip+promoItems+walletUsed+pointsDiscount;
  const finance={memberCode:m.code??null,walletUsed,pointsUsed:r.pointsUsed,couponKey:c?.key??null,couponUsedBefore:c?.used??null,couponCode:c?.p.code??null};
- return {order:{id:command.id,...contact,items,subTotal:sub,subtotal:sub,discount:combined,discountAmount:combined,deliveryFee:delivery,deliFee:delivery,deliveryService:ship.name,township:ship.township,...(ship.gate?{busGate:ship.gate,busGateDetails:ship.gate}:{}),...(ship.isTaxi?{taxiFeeAtDelivery:true}:{}),payment:r.payment,paymentState:r.payment==='COD'?'collect_on_delivery':'awaiting_verification',total,walletUsed,pointsUsed:r.pointsUsed,vipDiscount:vip,couponDiscount:promoItems,vipDelivery,couponDelivery:promoDelivery,couponCode:r.couponCode??'',focGift:gift,plainCodVerified:r.payment==='COD'&&!m.m&&!c&&!gift&&!items.some(i=>i.isCombo)},demand,finance};
+ return {order:{id:command.id,...contact,items,subTotal:sub,subtotal:sub,discount:combined,discountAmount:combined,deliveryFee:delivery,deliFee:delivery,deliveryService:ship.name,township:ship.township,...(ship.gate?{busGate:ship.gate,busGateDetails:ship.gate}:{}),...(ship.isTaxi?{taxiFeeAtDelivery:true}:{}),...(ship.fallback?{deliveryFallback:true}:{}),payment:r.payment,paymentState:r.payment==='COD'?'collect_on_delivery':'awaiting_verification',total,walletUsed,pointsUsed:r.pointsUsed,vipDiscount:vip,couponDiscount:promoItems,vipDelivery,couponDelivery:promoDelivery,couponCode:r.couponCode??'',focGift:gift,plainCodVerified:r.payment==='COD'&&!m.m&&!c&&!gift&&!items.some(i=>i.isCombo)},demand,finance};
 }

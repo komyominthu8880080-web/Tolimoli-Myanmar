@@ -438,13 +438,14 @@
             <span>လျှော့ဈေး (Promo/VIP):</span><span id="cartDiscountText">- 0 Ks</span>
           </div>
           <div style="display:flex; justify-content:space-between; margin-bottom:2px; color:#f59e0b;">
-            <span>ပို့ဆောင်ခ (Delivery Fee):</span><span id="cartDeliveryFeeText">0 Ks</span>
+            <span id="cartDeliveryFeeLabel">ပို့ဆောင်ခ (Delivery Fee):</span><span id="cartDeliveryFeeText">0 Ks</span>
           </div>
           <div style="display:flex; justify-content:space-between; font-weight:700; font-size:0.88rem; border-top:1px dashed #475569; padding-top:3px; margin-top:2px;">
-            <span>စုစုပေါင်းကုန်ကျငွေ:</span><span id="cartTotalPrice" style="color:var(--gold);">0 MMK</span>
+            <span id="cartTotalPriceLabel">စုစုပေါင်းကုန်ကျငွေ:</span><span id="cartTotalPrice" style="color:var(--gold);">0 MMK</span>
           </div>
         </div>
 
+        <p id="cartBusFreightNotice" hidden style="color:#f2cc7a;font-size:0.82rem;padding:6px;line-height:1.5;"></p>
         <div id="tlmChatOrderRow" class="tlm-chat-order-row" style="display: none;">
           <button type="button" id="tlmCartViberBtn" class="tlm-chat-order-btn tlm-chat-viber" aria-disabled="true" disabled="">Viber ဖြင့် မှာမည်</button>
           <button type="button" id="tlmCartTelegramBtn" class="tlm-chat-order-btn tlm-chat-telegram" aria-disabled="true" disabled="">Telegram ဖြင့် မှာမည်</button>
@@ -455,10 +456,11 @@
         <div id="checkoutStepRecap" class="tlm-pay-recap">
           <div class="tlm-pay-recap-row"><span>ပို့ဆောင်ရေး</span><b id="tlmRecapCompany">—</b></div>
           <div class="tlm-pay-recap-row"><span>မြို့နယ်</span><b id="tlmRecapTown">—</b></div>
-          <div class="tlm-pay-recap-row"><span>ပို့ဆောင်ခ</span><b id="tlmRecapFee">0 Ks</b></div>
+          <div class="tlm-pay-recap-row"><span id="tlmRecapFeeLabel">ပို့ဆောင်ခ</span><b id="tlmRecapFee">0 Ks</b></div>
           <div class="tlm-pay-recap-row"><span>ပုံမှန်ကြာချိန်</span><b id="tlmRecapEta">—</b></div>
           <div class="tlm-pay-recap-row"><span>ပစ္စည်းကျသင့်ငွေ</span><b id="tlmRecapSub">0 Ks</b></div>
-          <div class="tlm-pay-recap-row tlm-pay-recap-grand"><span>စုစုပေါင်း</span><b id="tlmRecapGrand">0 Ks</b></div>
+          <div class="tlm-pay-recap-row tlm-pay-recap-grand"><span id="tlmRecapTotalLabel">စုစုပေါင်း</span><b id="tlmRecapGrand">0 Ks</b></div>
+          <p id="tlmRecapBusFreightNotice" hidden style="color:#f2cc7a;font-size:0.82rem;padding:6px;line-height:1.5;"></p>
           <button type="button" id="tlmCheckoutEditBtn" class="tlm-checkout-edit" data-tlm-action="step-back">ပြန်ပြင်မည်</button>
         </div>
 
@@ -485,7 +487,7 @@
           <div class="payment-card" id="payMethod_banking" data-tlm-action="payment:banking">
             <i class="fas fa-university" style="font-size:1rem; color:#00c07f;"></i>
             <div class="pay-card-title">Banking</div>
-            <div class="pay-acc-name">KBZ / CB / AYA</div>
+            <div class="pay-acc-name">CB Pay / AYA Pay / UAB Pay</div>
           </div>
           <div class="payment-card" id="payMethod_cod" data-tlm-action="payment:cod">
             <i class="fas fa-hand-holding-usd" style="font-size:1rem; color:#ff5722;"></i>
@@ -497,8 +499,9 @@
         <div id="paymentQrContainer" style="display: none;"></div>
 
         <div id="slipUploadSection" class="form-group tlm-slip-block" style="margin-bottom:12px;">
-          <label>ငွေလွှဲပြေစာ (Transaction Slip) တင်ရန်</label>
-          <input type="file" id="slipFileInput" accept="image/*" style="padding:4px; font-size:11px;">
+          <label for="slipFileInput">ငွေလွှဲပြေစာ (Transaction Slip) တင်ရန်</label>
+          <p class="tlm-payment-help">PNG၊ JPEG၊ WebP · 700 KB အများဆုံး။ Admin စစ်ဆေးအတည်ပြုရန် ကျန်ရှိပါသည်။</p>
+          <input type="file" id="slipFileInput" accept="image/png,image/jpeg,image/webp" style="padding:4px; font-size:11px;">
         </div>
         <input type="text" id="slipTrxIdInput" style="display:none;" value="">
         </div>
@@ -2270,11 +2273,14 @@
       </div>
       <div class="tlm-rcpt-row"><span>Order ID</span><b id="tlmRcptId" style="color:#f2cc7a;">-</b></div>
       <div id="tlmRcptItems" style="margin:8px 0;"></div>
-      <div class="tlm-rcpt-row"><span>ပို့ဆောင်ခ</span><b id="tlmRcptDeli">0 Ks</b></div>
-      <div class="tlm-rcpt-row" style="font-size:14px;color:#f2cc7a;border-bottom:none;"><span>စုစုပေါင်းငွေ</span><b id="tlmRcptTotal">0 MMK</b></div>
+      <div class="tlm-rcpt-row"><span id="tlmRcptDeliLabel">ပို့ဆောင်ခ</span><b id="tlmRcptDeli">0 Ks</b></div>
+      <div class="tlm-rcpt-row" style="font-size:14px;color:#f2cc7a;border-bottom:none;"><span id="tlmRcptTotalLabel">စုစုပေါင်းငွေ</span><b id="tlmRcptTotal">0 MMK</b></div>
+      <p id="tlmRcptBusFreightNotice" hidden style="color:#f2cc7a;font-size:0.82rem;padding:6px;line-height:1.5;"></p>
       <div class="tlm-rcpt-actions">
         <button type="button" class="tlm-sticky-chat-btn" data-tlm-action="copy">Copy Order ID</button>
         <button type="button" class="tlm-sticky-cart-btn" data-tlm-action="voucher">Save Voucher</button>
+        <button type="button" class="tlm-sticky-chat-btn" data-tlm-action="voucher-share">Share Voucher</button>
+        <button type="button" class="tlm-sticky-chat-btn" data-tlm-action="voucher-print">Print / PDF</button>
       <button id="originalNextOrder" type="button" class="btn-gold">အော်ဒါအသစ်</button></div>
       <div style="font-size:11px;color:#94a3b8;text-align:center;margin-top:8px;">အော်တို မသိမ်းဖြစ်ပါက Save Voucher ကို နှိပ်သိမ်းနိုင်ပါသည်</div>
     </div>

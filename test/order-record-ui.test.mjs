@@ -82,3 +82,11 @@ test('archive detail uses read-only fresh check for print; exact evidence failur
  const begin=source.indexOf("const record=recordedOrderVoucher(d,{historical:true})"),end=source.indexOf("if(d.reviewDisposition",begin);assert.ok(begin>0&&end>begin);
  const code=source.slice(begin,end);assert.match(code,/type:'history_order_detail'/);assert.match(code,/readOnly:true/);assert.match(code,/fresh\.version!==d\.version/);assert.match(code,/confirmIdentity/);assert.doesNotMatch(code,/legacy_close_historical|operation_recover|edit_order_contact|payment-proof/);
 });
+
+test('new Admin bus voucher includes separate freight label and no invented price; archived records remain unchanged',async()=>{
+ const {BUS_FREIGHT_NOTICE,BUS_DELI_LABEL}=await import('../client/delivery-fallback.mjs');
+ const doc=documentFixture(),current=recordedOrderVoucher(fixture({busGate:'TEST gate'}));
+ assert.equal(current.busFreightAtGate,true);assert.equal(current.total,12000);const sheet=doc.createElement('div');renderRecordedOrder(doc,sheet,current);assert.ok(sheet.allText().includes(BUS_DELI_LABEL));assert.ok(sheet.allText().includes(BUS_FREIGHT_NOTICE));
+ const archived=recordedOrderVoucher(fixture({busGate:'OLD TEST gate',date:'2026-12-20',voucherNo:'QA-OLD'}),{historical:true});
+ const previous=doc.createElement('div');renderRecordedOrder(doc,previous,archived);assert.equal(archived.busFreightAtGate,undefined);assert.doesNotMatch(previous.allText(),/ကားတန်ဆာခ မပါဝင်သေးပါ/);
+});
