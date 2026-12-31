@@ -19,7 +19,7 @@ const pricing={shipping:{carrierId:'fixture-carrier',township:'Yangon'},payment:
 function unchangedQuote({price=10000,qty=2,fee=900,available=10,p=pricing,withMember=false}={}){
  const snapshot={business_scope:BUSINESS_SCOPE,shop_products:[{id:'FIXTURE-P1',sku:'TESTSKU',name:'Synthetic product',price,cost:7000,stock:available}],combo_deals:{},promo_codes:{[oldCoupon.code]:oldCoupon},shop_members:{'FIXTURE-MEMBER':member},shop_delivery_config:{companies:[{id:'fixture-carrier',name:'Fixture delivery',townDetails:[{name:'Yangon',fee,cod:true}]}]},shop_stock_config:{minOrderAmount:0},shop_vip_config:{enabled:true},shop_member_config:vip,foc_campaign_settings:{enabled:false,mode:'choice',minSpend:50000,tier2MinSpend:0}};
  const buyer={scope:BUSINESS_SCOPE,role:'shopper',identityVerified:true,uid:'fixture-buyer',...(withMember?{memberCode:'FIXTURE-MEMBER',memberOwnershipVerified:true}:{})};
- return resolveLegacyCatalogQuote({snapshot,actor:buyer,command:{id:oId(1),cart:[{id:'FIXTURE-P1',color:'',qty}],pricing:p,contact:{customer:'TEST receiver',phone:'09000000000',address:'TEST only',specialNote:''}},now:issue});
+ return resolveLegacyCatalogQuote({snapshot,actor:buyer,command:{id:oId(1),cart:[{id:'FIXTURE-P1',color:'',qty}],pricing:p,contact:{customer:'TEST receiver',phone:'09200000000',address:'TEST only',specialNote:''}},now:issue});
 }
 test('fixture only, explicit gate and identity; deny guest/owner/production, malformed contexts and actors',()=>{
  for(const c of [context({allowSimulation:false}),context({liveEnabled:true}),context({scope:BUSINESS_SCOPE}),context({releaseVerified:false}),context({mode:'production-candidate'}),context({nowMs:1.5})])assert.equal(pre({context:c}).status,403);

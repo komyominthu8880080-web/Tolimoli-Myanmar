@@ -1,3 +1,4 @@
+import {readSecondaryPhone} from './order-secondary-phone.mjs';
 import {configuredBusFallback} from '../../client/delivery-fallback.mjs';
 import {validatedPublicPayments} from './public-payment-accounts.mjs';
 import {isPrepaidOnly} from './payment-policy.mjs';
@@ -82,7 +83,7 @@ export function ownedReceipt(saved,status,current=saved){
  // not a client-calculated total or the mutable local cart.
  const text=k=>string(saved[k],2000),num=k=>{if(!integer(saved[k]))throw Error('receipt_unconfirmed');return saved[k];};
  if(!Array.isArray(saved.items)||saved.items.length>51||current.id!==saved.id||!integer(current.total)||typeof current.paymentState!=='string')throw Error('receipt_unconfirmed');
- return {orderId:text('id'),status,customer:text('customer'),phone:text('phone'),address:text('address'),township:text('township'),deliveryService:text('deliveryService'),busGate:text('busGate'),payment:text('payment'),paymentState:string(current.paymentState,120),originalPaymentState:text('paymentState'),currentTotal:current.total,subtotal:num('subtotal'),deliveryFee:num('deliveryFee'),discount:num('discount'),walletUsed:num('walletUsed'),pointsUsed:num('pointsUsed'),total:num('total'),items:saved.items.map(i=>{if(!integer(i.qty)||!integer(i.price))throw Error('receipt_unconfirmed');return {name:string(i.name,300),color:string(i.color,120),qty:i.qty,price:i.price};})};
+ return {orderId:text('id'),status,customer:text('customer'),phone:text('phone'),...(readSecondaryPhone(saved)?{phone2:readSecondaryPhone(saved)}:{}),address:text('address'),township:text('township'),deliveryService:text('deliveryService'),busGate:text('busGate'),payment:text('payment'),paymentState:string(current.paymentState,120),originalPaymentState:text('paymentState'),currentTotal:current.total,subtotal:num('subtotal'),deliveryFee:num('deliveryFee'),discount:num('discount'),walletUsed:num('walletUsed'),pointsUsed:num('pointsUsed'),total:num('total'),items:saved.items.map(i=>{if(!integer(i.qty)||!integer(i.price))throw Error('receipt_unconfirmed');return {name:string(i.name,300),color:string(i.color,120),qty:i.qty,price:i.price};})};
 }
 // Explicit public projection for the legacy price-filter configuration.
 export function validatedPriceFilters(v){

@@ -17,7 +17,7 @@ const coupon={code:'FIXTURE-ONLY',category:'discount',type:'fixed',val:1000,used
 const member={code:'M1',walletCredit:2000,points:300,totalSpent:250000,orderCount:5,manualTier:'Gold'};
 const prod={id:'P1',sku:'S1',name:'Synthetic',price:15000,cost:8000,stock:10};
 function snap(c=coupon){return {business_scope:scope,...config,shop_products:[prod],combo_deals:{},promo_codes:{[c.code]:c},shop_members:{M1:member}};}
-const command={id:'ORD-20261223-1234567890abcdef',cart:[{id:'P1',color:'',qty:2}],pricing:{shipping:{carrierId:'carrier1',township:'Yangon'},payment:'COD',memberCode:null,useWallet:false,pointsUsed:0,couponCode:'FIXTURE-ONLY',giftId:null},contact:{customer:'TEST receiver',phone:'09000000000',address:'TEST only',specialNote:''},expectedTotal:29900};
+const command={id:'ORD-20261223-1234567890abcdef',cart:[{id:'P1',color:'',qty:2}],pricing:{shipping:{carrierId:'carrier1',township:'Yangon'},payment:'COD',memberCode:null,useWallet:false,pointsUsed:0,couponCode:'FIXTURE-ONLY',giftId:null},contact:{customer:'TEST receiver',phone:'09200000000',address:'TEST only',specialNote:''},expectedTotal:29900};
 function quote(snapshot,actor=shopper,cmd=command){return resolveLegacyCatalogQuote({snapshot,actor,command:cmd,now});}
 test('strict fixed dormant preview policy and admission boundaries',()=>{
  assert.equal(p.liveEnabled,false);assert.equal(p.odds.reduce((s,a)=>s+a.percent,0),100);assert.equal(p.campaignCap,35000);

@@ -4,6 +4,8 @@
 import {BUSINESS_SCOPE,assertActor} from './release-gate.mjs';
 import {legacyStockProjection} from './legacy-stock-projection.mjs';
 import {isPrepaidOnly} from './payment-policy.mjs';
+import {setSecondaryPhone} from './order-secondary-phone.mjs';
+import {validMyanmarMobile} from '../../client/myanmar-phone.mjs';
 import {unknownTownDelivery,isBusCarrier} from '../../client/delivery-fallback.mjs';
 const obj=x=>x&&typeof x==='object'&&!Array.isArray(x);
 const arr=x=>Array.isArray(x)?x.filter(Boolean):obj(x)?Object.values(x).filter(Boolean):[];
@@ -133,8 +135,10 @@ export function resolveLegacyCatalogQuote({snapshot,actor,command,now=Date.now()
  require(r.payment!=='COD'||(ship.cod&&!codBlocked),'prepaid_required');
  let contact={};
  {
-  require(exact(command.contact,['customer','phone','address','specialNote'])&&Object.values(command.contact).every(v=>typeof v==='string'&&v.length<=400)&&command.contact.customer.trim()&&command.contact.address.trim()&&/^09[0-9]{7,10}$/.test(command.contact.phone),'invalid_contact');
-  contact=structuredClone(command.contact);
+  const c=command.contact,hasSecondary=Object.hasOwn(c??{},'phone2');
+  require(exact(c,['customer','phone','address','specialNote',...(hasSecondary?['phone2']:[])])&&Object.values(c).every(v=>typeof v==='string'&&v.length<=400)&&c.customer.trim()&&c.address.trim()&&validMyanmarMobile(c.phone)&&(!hasSecondary||c.phone2===''||validMyanmarMobile(c.phone2)&&c.phone2!==c.phone),'invalid_contact');
+  const {phone2,...baseContact}=structuredClone(c);
+  contact=baseContact;if(phone2)setSecondaryPhone(contact,phone2);
  }
  const combined=vip+promoItems+walletUsed+pointsDiscount;
  const finance={memberCode:m.code??null,walletUsed,pointsUsed:r.pointsUsed,couponKey:c?.key??null,couponUsedBefore:c?.used??null,couponCode:c?.p.code??null};

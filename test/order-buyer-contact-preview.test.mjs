@@ -35,7 +35,7 @@ function fixture(){
  const stock=()=>sql.prepare("SELECT qty FROM bo_stock WHERE product_id='P1'").get().qty;
  const saved=()=>sql.prepare('SELECT count(*) n FROM bo_receipts').get().n;
  const ops=()=>sql.prepare('SELECT count(*) n FROM bo_checkout_emergency_v1_ops').get().n;
- const command={id,cart:[{id:'P1',color:'',qty:2}],pricing:{shipping:{carrierId:'carrier1',township:'Yangon'},payment:'COD',memberCode:null,useWallet:false,pointsUsed:0,couponCode:null,giftId:null},contact:{customer:'TEST receiver',phone:'09000000000',address:'TEST only',specialNote:''},expectedTotal:33000};
+ const command={id,cart:[{id:'P1',color:'',qty:2}],pricing:{shipping:{carrierId:'carrier1',township:'Yangon'},payment:'COD',memberCode:null,useWallet:false,pointsUsed:0,couponCode:null,giftId:null},contact:{customer:'TEST receiver',phone:'09200000000',address:'TEST only',specialNote:''},expectedTotal:33000};
  const env={APP_ENV:'production',BUSINESS_RELEASE_SCOPE:BUSINESS_SCOPE,FIREBASE_AUTH_PROJECT:'tolimoli-myanmar',BUSINESS_OWNER_UID:owner,FIREBASE_WEB_API_KEY:'A'.repeat(40),TLM_BUSINESS_DB:db};
  const bearer=sub=>'Bearer e30.'+Buffer.from(JSON.stringify({firebase:{sign_in_provider:'password'},sub,aud:'tolimoli-myanmar',iss:'https://securetoken.google.com/tolimoli-myanmar',iat:Math.floor(now/1000),auth_time:Math.floor(now/1000),exp:Math.floor(now/1000)+3600})).toString('base64url')+'.dGVzdA';
  const transport=async(u,r)=>{assert.equal(new URL(u).origin,'https://identitytoolkit.googleapis.com');const c=JSON.parse(Buffer.from(JSON.parse(r.body).idToken.split('.')[1],'base64url'));return Response.json({users:[{localId:c.sub,emailVerified:true}]})};
@@ -49,7 +49,7 @@ function fixture(){
  const open=async()=>{await install();assert.equal((await count()).status,200);const a=await activate();assert.equal(a.status,200);assert.equal(a.data.checkoutEnabled,false);assert.equal((await control(false,0,1)).data.checkoutEnabled,true)};
  return {sql,db,env,install,snapshot,stock,saved,ops,command,request,admin,control,count,activate,guest,open,bearer,lose:()=>{loseControl=true},race:fn=>{race=fn}};
 }
-const change={customer:'Synthetic corrected name',phone:'09000000001',address:'Synthetic corrected address, same town'};
+const change={customer:'Synthetic corrected name',phone:'09200000001',address:'Synthetic corrected address, same town'};
 const contactCmd=(version=0,opn=11,details=change,orderId=id)=>({type:'edit_order_contact',id:op(opn),orderId,expectedVersion:version,details});
 const invariants=f=>JSON.stringify(['bo_documents','bo_stock','bo_receipts','bo_movements','bo_admin_movements','bo_order_demand_override','bo_payment_evidence','bo_opening_receipt','bo_opening_movements'].map(name=>[name,f.sql.prepare('SELECT * FROM '+name+' ORDER BY 1').all()]));
 async function withOrder(t){const f=fixture();t.after(()=>f.sql.close());await f.open();const cookie=await f.guest();assert.equal((await f.request('checkout',f.command,{cookie})).status,200);return f;}
@@ -93,7 +93,7 @@ function fakeUi({confirm=()=>true,mode='ok',status='pending'}={}){
  const doc={getElementById:id=>{if(!nodes.has(id))nodes.set(id,new El('div'));return nodes.get(id);},createElement:t=>new El(t),head:new El('head'),body:{classList:{remove(){}}}};
  const storage={getItem:k=>map.get(k)??null,setItem:(k,v)=>map.set(k,v),removeItem:k=>map.delete(k)};
  const target={location:{origin:BUSINESS_ORIGIN}};
- let existing={id,customer:'Synthetic Before',phone:'09000000000',address:'Synthetic address',township:'Yangon',deliveryService:'Synthetic Deli',payment:'COD',paymentState:'collect_on_delivery',plainCodVerified:true,total:33000,deliveryFee:3000,items:[{id:'P1',name:'Synthetic',qty:2,price:15000}],status:'Pending'},version=0;
+ let existing={id,customer:'Synthetic Before',phone:'09200000000',address:'Synthetic address',township:'Yangon',deliveryService:'Synthetic Deli',payment:'COD',paymentState:'collect_on_delivery',plainCodVerified:true,total:33000,deliveryFee:3000,items:[{id:'P1',name:'Synthetic',qty:2,price:15000}],status:'Pending'},version=0;
  const ui=installAdminOrderUi({target,doc,storage,locks:{request:async(_key,fn)=>fn()},getIdToken:async()=>owner,openModal:t=>opened.push(t),onNotice:()=>{},confirm,transport:async(_url,opts)=>{
  const c=JSON.parse(opts.body);calls.push(c);
  if(c.type==='order_detail_view')return Response.json({ok:true,version,orderStatus:status,order:existing});
@@ -117,16 +117,62 @@ test('actual installed contact-only UI uses existing modal and command without a
  f.doc.getElementById('editOrderCustName').value=change.customer;
  assert.equal((await f.target.saveOrderEdits()).ok,false);assert.equal(f.map.size,0);assert.equal(f.calls.filter(c=>c.type==='edit_order_contact').length,0);
  approve=true;const saved=await f.target.saveOrderEdits();assert.equal(saved.ok,true,JSON.stringify(saved));const cmd=f.calls.find(c=>c.type==='edit_order_contact');
- assert.deepEqual(Object.keys(cmd).sort(),['details','expectedVersion','id','orderId','type']);assert.deepEqual(cmd.details,{customer:change.customer,phone:'09000000000',address:'Synthetic address'});assert.equal(f.map.size,0);assert.equal(f.opened.at(-1),'adminOrderDetailModal');
+ assert.deepEqual(Object.keys(cmd).sort(),['details','expectedVersion','id','orderId','type']);assert.deepEqual(cmd.details,{customer:change.customer,phone:'09200000000',address:'Synthetic address'});assert.equal(f.map.size,0);assert.equal(f.opened.at(-1),'adminOrderDetailModal');
 });
 test('actual UI does not offer stale dispatch edits; definitive stale response clears only confirmed absent receipt, unknown response retains opaque journal',async()=>{
  const unavailable=fakeUi({status:'dispatched'});assert.equal((await unavailable.ui.editContact(id)).ok,false);assert.equal(unavailable.opened.length,0);
  for(const mode of ['reject','lost']){const f=fakeUi({mode});assert.equal((await f.ui.editContact(id)).ok,true);f.doc.getElementById('editOrderCustName').value=change.customer;assert.equal((await f.target.saveOrderEdits()).ok,false);
- assert.equal(f.map.size,mode==='lost'?1:0);if(mode==='lost')assert.doesNotMatch([...f.map.values()].join(''),/Synthetic|09000000000/);else assert.ok(f.calls.some(c=>c.type==='operation_recover'));
+ assert.equal(f.map.size,mode==='lost'?1:0);if(mode==='lost')assert.doesNotMatch([...f.map.values()].join(''),/Synthetic|09200000000/);else assert.ok(f.calls.some(c=>c.type==='operation_recover'));
  }
 });
 test('direct list contact button binds active new order, host callback and contact-mode-only section; archive never receives contact callback',async()=>{
  const [history,admin,html]=await Promise.all(['../client/existing-history-ui.mjs','../original/admin-runtime.mjs','../admin/index.html'].map(p=>readFile(new URL(p,import.meta.url),'utf8')));
- assert.match(history,/if\(r\.historical\)action\(cell,[^\n]+else if\(onNewOrder\)[^\n]+onEditContact&&\['pending','packed'\]\.includes/);
+ assert.match(history,/if\(r\.historical\)action\(actions,[^\n]+else if\(onNewOrder\)[^\n]+onEditContact&&\['pending','packed'\]\.includes/);
  assert.match(admin,/onEditContact:id=>admin\.editContact\(id\)/);assert.match(html,/id="editOrderItemSection"/);assert.match(html,/id="editOrderContactContext"/);
+});
+
+test('owner adds, preserves, replaces, clears optional phone2; current order changes only and prior shopper voucher stays immutable',async t=>{
+ const f=fixture();t.after(()=>f.sql.close());await f.open();const cookie=await f.guest();
+ const initial='09200000002',edited='09200000003',command={...f.command,contact:{...f.command.contact,phone2:initial}};
+ assert.equal((await f.request('checkout',command,{cookie})).status,200);
+ const locked=invariants(f),oldArchive=archive(f),before=f.snapshot();
+ for(const bad of [null,42,'123','09200000001','09200000003\n']){
+  assert.equal((await f.admin(contactCmd(0,65,{...change,phone2:bad}))).status,409);
+ }
+ assert.equal(f.snapshot(),before);
+ assert.equal((await f.admin(contactCmd(0,67,change))).status,200); // old client omits phone2
+ assert.equal((await view(f)).data.order.phone2,initial);
+ assert.equal((await f.admin(contactCmd(1,68,{...change,phone:initial}))).status,409); // cannot make prior secondary equal to new primary
+ const c=contactCmd(1,69,{...change,phone2:edited});
+ assert.equal((await f.admin(c)).status,200);assert.equal((await f.admin(c)).data.replayed,true);
+ assert.equal((await f.admin({...c,details:{...c.details,phone2:initial}})).data.code,'request_id_reused');
+ assert.equal((await view(f)).data.order.phone2,edited);assert.equal((await view(f)).data.order.deliveryNote,undefined);
+ const recorded=(await f.request('receipt',{id},{cookie})).data.receipt;
+ assert.equal(recorded.phone2,initial);assert.equal(recorded.phone,f.command.contact.phone);
+ assert.equal((await f.admin(contactCmd(2,70,{...change,phone2:''}))).status,200);
+ assert.equal((await view(f)).data.order.phone2,undefined);assert.equal(asBody(f).deliveryNote,undefined);
+ assert.equal(invariants(f),locked);assert.equal(archive(f),oldArchive);
+ const {variantTopologyCompactDiagnostics}=await import('../server/business/variant-topology.mjs');
+ const parts=variantTopologyCompactDiagnostics({productId:'P1',expectedSKU:'S1',expectedMetadataVersion:0,expectedStockVersion:1});
+ // Retired historical rows are unchanged; tagged current order, original receipt and
+ // every admin plan remain a recognized scalar shape in the original installed SQL.
+ for(const q of parts.filter(x=>['order_body_shape','original_receipt_shape','admin_order_body_shape'].includes(x.category)))assert.equal(f.sql.prepare(q.sql).get(...q.params).pass,1,q.category+': '+q.part);
+});
+test('existing untagged deliveryNote collision refuses overwrite and clear; audit preserves unrelated note',async t=>{
+ const f=await withOrder(t),locked=invariants(f);
+ f.sql.prepare("UPDATE bo_orders SET body=json_set(body,'$.deliveryNote','SYNTHETIC delivery note') WHERE id=?").run(id);
+ const before=f.snapshot();
+ for(const value of ['09200000003',''])assert.equal((await f.admin(contactCmd(0,75,{...change,phone2:value}))).data.code,'secondary_phone_note_conflict');
+ assert.equal(f.snapshot(),before);
+ assert.equal((await f.admin(contactCmd(0,76,change))).status,200);assert.equal(asBody(f).deliveryNote,'SYNTHETIC delivery note');
+ assert.equal((await view(f)).data.order.phone2,undefined);assert.equal(invariants(f),locked);
+});
+test('owner contact modal clear and save uses separate optional field and no replacement of primary',async()=>{
+ const f=fakeUi();assert.equal((await f.ui.editContact(id)).ok,true);
+ f.doc.getElementById('editOrderCustPhone2').value='123';assert.equal((await f.target.saveOrderEdits()).ok,false);assert.equal(f.calls.some(c=>c.type==='edit_order_contact'),false);
+ f.doc.getElementById('editOrderCustPhone2').value='09200000003';assert.equal((await f.target.saveOrderEdits()).ok,true);
+ const edit=f.calls.find(c=>c.type==='edit_order_contact');assert.equal(edit.details.phone,'09200000000');assert.equal(edit.details.phone2,'09200000003');
+ assert.equal((await f.ui.editContact(id)).ok,true);assert.equal(f.doc.getElementById('editOrderCustPhone2').value,'09200000003');
+ f.doc.getElementById('editOrderCustPhone2').value='';assert.equal((await f.target.saveOrderEdits()).ok,true);
+ assert.equal(f.calls.filter(c=>c.type==='edit_order_contact').at(-1).details.phone2,'');
 });

@@ -2,6 +2,7 @@
 // requests. Call only from a server-side, device- and session-verified handler.
 // No Firebase fallback, no network access, no DB writes, no test DB marker.
 import {projectPrintable} from './m810-printable-projection.mjs';
+import {exposeSecondaryPhone} from '../../business/order-secondary-phone.mjs';
 export const LIVE_BUSINESS_SCOPE='tolimoli-business-live-v1';
 const ID=/^ORD-\d{8}-[0-9A-Za-z_-]{1,32}$/u;
 const labels={pending:'အော်ဒါလက်ခံရရှိ (Pending)',packed:'ထုပ်ပိုးပြီး',
@@ -47,7 +48,7 @@ AND EXISTS(SELECT 1 FROM bo_scope WHERE marker=?)
   }else return denied(422,'order_review_required');
   if(!Object.hasOwn(labels,state))return denied(422,'order_not_printable');
   if(body.customer&&body.customerName&&body.customer!==body.customerName)return denied(422,'order_review_required');
-  const order=projectPrintable({...body,customer:body.customer||body.customerName,status:labels[state]},orderId);
+  const order=projectPrintable({...(row.historical===0?exposeSecondaryPhone(body):body),customer:body.customer||body.customerName,status:labels[state]},orderId);
   return order?{ok:true,status:200,order}:denied(422,'order_not_printable');
  }catch{return denied(503,'order_read_unconfirmed');}
 }

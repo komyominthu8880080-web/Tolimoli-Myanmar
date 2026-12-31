@@ -7,6 +7,8 @@ import {communityInstallRuntimeEnv} from './community-install-runtime-env.mjs';
 import {validatedPublicPayments} from './public-payment-accounts.mjs';
 import {ownerNotifications,dispatchCommittedNotification,telegramAutoDispatchEnabled} from './business-telegram.mjs';
 import {notificationSchema} from './notification-schema.mjs';
+import {readOrderPresentation,ensureOrderPresentation,shortOrderId,resolveOwnedOrderId} from './order-presentation.mjs';
+import {orderPresentationInstallStatus,installOrderPresentation} from './order-presentation-install.mjs';
 import {freeChatMedia,chatMediaSchema} from './free-chat-media.mjs';
 import {boundedPrivateChat} from './bounded-private-chat.mjs';
 import {chatSchema} from './chat-schema.mjs';
@@ -159,6 +161,8 @@ export async function businessHttp({request,env,waitUntil},{transport=fetch,cloc
   if(url.pathname.endsWith('/admin')){
    if(actor.role!=='owner')return error(403,'owner_required');
    if(c.type==='checkout_emergency_install')return publicResult(await installCheckoutEmergency({db,actor,env,command:c,now}));
+   if(c.type==='order_presentation_install_status')return publicResult(await orderPresentationInstallStatus({db,actor,env,command:c,now}));
+   if(c.type==='order_presentation_install')return publicResult(await installOrderPresentation({db,actor,env,command:c,now}));
    if(c.type==='community_schema_install')return publicResult(await installCommunitySchema({db,actor,env:communityInstallRuntimeEnv(env),command:c,now}));
    if(c.type==='community_schema_install_status')return publicResult(await communityInstallStatus({db,actor,env:communityInstallRuntimeEnv(env),command:c,now}));
    if(c.type==='variant_topology_reallocation_install')return publicResult(await installReallocationSchema({db,actor,env,command:c,now}));
@@ -176,21 +180,27 @@ export async function businessHttp({request,env,waitUntil},{transport=fetch,cloc
   }
   if(url.pathname.endsWith('/checkout')&&request.headers.get('x-tlm-checkout-binding')!==await hash(BUSINESS_SCOPE+':'+actor.uid))return error(409,'checkout_identity_changed');
   if(url.pathname.endsWith('/receipt')||url.pathname.endsWith('/recover')){
-   if(!exact(c,['id'])||!ID.test(c.id||''))return error(400,'invalid_request');
-   const r=await db.prepare('SELECT r.uid,r.order_json,s.status,o.body AS current_order FROM bo_receipts r JOIN bo_order_state s ON s.id=r.id JOIN bo_orders o ON o.id=r.id WHERE r.id=?').bind(c.id).first();
+   const receiptOnly=url.pathname.endsWith('/receipt');
+   if(!exact(c,['id'])||(!ID.test(c.id||'')&&!(receiptOnly&&shortOrderId(c.id))))return error(400,'invalid_request');
+   // Aliases are lookup presentation only, never a recovery or mutation key.
+   const internalId=ID.test(c.id)?c.id:await resolveOwnedOrderId(db,actor.uid,c.id);
+   if(!internalId)return error(404,'order_not_found');
+   const r=await db.prepare('SELECT r.uid,r.order_json,s.status,o.body AS current_order FROM bo_receipts r JOIN bo_order_state s ON s.id=r.id JOIN bo_orders o ON o.id=r.id WHERE r.id=? AND o.historical=0 AND r.uid=?').bind(internalId,actor.uid).first();
    if(!r||r.uid!==actor.uid)return error(404,'order_not_found');const saved=JSON.parse(r.order_json);
-   if(url.pathname.endsWith('/receipt'))return out(200,{ok:true,receipt:ownedReceipt(saved,r.status,JSON.parse(r.current_order))});
+   if(receiptOnly){const {displayId,trackingNumber}=await readOrderPresentation(db,saved.id);return out(200,{ok:true,receipt:{...ownedReceipt(saved,r.status,JSON.parse(r.current_order)),displayId,trackingNumber}});}
    // A recovered committed receipt can re-drive a still-queued notification;
    // claimed/sent/uncertain events cannot send a duplicate. No checkout replay.
+   // Retry only the optional alias allocator (not checkout) for this owned receipt.
+   const {displayId,trackingNumber}=await ensureOrderPresentation(db,saved.id);
    queueNotify('order',saved.id,{ok:true});
-   return out(200,{ok:true,orderId:saved.id,total:saved.total,status:r.status});
+   return out(200,{ok:true,orderId:saved.id,displayId,trackingNumber,total:saved.total,status:r.status});
   }
   if(!validCommand(c))return error(400,'invalid_request');
   if(url.pathname.endsWith('/quote')){
    const r=await readBoundedQuote(db,actor,c,now),o=r.prepared.order;if(!await releaseActive(db)||!await checkoutEnabled(db))return error(503,'physical_recount_required');
    return out(200,{ok:true,orderId:o.id,total:o.total,subtotal:o.subtotal,deliveryFee:o.deliveryFee,discount:o.discount,pointsUsed:o.pointsUsed,walletUsed:o.walletUsed,paymentState:o.paymentState});
   }
-  const result=await boundedCheckout({db,origin:BUSINESS_ORIGIN,mode:'production-candidate',actor,command:c,now});if(result.orderId===c.id)queueNotify('order',c.id,result);return publicResult(result);
+  const result=await boundedCheckout({db,origin:BUSINESS_ORIGIN,mode:'production-candidate',actor,command:c,now});if(result.ok&&result.orderId===c.id){const {displayId,trackingNumber}=await ensureOrderPresentation(db,c.id);Object.assign(result,{displayId,trackingNumber});queueNotify('order',c.id,result);}return publicResult(result);
  }catch(e){return error(503,'request_unconfirmed');}
 }
 

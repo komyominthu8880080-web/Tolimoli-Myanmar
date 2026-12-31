@@ -333,9 +333,12 @@
           <small class="tlm-field-error" id="tlmErrName" hidden=""></small>
         </div>
         <div class="form-group" style="margin-bottom:6px;">
-          <label>ဖုန်းနံပါတ် (09xxxxxxxx) *</label>
-          <input type="tel" id="custPhone" placeholder="09xxxxxxxxx" required="" style="padding:6px;" value="">
-          <small class="tlm-field-error" id="tlmErrPhone" hidden=""></small>
+          <label for="custPhone">ပင်မဖုန်းနံပါတ် (09xxxxxxxx) *</label>
+          <input type="tel" id="custPhone" placeholder="09xxxxxxxxx" required="" inputmode="tel" autocomplete="tel-national" maxlength="50" aria-describedby="tlmErrPhone" style="padding:6px;" value="">
+          <small class="tlm-field-error" id="tlmErrPhone" role="status" aria-live="polite" hidden=""></small>
+          <label for="custPhone2" style="display:block; margin-top:8px;">အပိုဖုန်းနံပါတ် (ရှိပါကသာ)</label>
+          <input type="tel" id="custPhone2" placeholder="09xxxxxxxxx" inputmode="tel" autocomplete="off" maxlength="50" aria-describedby="tlmErrPhone2" style="padding:6px;" value="">
+          <small class="tlm-field-error" id="tlmErrPhone2" role="status" aria-live="polite" hidden=""></small>
           <div id="tlmCheckoutMemberPanel" style="background: rgba(245, 158, 11, 0.08); border: 1.5px dashed rgba(245, 158, 11, 0.45); border-radius: 8px; padding: 8px 10px; margin-top: 6px; display: none;">
             <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:5px;">
               <span style="font-size:0.74rem; font-weight:700; color:#fde047;"><i class="fas fa-id-card"></i> Member Card / Invite Code</span>

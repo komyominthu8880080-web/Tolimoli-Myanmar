@@ -3,6 +3,10 @@
 // in the persistent journal: only opaque order ID, canonical hash, state.
 const ORIGIN='https://www.tolimolimyanmar.com', JOURNAL='tolimoli-live-checkout-v1', LOCK=JOURNAL;
 const ID=/^ORD-\d{8}-[a-f0-9]{32}$/;
+const TRACK_CANONICAL=/^ORD-\d{8}-[A-Za-z0-9_-]{16,32}$/;
+const TRACK_ALIAS=/^ORD-\d{8}-[0-9]{4,9}$/;
+export const validTrackedOrderId=id=>typeof id==='string'&&(TRACK_CANONICAL.test(id)||TRACK_ALIAS.test(id));
+export const receiptMatchesOrderId=(receipt,id)=>!!receipt&&typeof receipt.orderId==='string'&&TRACK_CANONICAL.test(receipt.orderId)&&validTrackedOrderId(id)&&(TRACK_CANONICAL.test(id)?receipt.orderId===id:TRACK_ALIAS.test(receipt.displayId??'')&&receipt.displayId===id);
 const HEX=/^[a-f0-9]{64}$/;
 const enc=new TextEncoder();
 const hex=b=>Array.from(b,x=>x.toString(16).padStart(2,'0')).join('');
@@ -52,7 +56,7 @@ export function createCheckoutClient({origin=location.origin,storage=localStorag
    throw Error('checkout_unconfirmed_retry_same_id');
   });},
   receipt(){return lock(async()=>{const v=read();if(!v||v.status!=='confirmed')throw Error('previous_order_review_required');await verifyBinding(v);const r=await call('receipt',{id:v.id});if(r.status!==200||r.body.receipt?.orderId!==v.id)throw Error('receipt_unconfirmed');return r.body.receipt;});},
-  receiptById(id){return lock(async()=>{if(!ID.test(id))throw Error('invalid_order_id');const before=await binding();const r=await call('receipt',{id});if(r.status!==200||r.body.receipt?.orderId!==id||await binding()!==before)throw Error('receipt_unconfirmed');return r.body.receipt;});},
+  receiptById(id){return lock(async()=>{if(!validTrackedOrderId(id))throw Error('invalid_order_id');const before=await binding();const r=await call('receipt',{id});if(r.status!==200||!receiptMatchesOrderId(r.body.receipt,id)||await binding()!==before)throw Error('receipt_unconfirmed');return r.body.receipt;});},
   recover(){return lock(async()=>{const v=read();return v&&v.status!=='initializing'?recover(v):null;});},
   // Only after the UI shows the confirmed receipt and the user explicitly
   // chooses new purchase. Pending cannot be cleared by cart changes/reload.

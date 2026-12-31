@@ -1,4 +1,5 @@
 import {isBusReceipt,BUS_DELI_LABEL,BUS_COD_TOTAL_LABEL,BUS_FREIGHT_NOTICE} from './delivery-fallback.mjs';
+import {waybillData,renderWaybillSheet,renderWaybillPages,waybillFilename,waybillCss as printableWaybillCss,displayOrderId,verifiedTrackingNumber} from './waybill-artwork.mjs';
 // Existing admin order modal bridge. No legacy direct mutation, upload, or
 // automatic restock. Durable journal contains only an opaque op id & digest.
 const ORIGIN='https://www.tolimolimyanmar.com',KEY='tlm-admin-order-pending-v1';
@@ -25,7 +26,7 @@ export function recordedOrderVoucher(response,{historical=false}={}){
  const subtotal=exactAlias(o,'subtotal','subTotal'),discount=exactAlias(o,'discount','discountAmount'),deliveryFee=exactAlias(o,'deliveryFee','deliFee');
  if(subtotal===null||discount===null||deliveryFee===null||!money(o.total)||sum!==subtotal||!money(subtotal-discount+deliveryFee)||subtotal-discount+deliveryFee!==o.total)return null;
  let gift=null;if(!historical&&o.focGift!==undefined&&o.focGift!==null){const g=o.focGift;if(!nonempty(g.id)||!money(g.qty)||g.qty<1||typeof g.color!=='string')return null;gift={id:g.id,color:g.color,qty:g.qty};}
- return {historical,id:o.id,date,customer:o.customer,phone:o.phone,address:o.address,township:typeof o.township==='string'?o.township:'',payment:o.payment,paymentState:historical?'မူလငွေဝင် အတည်မပြုရသေး':o.paymentState,status:o.status,reviewedStatus:historical&&nonempty(response.reviewedStatus)?response.reviewedStatus:'',voucherNo:nonempty(o.voucherNo)?o.voucherNo:'',deliveryService:nonempty(o.deliveryService)?o.deliveryService:nonempty(o.deliveryType)?o.deliveryType:'',items,gift,subtotal,discount,deliveryFee,total:o.total,...(!historical&&isBusReceipt(o)?{busFreightAtGate:true}:{})};
+ return {historical,id:o.id,displayId:historical?o.id:displayOrderId(o.id,o.displayId??response.displayId),date,customer:o.customer,phone:o.phone,...(!historical&&typeof o.phone2==='string'&&/^09[0-9]{7,10}$/.test(o.phone2)?{phone2:o.phone2}:{}),address:o.address,township:typeof o.township==='string'?o.township:'',payment:o.payment,paymentState:historical?'မူလငွေဝင် အတည်မပြုရသေး':o.paymentState,status:o.status,reviewedStatus:historical&&nonempty(response.reviewedStatus)?response.reviewedStatus:'',voucherNo:nonempty(o.voucherNo)?o.voucherNo:'',trackingNumber:historical?'':verifiedTrackingNumber(o.trackingNumber??response.trackingNumber),trackingVersion:historical?null:Number.isSafeInteger(o.trackingVersion??response.trackingVersion)?(o.trackingVersion??response.trackingVersion):null,deliveryService:nonempty(o.deliveryService)?o.deliveryService:nonempty(o.deliveryType)?o.deliveryType:'',items,gift,subtotal,discount,deliveryFee,total:o.total,...(!historical&&isBusReceipt(o)?{busFreightAtGate:true}:{})};
 }
 export function orderStatusActions(r){
  const o=r?.order;if(!o)return [];
@@ -42,7 +43,7 @@ export function renderRecordedOrder(doc,parent,value){
  parent.className='tlm-recorded-order-sheet';
  add(parent,'h3',value.historical?'ARCHIVE · မူလအော်ဒါ မှတ်တမ်း':'TOLIMOLI · အော်ဒါမှတ်တမ်း');
  add(parent,'p',value.historical?'သမိုင်းမှတ်တမ်းသာ · ငွေလက်ခံပြေစာ / ကောက်ခံရန် Waybill မဟုတ်ပါ။':'အော်ဒါမှတ်တမ်းသာ · ငွေလက်ခံပြေစာ / Waybill မဟုတ်ပါ။');
- for(const [k,v] of [['Order ID',value.id],['ရက်စွဲ',value.date],['ဝယ်သူ',value.customer],['ဖုန်း',value.phone],['လိပ်စာ',[value.address,value.township].filter(Boolean).join(' · ')],['ပို့ဆောင်ရေး',value.deliveryService||'—'],['မူလဘောင်ချာ / Tracking',value.voucherNo||'—'],['ငွေချေမှု',value.payment],['ငွေအခြေအနေ',value.paymentState],['အော်ဒါအခြေအနေ',value.status],...(value.reviewedStatus?[['ပြန်စစ်အခြေအနေ',value.reviewedStatus]]:[])])add(parent,'p',k+': '+v);
+ for(const [k,v] of [['Order ID',value.displayId??value.id],['ရက်စွဲ',value.date],['ဝယ်သူ',value.customer],['ဖုန်း',value.phone],...(value.phone2?[['အပိုဖုန်း',value.phone2]]:[]),['လိပ်စာ',[value.address,value.township].filter(Boolean).join(' · ')],['ပို့ဆောင်ရေး',value.deliveryService||'—'],['မူလဘောင်ချာ',value.voucherNo||'—'],...(value.trackingNumber?[['Tracking Number',value.trackingNumber]]:[]),['ငွေချေမှု',value.payment],['ငွေအခြေအနေ',value.paymentState],['အော်ဒါအခြေအနေ',value.status],...(value.reviewedStatus?[['ပြန်စစ်အခြေအနေ',value.reviewedStatus]]:[])])add(parent,'p',k+': '+v);
  const table=add(parent,'table'),head=add(table,'tr');for(const t of ['ပစ္စည်း / အရောင် / SKU','Qty','တစ်ခုဈေး','သင့်ငွေ'])add(head,'th',t);
  for(const i of value.items){const row=add(table,'tr');for(const t of [[i.name,i.color,i.sku].filter(Boolean).join(' · '),i.qty,i.price.toLocaleString('en-US'),i.total.toLocaleString('en-US')])add(row,'td',t);}
  if(value.gift)add(parent,'p','Free Gift (မှတ်တမ်း) · '+[value.gift.id,value.gift.color].filter(Boolean).join(' · ')+' × '+value.gift.qty);
@@ -70,7 +71,7 @@ export function installAdminOrderUi({target,doc,storage,locks,getIdToken,transpo
  const write=p=>{const raw=JSON.stringify(p);storage.setItem(KEY,raw);if(storage.getItem(KEY)!==raw)throw Error('operation_journal_unconfirmed');};
  const finish=(p,r)=>{if(!r.ok||r.id!==p.id)throw Error(r.code||'operation_unconfirmed');storage.removeItem(KEY);if(storage.getItem(KEY)!==null)throw Error('operation_journal_unconfirmed');onConfirmed?.(r);return r;};
  async function run(c){return locks.request(KEY,async()=>{const intent=await digest(c);let p=read();if(p){if(p.intent!==intent)throw Error('pending_operation_review_required');const prior=await send({type:'operation_recover',id:p.id});if(prior.ok)return finish(p,prior);if(prior.code!=='operation_not_found')throw Error('operation_recover_unconfirmed');}else{p={id:'OP-'+hex(crypto.getRandomValues(new Uint8Array(16))),intent};write(p);}const result=await send({...c,id:p.id});
- if(c.type==='edit_order_contact'&&!result.ok&&['order_changed','invalid_order_details','historical_order_requires_reconciliation'].includes(result.code)){
+ if(c.type==='edit_order_contact'&&!result.ok&&['order_changed','invalid_order_details','secondary_phone_note_conflict','historical_order_requires_reconciliation'].includes(result.code)){
   // Definitive rejected contact command: check its exact receipt first.
   // Unknown/lost responses keep the original journal for same-ID recovery.
   const prior=await send({type:'operation_recover',id:p.id});if(prior.ok)return finish(p,prior);
@@ -87,23 +88,53 @@ export function installAdminOrderUi({target,doc,storage,locks,getIdToken,transpo
  const clearRecordPreview=()=>{by('tlmRecordedOrderPreview')?.remove();clearPrintedOrderRecord(doc);};
  let waybillPrint=null;
  const clearWaybill=()=>{by('tlmWaybillPreview')?.remove();waybillPrint?.remove();waybillPrint=null;doc.body.classList.remove('tlm-print-waybill-only');};
- const waybillData=r=>{const o=r?.order;if(!o||!['pending','packed','dispatched'].includes(r.orderStatus)||o.returnFinancialReview===true||o.returnComplete===true||!Number.isSafeInteger(o.total)||o.total<0||typeof o.customer!=='string'||!o.customer.trim()||typeof o.phone!=='string'||!o.phone.trim()||typeof o.address!=='string'||!o.address.trim())return null;let collect;if(o.payment==='COD'&&o.paymentState==='collect_on_delivery'&&!(o.codCollected>0))collect=o.total;else if(o.payment!=='COD'&&o.paymentState==='prepaid_verified'&&o.prepaidReceived===o.total)collect=0;else return null;return {id:o.id,name:o.customer,phone:o.phone,address:o.address,township:o.township??'',carrier:o.deliveryService??'',amount:collect};};
- const waybillText=(parent,d)=>{parent.className='tlm-waybill-sheet';append(parent,'h3','TOLIMOLI MYANMAR');append(parent,'p','100% DISCREET');const table=append(parent,'table');for(const [label,v] of [['Name',d.name],['Contact',d.phone],['Address',[d.address,d.township].filter(Boolean).join(' · ')],['Delivery',d.carrier||'—'],['Total',d.amount>0?'COD: '+d.amount.toLocaleString('en-US')+' MMK':'DO NOT COLLECT'],['Product','Discreet Parcel'],['ID',d.id]]){const tr=append(table,'tr');append(tr,'th',label);append(tr,'td',String(v));}};
  const waybillCss=doc.createElement('style');waybillCss.textContent=`
  #tlmRecordedOrderPreview{margin:12px 0;padding:12px;border:1px solid #806543;border-radius:12px;background:#20182c}#tlmRecordedOrderPreview .tlm-recorded-order-sheet{margin:10px 0;padding:8px;background:white;color:black;overflow-wrap:anywhere}#tlmRecordedOrderPreview .tlm-recorded-order-sheet p,#tlmRecordedOrderPreview .tlm-recorded-order-sheet h3{color:black;margin:4px 0}#tlmRecordedOrderPreview .tlm-recorded-order-sheet table{width:100%;border-collapse:collapse}#tlmRecordedOrderPreview .tlm-recorded-order-sheet th,#tlmRecordedOrderPreview .tlm-recorded-order-sheet td{color:black;border:1px solid #222;padding:4px;vertical-align:top}
- #tlmWaybillPreview{margin:12px 0;padding:12px;border:1px solid #806543;border-radius:12px;background:#20182c}#tlmWaybillPreview .tlm-waybill-sheet{max-width:320px;margin:10px auto;background:white;color:black;padding:8px;border:1px solid black;font:14px sans-serif;overflow-wrap:anywhere}
- .tlm-waybill-sheet h3,.tlm-waybill-sheet p{margin:4px 0;text-align:center;color:black}.tlm-waybill-sheet table{width:100%;border-collapse:collapse}.tlm-waybill-sheet th,.tlm-waybill-sheet td{border:1px solid #222;text-align:left;padding:6px;color:#111;background:white;overflow-wrap:anywhere}
- @media screen{#tlmWaybillPrintSheet{display:none!important}}
- @media print{body.tlm-print-waybill-only> :not(#tlmWaybillPrintSheet){display:none!important}body.tlm-print-waybill-only{height:auto!important;overflow:visible!important;background:#fff!important}body.tlm-print-waybill-only #tlmWaybillPrintSheet{display:block!important;width:72mm;margin:0 auto;color:#111;background:#fff;font:11pt sans-serif;page-break-inside:avoid}}
- `;doc.head.append(waybillCss);
+ #tlmWaybillPreview{margin:12px 0;padding:12px;border:1px solid #806543;border-radius:12px;background:#20182c} #tlmWaybillPreview button{margin:4px} #tlmWaybillPreview .tlm-waybill-note{display:flex;align-items:center;gap:7px;font-size:12px} #tlmWaybillPreview .tlm-waybill-note input{width:auto}
+ `+printableWaybillCss;doc.head.append(waybillCss);
  const showWaybillPreview=protectedAction(async()=>{
   const r=detail,d=waybillData(r);if(!d)throw Error('waybill_payment_or_delivery_unconfirmed');clearRecordPreview();clearWaybill();
-  const panel=append(by('adminOrderDetailModal').querySelector('.modal-content'),'section');panel.id='tlmWaybillPreview';append(panel,'h4','Waybill အရင်စစ်မည်');append(panel,'p','အော်ဒါအမှန်နှင့် ငွေကောက်ခံရန် အချက်အလက် ပြန်စစ်ပါ။ သီးသန့်ပစ္စည်းအမည် မဖော်ပြပါ။');waybillText(append(panel,'div'),d);
+  const panel=append(by('adminOrderDetailModal').querySelector('.modal-content'),'section');panel.id='tlmWaybillPreview';append(panel,'h4','Waybill အရင်စစ်မည် · 80mm');append(panel,'p','ငွေကောက်ခံရန် အချက်အလက်ကို ပြန်စစ်ပါ။ ပစ္စည်းအမည်၊ SKU နှင့် ငွေလွှဲပုံ မပါပါ။');
+  let includeRemark=false,prepared=null;const sheet=append(panel,'div'),render=()=>renderWaybillSheet(doc,sheet,d,{includeRemark});render();
+  if(d.remark){const label=append(panel,'label');label.className='tlm-waybill-note';const check=append(label,'input');check.type='checkbox';append(label,'span','ပို့ဆောင်ရေးအတွက် သင့်တော်သော Remark ဖြစ်ကြောင်း စစ်ပြီး Label တွင် ထည့်မည်');check.onchange=()=>{includeRemark=check.checked===true;prepared=null;pngOutputs.replaceChildren();render();};append(panel,'p','Remark: '+d.remark);}
   const close=append(panel,'button','Waybill ပိတ်မည်');close.type='button';close.onclick=clearWaybill;
-  const print=append(panel,'button','Print / PDF');print.type='button';print.onclick=protectedAction(async()=>{if(detail!==r)throw Error('order_changed');const fresh=await send({type:'order_detail_view',orderId:d.id});const fd=waybillData(fresh);if(detail!==r||!fresh.ok||fresh.version!==r.version||!fd||JSON.stringify(fd)!==JSON.stringify(d))throw Error('waybill_changed_refresh_required');if(!await confirm('Waybill အချက်အလက် မှန်ကန်ကြောင်း အတည်ပြုပြီး Print / PDF ဖွင့်မည်လား?'))return;
-   waybillPrint?.remove();waybillPrint=append(doc.body,'section');waybillPrint.id='tlmWaybillPrintSheet';waybillText(waybillPrint,fd);doc.body.classList.add('tlm-print-waybill-only');
-   const sheet=waybillPrint,cleanup=()=>{sheet.remove();if(waybillPrint===sheet){waybillPrint=null;doc.body.classList.remove('tlm-print-waybill-only');}};target.addEventListener('afterprint',cleanup,{once:true});setTimeout(cleanup,120000);try{target.print();}catch(e){cleanup();throw e;}
-  });panel.scrollIntoView({block:'start'});return {ok:true};
+  const freshWaybill=async()=>{
+   if(detail!==r||!panel.isConnected)throw Error('order_changed');const token=await getIdToken();if(!token)throw Error('owner_identity_required');
+   const fresh=await send({type:'order_detail_view',orderId:d.id}),fd=waybillData(fresh);
+   if(detail!==r||!panel.isConnected||await getIdToken()!==token||!fresh.ok||fresh.version!==r.version||!fd||JSON.stringify(fd)!==JSON.stringify(d))throw Error('waybill_changed_refresh_required');
+   return {fd,token};
+  };
+  const print=append(panel,'button','Print / PDF');print.type='button';print.onclick=protectedAction(async()=>{
+   const {fd,token}=await freshWaybill(),remark=includeRemark;
+   if(!await confirm('Waybill အချက်အလက် မှန်ကန်ကြောင်း အတည်ပြုပြီး Print / PDF ဖွင့်မည်လား?'))return {ok:false};
+   if(detail!==r||!panel.isConnected||await getIdToken()!==token||remark!==includeRemark)throw Error('order_changed');
+   waybillPrint?.remove();waybillPrint=append(doc.body,'section');waybillPrint.id='tlmWaybillPrintSheet';renderWaybillSheet(doc,waybillPrint,fd,{includeRemark:remark});doc.body.classList.add('tlm-print-waybill-only');
+   const sheet=waybillPrint;let timer;const cleanup=()=>{clearTimeout(timer);sheet.remove();if(waybillPrint===sheet){waybillPrint=null;doc.body.classList.remove('tlm-print-waybill-only');}};target.addEventListener('afterprint',cleanup,{once:true});timer=setTimeout(cleanup,120000);try{target.print();}catch(e){cleanup();throw e;}return {ok:true};
+  });
+  const png=append(panel,'button','Waybill PNG / Share ပြင်ဆင်မည်');png.type='button';
+  const pngOutputs=append(panel,'div');pngOutputs.id='tlmWaybillPngOutputs';
+  // Generate only from freshly verified order + explicit owner confirmation.
+  // Per-page download and Share re-check current order before any device export.
+  png.onclick=protectedAction(async()=>{
+   if(png.disabled)return {ok:false};png.disabled=true;prepared=null;pngOutputs.replaceChildren();
+   try{
+    const {fd,token}=await freshWaybill(),remark=includeRemark;
+    if(!await confirm('Waybill PNG ဖိုင်တွင် လက်ခံသူ ဖုန်းနှင့် လိပ်စာ ပါပါမည်။ တိကျကြောင်း စစ်ပြီး ကိုယ်ပိုင်စက်သို့ သိမ်းရန် ပြင်ဆင်မည်လား?'))return {ok:false};
+    if(detail!==r||!panel.isConnected||await getIdToken()!==token||remark!==includeRemark)throw Error('order_changed');
+    const pages=await renderWaybillPages(doc,fd,{includeRemark:remark});
+    if(detail!==r||!panel.isConnected||await getIdToken()!==token||remark!==includeRemark)throw Error('order_changed');
+    const entry={pages,remark,token};prepared=entry;
+    append(pngOutputs,'p',pages.length===1?'Waybill PNG အဆင်သင့်။ 80mm roll / 72mm printable width.':'စာမျက်နှာ '+pages.length+' ခု · တစ်ထုပ်တည်း ဖြစ်ပြီး နောက်ဆက်တွဲတွင် COD ထပ်မကောက်ရပါ။');
+    for(const [index,page] of pages.entries()){
+     const name=waybillFilename(fd,index,pages.length),part=pages.length>1?' · '+(index+1)+'/'+pages.length:'';
+     const checked=async()=>{if(prepared!==entry||entry.remark!==includeRemark)throw Error('waybill_changed_refresh_required');const current=await freshWaybill();if(current.token!==entry.token||prepared!==entry||entry.remark!==includeRemark)throw Error('waybill_changed_refresh_required');};
+     const save=append(pngOutputs,'button','Save PNG'+part);save.type='button';save.onclick=protectedAction(async()=>{await checked();const url=target.URL.createObjectURL(page.blob);try{const a=append(doc.body,'a');a.href=url;a.download=name;a.click();a.remove();}finally{setTimeout(()=>target.URL.revokeObjectURL(url),1000);}notice('Waybill PNG Download တောင်းဆိုထားပါသည်။');return {ok:true};});
+     const share=append(pngOutputs,'button','Share PNG'+part);share.type='button';share.onclick=protectedAction(async()=>{await checked();try{const files=[new target.File([page.blob],name,{type:'image/png'})];if(!target.navigator?.share||!target.navigator.canShare?.({files}))throw Error('share_unavailable');await target.navigator.share({files});return {ok:true};}catch(e){if(e?.name!=='AbortError')notice('Share မရပါက Save PNG ပြီး OpenLabel မှ ရွေးပါ။');return {ok:false};}});
+    }
+    return {ok:true};
+   }finally{png.disabled=false;}
+  });
+  panel.scrollIntoView({block:'start'});return {ok:true};
  });
  const showRecordedVoucher=protectedAction(async()=>{
   const r=detail,record=recordedOrderVoucher(r);if(!record)throw Error('recorded_voucher_unconfirmed');clearRecordPreview();clearWaybill();
@@ -128,7 +159,7 @@ export function installAdminOrderUi({target,doc,storage,locks,getIdToken,transpo
  const showDetail=protectedAction(async orderId=>{
   const seq=++renderSeq;clearWaybill();clearRecordPreview();detail=null;returnView=null;const r=await send({type:'order_detail_view',orderId});
   if(seq!==renderSeq)return {ok:false};if(!r.ok||r.order?.id!==orderId)throw Error(r.code||'order_view_unconfirmed');detail=r;const o=r.order;
-  for(const [id,x] of Object.entries({invOrderId:o.id,invDateTime:o.serverVerifiedAt?new Date(o.serverVerifiedAt).toLocaleString():'',invCustName:o.customer,invCustPhone:o.phone,invCustAddress:o.address,invSpecialNoteRow:o.specialNote,invPaymentMethod:o.payment+' — '+o.paymentState,invSubTotal:o.subtotal,invDiscount:o.discount,invDeliName:o.deliveryService,invDeliFee:o.deliveryFee,invGrandTotal:o.total}))txt(id,x);
+  for(const [id,x] of Object.entries({invOrderId:displayOrderId(o.id,o.displayId??r.displayId),invDateTime:o.serverVerifiedAt?new Date(o.serverVerifiedAt).toLocaleString():'',invCustName:o.customer,invCustPhone:[o.phone,o.phone2].filter(nonempty).join(' / '),invCustAddress:o.address,invSpecialNoteRow:o.specialNote,invPaymentMethod:o.payment+' — '+o.paymentState,invSubTotal:o.subtotal,invDiscount:o.discount,invDeliName:o.deliveryService,invDeliFee:o.deliveryFee,invGrandTotal:o.total}))txt(id,x);
   const tbody=by('invItemsBody');tbody.replaceChildren();for(const i of o.items??[]){const row=append(tbody,'tr');append(row,'td',[i.name,i.color,i.sku].filter(nonempty).join(' · ')+' / တစ်ခု '+(money(i.price)?i.price.toLocaleString('en-US')+' Ks':'—'));append(row,'td',money(i.qty)?String(i.qty):'—');append(row,'td',money(i.qty)&&money(i.price)&&money(i.qty*i.price)?(i.qty*i.price).toLocaleString('en-US'):'—');}
   for(const [id,x] of Object.entries({dtlOrderStatusSelect:o.status,dtlBusLine:o.busLineName,dtlStationPhone:o.stationPhone,dtlStationAddress:o.stationAddress,dtlVoucherNo:o.voucherNo,dtlCancelRemark:'',dtlVoucherFile:''}))value(id,x);
   configureStatus(r);
@@ -140,9 +171,10 @@ export function installAdminOrderUi({target,doc,storage,locks,getIdToken,transpo
   if(r.orderStatus==='pending'&&orderStatusActions(r).some(([k])=>k===DISPATCH)){const pack=append(b,'button','ထုပ်ပိုးပြီး အတည်ပြုမည်');pack.type='button';pack.onclick=protectedAction(async()=>{if(detail!==r||!await confirm('အော်ဒါ ထုပ်ပိုးပြီးကြောင်း အတည်ပြုပါသလား?'))return {ok:false};const res=await run({...ready(),type:'pack'});await showDetail(orderId);return res;});}
   const bindPrint=(id,eligible,label,fn)=>{let button=by(id);if(!button){if(!eligible)return;button=append(b,'button',label);button.type='button';}button.disabled=!eligible;button.setAttribute('aria-disabled',String(!eligible));button.onclick=eligible?fn:null;};
   bindPrint('tlmOrderWaybillButton',!!waybillData(r),'Waybill အရင်စစ်မည်',showWaybillPreview);
+  if(by('tlmOrderWaybillPngButton'))bindPrint('tlmOrderWaybillPngButton',!!waybillData(r),'Waybill PNG',showWaybillPreview);
   const voucher=recordedOrderVoucher(r);bindPrint('tlmOrderVoucherButton',!!voucher,'ဘောင်ချာ အရင်စစ်မည်',showRecordedVoucher);
   if(!voucher)append(b,'p','ဘောင်ချာ ထုတ်ရန် မူလအော်ဒါ အချက်အလက် မပြည့်စုံပါ။');
-  append(b,'p','ဘောင်ချာပုံ Upload / PNG သီးခြားချိတ်ဆက်ရန် လိုအပ်ပါသည်။ အတည်ပြုထားသည့် မှတ်တမ်းကို Print / PDF ဖြင့် ထုတ်နိုင်ပါသည်။');
+  append(b,'p','အတည်ပြုထားသည့် ဘောင်ချာကို Print / PDF ဖြင့် ပြန်ထုတ်နိုင်သည်။ Waybill PNG သို့မဟုတ် Share ကို အရင်စစ်ပြီး သုံးပါ။ ပို့ဆောင်ရေးပြေစာ Upload သီးခြား ချိတ်ဆက်ရန် လိုအပ်ပါသည်။');
   if(o.payment!=='COD'&&o.paymentState==='awaiting_verification'){
    append(b,'p','ငွေလွှဲပြေစာ ≠ ငွေဝင်ပြီး။ ငွေဝင်အမှန်ကို စစ်ဆေးပါ။');
    const proofBtn=append(b,'button','သီးသန့်ပြေစာ ကြည့်မည်');proofBtn.type='button';proofBtn.onclick=protectedAction(async()=>{const proof=await send({id:orderId},'payment-proof');if(detail!==r||!proof.ok||!['image/png','image/jpeg','image/webp'].includes(proof.proof?.mime))throw Error('payment_proof_unconfirmed');const im=append(b,'img');im.alt='Private payment proof';im.style.maxWidth='100%';im.src='data:'+proof.proof.mime+';base64,'+proof.proof.data;proofBtn.disabled=true;});
@@ -187,7 +219,7 @@ export function installAdminOrderUi({target,doc,storage,locks,getIdToken,transpo
  };
  const edit=protectedAction(async (id,onlyContact=false)=>{
   editing=null;contactOnly=onlyContact===true;const seq=++renderSeq;clearWaybill();const r=await send({type:'order_detail_view',orderId:id});if(seq!==renderSeq)return {ok:false};if(!r.ok||r.order?.id!==id||!['pending','packed'].includes(r.orderStatus))throw Error('order_edit_unavailable');
-  editing=r;const o=r.order;txt('editOrderSubHeader',o.id);value('editOrderCustName',o.customer);value('editOrderCustPhone',o.phone);value('editOrderCustAddress',o.address);
+  editing=r;const o=r.order;txt('editOrderSubHeader',o.id);value('editOrderCustName',o.customer);value('editOrderCustPhone',o.phone);value('editOrderCustPhone2',o.phone2);value('editOrderCustAddress',o.address);
   txt('editOrderModeHeading',contactOnly?'ဝယ်သူအချက်အလက် ပြင်ဆင်ရန်':'အော်ဒါ အချက်အလက် ပြင်ဆင်ရန်');
   const context=by('editOrderContactContext');if(context){context.hidden=!contactOnly;context.textContent=contactOnly?'အမည်၊ ဖုန်း၊ လိပ်စာသာ ပြင်နိုင်သည်။ မူလမြို့နယ်: '+String(o.township??'—')+' · Deli: '+String(o.deliveryService??'—')+' · ပို့ဆောင်ရေး/ငွေပမာဏ မပြောင်းပါ။ လိပ်စာသည် မူလမြို့နယ်အတွင်းသာ ဖြစ်ရမည်။':'';}
   if(by('editOrderItemSection'))by('editOrderItemSection').hidden=contactOnly;
@@ -201,7 +233,8 @@ export function installAdminOrderUi({target,doc,storage,locks,getIdToken,transpo
   if(seq!==renderSeq)return {ok:false};renderEdit();openModal?.('orderEditModal');return r;
  });
  const saveEdit=protectedAction(async()=>{
-  if(!editing)throw Error('order_view_unconfirmed');const r=editing,details={customer:val('editOrderCustName'),phone:val('editOrderCustPhone'),address:val('editOrderCustAddress')};if(Object.values(details).some(x=>!x||x.length>400))throw Error('invalid_order_details');
+  if(!editing)throw Error('order_view_unconfirmed');const r=editing,details={customer:val('editOrderCustName'),phone:val('editOrderCustPhone'),address:val('editOrderCustAddress')},phone2=val('editOrderCustPhone2');if(!details.customer||details.customer.length>400||!details.address||details.address.length>400||!/^09[0-9]{7,10}$/.test(details.phone)||(phone2&&(!/^09[0-9]{7,10}$/.test(phone2)||phone2===details.phone)))throw Error('invalid_order_details');
+  if(phone2||nonempty(r.order.phone2))details.phone2=phone2;
   if(!itemsDirty&&Object.keys(details).every(k=>details[k]===r.order[k])){notice('ပြင်ဆင်ချက် မရှိပါ။');return {ok:false};}
   if(contactOnly&&itemsDirty)throw Error('invalid_order_details');
   let cmd={type:'edit_order_contact',orderId:r.order.id,expectedVersion:r.version,details};
@@ -218,6 +251,6 @@ export function installAdminOrderUi({target,doc,storage,locks,getIdToken,transpo
  target.openOrderDetailModal=showDetail;target.handleOrderStatusChangePreview=preview;target.submitDetailVoucher=submit;target.openOrderEditModal=edit;target.saveOrderEdits=saveEdit;target.executeAdminBulkStatusUpdate=bulk;
  // No bulk auto restock, unsafe legacy item edits or legacy printer data fallback.
  for(const name of ['changeOrderEditQty','removeOrderEditItem','printOrderWaybill','printThermalInvoice','downloadInvoiceAsPNG','printThermalLabel','downloadOpenLabelPng','exportOpenLabelCsv'])target[name]=()=>{notice('စနစ်သစ်တွင် ဤလုပ်ဆောင်ချက်ကို သီးခြားအတည်ပြုရန် လိုပါသည်။');return {ok:false};};
- const clear=()=>{renderSeq++;clearWaybill();clearRecordPreview();detail=null;returnView=null;editing=null;contactOnly=false;for(const id of ['invOrderId','invDateTime','invCustName','invCustPhone','invCustAddress','invSpecialNoteRow','invPaymentMethod','invSubTotal','invDiscount','invDeliName','invDeliFee','invGrandTotal','invItemsBody','tlmSafeOrderFields','tlmOrderRecordActions','statusChangeNotice','editOrderItemsList']){const el=by(id);if(el)el.replaceChildren();}for(const id of ['dtlBusLine','dtlStationPhone','dtlStationAddress','dtlVoucherNo','dtlCancelRemark','editOrderCustName','editOrderCustPhone','editOrderCustAddress'])value(id,'');};
- return {showDetail,editContact:id=>edit(id,true),showWaybill:protectedAction(async id=>{const r=await showDetail(id);if(!r.ok)return r;return showWaybillPreview();}),preview,submit,recover:protectedAction(recover),clear};
+ const clear=()=>{renderSeq++;clearWaybill();clearRecordPreview();detail=null;returnView=null;editing=null;contactOnly=false;for(const id of ['invOrderId','invDateTime','invCustName','invCustPhone','invCustAddress','invSpecialNoteRow','invPaymentMethod','invSubTotal','invDiscount','invDeliName','invDeliFee','invGrandTotal','invItemsBody','tlmSafeOrderFields','tlmOrderRecordActions','statusChangeNotice','editOrderItemsList']){const el=by(id);if(el)el.replaceChildren();}for(const id of ['dtlBusLine','dtlStationPhone','dtlStationAddress','dtlVoucherNo','dtlCancelRemark','editOrderCustName','editOrderCustPhone','editOrderCustPhone2','editOrderCustAddress'])value(id,'');};
+ return {showDetail,editContact:id=>edit(id,true),showWaybill:protectedAction(async id=>{const r=await showDetail(id);if(!r.ok)return r;return showWaybillPreview();}),showRecordedVoucher:protectedAction(async id=>{const r=await showDetail(id);if(!r.ok)return r;return showRecordedVoucher();}),preview,submit,recover:protectedAction(recover),clear};
 }

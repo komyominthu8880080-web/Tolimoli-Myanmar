@@ -3,8 +3,10 @@ import {historyTarget,reviewHistoryTopology,planHistoryTopology,verifyHistoryTop
 import {generalTarget,reviewGeneralTopology,planGeneralTopology,verifyGeneralTopologyReceipt} from './variant-topology-general.mjs';
 import {reviewVariantTopology,installVariantTopology,planVariantTopology,variantTopologyTarget,verifyVariantTopologyReceipt,variantTopologyErrorCodes} from './variant-topology.mjs';
 import {dashboardSummary} from './dashboard-summary.mjs';
+import {canonicalOrderId,validTrackingNumber,readOrderPresentation,readOrderPresentations,defaultOrderPresentation,orderPresentationSchemaReady,orderPresentationSchemaFenceSQL,orderPresentationSchemaFenceParams,verifyTrackingReceipt} from './order-presentation.mjs';
 import {buildLegacyAction,legacyOrderView} from './bounded-legacy-orders.mjs';
 import {isPrepaidOnly} from './payment-policy.mjs';
+import {readSecondaryPhone,setSecondaryPhone,exposeSecondaryPhone,validSecondaryPhone} from './order-secondary-phone.mjs';
 import {validatedPriceFilters,validatedArticle,validatedArticleCollection,articleFields,validatedBanners,bannerFields,publicStationAddress} from './storefront-read.mjs';
 // Row-scoped Admin writer for the isolated bounded D1 candidate. Only the
 // server constructs the guarded plan; clients never submit plan/SQL fields.
@@ -84,7 +86,16 @@ async function build(db,c,now){
   }
  }
  const type=c.type;
- if(type==='operation_abandon'){
+ if(type==='edit_order_tracking'){
+  require(exact(c,['id','type','orderId','expectedTrackingVersion','trackingNumber','confirm'])&&canonicalOrderId(c.orderId)&&money(c.expectedTrackingVersion)&&c.expectedTrackingVersion<999999999&&validTrackingNumber(c.trackingNumber)&&c.confirm===true,'invalid_tracking_confirmation');
+  require(await orderPresentationSchemaReady(db),'tracking_schema_unconfirmed');
+  const current=await readOrderPresentation(db,c.orderId,{verified:true});
+  require(current.trackingReady===true,'tracking_order_not_available');
+  require(current.trackingVersion===c.expectedTrackingVersion,'tracking_version_changed');
+  require(current.trackingNumber!==c.trackingNumber,'tracking_unchanged');
+  plan.tracking={orderId:c.orderId,expectedVersion:c.expectedTrackingVersion,trackingNumber:c.trackingNumber};
+  Object.assign(result,{orderId:c.orderId,displayId:current.displayId,trackingNumber:c.trackingNumber,trackingVersion:c.expectedTrackingVersion+1,trackingReady:true});
+ }else if(type==='operation_abandon'){
   // Reserve the old request ID with an immutable empty plan. If an old
   // request is still in flight, only one receipt can win; no late mutation.
   require(exact(c,['id','type','confirmAbandon'])&&c.confirmAbandon===true,'invalid_command');result.abandoned=true;
@@ -186,7 +197,7 @@ async function build(db,c,now){
   const variants=c.colors.length?c.colors.map(norm):[''];require(new Set(variants).size===variants.length,'duplicate_variant');
   plan.create.push({id:c.productId,body:{...c.fields,id:c.productId,colors:c.colors.length?variants:[],isHidden:true},variants});result.productId=c.productId;result.metadataVersion=0;
  }else if(type==='edit_order_contact'||type==='edit_plain_cod_items'){
-  require(exact(c,['id','type','orderId','expectedVersion','details',...(type==='edit_plain_cod_items'?['items','expectedTotal']:[])])&&exact(c.details,['customer','phone','address'])&&Object.values(c.details).every(v=>typeof v==='string'&&v.trim()&&v.length<=400),'invalid_order_details');
+  require(exact(c,['id','type','orderId','expectedVersion','details',...(type==='edit_plain_cod_items'?['items','expectedTotal']:[])])&&exact(c.details,['customer','phone','address',...(Object.hasOwn(c.details??{},'phone2')?['phone2']:[])])&&['customer','address'].every(k=>typeof c.details[k]==='string'&&c.details[k].trim()&&c.details[k].length<=400)&&typeof c.details.phone==='string'&&/^09[0-9]{7,10}$/.test(c.details.phone)&&(!Object.hasOwn(c.details,'phone2')||(c.details.phone2===''||validSecondaryPhone(c.details.phone2))),'invalid_order_details');
   const o=await order(c.orderId,c.expectedVersion);
   require(['pending','packed'].includes(o.status),'order_changed');
   if(type==='edit_plain_cod_items'){
@@ -210,7 +221,7 @@ async function build(db,c,now){
    o.newDemand=next;Object.assign(o.body,{items,subTotal:sub,subtotal:sub,total});
    result.total=total;
   }
-  Object.assign(o.body,c.details);delete o.demand;delete o.finance;plan.orders.push(o);Object.assign(result,{orderId:o.id,version:o.version+1,orderStatus:o.status});
+  const {phone2,...contactDetails}=c.details;Object.assign(o.body,contactDetails);if(Object.hasOwn(c.details,'phone2'))setSecondaryPhone(o.body,phone2);require(!readSecondaryPhone(o.body)||readSecondaryPhone(o.body)!==o.body.phone,'invalid_order_details');delete o.demand;delete o.finance;plan.orders.push(o);Object.assign(result,{orderId:o.id,version:o.version+1,orderStatus:o.status});
  }else if(['verify_prepaid_payment','record_prepaid_refund'].includes(type)){
   require(await db.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name='bo_payment_evidence'").first(),'payment_evidence_schema_required');
   require(exact(c,['id','type','orderId','expectedVersion','provider','amount','reference','evidence'])&&money(c.amount)&&c.amount>0&&typeof c.reference==='string'&&/^[A-Za-z0-9_-]{8,100}$/.test(c.reference)&&typeof c.evidence==='string'&&c.evidence.trim()&&c.evidence.length<=400,'invalid_payment_evidence');
@@ -322,6 +333,7 @@ export async function boundedAdmin({db,origin,mode,actor,command:c,now=Date.now(
    if(!exact(c,['type','id'])||!/^OP-[a-f0-9]{32}$/.test(c.id))return no(400,'invalid_command');
    const row=await db.prepare('SELECT uid,intent,result FROM bo_admin_receipts WHERE id=?').bind(c.id).first();
    if(!row||row.uid!==actor.uid)return no(404,'operation_not_found');
+   if(!await verifyTrackingReceipt(db,JSON.parse(row.intent),JSON.parse(row.result)))return no(503,'tracking_receipt_unconfirmed');
    if(!await verifyVariantTopologyReceipt(db,JSON.parse(row.intent),JSON.parse(row.result))||!await verifyGeneralTopologyReceipt(db,JSON.parse(row.intent),JSON.parse(row.result))||!await verifyHistoryTopologyReceipt(db,JSON.parse(row.intent),JSON.parse(row.result))||!await verifyReallocationReceipt(db,JSON.parse(row.intent),JSON.parse(row.result)))return no(503,'variant_topology_receipt_unconfirmed');
    const movements=await db.prepare('SELECT product_id productId,variant_key variantKey,before_qty before,after_qty after,version,reason FROM bo_admin_movements WHERE receipt_id=?').bind(c.id).all();
    return {ok:true,status:200,...JSON.parse(row.result),events:[...movements.results.map(x=>({...x,delta:x.after-x.before})),...await reallocationEvents(db,JSON.parse(row.intent))],replayed:true};
@@ -392,6 +404,7 @@ export async function boundedAdmin({db,origin,mode,actor,command:c,now=Date.now(
   if(c.type==='sales_report_rows'){
    const limit=Object.hasOwn(c,'limit')?c.limit:50;if(!(exact(c,['type','after'])||exact(c,['type','after','limit']))||!(c.after===''||sid(c.after))||!Number.isSafeInteger(limit)||limit<1||limit>100)return no(400,'invalid_cursor');
    const data=(await db.prepare('SELECT o.id,o.body,o.historical,l.state legacyState,s.status activeStatus FROM bo_orders o LEFT JOIN bo_legacy_state l ON l.id=o.id LEFT JOIN bo_order_state s ON s.id=o.id WHERE o.id>? ORDER BY o.id LIMIT ?').bind(c.after,limit+1).all()).results;
+   const presentation=await readOrderPresentations(db,data.slice(0,limit).filter(r=>r.historical===0).map(r=>r.id));
    const rows=data.slice(0,limit).map(r=>{
     const b=JSON.parse(r.body),l=r.legacyState?JSON.parse(r.legacyState):null,total=money(b.total)?b.total:null,historical=r.historical===1;
     const raw=typeof b.status==='string'?b.status.trim():'',returned=/^(Returned|Cancelled|Canceled|ပစ္စည်းငြင်းပယ်\/Cancel \(Returned\))$/i.test(raw),settled=/^(Settled|COD Settled|ငွေစာရင်းရှင်းပြီး \(COD Settled\))$/i.test(raw);
@@ -411,7 +424,7 @@ export async function boundedAdmin({db,origin,mode,actor,command:c,now=Date.now(
      else category='pending';
     }
     if(total===null)category='review';
-    return {orderId:r.id,historical,category,total,received,refunded,activeStatus:historical?null:r.activeStatus,legacyStatus:historical?(l?.status??raw):null,deliveryService:typeof b.deliveryService==='string'?b.deliveryService.slice(0,200):typeof b.deliveryType==='string'?b.deliveryType.slice(0,200):'',paymentState:historical?null:typeof b.paymentState==='string'?b.paymentState.slice(0,80):null,payment:String(b.payment??'').slice(0,80),name:typeof b.customer==='string'?b.customer:'',phone:typeof b.phone==='string'?b.phone:'',itemNames:Array.isArray(b.items)?b.items.slice(0,100).map(x=>String(x?.name??x?.id??'').slice(0,120)):[],township:typeof b.township==='string'?b.township.slice(0,120):'',recordedDeliveryFee:money(b.deliveryFee)&&(!Object.hasOwn(b,'deliFee')||b.deliFee===b.deliveryFee)?b.deliveryFee:!Object.hasOwn(b,'deliveryFee')&&money(b.deliFee)?b.deliFee:null,recordedItemCost:Array.isArray(b.items)&&b.items.length>0&&b.items.length<=100&&b.items.every(x=>obj(x)&&qty(x.qty)&&x.qty>0&&money(x.cost)&&Number.isSafeInteger(x.cost*x.qty))&&Number.isSafeInteger(b.items.reduce((sum,x)=>sum+x.cost*x.qty,0))?b.items.reduce((sum,x)=>sum+x.cost*x.qty,0):null,itemStats:Array.isArray(b.items)?b.items.slice(0,100).filter(x=>obj(x)&&typeof x.name==='string'&&x.name.trim()&&qty(x.qty)&&x.qty>0&&money(x.price)&&Number.isSafeInteger(x.price*x.qty)).map(x=>({name:x.name.slice(0,180),sku:typeof x.sku==='string'?x.sku.slice(0,120):'',id:typeof x.id==='string'?x.id.slice(0,120):'',qty:x.qty,price:x.price})):[],timestamp:[b.serverVerifiedAt,b.timestamp,b.createdAt].find(x=>Number.isSafeInteger(x)&&x>946684800000&&x<4102444800000)??null,date:typeof b.date==='string'?b.date.slice(0,80):typeof b.createdAtFormatted==='string'?b.createdAtFormatted.slice(0,80):''};
+    return {orderId:r.id,...(presentation.get(r.id)??defaultOrderPresentation(r.id)),historical,category,total,received,refunded,activeStatus:historical?null:r.activeStatus,legacyStatus:historical?(l?.status??raw):null,deliveryService:typeof b.deliveryService==='string'?b.deliveryService.slice(0,200):typeof b.deliveryType==='string'?b.deliveryType.slice(0,200):'',paymentState:historical?null:typeof b.paymentState==='string'?b.paymentState.slice(0,80):null,payment:String(b.payment??'').slice(0,80),name:typeof b.customer==='string'?b.customer:'',phone:typeof b.phone==='string'?b.phone:'',...(!historical&&readSecondaryPhone(b)?{phone2:readSecondaryPhone(b)}:{}),itemNames:Array.isArray(b.items)?b.items.slice(0,100).map(x=>String(x?.name??x?.id??'').slice(0,120)):[],township:typeof b.township==='string'?b.township.slice(0,120):'',recordedDeliveryFee:money(b.deliveryFee)&&(!Object.hasOwn(b,'deliFee')||b.deliFee===b.deliveryFee)?b.deliveryFee:!Object.hasOwn(b,'deliveryFee')&&money(b.deliFee)?b.deliFee:null,recordedItemCost:Array.isArray(b.items)&&b.items.length>0&&b.items.length<=100&&b.items.every(x=>obj(x)&&qty(x.qty)&&x.qty>0&&money(x.cost)&&Number.isSafeInteger(x.cost*x.qty))&&Number.isSafeInteger(b.items.reduce((sum,x)=>sum+x.cost*x.qty,0))?b.items.reduce((sum,x)=>sum+x.cost*x.qty,0):null,itemStats:Array.isArray(b.items)?b.items.slice(0,100).filter(x=>obj(x)&&typeof x.name==='string'&&x.name.trim()&&qty(x.qty)&&x.qty>0&&money(x.price)&&Number.isSafeInteger(x.price*x.qty)).map(x=>({name:x.name.slice(0,180),sku:typeof x.sku==='string'?x.sku.slice(0,120):'',id:typeof x.id==='string'?x.id.slice(0,120):'',qty:x.qty,price:x.price})):[],timestamp:[b.serverVerifiedAt,b.timestamp,b.createdAt].find(x=>Number.isSafeInteger(x)&&x>946684800000&&x<4102444800000)??null,date:typeof b.date==='string'?b.date.slice(0,80):typeof b.createdAtFormatted==='string'?b.createdAtFormatted.slice(0,80):''};
    });
    if(!await releaseActive(db))return no(503,'release_not_active');
    return {ok:true,status:200,rows,next:data.length>limit?data[limit-1].id:null};
@@ -450,7 +463,7 @@ export async function boundedAdmin({db,origin,mode,actor,command:c,now=Date.now(
    if(!exact(c,['type','orderId'])||!sid(c.orderId))return no(400,'invalid_order');
    const r=await db.prepare('SELECT o.body,s.version,s.status FROM bo_orders o JOIN bo_order_state s ON o.id=s.id WHERE o.id=? AND o.historical=0').bind(c.orderId).first();
    if(!r)return no(404,'historical_order_requires_reconciliation');
-   return {ok:true,status:200,order:JSON.parse(r.body),version:r.version,orderStatus:r.status};
+   return {ok:true,status:200,order:exposeSecondaryPhone(JSON.parse(r.body)),version:r.version,orderStatus:r.status,...await readOrderPresentation(db,c.orderId)};
   }
   if(c.type==='stock_recount_status'){
    if(!exact(c,['type']))return no(400,'invalid_command');const r=await db.prepare("SELECT (SELECT checkout_enabled FROM bo_stock_opening_mode WHERE singleton=1) AS checkoutEnabled, (SELECT count(*) FROM bo_stock s JOIN bo_documents d ON d.kind='product' AND d.key=s.product_id WHERE coalesce(json_extract(d.body,'$.stockArchived'),0)=0) AS required, (SELECT count(*) FROM bo_stock_recount_confirmed r JOIN bo_stock s ON s.product_id=r.product_id AND s.variant_key=r.variant_key JOIN bo_documents d ON d.kind='product' AND d.key=s.product_id WHERE coalesce(json_extract(d.body,'$.stockArchived'),0)=0) AS counted").first();const emergency=await emergencyCheckoutStatus(db);return {ok:true,status:200,...r,physicalActivated:r?.checkoutEnabled===1,effectiveCheckoutEnabled:emergency.checkoutEnabled===true,emergency};
@@ -507,6 +520,7 @@ export async function boundedAdmin({db,origin,mode,actor,command:c,now=Date.now(
   const intent=canonical(c),prior=async()=>db.prepare('SELECT uid,intent,result FROM bo_admin_receipts WHERE id=?').bind(c.id).first();
   const recover=async row=>{
    if(row.uid!==actor.uid||row.intent!==intent)return no(409,'request_id_reused');
+   if(!await verifyTrackingReceipt(db,JSON.parse(row.intent),JSON.parse(row.result)))return no(503,'tracking_receipt_unconfirmed');
    if(!await verifyVariantTopologyReceipt(db,JSON.parse(row.intent),JSON.parse(row.result))||!await verifyGeneralTopologyReceipt(db,JSON.parse(row.intent),JSON.parse(row.result))||!await verifyHistoryTopologyReceipt(db,JSON.parse(row.intent),JSON.parse(row.result))||!await verifyReallocationReceipt(db,JSON.parse(row.intent),JSON.parse(row.result)))return no(503,'variant_topology_receipt_unconfirmed');
    const movements=await db.prepare('SELECT product_id productId,variant_key variantKey,before_qty before,after_qty after,version,reason FROM bo_admin_movements WHERE receipt_id=?').bind(c.id).all();
    return {ok:true,status:200,...JSON.parse(row.result),events:[...movements.results.map(x=>({...x,delta:x.after-x.before})),...await reallocationEvents(db,JSON.parse(row.intent))],replayed:true};
@@ -515,11 +529,12 @@ export async function boundedAdmin({db,origin,mode,actor,command:c,now=Date.now(
   const {plan,result,approval}=realloc?await planReallocation({db,actor,policy:reallocationVariantPolicy,command:c,now}):historyTopology?await planHistoryTopology({db,actor,policy:historyVariantPolicy,command:c,now}):generalTopology?await planGeneralTopology({db,actor,policy:generalVariantPolicy,command:c,now}):topology?await planVariantTopology({db,actor,policy:variantPolicy,command:c}):await build(db,c,now);
   try{
    const openingOnly=c.type==='count'&&c.openingOnly===true;
-   const receipt=openingOnly?db.prepare("INSERT INTO bo_admin_receipts SELECT ?,?,?,?,?,? WHERE EXISTS(SELECT 1 FROM bo_stock_opening_mode WHERE singleton=1 AND mode='zero_pending' AND checkout_enabled=0) AND NOT EXISTS(SELECT 1 FROM json_each(?,'$.rows') j WHERE json_extract(j.value,'$.expectedConfirmed')<>CASE WHEN EXISTS(SELECT 1 FROM bo_stock_recount_confirmed rc WHERE rc.product_id=json_extract(j.value,'$.productId') AND rc.variant_key=json_extract(j.value,'$.variantKey')) THEN 1 ELSE 0 END)").bind(c.id,actor.uid,intent,JSON.stringify(plan),JSON.stringify(result),now,intent):db.prepare('INSERT INTO bo_admin_receipts VALUES(?,?,?,?,?,?)').bind(c.id,actor.uid,intent,JSON.stringify(plan),JSON.stringify(result),now);
+   const trackingOnly=c.type==='edit_order_tracking';
+   const receipt=trackingOnly?db.prepare('INSERT INTO bo_admin_receipts SELECT ?,?,?,?,?,? WHERE '+orderPresentationSchemaFenceSQL).bind(c.id,actor.uid,intent,JSON.stringify(plan),JSON.stringify(result),now,...orderPresentationSchemaFenceParams):openingOnly?db.prepare("INSERT INTO bo_admin_receipts SELECT ?,?,?,?,?,? WHERE EXISTS(SELECT 1 FROM bo_stock_opening_mode WHERE singleton=1 AND mode='zero_pending' AND checkout_enabled=0) AND NOT EXISTS(SELECT 1 FROM json_each(?,'$.rows') j WHERE json_extract(j.value,'$.expectedConfirmed')<>CASE WHEN EXISTS(SELECT 1 FROM bo_stock_recount_confirmed rc WHERE rc.product_id=json_extract(j.value,'$.productId') AND rc.variant_key=json_extract(j.value,'$.variantKey')) THEN 1 ELSE 0 END)").bind(c.id,actor.uid,intent,JSON.stringify(plan),JSON.stringify(result),now,intent):db.prepare('INSERT INTO bo_admin_receipts VALUES(?,?,?,?,?,?)').bind(c.id,actor.uid,intent,JSON.stringify(plan),JSON.stringify(result),now);
    if(generalTopology||historyTopology||realloc){const r=await db.batch([db.prepare(approval.sql).bind(...approval.params),receipt]);if(!Array.isArray(r)||r.length!==2||r.some(x=>x.success!==true))throw Error('write_unconfirmed');}
-   else {const r=await receipt.run();if(r.success!==true)throw Error('write_unconfirmed');if(openingOnly&&r.meta?.changes===0)return no(409,'stock_changed');}
+   else {const r=await receipt.run();if(r.success!==true)throw Error('write_unconfirmed');if(openingOnly&&r.meta?.changes===0)return no(409,'stock_changed');if(trackingOnly&&r.meta?.changes!==1)return no(409,'tracking_schema_unconfirmed');}
    const stored=await prior();if(!stored)return no(503,'write_not_confirmed_retry_same_key');const saved=await recover(stored);return {...saved,replayed:false};
-  }catch(e){const saved=await prior();if(saved)return recover(saved);const topologyCode=(topology||generalTopology||historyTopology||realloc)&&variantTopologyErrorCodes.find(k=>String(e.message??'').includes(k));if(topologyCode)return no(409,topologyCode);const m=String(e.message??'').match(/\b(stock_changed|catalog_or_finance_changed|order_changed|legacy_order_changed|legacy_review_required|payment_reference_reused|request_id_reused|quote_changed|duplicate_or_missing_sku)\b/);return m?no(409,m[1]):no(503,'write_not_confirmed_retry_same_key');}
+  }catch(e){const saved=await prior();if(saved)return recover(saved);const topologyCode=(topology||generalTopology||historyTopology||realloc)&&variantTopologyErrorCodes.find(k=>String(e.message??'').includes(k));if(topologyCode)return no(409,topologyCode);const m=String(e.message??'').match(/\b(stock_changed|catalog_or_finance_changed|order_changed|legacy_order_changed|legacy_review_required|payment_reference_reused|request_id_reused|quote_changed|duplicate_or_missing_sku|tracking_write_unconfirmed)\b/);return m?no(409,m[1]):no(503,'write_not_confirmed_retry_same_key');}
  }catch(e){const code=String(e?.message??'');return /^[a-z_]{3,70}$/.test(code)?no(409,code):no(503,'admin_not_confirmed');}
 }
 

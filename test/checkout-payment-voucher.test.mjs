@@ -5,7 +5,7 @@ import {createHash} from 'node:crypto';
 import {availablePayment,firstMobilePayment,renderPaymentDetails} from '../client/payment-details-ui.mjs';
 import {installReceiptUi,paymentStateLabel} from '../client/existing-receipt-ui.mjs';
 import {createCheckoutClient} from '../client/checkout-client.mjs';
-import {captureCheckout,installCheckoutButton} from '../client/existing-checkout-ui.mjs';
+import {captureCheckout,captureCheckoutContact,installCheckoutButton} from '../client/existing-checkout-ui.mjs';
 import {validateProof} from '../server/business/payment-proof.mjs';
 import {legacyAccounts,validatedPublicPayments} from '../server/business/public-payment-accounts.mjs';
 import {ownedReceipt} from '../server/business/storefront-read.mjs';
@@ -31,16 +31,16 @@ function docFixture(){
  doc.getElementById=id=>doc.body.querySelectorAll('#'+id)[0];
  const add=(r,t,id)=>{const e=doc.createElement(t);e.id=id;r.append(e);return e;};
  const modal=add(doc.body,'div','tlmReceiptModal');for(const id of ['tlmRcptItems','tlmRcptId','tlmRcptDeli','tlmRcptTotal','tlmRcptDeliLabel','tlmRcptTotalLabel','tlmRcptBusFreightNotice','originalNextOrder'])add(modal,'div',id);
- add(doc.body,'div','paymentQrContainer');for(const id of ['custName','custPhone','custAddress','custSpecialNote','custTownshipInput','slipFileInput','slipTrxIdInput','chkUseMemberWallet','btnSubmitOrder'])add(doc.body,'input',id);
+ add(doc.body,'div','paymentQrContainer');for(const id of ['custName','custPhone','custPhone2','custAddress','custSpecialNote','custTownshipInput','slipFileInput','slipTrxIdInput','chkUseMemberWallet','btnSubmitOrder'])add(doc.body,'input',id);
  return doc;
 }
-const payFixture=Object.fromEntries(['kpay','wave','cbpay','ayapay','uabpay'].map((key,i)=>[key,{title:'TEST '+key,name:'TEST ONLY',account:'0900000000'+i,qr:'/'+(key==='wave'?'wave':key)+'-qr.webp'}]));
-const receiptFixture=()=>({orderId:id,customer:'QA buyer',phone:'09000000000',address:'QA address',payment:'KBZPay',paymentState:'awaiting_verification',status:'pending',subtotal:55000,discount:0,walletUsed:0,deliveryFee:6000,total:61000,currentTotal:61000,items:[{name:'QA fixture',qty:1,color:'Pink',price:55000}]});
+const payFixture=Object.fromEntries(['kpay','wave','cbpay','ayapay','uabpay'].map((key,i)=>[key,{title:'TEST '+key,name:'TEST ONLY',account:'0920000000'+i,qr:'/'+(key==='wave'?'wave':key)+'-qr.webp'}]));
+const receiptFixture=()=>({orderId:id,customer:'QA buyer',phone:'09200000000',address:'QA address',payment:'KBZPay',paymentState:'awaiting_verification',status:'pending',subtotal:55000,discount:0,walletUsed:0,deliveryFee:6000,total:61000,currentTotal:61000,items:[{name:'QA fixture',qty:1,color:'Pink',price:55000}]});
 const tick=()=>new Promise(r=>setTimeout(r,10));
 test('five immutable QR assets still match the existing reviewed server payment policy',async()=>{
  const out=validatedPublicPayments({version:1,accounts:structuredClone(legacyAccounts)});assert.equal(Object.keys(out).length,5);
  for(const [key,a] of Object.entries(out)){assert.equal(availablePayment(out,key),a);const p=await readFile(new URL('..'+a.qr,import.meta.url));assert.equal(createHash('sha256').update(p).digest('hex'),legacyAccounts[key].sha);}
- const changed=structuredClone(legacyAccounts);changed.kpay.account='09000000000';assert.equal(validatedPublicPayments({version:1,accounts:changed}),null);
+ const changed=structuredClone(legacyAccounts);changed.kpay.account='09200000000';assert.equal(validatedPublicPayments({version:1,accounts:changed}),null);
 });
 test('unapproved or absent config cannot show a QR or account; authoritative zero is not guessed',()=>{
  const doc=docFixture(),root=doc.getElementById('paymentQrContainer');
@@ -111,7 +111,7 @@ test('tracked voucher refuses identity switching during lookup',async()=>{
  await assert.rejects(client.receiptById(id),/receipt_unconfirmed/);
 });
 test('proof is accepted only for approved prepaid formats and never changes payment status to paid',async()=>{
- const doc=docFixture(),fill=(id,v)=>doc.getElementById(id).value=v;fill('custName','TEST');fill('custPhone','09000000000');fill('custAddress','TEST only');fill('custTownshipInput','TEST town');
+ const doc=docFixture(),fill=(id,v)=>doc.getElementById(id).value=v;fill('custName','TEST');fill('custPhone','09200000000');fill('custAddress','TEST only');fill('custTownshipInput','TEST town');
  const pay=()=>({origin,doc,display:{grandTotal:61000},cart:[{id:'TEST',color:'Pink',qty:1}],deliveryConfig:{companies:[{name:'TEST carrier',id:'royal'}]},deliveryName:'TEST carrier',selectedPayment:'kpay',taxi:false});
  doc.getElementById('slipFileInput').files=[];assert.equal(captureCheckout(pay()).reason,'payment_proof_adapter_required');
  const content=Uint8Array.of(137,80,78,71,13,10,26,10,0,0,0,0);const file=new File([content],'test.png',{type:'image/png'});doc.getElementById('slipFileInput').files=[file];
@@ -119,7 +119,7 @@ test('proof is accepted only for approved prepaid formats and never changes paym
  const bridge=installCheckoutButton({target:{location:{origin}},doc,client:{submit:async x=>{input=x;return {ok:true,orderId:id,total:61000};}},getState:()=>state,onNotice:()=>{},onReceipt:()=>{}});
  assert.equal((await bridge.submit()).ok,true);const proof=await validateProof(input.pricing.payment,input.proof);assert.equal(proof.size,12);assert.equal(input.pricing.payment,'KBZPay');assert.equal(input.pricing.paymentState,undefined);
  await assert.rejects(validateProof('COD',input.proof),/unexpected_payment_proof/);
- const saved={id,items:[{name:'QA',color:'Pink',qty:1,price:55000}],customer:'QA',phone:'09000000000',address:'QA',township:'QA town',deliveryService:'QA',payment:'KBZPay',paymentState:'awaiting_verification',subtotal:55000,deliveryFee:6000,discount:0,walletUsed:0,pointsUsed:0,total:61000};assert.equal(ownedReceipt(saved,'pending').paymentState,'awaiting_verification');assert.match(paymentStateLabel('awaiting_verification'),/စစ်ဆေးရန်/);
+ const saved={id,items:[{name:'QA',color:'Pink',qty:1,price:55000}],customer:'QA',phone:'09200000000',address:'QA',township:'QA town',deliveryService:'QA',payment:'KBZPay',paymentState:'awaiting_verification',subtotal:55000,deliveryFee:6000,discount:0,walletUsed:0,pointsUsed:0,total:61000};assert.equal(ownedReceipt(saved,'pending').paymentState,'awaiting_verification');assert.match(paymentStateLabel('awaiting_verification'),/စစ်ဆေးရန်/);
 });
 test('actual browser entry HTML, runtime and print-only CSS contain the new actions, recovery before requote and approved policy only',async()=>{
  for(const file of ['../index.html','../original/index.html']){const html=await readFile(new URL(file,import.meta.url),'utf8');for(const action of ['voucher','voucher-share','voucher-print'])assert.ok(html.includes('data-tlm-action="'+action+'"'));assert.ok(html.includes('accept="image/png,image/jpeg,image/webp"'));assert.ok(html.includes('700 KB'));}
@@ -139,4 +139,20 @@ test('bus receipt separates Deli fee and freight on actual modal and generated P
  assert.equal(doc.getElementById('tlmRcptBusFreightNotice').textContent,BUS_FREIGHT_NOTICE);assert.equal(doc.getElementById('tlmRcptBusFreightNotice').hidden,false);
  assert.ok(doc.canvasText.join('').includes(BUS_FREIGHT_NOTICE));assert.ok(doc.canvasText.join('').includes(BUS_DELI_LABEL+': 2,500 Ks'));
  r=receiptFixture();await ui.show(id);await tick();assert.equal(doc.getElementById('tlmRcptBusFreightNotice').hidden,true);assert.equal(doc.getElementById('tlmRcptBusFreightNotice').textContent,'');ui.clear();
+});
+
+test('separate optional checkout phone, exact shared packet and voucher PNG/modal display',async()=>{
+ const doc=docFixture(),fill=(id,value)=>doc.getElementById(id).value=value;
+ fill('custName','TEST');fill('custPhone','09200000000');fill('custAddress','TEST only');fill('custTownshipInput','TEST town');
+ const info={origin,doc,display:{grandTotal:61000},cart:[{id:'TEST',color:'Pink',qty:1}],deliveryConfig:{companies:[{name:'TEST carrier',id:'royal'}]},deliveryName:'TEST carrier',selectedPayment:'cod',taxi:false};
+ assert.equal(captureCheckout(info).ok,true);assert.equal(captureCheckoutContact(doc).contact.phone2,undefined);assert.equal(captureCheckout(info).input.contact.phone2,undefined);
+ fill('custPhone2','   ');assert.equal(captureCheckout(info).input.contact.phone2,undefined);
+ for(const input of ['123','09200000000','09200000001 / 09200000002','09'+'0'.repeat(11)]){
+  fill('custPhone2',input);assert.equal(captureCheckout(info).reason,input==='09200000000'?'duplicate_phone':'secondary_phone_invalid');
+ }
+ fill('custPhone2',' 09200000002 ');const captured=captureCheckout(info).input.contact;assert.deepEqual(captured,captureCheckoutContact(doc).contact);assert.equal(captured.phone,'09200000000');assert.equal(captured.phone2,'09200000002');
+ fill('custPhone','123');assert.equal(captureCheckout(info).reason,'primary_phone_invalid');
+ const target={location:{origin},URL,navigator:{}},ui=installReceiptUi({target,doc,client:{receipt:async()=>({...receiptFixture(),phone2:'09200000002'})}});
+ await ui.show(id);await tick();assert.match(doc.getElementById('tlmRcptItems').allText(),/09200000000.*09200000002/);assert.match(doc.canvasText.join(' '),/09200000000.*09200000002/);
+ ui.clear();assert.doesNotMatch(doc.getElementById('tlmRcptItems').allText(),/09200000002/);
 });

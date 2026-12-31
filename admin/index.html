@@ -1267,7 +1267,7 @@
         <button type="button" class="btn-secondary" style="flex:1; background:#059669; border:none; padding:8px 4px; border-radius:6px; color:#fff; font-size:11px; cursor:pointer;" aria-disabled="true" disabled="" id="tlmOrderVoucherButton">
           <i class="fas fa-print"></i> ဘောင်ချာ Print
         </button>
-        <button type="button" class="btn-secondary" style="flex:0.9; background:#2563eb; border:none; padding:8px 4px; border-radius:6px; color:#fff; font-size:11px; cursor:pointer;" aria-disabled="true" disabled="">
+        <button type="button" class="btn-secondary" style="flex:0.9; background:#2563eb; border:none; padding:8px 4px; border-radius:6px; color:#fff; font-size:11px; cursor:pointer;" aria-disabled="true" disabled="" id="tlmOrderWaybillPngButton">
           <i class="fas fa-image"></i> PNG
         </button>
       </div>
@@ -1359,8 +1359,12 @@
         <input type="text" id="editOrderCustName" maxlength="400" autocomplete="off" required="">
       </div>
       <div class="form-group">
-        <label>ဖုန်းနံပါတ်</label>
-        <input type="tel" id="editOrderCustPhone" maxlength="400" autocomplete="off" required="">
+        <label for="editOrderCustPhone">ပင်မဖုန်းနံပါတ်</label>
+        <input type="tel" id="editOrderCustPhone" maxlength="12" inputmode="tel" autocomplete="off" required="">
+      </div>
+      <div class="form-group">
+        <label for="editOrderCustPhone2">အပိုဖုန်းနံပါတ် (ရှိပါကသာ)</label>
+        <input type="tel" id="editOrderCustPhone2" maxlength="12" inputmode="tel" autocomplete="off">
       </div>
       <div class="form-group">
         <label>ပို့ဆောင်မည့် လိပ်စာအပြည့်အစုံ</label>

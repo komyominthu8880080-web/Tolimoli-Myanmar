@@ -1,11 +1,12 @@
 import {profile} from './profile.mjs';
 import {mountOrderNotificationUi} from '../client/order-notification-ui.mjs';
+import {mountOrderPresentationInstallUi} from '../client/order-presentation-install-ui.mjs';
 import {mountEmergencyCheckoutUi} from '../client/checkout-emergency-ui.mjs';
 import {mountPromotionPreview} from '../client/promotion-wheel-preview.mjs';
 import {communityPanel} from '../client/community-ui.mjs';
 import {installPrivateChatUi} from '../client/existing-chat-ui.mjs';
 import {installProductUi} from '../client/existing-product-ui.mjs';
-import {installHistoryUi} from '../client/existing-history-ui.mjs';
+import {installHistoryUi,shownOrderId} from '../client/existing-history-ui.mjs';
 import {installAdminOrderUi} from '../client/existing-admin-order-ui.mjs';
 import {installProductionStockUi} from '../client/existing-stock-ui.mjs';
 import {mountWorkbookCountUi} from '../client/workbook-count-ui.mjs';
@@ -42,7 +43,11 @@ const ownerStatus=add(panel,'span');ownerStatus.id='originalOwnerStatus';ownerSt
 const ownerActions=add(panel,'span');ownerActions.hidden=true;
 const mainOrderRoot=add(by('ordersTab'),'section');mainOrderRoot.id='activeOriginalOrders';
 const notificationRoot=add(by('ordersTab'),'section');notificationRoot.id='orderNotificationStatus';by('ordersTab').prepend(notificationRoot);
-const notifications=mountOrderNotificationUi({root:notificationRoot,getIdToken,isReady:()=>adminReady&&verifiedOwner&&!!token,confirm:msg=>window.confirm((test?'TEST ONLY · ':'')+msg)});
+let history=null;
+const notifications=mountOrderNotificationUi({root:notificationRoot,getIdToken,isReady:()=>adminReady&&verifiedOwner&&!!token,confirm:msg=>window.confirm((test?'TEST ONLY · ':'')+msg),onRows:(rows,meta)=>history?.updateNotificationRows(rows,meta)});
+const orderPresentationDetails=add(by('ordersTab'),'details');orderPresentationDetails.style.cssText='margin:8px 0;padding:8px;border:1px solid #354259;border-radius:8px;color:#e8ca91';add(orderPresentationDetails,'summary','Order ID / Tracking စနစ်ထိန်းသိမ်းမှု');
+const orderPresentationRoot=add(orderPresentationDetails,'section');
+const orderPresentationInstaller=mountOrderPresentationInstallUi({root:orderPresentationRoot,send:rawCall,getIdentity:()=>token,isReady:()=>!test&&adminReady&&verifiedOwner&&!!token,locks:navigator.locks,confirm:msg=>window.confirm(msg),onNotice:status,onInstalled:async()=>{await history?.load();await notifications.refresh();}});
 const recountBox=add(by('stockTab'),'section');recountBox.id='openingRecountStatus';recountBox.hidden=true;
 const recountText=add(recountBox,'div');const activate=btn(recountBox,'Stock အားလုံး အမှန်ရေတွက်ချက် အတည်ပြုမည်',async()=>{
  if(!adminReady||activate.disabled)return;
@@ -53,7 +58,7 @@ const emergencySection=add(by('stockTab'),'section');emergencySection.id='checko
 const emergencyUi=mountEmergencyCheckoutUi({root:emergencySection,send:rawCall,storage:localStorage,locks:navigator.locks,getIdentity:()=>token,isReady:()=>adminReady&&verifiedOwner&&!!token,onNotice:status,confirm:msg=>window.confirm((test?'TEST ONLY · ':'')+msg)});
 async function refreshRecount(preloaded){const e=epoch,t=token,r=preloaded??await call({type:'stock_recount_status'});if(e!==epoch||t!==token)return;if(r.checkoutEnabled===null||r.checkoutEnabled===undefined){recountBox.hidden=true;activate.disabled=true;return;}if(![0,1].includes(r.checkoutEnabled)||!Number.isSafeInteger(r.counted)||!Number.isSafeInteger(r.required)||r.counted<0||r.required<0||r.counted>r.required)throw Error('recount_unconfirmed');recountBox.hidden=false;recountText.textContent='Stock အမှန်ရေတွက်ပြီး '+r.counted+' / '+r.required+' · '+(r.effectiveCheckoutEnabled===true?'Checkout ON':'Checkout OFF');emergencySection.hidden=false;emergencyUi.update(r.emergency,r.emergencyInstallOffer);activate.hidden=r.checkoutEnabled===1;activate.disabled=r.checkoutEnabled!==0||r.required===0||r.counted!==r.required;}
 for(const id of ['summaryCodPending','summaryCodSettled','summaryCodReturned','summaryStockIn','summaryStockSold','summaryStockDamaged','summaryStockLeft','summaryStockLow','summaryExpiryGood','summaryExpiryWarning','summaryExpiryExpired'])by(id).textContent='—';
-const history=installHistoryUi({target:window,doc:document,getIdToken,onNotice:status,confirmIdentity:msg=>window.confirm((test?'TEST ONLY · ':'')+msg),onNewOrder:id=>admin.showDetail(id),onEditContact:id=>admin.editContact(id),onWaybill:id=>admin.showWaybill(id),onOpenHistorical:()=>tab('ordersTab')});
+history=installHistoryUi({target:window,doc:document,getIdToken,onNotice:status,confirmIdentity:msg=>window.confirm((test?'TEST ONLY · ':'')+msg),onNewOrder:id=>admin.showDetail(id),onEditContact:id=>admin.editContact(id),onWaybill:id=>admin.showWaybill(id),onRecordedVoucher:id=>admin.showRecordedVoucher(id),onOpenHistorical:()=>tab('ordersTab')});
 const admin=installAdminOrderUi({target:window,doc:document,storage:localStorage,locks:navigator.locks,getIdToken,openModal:open,onNotice:status,onConfirmed:()=>refresh().catch(()=>{}),confirm:msg=>window.confirm((test?'TEST ONLY · ':'')+msg)});
 const stock=installProductionStockUi({target:window,doc:document,storage:localStorage,locks:navigator.locks,getIdToken,openModal:open,onNotice:status,onConfirmed:(_events,command)=>refreshStockAfterConfirmation(command)});
 let stockSupplier='ALL',renderStockCurrent=()=>{},applyScopedStock=null,refreshQueue=Promise.resolve(),stockSnapshotPartial=false;
@@ -142,7 +147,7 @@ function presentAdminTable(table){
  const wrap=table.closest('.tlm-deli-list,.tlm-owner-table-scroll');
  if(wrap){wrap.classList.toggle('tlm-record-scroll',true);wrap.classList.toggle('tlm-long-list',records.length>12);}
 }
-const wrapAdminTables=()=>{for(const table of by('adminModal').querySelectorAll('.admin-tab table')){if(!table.closest('.tlm-deli-list,.tlm-owner-table-scroll')){const parent=table.parentElement;if(!parent)continue;const frame=document.createElement('div');frame.className='tlm-owner-table-scroll';frame.tabIndex=0;frame.setAttribute('role','region');frame.setAttribute('aria-label','စာရင်းဇယား — ဘေးတိုက် ရွှေ့ကြည့်နိုင်သည်');table.before(frame);frame.append(table);}presentAdminTable(table);}};
+const wrapAdminTables=()=>{for(const table of by('adminModal').querySelectorAll('.admin-tab table')){if(table.classList.contains('tlm-orders-table'))continue;if(!table.closest('.tlm-deli-list,.tlm-owner-table-scroll')){const parent=table.parentElement;if(!parent)continue;const frame=document.createElement('div');frame.className='tlm-owner-table-scroll';frame.tabIndex=0;frame.setAttribute('role','region');frame.setAttribute('aria-label','စာရင်းဇယား — ဘေးတိုက် ရွှေ့ကြည့်နိုင်သည်');table.before(frame);frame.append(table);}presentAdminTable(table);}};
 const explainDisabled=()=>{for(const b of by('adminModal').querySelectorAll('button[disabled][aria-disabled=true]'))if(!b.title)b.title='စနစ်သစ်နှင့် အတည်ပြုချိတ်ဆက်ပြီးမှ အသုံးပြုနိုင်ပါမည်။';};explainDisabled();
 const tableObserver=new MutationObserver(wrapAdminTables);tableObserver.observe(by('adminModal'),{childList:true,subtree:true});wrapAdminTables();
 // Owner-only design system. Deliberately scoped to the existing admin UI;
@@ -315,7 +320,7 @@ body:has(#adminModal.active,#adminOrderDetailModal.active,#orderEditModal.active
  #adminModal #adminProductTableContainer table.tlm-record-table{min-width:1040px!important}
  #adminModal #adminProductTableContainer table.tlm-record-table td:nth-child(4){min-width:240px}
  #adminModal #adminStockTableContainer table.tlm-record-table{min-width:920px!important}
- #adminModal #adminOrdersContainer table.tlm-record-table{min-width:1030px!important}
+ #adminModal #adminOrdersContainer table.tlm-record-table:not(.tlm-orders-table){min-width:1030px!important}
  #adminModal #adminCustomerContainer table.tlm-record-table{min-width:840px!important}
  #adminModal #verifiedDeliveryDirectory table.tlm-record-table{min-width:850px!important}
  #adminModal .tlm-deli-list table.tlm-record-table td:nth-child(5){white-space:nowrap!important}
@@ -621,7 +626,7 @@ async function refreshFull({initialRecount}={}){
  let breakdown=by('originalFinanceScope');if(!breakdown){breakdown=add(by('ordersTab'),'div');breakdown.id='originalFinanceScope';by('ordersTab').prepend(breakdown);}breakdown.textContent='စနစ်သစ်စာရင်းသာ · မပို့ရသေး '+v.codNotDispatched.toLocaleString()+' Ks · ပို့ဆောင်ရေးမှ ရရန် '+v.codAwaitingCarrier.toLocaleString()+' Ks · Return ငွေစာရင်းပြန်စစ်ရန် '+v.codReview.toLocaleString()+' Ks · စာရင်းဟောင်း '+v.historicalCount+' ခု သီးခြား';
  let movement=by('originalMovementScope');if(!movement){movement=add(by('stockTab'),'div');movement.id='originalMovementScope';by('stockTab').prepend(movement);}movement.textContent='စနစ်သစ်မှတ်တမ်း · အော်ဒါအတွက် ထုတ် '+v.stockIssued+' ခု · ပြန်ရောက်ပစ္စည်းအကောင်း '+v.inspectedReturns+' ခု · ပယ်ဖျက်၍ ပြန်ဖြည့် '+v.cancelledReservations+' ခု';
  mainOrderRoot.replaceChildren();add(mainOrderRoot,'h4',message('အော်ဒါအသစ် ('+orders.rows.length+')'));
- for(const row of orders.rows){const line=add(mainOrderRoot,'div',row.orderId+' · '+row.status+' ');btn(line,'အသေးစိတ်',()=>admin.showDetail(row.orderId));}
+ for(const row of orders.rows){const line=add(mainOrderRoot,'div',shownOrderId(row)+' · '+row.status+' ');btn(line,'အသေးစိတ်',()=>admin.showDetail(row.orderId));}
  const validExpiry=v=>{if(!v)return null;const s=String(v).trim(),iso=/^(\d{4})-(\d\d)-(\d\d)$/.exec(s),dmy=/^(\d{1,2})[\/-](\d{1,2})[\/-](\d{4})$/.exec(s);if(!iso&&!dmy)return null;const y=iso?+iso[1]:+dmy[3],m=iso?+iso[2]:+dmy[2],d=iso?+iso[3]:+dmy[1],t=new Date(Date.UTC(y,m-1,d));return t.getUTCFullYear()===y&&t.getUTCMonth()===m-1&&t.getUTCDate()===d?t.toISOString().slice(0,10):null;};
  const now=new Date(Date.now()+23400000),today=now.toISOString().slice(0,10);now.setUTCMonth(now.getUTCMonth()+6);const sixMonth=now.toISOString().slice(0,10);
  const expClass=r=>{const d=validExpiry(r.expiryDate);return !d?'unknown':d<today?'expired':d<=sixMonth?'expiring_6m':'good';};
@@ -659,7 +664,7 @@ async function refreshFull({initialRecount}={}){
  };
  renderGroupInstall(inventory.communityInstallOffer??null);const [historyOk,recountOk]=await Promise.all([historyTask,recountTask]);if(e!==epoch||t!==token)return;mainOrderRoot.hidden=historyOk;return {historyOk,recountOk};
 }
-function logout(){notifications.clear();emergencySection.hidden=true;emergencyUi.clear();workbookCounts?.clear();renderGroupInstall(null);ownerCommunity.clear();++epoch;++stockPolicyLoading;stockSupplier='ALL';renderStockCurrent=()=>{};applyScopedStock=null;refreshQueue=Promise.resolve();stockStaleProducts.clear();stockSnapshotPartial=false;stockFreshnessNotice('');if(stockPolicySave)stockPolicySave.disabled=true;if(stockMin)stockMin.value='';if(stockMode)stockMode.value='';if(presetRoot)presetRoot.replaceChildren();++logisticsLoading;++discountsLoading;++articleLoading;++bannersLoading;bannerRoot.replaceChildren();logisticsRoot.replaceChildren();discountsRoot.replaceChildren();artRoot.replaceChildren();token=null;adminReady=false;verifiedOwner=false;initialLoadBusy=false;pass.value='';hidePassword();if(dedicated){email.value='';phase('login');}recountBox.hidden=true;recountText.textContent='';activate.disabled=true;history.clear();for(const id of ['codReconciliationBox','stockLedgerBox','adminAuditTrailBox'])by(id)?.replaceChildren();admin?.clear();products.clear();ownerChat.clear();mainOrderRoot.replaceChildren();by('adminStockTableContainer').replaceChildren();if(by('stockOpeningFilterWrap'))by('stockOpeningFilterWrap').hidden=true;if(by('stockOpeningFilter'))by('stockOpeningFilter').value='all';for(const id of ['originalFinanceScope','originalMovementScope','summaryCodPending','summaryCodSettled','summaryCodReturned','summaryStockIn','summaryStockSold','summaryStockDamaged','summaryStockLeft','summaryStockLow']){const e=by(id);if(e)e.textContent='—';}for(const id of ['adminModal','adminOrderDetailModal','orderEditModal','stockAdjustmentModal'])close(id);by('adjProductInfo').textContent='';login.hidden=false;ownerActions.hidden=true;status(message('Owner logged out'));}
+function logout(){orderPresentationInstaller.clear();orderPresentationDetails.open=false;notifications.clear();emergencySection.hidden=true;emergencyUi.clear();workbookCounts?.clear();renderGroupInstall(null);ownerCommunity.clear();++epoch;++stockPolicyLoading;stockSupplier='ALL';renderStockCurrent=()=>{};applyScopedStock=null;refreshQueue=Promise.resolve();stockStaleProducts.clear();stockSnapshotPartial=false;stockFreshnessNotice('');if(stockPolicySave)stockPolicySave.disabled=true;if(stockMin)stockMin.value='';if(stockMode)stockMode.value='';if(presetRoot)presetRoot.replaceChildren();++logisticsLoading;++discountsLoading;++articleLoading;++bannersLoading;bannerRoot.replaceChildren();logisticsRoot.replaceChildren();discountsRoot.replaceChildren();artRoot.replaceChildren();token=null;adminReady=false;verifiedOwner=false;initialLoadBusy=false;pass.value='';hidePassword();if(dedicated){email.value='';phase('login');}recountBox.hidden=true;recountText.textContent='';activate.disabled=true;history.clear();for(const id of ['codReconciliationBox','stockLedgerBox','adminAuditTrailBox'])by(id)?.replaceChildren();admin?.clear();products.clear();ownerChat.clear();mainOrderRoot.replaceChildren();by('adminStockTableContainer').replaceChildren();if(by('stockOpeningFilterWrap'))by('stockOpeningFilterWrap').hidden=true;if(by('stockOpeningFilter'))by('stockOpeningFilter').value='all';for(const id of ['originalFinanceScope','originalMovementScope','summaryCodPending','summaryCodSettled','summaryCodReturned','summaryStockIn','summaryStockSold','summaryStockDamaged','summaryStockLeft','summaryStockLow']){const e=by(id);if(e)e.textContent='—';}for(const id of ['adminModal','adminOrderDetailModal','orderEditModal','stockAdjustmentModal'])close(id);by('adjProductInfo').textContent='';login.hidden=false;ownerActions.hidden=true;status(message('Owner logged out'));}
 async function loadVerifiedDashboard(initialRecount){
  if(initialLoadBusy||!verifiedOwner||!token)return;const e=epoch,t=token;initialLoadBusy=true;
  if(dedicated&&!adminReady){phase('loading');ownerActions.hidden=true;}

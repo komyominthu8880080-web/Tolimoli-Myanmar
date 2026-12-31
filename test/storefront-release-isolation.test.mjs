@@ -107,7 +107,7 @@ test('missing seal falls back to real opening predicate; malformed or missing pr
 
 test('new buyer helper assets use exact canonical GET or HEAD only, with existing release and cache protections',async t=>{
  const f=fixture(t),before=f.snapshot(),apex='https://tolimolimyanmar.com';
- const paths=['/client/buyer-stock.mjs','/client/delivery-directory.mjs','/client/checkout-delivery-ui.mjs','/client/payment-details-ui.mjs','/client/order-notification-ui.mjs','/client/delivery-fallback.mjs'];
+ const paths=['/client/buyer-stock.mjs','/client/delivery-directory.mjs','/client/checkout-delivery-ui.mjs','/client/payment-details-ui.mjs','/client/order-notification-ui.mjs','/client/delivery-fallback.mjs','/client/order-presentation-install-ui.mjs','/client/waybill-artwork.mjs'];
  for(const path of paths){
   for(const method of ['GET','HEAD']){
    assert.equal((await f.call(BUSINESS_ORIGIN,path,method)).status,200);
