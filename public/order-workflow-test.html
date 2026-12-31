@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="my">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'">
+<title>TEST ONLY · Tolimoli Order Workflow</title>
+<link rel="stylesheet" href="./order-workflow-test-assets/style.css">
+</head>
+<body>
+<header class="test-banner"><strong>TEST ONLY · Orders & COD / Waybill / Telegram</strong><p>စမ်းသပ်မှတ်တမ်းများသာ · Production အော်ဒါ၊ ဝယ်သူ၊ Stock၊ COD၊ ငွေစာရင်းနှင့် လုံးဝမချိတ်ထားပါ။ <b>အချက်အလက်အစစ် မထည့်ပါနှင့်။</b></p></header>
+<main id="demo" hidden>
+<section id="ordersTab" class="surface"><div class="bar"><div><h1>Orders &amp; COD</h1><p>Order ID အတို၊ ငွေချေမှု စစ်ထုတ်ခြင်း၊ Tracking၊ Waybill နှင့် ဘောင်ချာကို စမ်းသပ်ကြည့်ပါ။</p></div><button type="button" id="resetDemo">TEST Reset</button></div>
+<label for="adminOrderSearchInput">Order ID (အတို/အရှည်) / ဝယ်သူ / ဖုန်း / Tracking ရှာရန်</label><input id="adminOrderSearchInput" autocomplete="off" placeholder="ORD-20261231-0001 / TEST"><section id="orderNotifyPreview" class="notification-demo" aria-label="Telegram notification simulation"></section><div id="adminOrdersContainer"></div></section>
+<section class="surface"><h2>80mm Waybill နမူနာ</h2><p>အော်ဒါအစစ်မဟုတ်ပါ · Printer မချိတ်ထားပါ။ အောက်က TEST PNG ကို ကိုယ်တိုင် Save ကြည့်နိုင်ပါသည်။</p><div id="waybillExamples" class="waybill-examples"></div></section><section class="surface telegram-preview"><h2>Telegram Order နမူနာ</h2><p>TEST အချက်အလက်သာ · တကယ့် Telegram Chat သို့ မပို့ပါ။</p><pre id="telegramSample" class="telegram-sample" aria-label="Full Telegram message preview">နမူနာပြင်ဆင်နေပါသည်။</pre></section><section class="surface"><h2>စမ်းသပ်မှု မှတ်တမ်း</h2><p>အခြေအနေပြောင်းခြင်း၊ ပြင်ဆင်ခြင်းနှင့် Print သည် စာမျက်နှာတွင်း နမူနာသာဖြစ်သည်။ Refresh / Reset နောက်သို့ မသိမ်းထားပါ။</p><p id="demoNotice" role="status" aria-live="polite"></p><ol id="demoEvents"></ol></section>
+<div id="adminMembersListContainer" hidden></div>
+<section class="modal-overlay" id="adminOrderDetailModal" hidden role="dialog" aria-modal="true" aria-label="TEST order detail">
+ <div class="modal-content"><button class="modal-close" type="button" data-close="adminOrderDetailModal" aria-label="ပိတ်မည်">×</button><h2>TEST · အော်ဒါအသေးစိတ်နှင့် COD</h2>
+ <article id="printableInvoiceCard" class="record"><strong>TEST ONLY · မှတ်တမ်းနမူနာ</strong>
+ <dl><dt>Order ID</dt><dd id="invOrderId"></dd><dt>ရက်စွဲ</dt><dd id="invDateTime"></dd><dt>ဝယ်သူ</dt><dd id="invCustName"></dd><dt>ဖုန်း</dt><dd id="invCustPhone"></dd><dt>လိပ်စာ</dt><dd id="invCustAddress"></dd><dt>မှတ်ချက်</dt><dd id="invSpecialNoteRow"></dd><dt>ငွေချေမှု</dt><dd id="invPaymentMethod"></dd></dl>
+ <table><thead><tr><th>ပစ္စည်း / SKU / အရောင်</th><th>Qty</th><th>သင့်ငွေ</th></tr></thead><tbody id="invItemsBody"></tbody></table>
+ <dl><dt>ပစ္စည်းကျသင့်ငွေ</dt><dd><span id="invSubTotal"></span> Ks</dd><dt>လျှော့ဈေး</dt><dd><span id="invDiscount"></span> Ks</dd><dt>ပို့ခ (<span id="invDeliName"></span>)</dt><dd><span id="invDeliFee"></span> Ks</dd><dt>မှတ်တမ်းတန်ဖိုး</dt><dd><strong id="invGrandTotal"></strong> Ks</dd></dl></article>
+ <div class="buttons"><button type="button" id="tlmOrderWaybillButton" disabled>Waybill အရင်စစ်မည်</button><button type="button" id="tlmOrderVoucherButton" disabled>ဘောင်ချာ အရင်စစ်မည်</button><button type="button" data-tlm-action="owner-order-edit">အော်ဒါ ပြင်ဆင်မည်</button></div>
+ <h3>အော်ဒါအဆင့်နှင့် COD</h3><label for="dtlOrderStatusSelect">အခြေအနေ ပြောင်းရန်</label><select id="dtlOrderStatusSelect"></select>
+ <div id="cancelRemarkBox" style="display:none"><label for="dtlCancelRemark">Cancel မှတ်ချက်</label><input id="dtlCancelRemark" autocomplete="off"></div>
+ <p id="statusChangeNotice" role="status"></p>
+ <h3>ပို့ဆောင်ရေး / Tracking</h3><label for="dtlBusLine">နမူနာဂိတ်အမည်</label><input id="dtlBusLine" autocomplete="off"><label for="dtlStationPhone">နမူနာဂိတ်ဖုန်း</label><input id="dtlStationPhone" autocomplete="off"><label for="dtlStationAddress">နမူနာဂိတ်လိပ်စာ</label><textarea id="dtlStationAddress" rows="2"></textarea><label for="dtlVoucherNo">နမူနာ Tracking နံပါတ်</label><input id="dtlVoucherNo" autocomplete="off">
+ <input id="dtlVoucherFile" type="file" disabled hidden>
+ <button type="button" id="btnSaveDetailVoucher" class="btn-gold" disabled>TEST · အခြေအနေအတည်ပြုမည်</button>
+ </div>
+</section>
+<section class="modal-overlay" id="orderEditModal" hidden role="dialog" aria-modal="true" aria-label="TEST contact correction">
+ <div class="modal-content"><button class="modal-close" type="button" data-close="orderEditModal" aria-label="ပိတ်မည်">×</button><h2 id="editOrderModeHeading">TEST · အော်ဒါ အချက်အလက် ပြင်ဆင်ရန်</h2><p id="editOrderSubHeader"></p><p id="editOrderContactContext" hidden></p>
+ <label for="editOrderCustName">ဝယ်သူအမည် (နမူနာ)</label><input id="editOrderCustName" autocomplete="off">
+ <label for="editOrderCustPhone">ဖုန်းနံပါတ် (နမူနာ)</label><input id="editOrderCustPhone" autocomplete="off">
+ <label for="editOrderCustAddress">လိပ်စာ (နမူနာ)</label><textarea id="editOrderCustAddress" rows="2"></textarea>
+ <div id="editOrderItemSection"><h3>မှာယူထားသော ပစ္စည်းများ</h3><div id="editOrderItemsList"></div><p>မှတ်တမ်းတန်ဖိုး: <b id="editOrderTotalDisp">—</b></p></div>
+ <button class="btn-gold" data-tlm-action="owner-save-edit" type="button">TEST · ပြင်ဆင်ချက် အတည်ပြုမည်</button>
+ </div>
+</section>
+</main>
+<p id="blocked" role="status" hidden>TEST host / route မကိုက်ညီသဖြင့် စမ်းသပ်စာမျက်နှာ ပိတ်ထားပါသည်။</p>
+<script type="module" src="./order-workflow-test-assets/app.mjs"></script>
+</body>
+</html>
