@@ -43,3 +43,21 @@ test('identity changes mid-request or panel becomes stale: no ticket shown; no a
  assert.equal(f.calls.filter(x=>x.action==='prepare').length,1);
  const g=fixture();g.setCurrent(false);await g.ui.pair.onclick();assert.equal(g.calls.length,0);
 });
+test('pairing does not depend on a stale order detail, prepare still does',async()=>{
+ const f=fixture({changed:true});
+ await f.ui.pair.onclick();
+ assert.equal(f.ui.code.textContent,pairCode);
+ assert.equal(f.reads(),0);
+ await f.ui.prepare.onclick();
+ assert.equal(f.ui.link.hidden,true);
+ assert.match(f.ui.status.textContent,/Waybill/);
+ assert.equal(f.calls.filter(c=>c.action==='prepare').length,0);
+});
+test('safe stage-specific diagnostic for available or issue failure; no auth tokens in status',async()=>{
+ for(const action of ['available','issue','prepare']){
+  const f=fixture({failAction:action});await f.ui.prepare.onclick();
+  assert.equal(f.ui.link.hidden,true);
+  assert.doesNotMatch(f.ui.status.textContent,/TEST_ONLY_OWNER|auth_|M810-c{32}/);
+  assert.match(f.ui.status.textContent, action==='available'?/ဝန်ဆောင်မှု/:new RegExp('M810-'+action+'-404'));
+ }
+});

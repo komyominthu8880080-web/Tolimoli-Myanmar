@@ -24,7 +24,12 @@ export function mountM810AdminLink({target=window,doc=document,panel,orderId,fre
  let busy=false,session=null,expiry=0,owner=null,timer=null;
  const clear=()=>{link.hidden=true;link.removeAttribute('href');code.hidden=true;code.textContent='';if(timer!==null){target.clearTimeout(timer);timer=null;}};
  const expireAt=at=>{timer=target.setTimeout(clear,Math.max(0,at-clock()));};
- const call=async(method,headers)=>{const r=await transport(API,{method,headers,redirect:'error',cache:'no-store',credentials:'same-origin'});if(!r.ok)throw Error('M810-'+r.status);return r.json();};
+ const call=async(method,headers)=>{
+  const action=headers['x-m810-action'];let r;
+  try{r=await transport(API,{method,headers,redirect:'error',cache:'no-store',credentials:'same-origin'});}catch{throw Error('M810-network-'+action);}
+  if(!r.ok)throw Error('M810-'+action+'-'+r.status);
+  try{return await r.json();}catch{throw Error('M810-response-'+action);}
+ };
  const active=async t=>panel.isConnected&&isCurrent()&&(await getIdToken())===t;
  const getSession=async t=>{
   if(owner===t&&session&&expiry>clock()+5000)return session;
@@ -36,9 +41,15 @@ export function mountM810AdminLink({target=window,doc=document,panel,orderId,fre
  const run=async action=>{
   if(busy||!panel.isConnected)return;busy=true;prepare.disabled=pair.disabled=true;clear();
   try{
-   const t=await getIdToken();if(!t||!await active(t))return;
+   const t=await getIdToken();if(!t||!await active(t))throw Error('M810-owner');
    if(!await confirm(action==='pair'?'M810 App အတွက် တစ်ကြိမ်သုံး ချိတ်ဆက်ကုဒ် ထုတ်မည်လား?':'Waybill အချက်အလက် စစ်ပြီး M810 App ဆီပို့မည်လား?'))return;
-   if(!await active(t)||(await freshWaybill()).token!==t)throw Error('M810-order-changed');
+   if(!await active(t))throw Error('M810-owner');
+   // Enrollment does not read an order; only the actual print handoff requires
+   // a fresh matching Waybill. Owner and panel checks still apply to both.
+   if(action==='prepare'){
+    let fresh;try{fresh=await freshWaybill();}catch{throw Error('M810-waybill');}
+    if(fresh.token!==t||!await active(t))throw Error('M810-order-changed');
+   }
    const availability=await call('GET',{'x-m810-action':'available'});if(availability.available!==true)throw Error('M810-disabled');
    const token=await getSession(t);
    if(!await active(t))throw Error('M810-order-changed');
@@ -53,7 +64,23 @@ export function mountM810AdminLink({target=window,doc=document,panel,orderId,fre
     const href=standalone?intent:SHOP_ORIGIN+'/m810-print/#'+result.ticket;
     link.href=href;link.hidden=false;status.textContent='M810 App ဖွင့်ပြီး Waybill ကိုစစ်ပါ။ အလိုအလျောက် စာရွက်မထွက်ပါ။';expireAt(Math.min(clock()+240000,expiry));
    }
-  }catch{session=null;owner=null;expiry=0;clear();status.textContent='M810 ချိတ်ဆက်မှု မရသေးပါ။ Owner session၊ စက်ချိတ်ဆက်မှုကို ပြန်စစ်ပါ။ Waybill PNG / Share ကို ဆက်သုံးနိုင်ပါသည်။';}
+  }catch(e){
+   session=null;owner=null;expiry=0;clear();
+   const key=String(e?.message||'');
+   const messages={
+    'M810-owner':'Owner Login ပြန်ဝင်ပါ။',
+    'M810-issue-401':'Owner Login သက်တမ်းကုန် သို့မဟုတ် အတည်မပြုနိုင်ပါ။ ပြန်ဝင်ပါ။',
+    'M810-waybill':'Waybill အချက်အလက် ပြန်စစ်ရန် အော်ဒါကို ပိတ်ပြီး ပြန်ဖွင့်ပါ။',
+    'M810-order-changed':'Owner session သို့မဟုတ် အော်ဒါပြောင်းသွားပါသည်။ ပြန်ဖွင့်ပါ။',
+    'M810-available-404':'M810 ချိတ်ဆက်ဝန်ဆောင်မှု မရရှိသေးပါ။',
+    'M810-disabled':'M810 ချိတ်ဆက်ဝန်ဆောင်မှု မရရှိသေးပါ။',
+    'M810-session':'စက်၏ ရက်စွဲ/အချိန်နှင့် Owner session ကို ပြန်စစ်ပါ။',
+    'M810-pair':'ချိတ်ဆက်ကုဒ် သက်တမ်းကုန် သို့မဟုတ် မမှန်ပါ။ အသစ်ထုတ်ပါ။',
+    'M810-ticket':'Waybill ချိတ်ဆက်လင့်ခ် အတည်မပြုနိုင်ပါ။',
+   };
+   const safe=/^M810-(?:network|response)-(?:available|issue|pair|prepare)$|^M810-(?:available|issue|pair|prepare)-[45][0-9]{2}$/.test(key);
+   status.textContent='M810 ချိတ်ဆက်မှု မရသေးပါ။ '+(messages[key]||(safe?'ချိတ်ဆက်မှုအဆင့် မအောင်မြင်ပါ။ ('+key+')':'Owner session ကို ပြန်စစ်ပါ။'))+' Waybill PNG / Share ကို ဆက်သုံးနိုင်ပါသည်။';
+  }
   finally{busy=false;prepare.disabled=pair.disabled=false;}
  };
  prepare.onclick=()=>run('prepare');pair.onclick=()=>run('pair');
