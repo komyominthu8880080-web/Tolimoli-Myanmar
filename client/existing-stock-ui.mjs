@@ -1,8 +1,9 @@
+import {isAdminOrigin} from './admin-origin.mjs';
 // Candidate production adapter for the original admin stock modal. Never use the old
 // browser products array or derive quantities by uniformly dividing colors.
 const BUSINESS_ORIGIN='https://www.tolimolimyanmar.com';
 export function createProductionStockUi({origin,storage,locks,send,newId,openModal,onConfirmed,onNotice}){
- if(origin!==BUSINESS_ORIGIN||!storage||!locks?.request||typeof send!=='function')return null;
+ if(!isAdminOrigin(origin)||!storage||!locks?.request||typeof send!=='function')return null;
  const key='tlm-live-stock-pending-v1',fail=reason=>({ok:false,reason});
  let view=null,opening=0;
  const pending=()=>{const raw=storage.getItem(key);return raw===null?null:JSON.parse(raw);};
@@ -79,10 +80,10 @@ export function createProductionStockUi({origin,storage,locks,send,newId,openMod
 // Bind the exact existing stock modal entrypoints; legacy direct mutators are
 // never invoked by these replacements. Caller installs after authenticated UI.
 export function installProductionStockUi({target,doc,storage,locks,transport=fetch,getIdToken,openModal,onConfirmed,onNotice}){
- if(target?.location?.origin!==BUSINESS_ORIGIN||!doc||typeof getIdToken!=='function')return null;
+ if(!isAdminOrigin(target?.location?.origin)||!doc||typeof getIdToken!=='function')return null;
  const send=async command=>{const token=await getIdToken();if(!token)return {ok:false,code:'owner_identity_required'};const r=await transport('/api/business/admin',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},body:JSON.stringify(command),cache:'no-store',credentials:'same-origin',redirect:'error'});const body=await r.json();if(await getIdToken()!==token)return {ok:false,code:'owner_changed'};return body;};
  const newId=()=> 'OP-'+Array.from(crypto.getRandomValues(new Uint8Array(16)),b=>b.toString(16).padStart(2,'0')).join('');
- const bridge=createProductionStockUi({origin:BUSINESS_ORIGIN,storage,locks,send,newId,openModal,onConfirmed,onNotice});
+ const bridge=createProductionStockUi({origin:target.location.origin,storage,locks,send,newId,openModal,onConfirmed,onNotice});
  if(!bridge)return null;
  const report=async f=>{const r=await f();if(!r.ok)onNotice?.(r.reason==='pending_stock_recovery_required'?'အရင် Stock သိမ်းဆည်းချက် ပြန်စစ်မည် ခလုတ်နှိပ်ပါ။':r.reason==='stock_changed_refresh_required'?'Stock ပြောင်းထားပါသည်။ ပြန်ဖတ်ပြီး အမှန်ပြင်ပါ။':r.reason==='use_order_return_confirmation'?'Return ကို အော်ဒါမှ အကောင်း/အပျက် ခွဲ၍ အတည်ပြုပါ။':r.reason==='invalid_adjustment'?'အရေအတွက် မှန်ကန်စွာထည့်ပါ။ Stock In/Out/Damage အတွက် အကြောင်းပြချက်လိုပါသည်။':r.reason==='stock_unavailable'?'လက်ကျန်ထက် ကျော်ပြီး ထုတ်၍ မရပါ။':'Stock စာရင်း အတည်မပြုရသေးပါ။ ('+r.reason+')');return r;};
  target.openStockAdjustmentModal=(productId,variantKey,options={})=>report(()=>bridge.openStockAdjustment({productId,variantKey,doc,batch:options.batch===true,suggestedCounts:options.suggestedCounts}));

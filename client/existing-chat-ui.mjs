@@ -1,9 +1,10 @@
+import {SHOP_ORIGIN,ADMIN_ORIGIN} from './admin-origin.mjs';
 // Original customer/admin chat elements, authenticated server reads/writes only.
 // No old Firebase, public media URLs, external notification or stored chat text.
 const ORIGIN='https://www.tolimolimyanmar.com',hex=b=>Array.from(b,x=>x.toString(16).padStart(2,'0')).join('');
 const digest=async s=>hex(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s))));
 export function installPrivateChatUi({target,doc,role,getIdToken,storage,locks,onNotice=()=>{},transport=fetch}){
- if(target.location.origin!==ORIGIN||!storage||!locks?.request||!['owner','shopper'].includes(role))return null;
+ if((target.location.origin!==SHOP_ORIGIN&&!(target.location.origin===ADMIN_ORIGIN&&role==='owner'))||!storage||!locks?.request||!['owner','shopper'].includes(role))return null;
  const owner=role==='owner',by=id=>doc.getElementById(id),area=by(owner?'adminActiveChatMessages':'liveChatMessagesArea'),input=by(owner?'adminChatReplyInput':'liveChatUserInput'),button=by(owner?'btnAdminSendChat':'btnSendChatMsg'),list=owner?by('adminChatSessionsListContainer'):null,bar=owner?by('adminChatReplyBar'):null;
  const add=(p,tag,text)=>{const e=doc.createElement(tag);if(text!==undefined)e.textContent=text;p.append(e);return e;};
  let thread=null,epoch=0,busy=false,urls=[];const file=by(owner?'adminChatMediaFileInput':'chatMediaFileInput');const limits={'image/png':2097152,'image/jpeg':2097152,'image/webp':2097152,'video/mp4':4194304,'video/webm':4194304};const revoke=()=>{for(const u of urls)URL.revokeObjectURL(u);urls=[];};const encode=b=>{let s='';for(let i=0;i<b.length;i+=8192)s+=String.fromCharCode(...b.subarray(i,i+8192));return btoa(s);};

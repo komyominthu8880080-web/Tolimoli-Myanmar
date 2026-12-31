@@ -1,3 +1,4 @@
+import {isAdminOrigin} from './admin-origin.mjs';
 // Owner-only existing product form. Stock is never overwritten by metadata edits.
 // Durable journal stores only an operation ID and intent digest, not private costs.
 const ORIGIN='https://www.tolimolimyanmar.com',KEY='tlm-live-product-pending-v1';
@@ -6,7 +7,7 @@ const digest=async c=>hex(new Uint8Array(await crypto.subtle.digest('SHA-256',ne
 const fields={name:'pName',name_en:'pNameEn',sku:'pSku',price:'pPrice',cost:'pCost',originalPrice:'pOriginalPrice',description:'pDesc',weight:'pWeight',expiryDate:'pExpiryDate',length:'pLength',width:'pWidth',girth:'pGirth',discountReason:'pDiscountReason',youtube:'pYtLink',facebook:'pFbLink',telegram:'pTgLink',tiktok:'pTtLink',isPromo:'pIsPromoCheck',isHidden:'pIsHiddenCheck',isNonCod:'pIsNonCodCheck',videoOrientation:'pVideoOrientation'};
 const list=x=>Array.isArray(x)?x.filter(v=>typeof v==='string'):typeof x==='string'&&x?[x]:[];
 export function installProductUi({target,doc,storage,locks,send,onNotice,onConfirmed,onStock,onStockFilter}){
- if(target.location.origin!==ORIGIN||!storage||!locks?.request)return null;
+ if(!isAdminOrigin(target.location.origin)||!storage||!locks?.request)return null;
  const by=id=>doc.getElementById(id),form=by('productForm'),save=by('btnSubmitProduct');
  let opened=null,epoch=0,ready=false,productRows=[],categoryOptions=[],supplierOptions=[],mode='all',supplierFilter='ALL',stockSupplierFilter='ALL',configured=[],categoryVersion=null,formBusy=false,importEpoch=0,stockProjectionStale=false;
  const add=(p,tag,txt)=>{const e=doc.createElement(tag);if(txt!==undefined)e.textContent=txt;p.append(e);return e;};

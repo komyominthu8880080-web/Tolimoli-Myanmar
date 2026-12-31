@@ -22,7 +22,7 @@ class El{
  querySelectorAll(s){return this.children.flatMap(e=>[...(e.matches(s)?[e]:[]),...e.querySelectorAll(s)]);}
  querySelector(s){return this.querySelectorAll(s)[0]??null;}
 }
-function fixture({ready=true,mode='ok'}={}){
+function fixture({ready=true,mode='ok',origin='https://www.tolimolimyanmar.com'}={}){
  const doc={body:new El('body'),head:new El('head'),createElement:t=>new El(t)};doc.getElementById=id=>doc.body.querySelector('#'+id)??doc.head.querySelector('#'+id);doc.querySelector=s=>doc.body.querySelector(s);doc.querySelectorAll=s=>doc.body.querySelectorAll(s);
  function append(p,tag,id){const x=new El(tag);x.id=id;p.append(x);return x;}
  const tab=append(doc.body,'section','ordersTab'),search=append(tab,'input','adminOrderSearchInput'),orders=append(tab,'div','adminOrdersContainer');append(doc.body,'div','adminMembersListContainer');
@@ -30,7 +30,7 @@ function fixture({ready=true,mode='ok'}={}){
  const commands=[],actions=[],notices=[];const response=(j,status=200)=>Response.json(j,{status});
  const fresh=()=>({...base,trackingNumber,trackingVersion:ready?trackingVersion:null,trackingReady:ready});
  const rows=()=>[fresh(),{...base,orderId:second,displayId:alias2,name:'TEST Customer B',phone:'09000000001',payment:'KBZPay',paymentState:'awaiting_verification',trackingNumber:'',trackingVersion:0,trackingReady:ready},{...base,historical:true,orderId:archived,displayId:'ORD-20261222-1234',paymentState:null,trackingReady:false,trackingVersion:null,name:'TEST Archive C'}];
- const target={location:{origin:'https://www.tolimolimyanmar.com'},addEventListener(){}};
+ const target={location:{origin},addEventListener(){}};
  const ui=installHistoryUi({target,doc,getIdToken:async()=>owner,onNotice:s=>notices.push(s),confirmIdentity:async()=>{confirmHook?.();return approved;},onNewOrder:id=>actions.push(['view',id]),onEditContact:id=>actions.push(['contact',id]),onWaybill:id=>actions.push(['waybill',id]),onRecordedVoucher:id=>actions.push(['voucher',id]),transport:async(url,options)=>{
   assert.equal(url,'/api/business/admin');assert.equal(options.headers.Authorization,'Bearer SYNTHETIC-NON-AUTH');const c=JSON.parse(options.body);commands.push(c);
   if(c.type==='history_orders')return response({ok:true,rows:[{orderId:archived,historicalStatus:'Pending'}],next:null});if(c.type==='history_members')return response({ok:true,rows:[],next:null});if(c.type==='sales_report_rows')return response({ok:true,rows:rows(),next:null});
@@ -87,4 +87,9 @@ test('owner order search finds either primary or secondary contact number; never
  assert.equal(orderSearchMatches(row,'09000000002'),true);
  assert.equal(orderSearchMatches(row,'09000000003'),false);
  assert.equal(shownOrderId(row),alias);assert.equal(hasTracking(row),true);
+});
+
+test('independent Admin origin mounts actual order history, searches, and preserves canonical actions',async()=>{
+ const f=fixture({origin:'https://admin.tolimolimyanmar.com'});assert.equal(await f.ui.load(),true);f.searchFor(alias);assert.match(f.orders.textContent,new RegExp(alias));await f.click('Waybill ပြန်ထုတ်');assert.deepEqual(f.actions,[['waybill',cid]]);
+ const no=fixture({origin:'https://admin.tolimolimyanmar.com.invalid'});assert.equal(no.ui,null);assert.equal(no.commands.length,0);
 });

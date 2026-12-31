@@ -1,3 +1,4 @@
+import {ADMIN_ORIGIN} from '../../client/admin-origin.mjs';
 import {installReallocationSchema,reallocationInstallOffer} from './reallocation-topology-install.mjs';
 import {reallocationPolicy} from './variant-stock-reallocation.mjs';
 import {installHistoryTopologySchema,historyInstallOffer} from './history-topology-install.mjs';
@@ -40,7 +41,7 @@ export const boundarySchema=[
  "CREATE TABLE bo_guest_sessions(token_hash TEXT PRIMARY KEY,uid TEXT NOT NULL UNIQUE,expires INTEGER NOT NULL,revoked INTEGER NOT NULL CHECK(revoked IN(0,1)))",...memberEnrollmentSchema,...zeroStockSchema,...chatSchema,...chatMediaSchema,...notificationSchema
 ];
 function config(env){return env.APP_ENV==='production'&&env.BUSINESS_RELEASE_SCOPE===BUSINESS_SCOPE&&env.FIREBASE_AUTH_PROJECT===PROJECT&&UID.test(env.BUSINESS_OWNER_UID||'')&&KEY.test(env.FIREBASE_WEB_API_KEY||'')&&env.TLM_BUSINESS_DB?.prepare&&env.TLM_BUSINESS_DB?.batch;}
-function sameOrigin(r){return r.headers.get('origin')===BUSINESS_ORIGIN&&(!r.headers.has('sec-fetch-site')||r.headers.get('sec-fetch-site')==='same-origin');}
+function sameOrigin(r,origin=BUSINESS_ORIGIN){return r.headers.get('origin')===origin&&(!r.headers.has('sec-fetch-site')||r.headers.get('sec-fetch-site')==='same-origin');}
 function guestCookie(r){const entries=(r.headers.get('cookie')||'').split(';').map(x=>x.trim()).filter(x=>x.startsWith(COOKIE+'='));return entries.length===1&&GUEST.test(entries[0].slice(COOKIE.length+1))?entries[0].slice(COOKIE.length+1):null;}
 const cookie=(token,seconds)=>COOKIE+'='+token+'; Path=/; Secure; HttpOnly; SameSite=Strict; Max-Age='+seconds;
 async function guestActor(request,db,now){const token=guestCookie(request);if(!token)return null;const r=await db.prepare('SELECT uid,expires,revoked FROM bo_guest_sessions WHERE token_hash=?').bind(await hash(token)).first();return r&&r.expires>now&&r.revoked===0&&/^guest_[a-f0-9]{32}$/.test(r.uid)?{scope:BUSINESS_SCOPE,role:'shopper',identityVerified:true,uid:r.uid}:null;}
@@ -86,7 +87,12 @@ const validCommand=x=>(exact(x,['id','cart','pricing','contact','expectedTotal']
 const publicResult=r=>r.ok?out(r.status,r):error(r.status,typeof r.code==='string'&&/^[a-z_]{3,70}$/.test(r.code)?r.code:'request_unconfirmed');
 export async function businessHttp({request,env,waitUntil},{transport=fetch,clock=Date.now}={}){
  const url=new URL(request.url),db=env.TLM_BUSINESS_DB,now=clock();
- if(url.origin!==BUSINESS_ORIGIN||url.search||request.method!=='POST'||!sameOrigin(request)||!config(env))return error(404,'unavailable');
+ const adminOnly=url.origin===ADMIN_ORIGIN;
+ if((url.origin!==BUSINESS_ORIGIN&&!adminOnly)||url.search||request.method!=='POST'||!sameOrigin(request,url.origin)||!config(env))return error(404,'unavailable');
+ // Strictly isolate admin-side requests from shopper routes. No CORS,
+ // guest fallback, or network rewrite. The existing Firebase owner proof
+ // is still checked against the same production owner UID.
+ if(adminOnly&&(!['/api/business/admin','/api/business/notifications','/api/business/chat','/api/business/chat-media','/api/business/community','/api/business/payment-proof','/api/business/member'].includes(url.pathname)||!request.headers.has('authorization')))return error(404,'unavailable');
  // Notification attempts never hold up, fail or replay a committed business operation.
  const queueNotify=(kind,id,result)=>{if(telegramAutoDispatchEnabled(env,kind)&&typeof waitUntil==='function'&&result?.ok&&id){try{waitUntil(dispatchCommittedNotification({db,kind,id,env,transport,now}).catch(()=>{}));}catch{}}};
  const allowed=['/api/business/guest','/api/business/identity','/api/business/quote','/api/business/checkout','/api/business/recover','/api/business/admin','/api/business/payment-proof','/api/business/catalog','/api/business/receipt','/api/business/policy','/api/business/member','/api/business/chat','/api/business/chat-media','/api/business/notifications','/api/business/news','/api/business/browse','/api/business/delivery-info','/api/business/community','/api/business/google-config'];
@@ -135,6 +141,7 @@ export async function businessHttp({request,env,waitUntil},{transport=fetch,cloc
   // An invalid/expired Bearer cannot silently downgrade to a guest.
   const actor=request.headers.has('authorization')?await firebaseActor(request,env,db,transport,now):await guestActor(request,db,now);
   if(!actor)return error(401,'identity_required');
+  if(adminOnly&&actor.role!=='owner')return error(403,'owner_required');
   // New self-registered shoppers must prove email ownership before private messaging.
   // Existing owner-verified member bindings and owner access remain unchanged.
   if(['/api/business/chat','/api/business/chat-media'].includes(url.pathname)&&actor.role==='shopper'&&!actor.uid.startsWith('guest_')&&!actor.memberOwnershipVerified&&!actor.emailVerified)return error(403,'email_verification_required');

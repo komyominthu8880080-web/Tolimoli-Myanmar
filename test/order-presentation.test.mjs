@@ -157,3 +157,32 @@ test('owner installer UI does not install on mount/status/cancel; explicit fresh
  changed=false;await status.onclick();await install.onclick();assert.deepEqual(calls.filter(c=>c.type==='order_presentation_install'),[{type:'order_presentation_install',approvalDigest:offer.approvalDigest,confirmInstall:true}]);assert.equal(wasInstalled,true);assert.equal(install.hidden,true);assert.match(elems[1].textContent,/အဆင်သင့်/);
  ui.clear();identity=null;await status.onclick();assert.equal(install.hidden,true);assert.equal(calls.filter(c=>c.type==='order_presentation_install').length,1);
 });
+
+test('separate Admin host uses same actual owner-auth boundary, blocks customer routes, cross-site, guest, staff and arbitrary host',async t=>{
+ const {f,cookie}=await setup(t,true);
+ const {adminOriginEntry}=await import('../server/business/admin-origin-entry.mjs');
+ const {ADMIN_ORIGIN}=await import('../client/admin-origin.mjs');
+ const {onRequest}=await import('../functions/_middleware.js');
+ const transport=async(u,r)=>{assert.equal(new URL(u).origin,'https://identitytoolkit.googleapis.com');const c=JSON.parse(Buffer.from(JSON.parse(r.body).idToken.split('.')[1],'base64url'));return Response.json({users:[{localId:c.sub,emailVerified:true}]})};
+ const call=(path,command={},sub=owner,origin=ADMIN_ORIGIN,site='same-origin')=>adminOriginEntry({request:new Request(ADMIN_ORIGIN+path,{method:'POST',headers:{origin,'sec-fetch-site':site,'content-type':'application/json',...(sub?{authorization:f.bearer(sub)}:{cookie})},body:JSON.stringify(command)}),env:f.env},{transport,clock:()=>now});
+ const snapshot=core(f);
+ const ok=await call('/api/business/admin',{type:'dashboard_summary'});assert.equal(ok.status,200,await ok.clone().text());
+ for(const sub of [null,'synthetic-shopper'])assert.ok([401,403,404].includes((await call('/api/business/admin',{type:'dashboard_summary'},sub)).status));
+ for(const route of ['checkout','guest','quote','catalog','policy','receipt','recover','google-config','identity','browse','news'])assert.equal((await call('/api/business/'+route,{})).status,404,route);
+ assert.equal((await call('/api/business/admin',{type:'dashboard_summary'},owner,BUSINESS_ORIGIN,'same-site')).status,404);
+ assert.equal((await call('/api/business/admin',{type:'dashboard_summary'},owner,ADMIN_ORIGIN,'cross-site')).status,404);
+ assert.equal((await call('/api/business/admin?x=1',{type:'dashboard_summary'})).status,404);
+ assert.equal((await call('/api/business/notifications',{type:'order_status'},'synthetic-shopper')).status,403);
+ const read=await call('/api/business/admin',{type:'inventory_view'});assert.equal(read.status,200);
+ assert.equal(core(f),snapshot);
+ let served=0;
+ const asset=(host,path,env=f.env)=>onRequest({request:new Request(host+path),env,next(){served++;return new Response('TEST STATIC ASSET')}});
+ assert.equal((await asset(ADMIN_ORIGIN,'/')).headers.get('location'),ADMIN_ORIGIN+'/admin/');
+ for(const path of ['/admin/','/admin/manifest.webmanifest','/admin/sw.js','/client/admin-origin.mjs','/original/admin-runtime.mjs','/client/existing-admin-order-ui.mjs'])assert.equal((await asset(ADMIN_ORIGIN,path)).status,200,path);
+ const before=served;
+ for(const path of ['/index.html','/original/','/original/index.html','/original/runtime.mjs','/client/checkout-client.mjs','/manifest.json','/sw.js','/api/m810-daily'])assert.equal((await asset(ADMIN_ORIGIN,path)).status,404,path);
+ assert.equal((await asset('https://admin.tolimolimyanmar.com.evil.invalid','/admin/')).status,404);
+ assert.notEqual((await asset(ADMIN_ORIGIN,'/admin/',{...f.env,BUSINESS_UI_READY:'0'})).status,200);
+ assert.equal(served,before);
+ assert.equal((await asset(BUSINESS_ORIGIN,'/')).status,200);
+});

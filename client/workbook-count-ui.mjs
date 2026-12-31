@@ -1,3 +1,4 @@
+import {isAdminOrigin} from './admin-origin.mjs';
 // Owner-only physical count import. File contents stay local until existing
 // versioned count commands are explicitly approved. No product/color creation.
 const ORIGIN='https://www.tolimolimyanmar.com';
@@ -65,7 +66,7 @@ export async function runWorkbookJournal(j,{send,persist,onProgress=()=>{},isRea
 }
 
 export function mountWorkbookCountUi({target,doc,root,storage,locks,send,isReady,onStale,onVerified}){
- if(target?.location?.origin!==ORIGIN||!root||!storage||!locks?.request)return null;
+ if(!isAdminOrigin(target?.location?.origin)||!root||!storage||!locks?.request)return null;
  const add=(p,tag,label)=>{const e=doc.createElement(tag);if(label!==undefined)e.textContent=label;p.append(e);return e;};
  const panel=add(root,'details');panel.id='tlmWorkbookCount';root.prepend(panel);panel.style.cssText='border:1px solid #d8b77c;border-radius:12px;padding:12px;margin:12px 0';
  add(panel,'summary','Stock ဖိုင် အစုလိုက်ရေတွက် သိမ်းရန်');

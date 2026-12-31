@@ -1,3 +1,4 @@
+import {isAdminOrigin} from './admin-origin.mjs';
 // Read-only owner history mounted into the original Orders and Members panels.
 // No legacy Firebase, no mutation handlers, no persisted customer data.
 import {recordedOrderVoucher,printRecordedOrder,clearPrintedOrderRecord} from './existing-admin-order-ui.mjs';
@@ -89,7 +90,7 @@ export const ordersLayoutCss=`
 `;
 
 export function installHistoryUi({target,doc,getIdToken,transport=fetch,onNotice=()=>{},confirmIdentity=()=>false,onNewOrder,onEditContact,onWaybill,onRecordedVoucher,onOpenHistorical}){
- if(target?.location?.origin!==ORIGIN||typeof getIdToken!=='function')return null;
+ if(!isAdminOrigin(target?.location?.origin)||typeof getIdToken!=='function')return null;
  const orders=doc.getElementById('adminOrdersContainer'),members=doc.getElementById('adminMembersListContainer'),search=doc.getElementById('adminOrderSearchInput');
  if(!orders||!members||!search)return null;
  if(doc.head&&!doc.getElementById('tlmOrdersLayoutStyles')){const style=doc.createElement('style');style.id='tlmOrdersLayoutStyles';style.textContent=ordersLayoutCss;doc.head.append(style);}

@@ -71,3 +71,25 @@ test('real Chromium Android-size entry: manifest, scoped service worker, install
  await page.evaluate(()=>window.dispatchEvent(new Event('appinstalled')));assert.equal(await page.locator('#tlmAdminInstall').isHidden(),true);
  await context.close();
 });
+
+test('independent Admin origin has distinct manifest identity and cannot be captured by installed customer root scope',async()=>{
+ const {ADMIN_ORIGIN,SHOP_ORIGIN,isAdminOrigin}=await import('../client/admin-origin.mjs');
+ const admin=JSON.parse(await read('admin/manifest.webmanifest')),customer=JSON.parse(await read('manifest.json'));
+ const identity=(o,m)=>new URL(m.id,o).href,scope=(o,m)=>new URL(m.scope,o),launch=(o,m)=>new URL(m.start_url,o);
+ const contains=(s,l)=>s.origin===l.origin&&l.pathname.startsWith(s.pathname);
+ assert.notEqual(identity(ADMIN_ORIGIN,admin),identity(SHOP_ORIGIN,customer));
+ assert.equal(contains(scope(SHOP_ORIGIN,customer),launch(ADMIN_ORIGIN,admin)),false);
+ assert.equal(contains(scope(ADMIN_ORIGIN,admin),launch(SHOP_ORIGIN,customer)),false);
+ assert.equal(contains(scope(SHOP_ORIGIN,customer),launch(SHOP_ORIGIN,admin)),true,'reproduce old nested scope');
+ assert.equal(contains(scope(ADMIN_ORIGIN,admin),launch(ADMIN_ORIGIN,admin)),true);
+ for(const icon of admin.icons)assert.equal(new URL(icon.src,ADMIN_ORIGIN).origin,ADMIN_ORIGIN);
+ assert.equal(isAdminOrigin('https://admin.tolimolimyanmar.com.evil.invalid'),false);
+ const nodes=Object.fromEntries(['tlmAdminInstall','tlmAdminInstallButton','tlmAdminInstallHelp','tlmAdminInstallStatus'].map(x=>[x,{addEventListener(name,fn){this[name]=fn;}}]));
+ const listeners=new Map(),calls=[];let prompted=0;
+ const target={matchMedia:()=>({matches:false,addEventListener(){}}),addEventListener:(k,v)=>listeners.set(k,v)};
+ vm.runInNewContext(String(await read('admin/install.mjs')),{window:target,document:{getElementById:k=>nodes[k]},location:{origin:ADMIN_ORIGIN,pathname:'/admin/'},navigator:{serviceWorker:{register:async(script,options)=>{calls.push({script,scope:options.scope});}}}});
+ assert.equal(nodes.tlmAdminInstall.hidden,false);assert.deepEqual(calls,[{script:'/admin/sw.js',scope:'/admin/'}].map(x=>JSON.parse(JSON.stringify(x))));
+ const prompt={preventDefault(){},prompt:async()=>{prompted++;},userChoice:Promise.resolve({outcome:'accepted'})};
+ listeners.get('beforeinstallprompt')(prompt);await nodes.tlmAdminInstallButton.click();
+ assert.equal(prompted,1);assert.equal(nodes.tlmAdminInstall.hidden,true);
+});

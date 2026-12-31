@@ -1,3 +1,4 @@
+import {isAdminOrigin} from './admin-origin.mjs';
 import {isBusReceipt,BUS_DELI_LABEL,BUS_COD_TOTAL_LABEL,BUS_FREIGHT_NOTICE} from './delivery-fallback.mjs';
 import {waybillData,renderWaybillSheet,renderWaybillPages,waybillFilename,waybillCss as printableWaybillCss,displayOrderId,verifiedTrackingNumber} from './waybill-artwork.mjs';
 // Existing admin order modal bridge. No legacy direct mutation, upload, or
@@ -60,7 +61,7 @@ export function printRecordedOrder(doc,target,value){
 }
 
 export function installAdminOrderUi({target,doc,storage,locks,getIdToken,transport=fetch,openModal,onNotice,onConfirmed,confirm=()=>false}){
- if(target?.location?.origin!==ORIGIN||!doc||!storage||!locks?.request||typeof getIdToken!=='function')return null;
+ if(!isAdminOrigin(target?.location?.origin)||!doc||!storage||!locks?.request||typeof getIdToken!=='function')return null;
  const by=id=>doc.getElementById(id),val=id=>String(by(id)?.value??'').trim();
  const txt=(id,x)=>{if(by(id))by(id).textContent=String(x??'');};
  const value=(id,x)=>{if(by(id))by(id).value=String(x??'');};
