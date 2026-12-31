@@ -1,3 +1,4 @@
+import {isBusReceipt,BUS_DELI_LABEL,BUS_COD_TOTAL_LABEL,BUS_FREIGHT_NOTICE} from './delivery-fallback.mjs';
 // Reuse the existing voucher modal from the server-confirmed order receipt.
 // The journal contains only opaque order ID / hash / state; voucher PII is
 // kept in memory until close or identity change, and released to the device
@@ -14,7 +15,7 @@ export function installReceiptUi({target,doc,client,clipboard=target.navigator?.
  const clearFile=()=>{prepared=null;if(objectUrl){target.URL.revokeObjectURL(objectUrl);objectUrl=null;}};
  const eligible=()=>current&&by('tlmReceiptModal')?.classList.contains('open');
  const filename=r=>'Tolimoli-'+r.orderId+'.png';
- const lines=r=>['TOLIMOLI MYANMAR','Order: '+r.orderId,r.customer,r.phone,r.address,r.township,r.payment+' / '+paymentStateLabel(r.paymentState),r.busGate,...r.items.map(i=>i.name+' '+i.color+' × '+i.qty+' — '+fmt(i.price*i.qty)),'Subtotal: '+fmt(r.subtotal),'Discount: '+fmt(r.discount),'Wallet: '+fmt(r.walletUsed),'Delivery: '+fmt(r.deliveryFee),'Original total: '+fmt(r.total),r.status?'Current order status: '+r.status:'',Number.isSafeInteger(r.currentTotal)&&r.currentTotal!==r.total?'Current total: '+fmt(r.currentTotal):''].filter(Boolean);
+ const lines=r=>['TOLIMOLI MYANMAR','Order: '+r.orderId,r.customer,r.phone,r.address,r.township,r.payment+' / '+paymentStateLabel(r.paymentState),r.busGate,...r.items.map(i=>i.name+' '+i.color+' × '+i.qty+' — '+fmt(i.price*i.qty)),'Subtotal: '+fmt(r.subtotal),'Discount: '+fmt(r.discount),'Wallet: '+fmt(r.walletUsed),(isBusReceipt(r)?BUS_DELI_LABEL:'Delivery')+': '+fmt(r.deliveryFee),(isBusReceipt(r)?BUS_COD_TOTAL_LABEL+' (မူလအော်ဒါ)':'Original total')+': '+fmt(r.total),...(isBusReceipt(r)?[BUS_FREIGHT_NOTICE]:[]),r.status?'Current order status: '+r.status:'',Number.isSafeInteger(r.currentTotal)&&r.currentTotal!==r.total?'Current total: '+fmt(r.currentTotal):''].filter(Boolean);
  async function fileFor(r,seq){
   await doc.fonts?.ready;if(seq!==generation||current!==r)throw Error('receipt_closed');
   const canvas=doc.createElement('canvas'),ctx=canvas.getContext('2d');if(!ctx)throw Error('voucher_unavailable');
@@ -38,6 +39,7 @@ export function installReceiptUi({target,doc,client,clipboard=target.navigator?.
   for(const item of r.items){const row=add(items,'div','','tlm-rcpt-row');add(row,'span',item.name+' '+item.color+' × '+item.qty);add(row,'b',fmt(item.price*item.qty));}
   for(const [k,v] of [['Subtotal',r.subtotal],['Discount',r.discount],['Wallet',r.walletUsed]]){const row=add(items,'div','','tlm-rcpt-row');add(row,'span',k);add(row,'b',fmt(v));}
   by('tlmRcptId').textContent=r.orderId;by('tlmRcptDeli').textContent=fmt(r.deliveryFee);by('tlmRcptTotal').textContent=fmt(r.total);
+  const bus=isBusReceipt(r);if(by('tlmRcptDeliLabel'))by('tlmRcptDeliLabel').textContent=bus?BUS_DELI_LABEL:'ပို့ဆောင်ခ';if(by('tlmRcptTotalLabel'))by('tlmRcptTotalLabel').textContent=bus?BUS_COD_TOTAL_LABEL:'စုစုပေါင်းငွေ';if(by('tlmRcptBusFreightNotice')){by('tlmRcptBusFreightNotice').hidden=!bus;by('tlmRcptBusFreightNotice').textContent=bus?BUS_FREIGHT_NOTICE:'';}
   if(by('originalNextOrder'))by('originalNextOrder').hidden=!allowNext;
   current=r;modal.classList.add('open');
   prepared=fileFor(r,seq).then(blob=>{if(seq!==generation||current!==r)return null;objectUrl=target.URL.createObjectURL(blob);if(autoDownload&&download(r))note('ဘောင်ချာ Download စတင်တောင်းဆိုထားပါသည်။ မသိမ်းဖြစ်ပါက Save Voucher ကို နှိပ်ပါ။');return blob;}).catch(()=>{if(seq===generation)note('ဘောင်ချာပုံ မပြင်ဆင်ရသေးပါ။ Print သို့မဟုတ် ပြန်ဖွင့်၍ သိမ်းနိုင်ပါသည်။');return null;});
@@ -51,6 +53,6 @@ export function installReceiptUi({target,doc,client,clipboard=target.navigator?.
  };
  target.tlmPrintReceipt=()=>{if(!eligible()||typeof target.print!=='function')return false;doc.body.classList.add('tlm-print-voucher');try{target.print();return true;}catch{note('Print မရသေးပါ။ Save Voucher မှတစ်ဆင့် ပြန်စမ်းပါ။');return false;}finally{doc.body.classList.remove('tlm-print-voucher');}};
  target.tlmShowOrderReceipt=()=>{note('အတည်ပြုအော်ဒါပြေစာကိုသာ ပြသနိုင်ပါသည်။');return false;};
- function clear(){++generation;current=null;clearFile();doc.body.classList.remove('tlm-print-voucher');by('tlmReceiptModal')?.classList.remove('open');by('tlmRcptItems')?.replaceChildren();for(const id of ['tlmRcptId','tlmRcptDeli','tlmRcptTotal'])if(by(id))by(id).textContent='';}
+ function clear(){++generation;current=null;clearFile();if(by('tlmRcptBusFreightNotice')){by('tlmRcptBusFreightNotice').hidden=true;by('tlmRcptBusFreightNotice').textContent='';}doc.body.classList.remove('tlm-print-voucher');by('tlmReceiptModal')?.classList.remove('open');by('tlmRcptItems')?.replaceChildren();for(const id of ['tlmRcptId','tlmRcptDeli','tlmRcptTotal'])if(by(id))by(id).textContent='';}
  return {show,clear};
 }

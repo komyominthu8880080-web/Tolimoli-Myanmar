@@ -1,6 +1,7 @@
 import {mountCheckoutDelivery,renderCheckoutEstimate,renderConfirmedDeliveryQuote} from './delivery-checkout.mjs';
 import {renderPaymentDetails,firstMobilePayment} from './payment-copy.mjs';
 import {mountOrderNotificationUi} from './order-notification-ui.mjs';
+import {isBusCarrier} from './delivery-fallback.mjs';
 import {installReceiptUi} from './existing-receipt-ui.mjs';
 const host='https://tolimoli-business-rehearsal-20261223.pages.dev';
 if(location.origin!==host||!['/checkout-recovery-test','/checkout-recovery-test.html'].includes(location.pathname)||location.search)throw Error('TEST ONLY');
@@ -28,7 +29,7 @@ function choose(id){payment=id;by('testSlip').checked=false;paymentView();}
 function continueToPayment(){
  if(!selection){notice('မြို့နယ် အရင်ရွေးပါ');return;}
  step=2;quote={subtotal:55000,discount:0,deliveryFee:selection.town.fee,total:55000+selection.town.fee};
- renderConfirmedDeliveryQuote({doc:document,quote,...selection,step});
+ renderConfirmedDeliveryQuote({doc:document,quote,...selection,step,payment});
  show('deliveryStep',false);show('paymentStep',true);txt('stepTitle','ငွေပေးချေမှု');by('stage1').classList.remove('active');by('stage2').classList.add('active');
  txt('continueButton','TEST · အော်ဒါ တင်မည်');by('continueButton').onclick=submit;
  choose(selection.town.cod?'cod':'kpay');notice('နမူနာ ကျသင့်ငွေကို အတည်ပြုထားသည်။ ငွေအစစ် မလွှဲပါနှင့်။');
@@ -43,7 +44,7 @@ async function openVoucher(autoDownload=false){if(!saved)return;show('tlmReceipt
 async function submit(){
  if(!quote||!selection)return;
  if(payment!=='cod'&&!by('testSlip').checked){notice('TEST · နမူနာ Slip အရင်ထည့်ပါ');return;}
- if(!saved){saved={orderId:'ORD-20261231-TESTONLY0000000001',customer:'TEST CUSTOMER',phone:'TEST PHONE',address:'TEST ADDRESS',township:selection.town.name,payment:payment==='cod'?'COD':payments[payment].title,paymentState:payment==='cod'?'collect_on_delivery':'awaiting_verification',status:'pending',items:[{name:'TEST Product',qty:1,color:'TEST',price:55000}],subtotal:55000,discount:0,walletUsed:0,deliveryFee:quote.deliveryFee,total:quote.total};status='queued';sendCount=0;}
+ if(!saved){saved={orderId:'ORD-20261231-TESTONLY0000000001',customer:'TEST CUSTOMER',phone:'TEST PHONE',address:'TEST ADDRESS',township:selection.town.name,busGate:isBusCarrier(selection.carrier)?'TEST · ဆိုင်မှ ကားဂိတ်ရွေးမည်':'',payment:payment==='cod'?'COD':payments[payment].title,paymentState:payment==='cod'?'collect_on_delivery':'awaiting_verification',status:'pending',items:[{name:'TEST Product',qty:1,color:'TEST',price:55000}],subtotal:55000,discount:0,walletUsed:0,deliveryFee:quote.deliveryFee,total:quote.total};status='queued';sendCount=0;}
  txt('receiptStatus','TEST · အော်ဒါ တစ်ခုတည်း သိမ်းထားသည်');show('checkout',false);updateNotify();await openVoucher(true);
 }
 const notificationUi=mountOrderNotificationUi({root:by('orderNotificationControls'),getIdToken:async()=> 'TEST_OWNER_FIXTURE_ONLY',isReady:()=>true,confirm:()=>true,fetcher:async(uri,opts)=>{

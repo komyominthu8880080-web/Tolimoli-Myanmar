@@ -37,4 +37,10 @@ export function unknownTownDelivery(companies,value){
  if(!f)return null;
  return {carrier:f.carrier,town:{name:value.normalize('NFC').trim(),fee:f.fee,cod:false,fallback:true}};
 }
-export const UNLISTED_TOWN_NOTICE='လူကြီးမင်း၏မြို့နယ်သည် အိမ်အရောက်ငွေချေစာရင်းတွင် မပါဝင်သဖြင့် ကားဂိတ်မှတစ်ဆင့် ကြိုတင်ငွေလွှဲစနစ်ဖြင့်သာ မှာယူနိုင်ပါသည်။ ဂိတ်ရောက်တန်ဆာခ သီးခြားရှိပါက ဂိတ်တွင် ရှင်းပေးရပါမည်။';
+export const BUS_DELI_LABEL='ကားဂိတ်အထိ Deli ခ';
+export const BUS_TOTAL_LABEL='ဆိုင်သို့ ယခုငွေလွှဲရမည့် စုစုပေါင်း';
+export const BUS_COD_TOTAL_LABEL='ဆိုင်သို့ ကျသင့်ငွေ စုစုပေါင်း';
+export const BUS_FREIGHT_NOTICE='ကားတန်ဆာခ မပါဝင်သေးပါ။ ပစ္စည်းထုတ်ယူချိန်တွင် သက်ဆိုင်ရာကားဂိတ်၌ ကားတန်ဆာခကို သီးသန့်ပေးချေရပါမည်။';
+export const UNLISTED_TOWN_NOTICE='လူကြီးမင်း၏မြို့နယ်သည် အိမ်အရောက်ငွေချေစာရင်းတွင် မပါဝင်သဖြင့် ကားဂိတ်မှတစ်ဆင့် ကြိုတင်ငွေလွှဲစနစ်ဖြင့်သာ မှာယူနိုင်ပါသည်။';
+// Receipts use recorded delivery evidence only (not user-entered address).
+export const isBusReceipt=r=>typeof r?.busGate==='string'&&r.busGate.trim().length>0;
