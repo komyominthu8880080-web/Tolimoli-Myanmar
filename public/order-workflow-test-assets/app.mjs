@@ -1,6 +1,6 @@
 import {installAdminOrderUi} from './existing-admin-order-ui.mjs';
 import {installHistoryUi} from './existing-history-ui.mjs';
-import {allowedDemoLocation,createFixture,TOKEN,ID1} from './fixture.mjs';
+import {allowedDemoLocation,createFixture,TOKEN,ID1,ID2} from './fixture.mjs';
 import {mountOrderNotificationUi} from './order-notification-ui.mjs';
 import {waybillData,renderWaybillSheet,renderWaybillPages,waybillFilename,waybillCss} from './waybill-artwork.mjs';
 import {fullOrderNotification} from './order-notification-format.mjs';
@@ -18,7 +18,7 @@ if(!allowedDemoLocation(location)){by('blocked').hidden=false;}else{
  const example=data.snapshot()[0];
  by('telegramSample').textContent=fullOrderNotification({canonicalId:example.order.id,displayId:example.displayId,atMs:example.order.serverVerifiedAt,order:example.order});
  const style=document.createElement('style');style.textContent=waybillCss;document.head.append(style);
- for(const prepaid of [false,true]){const sample=structuredClone(example);if(prepaid){sample.order.payment='KBZPay';sample.order.paymentState='prepaid_verified';sample.order.prepaidReceived=sample.order.total;sample.order.deliveryService='TEST Gate Deli';sample.order.busGate='TEST ကားဂိတ်';}
+ for(const prepaid of [false,true]){const sample=structuredClone(example);if(prepaid){sample.order.id=ID2;sample.order.displayId=sample.displayId='ORD-20261231-0002';sample.order.payment='KBZPay';sample.order.paymentState='prepaid_verified';sample.order.prepaidReceived=sample.order.total;sample.order.deliveryService='TEST Gate Deli';sample.order.busGate='TEST ကားဂိတ်';}
   const d=waybillData(sample),panel=document.createElement('section');panel.className='waybill-example';const h=document.createElement('h3');h.textContent=prepaid?'TEST · Prepaid / DO NOT COLLECT':'TEST · COD';panel.append(h);if(!d){panel.append('TEST နမူနာ အတည်မပြုနိုင်ပါ။');by('waybillExamples').append(panel);continue;}
   const paper=document.createElement('div');renderWaybillSheet(document,paper,d,{includeRemark:true});panel.append(paper);const b=document.createElement('button');b.textContent='TEST PNG သိမ်းမည်';b.type='button';b.onclick=async()=>{try{const pages=await renderWaybillPages(document,d,{includeRemark:true});for(const [index,page] of pages.entries()){const link=document.createElement('a'),url=URL.createObjectURL(page.blob);link.href=url;link.download='TEST-'+waybillFilename(d,index,pages.length);document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);}notice('TEST PNG ဖိုင်ကို ဆောင်ရွက်ပြီးပါသည်။ Production မချိတ်ပါ။');}catch{notice('PNG မထုတ်နိုင်သေးပါ။ Browser ပေါ်မှာ ပြန်စစ်ပါ။');}};panel.append(b);by('waybillExamples').append(panel);
  }

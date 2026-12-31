@@ -20,13 +20,13 @@ export function waybillData(response){
  else if(['KBZPay','WavePay','CB Pay','AYA Pay','UAB Pay','Banking'].includes(o.payment)&&o.paymentState==='prepaid_verified'&&o.prepaidReceived===o.total)collect=0;else return null;
  // Printable order note is opt-in after the owner reviews it. Generic product
  // contents remain "Discreet Parcel"; no SKU, purchased product, slip or proof.
- return {id,displayId:displayOrderId(id,o.displayId??response.displayId),name,phone,address,township:clean(o.township,150),carrier:clean(o.deliveryService,200),amount:collect,gate:clean(o.busGateDetails??o.busGate,400),tracking:verifiedTrackingNumber(o.trackingNumber??response.trackingNumber)||clean(o.voucherNo,120),trackingVersion:Number.isSafeInteger(o.trackingVersion??response.trackingVersion)?(o.trackingVersion??response.trackingVersion):null,remark:clean(o.specialNote,400),busFreightAtGate:isBusReceipt(o)};
+ return {id,displayId:displayOrderId(id,o.displayId??response.displayId),name,phone,address,township:clean(o.township,150),carrier:clean(o.deliveryService,200),amount:collect,gate:clean(o.busGateDetails??o.busGate,400),tracking:verifiedTrackingNumber(o.trackingNumber??response.trackingNumber),reference:clean(o.voucherNo,120),trackingVersion:Number.isSafeInteger(o.trackingVersion??response.trackingVersion)?(o.trackingVersion??response.trackingVersion):null,remark:clean(o.specialNote,400),busFreightAtGate:isBusReceipt(o)};
 }
 const fmt=n=>n.toLocaleString('en-US')+' MMK';
 export function collectionText(d){return d.amount>0?'COD: '+fmt(d.amount):'DO NOT COLLECT';}
 export function waybillRows(d,{includeRemark=false}={}){
  const address=[d.address,d.township].filter(Boolean).join(' · ');
- return [['Name',d.name],['Contact',d.phone],['Address',address],...(d.carrier?[['Delivery',d.carrier]]:[]),...(d.gate?[['Gate',d.gate]]:[]),...(d.tracking?[['Tracking',d.tracking]]:[]),['Product','Discreet Parcel'],['Remark',includeRemark&&d.remark?d.remark:'—']];
+ return [['Name',d.name],['Contact',d.phone],['Address',address],...(d.carrier?[['Delivery',d.carrier]]:[]),...(d.gate?[['Gate',d.gate]]:[]),...(d.tracking?[['Tracking',d.tracking]]:[]),...(d.reference&&d.reference!==d.tracking?[['Waybill ref',d.reference]]:[]),['Product','Discreet Parcel'],['Remark',includeRemark&&d.remark?d.remark:'—']];
 }
 const gateNotice='ကားတန်ဆာခသည် ဆိုင်အော်ဒါငွေတွင် မပါပါ။ ဂိတ်တွင် သီးသန့်ပေးချေရန်။';
 export function renderWaybillSheet(doc,parent,d,options={}){
