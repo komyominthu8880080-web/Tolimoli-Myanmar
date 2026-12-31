@@ -23,3 +23,16 @@
 .tlm-shop-lux .shop-cart-copy .shop-cod-badge{width:fit-content}
 .tlm-shop-lux #payMethod_cod.shop-cod-disabled{cursor:not-allowed;border-style:dashed!important}
 @media(max-width:480px){.tlm-shop-lux .shop-card-cod-ribbon{top:5px;right:5px;padding:4px 7px;font-size:11px}.tlm-shop-lux .shop-card-badges .shop-stock,.tlm-shop-lux .shop-cod-badge{padding:4px 6px;font-size:11px!important}.tlm-shop-lux .shop-card-meta{gap:3px!important}.tlm-shop-lux .shop-card-prepay{font-size:11px}.tlm-shop-lux #detailStock{font-size:13px!important}}
+/* A calm vertical hierarchy on narrow and wide cards. Long SKUs never force
+   the stock chip to wrap beside them; all purchase actions align at the bottom. */
+.tlm-shop-lux #productGrid .product-card{display:flex;flex-direction:column}
+.tlm-shop-lux #productGrid .product-card .card-body{display:flex;flex:1;flex-direction:column}
+.tlm-shop-lux #productGrid .product-card .shop-card-meta{display:flex!important;flex-direction:column;align-items:flex-start!important;gap:5px!important;min-height:57px}
+.tlm-shop-lux #productGrid .product-card .shop-card-meta .shop-sku{max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tlm-shop-lux #productGrid .product-card .shop-card-badges{width:100%}
+.tlm-shop-lux #productGrid .product-card .product-title{flex:1;align-content:center}
+.tlm-shop-lux #productGrid .product-card .tlm-card-buy{display:grid!important;grid-template-columns:minmax(0,1fr) 46px;gap:7px!important;margin-top:auto!important}
+.tlm-shop-lux #productGrid .product-card .tlm-card-buy .shop-price{grid-column:1/-1;width:100%;white-space:normal;display:flex;gap:7px;align-items:baseline;flex-wrap:wrap}
+.tlm-shop-lux #productGrid .product-card .tlm-card-buy .tlm-price-pill{white-space:nowrap;font-size:clamp(15px,1.6vw,21px)!important;font-weight:800}
+.tlm-shop-lux #productGrid .product-card .tlm-card-buy :is(.shop-view,.tlm-card-cart){width:100%;min-width:0;margin:0}
+@media(max-width:480px){.tlm-shop-lux #productGrid .product-card .shop-card-meta{min-height:52px}.tlm-shop-lux #productGrid .product-card .tlm-card-buy{grid-template-columns:minmax(0,1fr) 38px}.tlm-shop-lux #productGrid .product-card .tlm-card-buy .tlm-price-pill{font-size:15px!important}}
