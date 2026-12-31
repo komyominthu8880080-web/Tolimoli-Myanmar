@@ -1,7 +1,8 @@
 // Candidate for the actual productGrid/search/sort and catalog card layout.
 // No raw HTML interpolation, legacy product writes, Firebase, or checkout fallback.
 // A separate host owns cart state; callback gets only the validated catalog line.
-import {stockStatus} from './buyer-stock.mjs';
+import {cardStockStatus} from './buyer-stock.mjs';
+import {codBadge,prepaidOnly} from './buyer-cod-notice.mjs';
 const ORIGIN='https://www.tolimolimyanmar.com',idRe=/^[A-Za-z0-9_-]{1,120}$/;
 const money=x=>Number.isSafeInteger(x)&&x>=0;
 // Static, same-page neutral image; never retry an unavailable external asset.
@@ -60,8 +61,10 @@ export function installStorefrontCatalog({target,doc,transport=fetch,onAdd,onNot
    const card=add(grid,'article','product-card'+(p.stock===0?' out-of-stock':'')),wrap=add(card,'div','img-wrap'),im=add(wrap,'img');const displayName=locale==='en'&&typeof p.name_en==='string'&&p.name_en.trim()?p.name_en:p.name;im.loading='lazy';setStorefrontImage(im,url(p.images?.[0]),displayName,tr('ပုံမရနိုင်ပါ','Photo unavailable'));
    if(money(p.originalPrice)&&p.originalPrice>p.price)add(wrap,'span','shop-sale-ribbon','SALE');
    const body=add(card,'div','card-body'),meta=add(body,'div','shop-card-meta');
-   add(meta,'span','shop-sku',p.sku||'SKU —');const state=stockStatus(p.stock,{locale,browseOnly});add(meta,'span','shop-stock '+state.kind,'● '+state.label);
-   const title=add(body,'h3','product-title',displayName);title.title=displayName;
+   add(meta,'span','shop-sku',p.sku||'SKU —');const state=cardStockStatus(p.stock,{locale,browseOnly});const badges=add(meta,'div','shop-card-badges');
+   const chip=add(badges,'span','shop-stock '+state.kind,'● '+state.label);chip.title=state.fullLabel;chip.setAttribute('aria-label',state.fullLabel);
+   if(prepaidOnly(p)){const pay=add(wrap,'span','shop-card-cod-ribbon',locale==='en'?'COD unavailable':'COD မရပါ');pay.title=codBadge(locale);pay.setAttribute('aria-label',codBadge(locale));}
+   const title=add(body,'h3','product-title',displayName);title.title=displayName;const payCaption=add(body,'span','shop-card-prepay',prepaidOnly(p)?(locale==='en'?'Prepay only':'ငွေကြိုလွှဲ၍ မှာယူရန်'):'');payCaption.hidden=!prepaidOnly(p);
    const buy=add(body,'div','tlm-card-buy'),amount=add(buy,'div','shop-price');
    add(amount,'div','tlm-price-pill',p.price.toLocaleString('en-US')+' Ks');
    if(money(p.originalPrice)&&p.originalPrice>p.price)add(amount,'del','shop-original-price',p.originalPrice.toLocaleString('en-US')+' Ks');

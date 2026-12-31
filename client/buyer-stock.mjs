@@ -7,6 +7,12 @@ export function stockStatus(qty,{locale='my',browseOnly=false}={}){
  if(qty<5)return {kind:'low',label:en?'Low stock · Only '+qty+' left':'Stock နည်းနေပါသည် · အရေအတွက် '+qty+' သာကျန်ပါတယ်'};
  return {kind:'available',label:en?'In stock':'Stock ရှိ'};
 }
+// Card chips are deliberately compact; Detail retains the complete sentence.
+export function cardStockStatus(qty,options={}){
+ const state=stockStatus(qty,options);
+ if(state.kind==='low')return {...state,fullLabel:state.label,label:options.locale==='en'?'Only '+qty+' left':'Stock နည်း · '+qty+' ခုသာကျန်'};
+ return {...state,fullLabel:state.label};
+}
 export function variantQty(product,color=''){
  const value=product.colorVariants.length?product.colorVariants.find(v=>v.color===color)?.qty:product.stock;
  return Number.isSafeInteger(value)&&value>=0?value:0;

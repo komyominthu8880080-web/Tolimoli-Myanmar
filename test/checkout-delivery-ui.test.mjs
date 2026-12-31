@@ -74,7 +74,7 @@ test('exact production runtime route render helper preserves bus gate on same po
  const {by,doc}=fixture(),bus={carrier:observed[2],town:observed[2].townDetails[0]};let invalidated=0;
  const context=vm.createContext({
   by:id=>by[id],add:(root,tag,text)=>{const e=new Elem(tag);e.textContent=text;root.append(e);return e;},
-  invalid:()=>{invalidated++;},policy:{companies:observed,stations:[{id:'station1',name:'TEST Station',destinations:[townName]}]},carrier:null,town:null,document:doc,mountCheckoutDelivery,resolveConfiguredDelivery
+  invalid:()=>{invalidated++;},policy:{companies:observed,stations:[{id:'station1',name:'TEST Station',destinations:[townName]}]},carrier:null,town:null,serverCodBlocked:false,document:doc,mountCheckoutDelivery,resolveConfiguredDelivery
  });
  vm.runInContext(runtime.slice(runtime.indexOf('function renderGate({preserve'),runtime.indexOf('\nconst isBank=')),context);
  context.selectDeliveryChoice(bus); assert.equal(by.customerBusGateSection.style.display,'block');assert.ok(by.checkoutBusGateSelect.options.some(o=>o.value==='station1'));assert.equal(invalidated,1);
@@ -90,7 +90,7 @@ test('production deployment allowlist and actual entrypoint preserve server-only
  assert.match(runtime,/import\s+\{mountCheckoutDelivery,resolveConfiguredDelivery,renderCheckoutEstimate,renderConfirmedDeliveryQuote\}/);
  assert.match(runtime,/display:\{grandTotal:quote\?\.total\?\?0\}/);
  assert.match(runtime,/if\(seq!==generation\)return false;const id=/);
- assert.match(runtime,/const r=await send\('quote',\{id,\.\.\.input\}\);if\(seq!==generation/);
+ assert.match(runtime,/r=await send\('quote',\{id,\.\.\.input\}\);/);
  assert.match(runtime,/if\(step===1\)\{if\(await review\(\)\)renderStep\(2\);return;\}/);
  assert.match(runtime,/await bridge.submit\(\)/);
 });

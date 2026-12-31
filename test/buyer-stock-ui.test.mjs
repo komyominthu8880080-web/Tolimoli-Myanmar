@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {stockStatus,variantQty,availableToAdd,initialVariant,quantityControls} from '../client/buyer-stock.mjs';
+import {stockStatus,cardStockStatus,variantQty,availableToAdd,initialVariant,quantityControls} from '../client/buyer-stock.mjs';
 
 test('customer stock presentation hides exact positive counts from five onward',()=>{
  for(const [qty,kind] of [[0,'empty'],[1,'low'],[4,'low'],[5,'available'],[6,'available'],[109,'available']]){
@@ -52,7 +52,7 @@ test('catalog adapter renders low and sold-out cards without hiding details even
  assert.equal(await catalogue.load(),true);assert.equal(grid.children.length,fixtures.length);
  for(const p of fixtures){
   const card=grid.children.find(e=>e.querySelector('.shop-sku')?.textContent===p.sku);assert.ok(card);
-  const state=card.querySelector('.shop-stock');assert.ok(state.className.includes(stockStatus(p.stock).kind));assert.equal(state.textContent,'● '+stockStatus(p.stock).label);
+  const state=card.querySelector('.shop-stock');assert.ok(state.className.includes(stockStatus(p.stock).kind));assert.equal(state.textContent,'● '+cardStockStatus(p.stock).label);
   assert.equal(card.querySelector('.tlm-card-cart').disabled,p.stock===0);
   card.querySelector('.shop-view').click();assert.equal(viewed,p.id);
  }

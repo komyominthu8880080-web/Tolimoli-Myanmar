@@ -256,3 +256,13 @@ test('native prepaid gate slip distinguishes carrier freight from prepaid shop c
  await renderWaybillRaster(r.order,{widthDots:576},{fonts:{ready:Promise.resolve()},createElement(){return {getContext:()=>ctx}}});
  assert.match(ctx.txt.join(' '),/DO NOT COLLECT/);assert.match(ctx.txt.join(' '),/ကားတန်ဆာခ/);assert.doesNotMatch(ctx.txt.join(' '),/COD:|57,500/);
 });
+
+test('authoritative quote and checkout reject COD for category-only and flagged prepaid product without changing stock/order',async t=>{
+ const {f,cookie}=await setup(t,true);
+ for(const patch of [{isNonCod:true},{isNonCod:false,categories:['COD မရပစ္စည်းများ']}]) {
+  f.sql.prepare("UPDATE bo_documents SET body=json_patch(body,?) WHERE kind='product' AND key='P1'").run(JSON.stringify(patch));
+  const catalog=await f.request('catalog',{after:''});assert.equal(catalog.status,200);assert.equal(catalog.data.products.find(x=>x.id==='P1').isNonCod,true);
+  const snapshot=core(f);for(const route of ['quote','checkout']){const denied=await f.request(route,f.command,{cookie});assert.equal(denied.data.code,'prepaid_required',JSON.stringify(denied));}
+  assert.equal(core(f),snapshot);
+ }
+});

@@ -204,7 +204,7 @@ export async function businessHttp({request,env,waitUntil},{transport=fetch,cloc
   }
   if(!validCommand(c))return error(400,'invalid_request');
   if(url.pathname.endsWith('/quote')){
-   const r=await readBoundedQuote(db,actor,c,now),o=r.prepared.order;if(!await releaseActive(db)||!await checkoutEnabled(db))return error(503,'physical_recount_required');
+   let r;try{r=await readBoundedQuote(db,actor,c,now);}catch(e){if(e?.code==='prepaid_required')return error(409,'prepaid_required');throw e;}const o=r.prepared.order;if(!await releaseActive(db)||!await checkoutEnabled(db))return error(503,'physical_recount_required');
    return out(200,{ok:true,orderId:o.id,total:o.total,subtotal:o.subtotal,deliveryFee:o.deliveryFee,discount:o.discount,pointsUsed:o.pointsUsed,walletUsed:o.walletUsed,paymentState:o.paymentState});
   }
   const result=await boundedCheckout({db,origin:BUSINESS_ORIGIN,mode:'production-candidate',actor,command:c,now});if(result.ok&&result.orderId===c.id){const {displayId,trackingNumber}=await ensureOrderPresentation(db,c.id);Object.assign(result,{displayId,trackingNumber});queueNotify('order',c.id,result);}return publicResult(result);
