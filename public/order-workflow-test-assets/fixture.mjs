@@ -12,11 +12,11 @@ const product={id:'QA-SYNTH-PRODUCT',sku:'QA-FIXTURE-1',name:'TEST ပစ္စ�
 const at=Date.parse('2026-12-31T04:30:00.000Z');
 export const ID1='ORD-20261231-00000000000000000000000000000001',ID2='ORD-20261231-00000000000000000000000000000002',ID3='ORD-20261231-00000000000000000000000000000003';
 const alias=(id)=>({[ID1]:'ORD-20261231-0001',[ID2]:'ORD-20261231-0002',[ID3]:'ORD-20261231-0003'}[id]??id);
-const base=(id,stage,buyer)=>({ok:true,status:200,orderStatus:stage,version:0,displayId:alias(id),trackingNumber:'',trackingVersion:0,trackingReady:true,order:{id,displayId:alias(id),trackingNumber:'',serverVerifiedAt:at,customer:buyer,phone:'09000000000',address:'TEST လိပ်စာနမူနာ — လူအစစ် မဟုတ်ပါ',township:'TEST မြို့နယ်',deliveryService:'TEST Deli',payment:'COD',paymentState:'collect_on_delivery',status:statusLabel[stage],subtotal:10000,subTotal:10000,discount:0,discountAmount:0,deliveryFee:2000,deliFee:2000,total:12000,items:[clone(product)],plainCodVerified:true,specialNote:'TEST ONLY',voucherNo:''}});
+const base=(id,stage,buyer)=>({ok:true,status:200,orderStatus:stage,version:0,displayId:alias(id),trackingNumber:'',trackingVersion:0,trackingReady:true,order:{id,displayId:alias(id),trackingNumber:'',serverVerifiedAt:at,customer:buyer,phone:'09200000000',address:'TEST လိပ်စာနမူနာ — လူအစစ် မဟုတ်ပါ',township:'TEST မြို့နယ်',deliveryService:'TEST Deli',payment:'COD',paymentState:'collect_on_delivery',status:statusLabel[stage],subtotal:10000,subTotal:10000,discount:0,discountAmount:0,deliveryFee:2000,deliFee:2000,total:12000,items:[clone(product)],plainCodVerified:true,specialNote:'TEST ONLY',voucherNo:''}});
 const archive=(id,buyer,complete)=>({ok:true,status:200,version:-1,reviewedStatus:null,reviewDisposition:null,order:{...base(id,'pending',buyer).order,date:'2026-12-20',voucherNo:complete?'QA-ARCHIVE-VOUCHER-01':'',...(complete?{}:{discount:undefined,discountAmount:undefined})}});
 function seed(){
  const first=base(ID1,'pending','TEST Customer A'),second=base(ID2,'delivered','TEST Customer B'),third=base(ID3,'pending','TEST Customer C');
- first.order.phone2='09000000001';
+ first.order.phone2='09200000001';
  second.trackingNumber='TEST-RE-12345';second.trackingVersion=1;second.order.trackingNumber=second.trackingNumber;
  third.order.payment='KBZPay';third.order.paymentState='awaiting_verification';third.order.specialNote='TEST ပို့ဆောင်ချိန် မှတ်ချက်နမူနာ';
  const active=new Map([[ID1,first],[ID2,second],[ID3,third]]),archiveRows=new Map([['ORD-20261220-9001',archive('ORD-20261220-9001','TEST Archive A',true)],['ORD-20261220-9002',archive('ORD-20261220-9002','TEST Archive B',false)]]);

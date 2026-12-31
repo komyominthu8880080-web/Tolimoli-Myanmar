@@ -4,6 +4,7 @@ import {allowedDemoLocation,createFixture,TOKEN,ID1,ID2} from './fixture.mjs';
 import {mountOrderNotificationUi} from './order-notification-ui.mjs';
 import {waybillData,renderWaybillSheet,renderWaybillPages,waybillFilename,waybillCss} from './waybill-artwork.mjs';
 import {fullOrderNotification} from './order-notification-format.mjs';
+import {installCheckoutPhoneValidation} from './myanmar-phone.mjs';
 import {setSecondaryPhone} from './order-secondary-phone.mjs';
 const by=id=>document.getElementById(id);
 if(!allowedDemoLocation(location)){by('blocked').hidden=false;}else{
@@ -17,14 +18,17 @@ if(!allowedDemoLocation(location)){by('blocked').hidden=false;}else{
  const data=createFixture(activity),map=new Map(),storage={getItem:k=>map.get(k)??null,setItem:(k,v)=>map.set(k,v),removeItem:k=>map.delete(k)};
  const getIdToken=async()=>TOKEN,confirm=s=>window.confirm('TEST ONLY — စာမျက်နှာတွင်း နမူနာသာ\n'+s);
  const style=document.createElement('style');style.textContent=waybillCss;document.head.append(style);
- let showSecondPhone=true;
- function updatePhoneExamples(){const example=data.snapshot()[0];by('qaPrimaryPhone').value=example.order.phone;example.order.phone2=showSecondPhone?'09000000001':'';by('qaOptionalPhone').value=example.order.phone2;by('qaTogglePhone').textContent=showSecondPhone?'ဖုန်းတစ်လုံးသာ နမူနာကြည့်မည်':'ဖုန်းနှစ်လုံး နမူနာကြည့်မည်';by('qaPhoneState').textContent=showSecondPhone?'ဖုန်း ၂ လုံး ပါဝင်သော နမူနာ':'ပင်မဖုန်း တစ်လုံးသာ ပါဝင်သော နမူနာ';by('waybillExamples').replaceChildren();
+ const phoneUi=installCheckoutPhoneValidation(document);
+ function updatePhoneExamples(){const result=phoneUi.sync({force:true,focus:true,normalize:true});if(!result.ok){by('qaPhoneState').textContent='TEST · ဖုန်းနံပါတ် ပြင်ရန် လိုပါသည်။ အော်ဒါမတင်နိုင်ပါ။';return;}const example=data.snapshot()[0];example.order.phone=result.phone;example.order.phone2=result.phone2;by('qaTogglePhone').textContent=result.phone2?'ဖုန်းတစ်လုံးသာ နမူနာကြည့်မည်':'ဖုန်းနှစ်လုံး နမူနာကြည့်မည်';by('qaPhoneState').textContent=result.phone2?'✓ TEST · ဖုန်း ၂ လုံး ပုံစံမှန်ပါသည်':'✓ TEST · ပင်မဖုန်း တစ်လုံး ပုံစံမှန်ပါသည်';by('waybillExamples').replaceChildren();
  const {phone2,...receiptBody}=example.order;by('telegramSample').textContent=fullOrderNotification({canonicalId:example.order.id,displayId:example.displayId,atMs:example.order.serverVerifiedAt,order:setSecondaryPhone(receiptBody,phone2)});
  for(const prepaid of [false,true]){const sample=structuredClone(example);if(prepaid){sample.order.id=ID2;sample.order.displayId=sample.displayId='ORD-20261231-0002';sample.order.payment='KBZPay';sample.order.paymentState='prepaid_verified';sample.order.prepaidReceived=sample.order.total;sample.order.deliveryService='TEST Gate Deli';sample.order.busGate='TEST ကားဂိတ်';}
   const d=waybillData(sample),panel=document.createElement('section');panel.className='waybill-example';const h=document.createElement('h3');h.textContent=prepaid?'TEST · Prepaid / DO NOT COLLECT':'TEST · COD';panel.append(h);if(!d){panel.append('TEST နမူနာ အတည်မပြုနိုင်ပါ။');by('waybillExamples').append(panel);continue;}
   const paper=document.createElement('div');renderWaybillSheet(document,paper,d,{includeRemark:true});panel.append(paper);const b=document.createElement('button');b.textContent='TEST PNG သိမ်းမည်';b.type='button';b.onclick=async()=>{try{const pages=await renderWaybillPages(document,d,{includeRemark:true});for(const [index,page] of pages.entries()){const link=document.createElement('a'),url=URL.createObjectURL(page.blob);link.href=url;link.download='TEST-'+waybillFilename(d,index,pages.length);document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);}notice('TEST PNG ဖိုင်ကို ဆောင်ရွက်ပြီးပါသည်။ Production မချိတ်ပါ။');}catch{notice('PNG မထုတ်နိုင်သေးပါ။ Browser ပေါ်မှာ ပြန်စစ်ပါ။');}};panel.append(b);by('waybillExamples').append(panel);
  }}
- by('qaTogglePhone').onclick=()=>{showSecondPhone=!showSecondPhone;updatePhoneExamples()};updatePhoneExamples();
+ by('custPhone').value='09200000000';by('custPhone2').value='09200000001';
+ by('qaTogglePhone').onclick=()=>{by('custPhone').value='09200000000';by('custPhone2').value=by('custPhone2').value?'':'09200000001';updatePhoneExamples()};
+ by('qaWrongPhone').onclick=()=>{by('custPhone').value='097';by('custPhone2').value='';updatePhoneExamples()};
+ by('qaCheckPhone').onclick=updatePhoneExamples;updatePhoneExamples();
 
  const open=id=>{for(const name of ['adminOrderDetailModal','orderEditModal']){const e=by(name);e.hidden=name!==id;e.classList.toggle('active',name===id);}by(id)?.querySelector('.modal-close')?.focus();};
  const close=()=>{admin.clear();for(const name of ['adminOrderDetailModal','orderEditModal']){const e=by(name);e.hidden=true;e.classList.remove('active');}};
