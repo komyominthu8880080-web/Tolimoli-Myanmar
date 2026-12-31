@@ -1,0 +1,19 @@
+
+.qa-full-banner{background:#172b4b;color:#f5df9b;padding:8px 12px;font-size:12px;text-align:center;border-bottom:1px solid #c9aa66;font-weight:700;line-height:1.6}
+.tlm-shop-lux .qa-full-banner{position:relative;z-index:2}
+#shopAuxModal .qa-chat-notice,.qa-chat-notice{font-size:13px;color:#c7d5e9;padding:8px 10px;background:#162943;border-radius:10px;margin:6px 0}
+.qa-test-link{color:#e7cb85;text-decoration:underline;font-weight:700;display:inline-block;padding:10px 0}
+.qa-chat-choice{width:100%;padding:8px;border:1px solid #536e8d;color:white;background:#182d4c;border-radius:8px}
+.qa-full-banner,.qa-chat-notice,.qa-test-link{overflow-wrap:anywhere}
+#btnSubmitOrder:disabled{opacity:.65;cursor:not-allowed}
+
+.qa-wheel-preview{margin:16px auto;display:grid;place-items:center;border-radius:50%;width:min(55vw,14rem);aspect-ratio:1;background:conic-gradient(#cfb277 0 40%,#173d6e 40% 70%,#b68f50 70% 90%,#3b6083 90% 100%);border:5px solid #bfa77a;box-shadow:0 0 0 4px #09182e}.qa-wheel-preview span{width:60%;aspect-ratio:1;display:grid;place-items:center;text-align:center;background:#102647;color:#f0daaa;border:2px solid #cfb277;border-radius:50%;font-size:.9rem;font-weight:bold;line-height:1.35;padding:.45rem}
+
+.tlm-shop-lux .qa-video-actions{display:grid;gap:7px;margin:7px 0;padding:9px;border:1px solid #486795;border-radius:12px;background:#10274c;color:#f7dfab;text-align:center}
+.tlm-shop-lux .qa-video-actions[hidden]{display:none!important}
+.tlm-shop-lux .qa-video-actions .qa-video-status{font-size:13px;line-height:1.5;margin:0;overflow-wrap:anywhere}
+.tlm-shop-lux .qa-video-actions .qa-video-control{min-height:44px;background:#d4b77e;color:#081a3a;border:1px solid #e8d19a;border-radius:9px;padding:8px 12px;font-weight:700}
+.tlm-shop-lux .qa-video-actions .qa-video-fallback{color:#f7dfab;text-decoration:underline;font-size:13px;display:block;padding:8px;overflow-wrap:anywhere}
+body.tlm-shop-lux.tlm-privacy-blur .qa-video-actions .qa-video-control,body.tlm-shop-lux.tlm-privacy-blur .qa-video-actions .qa-video-fallback{pointer-events:none;opacity:.5}
+
+#shopAuxModal select{min-height:44px;color:#f4ead3;background:#153664;border:1px solid #496a96;border-radius:9px;padding:6px;width:100%}
