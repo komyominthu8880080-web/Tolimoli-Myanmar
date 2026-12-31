@@ -1,5 +1,5 @@
 // Static synthetic UI only: no authentication, no production data or DB, no mutations.
-export const assetNames=['app.mjs','fixture.mjs','style.css','existing-admin-order-ui.mjs','existing-history-ui.mjs','order-notification-ui.mjs','waybill-artwork.mjs','delivery-fallback.mjs','order-notification-format.mjs'];
+export const assetNames=['app.mjs','fixture.mjs','style.css','existing-admin-order-ui.mjs','existing-history-ui.mjs','order-notification-ui.mjs','waybill-artwork.mjs','delivery-fallback.mjs','order-notification-format.mjs','order-secondary-phone.mjs'];
 const routes=new Set(['/order-workflow-test','/order-workflow-test.html',...assetNames.map(n=>'/order-workflow-test-assets/'+n)]);
 export function orderWorkflowTestGate({request,env}){
  const u=new URL(request.url);if(!u.pathname.startsWith('/order-workflow-test')&&!u.pathname.startsWith('/api/order-workflow-test'))return null;

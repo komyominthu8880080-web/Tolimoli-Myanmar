@@ -16,6 +16,7 @@ const base=(id,stage,buyer)=>({ok:true,status:200,orderStatus:stage,version:0,di
 const archive=(id,buyer,complete)=>({ok:true,status:200,version:-1,reviewedStatus:null,reviewDisposition:null,order:{...base(id,'pending',buyer).order,date:'2026-12-20',voucherNo:complete?'QA-ARCHIVE-VOUCHER-01':'',...(complete?{}:{discount:undefined,discountAmount:undefined})}});
 function seed(){
  const first=base(ID1,'pending','TEST Customer A'),second=base(ID2,'delivered','TEST Customer B'),third=base(ID3,'pending','TEST Customer C');
+ first.order.phone2='09000000001';
  second.trackingNumber='TEST-RE-12345';second.trackingVersion=1;second.order.trackingNumber=second.trackingNumber;
  third.order.payment='KBZPay';third.order.paymentState='awaiting_verification';third.order.specialNote='TEST ပို့ဆောင်ချိန် မှတ်ချက်နမူနာ';
  const active=new Map([[ID1,first],[ID2,second],[ID3,third]]),archiveRows=new Map([['ORD-20261220-9001',archive('ORD-20261220-9001','TEST Archive A',true)],['ORD-20261220-9002',archive('ORD-20261220-9002','TEST Archive B',false)]]);
@@ -26,7 +27,7 @@ export function createFixture(onEvent=()=>{}){
  let model=seed();
  const respond=(body)=>new Response(JSON.stringify(body),{status:body.ok?200:body.status??409,headers:{'Content-Type':'application/json','Cache-Control':'no-store'}});
  function reportRow(r,historical){
-  const o=r.order,orderStatus=r.orderStatus,settled=!historical&&orderStatus==='settled';return {orderId:o.id,displayId:historical?o.id:r.displayId,trackingNumber:historical?'':r.trackingNumber,trackingVersion:historical?null:r.trackingVersion,trackingReady:!historical,historical,category:historical?'pending':settled?'new_settled':orderStatus==='cancelled'?'returned':'pending',activeStatus:historical?null:orderStatus,legacyStatus:historical?o.status:null,total:o.total,received:settled?o.total:0,refunded:0,payment:o.payment,paymentState:historical?null:o.paymentState,name:o.customer,phone:o.phone,township:o.township,deliveryService:o.deliveryService,timestamp:historical?null:at,date:historical?o.date:'',itemNames:o.items.map(i=>i.name)};
+  const o=r.order,orderStatus=r.orderStatus,settled=!historical&&orderStatus==='settled';return {orderId:o.id,displayId:historical?o.id:r.displayId,trackingNumber:historical?'':r.trackingNumber,trackingVersion:historical?null:r.trackingVersion,trackingReady:!historical,historical,category:historical?'pending':settled?'new_settled':orderStatus==='cancelled'?'returned':'pending',activeStatus:historical?null:orderStatus,legacyStatus:historical?o.status:null,total:o.total,received:settled?o.total:0,refunded:0,payment:o.payment,paymentState:historical?null:o.paymentState,name:o.customer,phone:o.phone,phone2:o.phone2??'',township:o.township,deliveryService:o.deliveryService,timestamp:historical?null:at,date:historical?o.date:'',itemNames:o.items.map(i=>i.name)};
  }
  function command(c){
   if(!c||typeof c!=='object'||Array.isArray(c))return fail();
@@ -52,7 +53,7 @@ export function createFixture(onEvent=()=>{}){
   if(model.receipts.has(c.id))return clone(model.receipts.get(c.id));
   const o=r.order,before=r.orderStatus;
   if(type==='edit_order_contact'||type==='edit_plain_cod_items'){
-   if(!['pending','packed'].includes(before)||!c.details||Object.keys(c.details).sort().join(',')!=='address,customer,phone'||!Object.values(c.details).every(isText))return fail('invalid_order_details');
+   if(!['pending','packed'].includes(before)||!c.details||!['address,customer,phone','address,customer,phone,phone2'].includes(Object.keys(c.details).sort().join(','))||![c.details.address,c.details.customer,c.details.phone].every(isText)||(c.details.phone2!==undefined&&!(typeof c.details.phone2==='string'&&(/^[0-9+() -]{7,25}$/.test(c.details.phone2)||c.details.phone2===''))))return fail('invalid_order_details');
    if(type==='edit_plain_cod_items'){
     const l=c.items?.[0];if(before!=='pending'||!Array.isArray(c.items)||c.items.length!==1||l.productId!==product.id||l.variantKey!==product.color||!money(l.qty)||l.qty<1||l.qty>99||c.expectedTotal!==l.qty*product.price+o.deliveryFee)return fail('financial_adjustment_required');
     o.items=[{...product,qty:l.qty}];o.subtotal=o.subTotal=l.qty*product.price;o.total=c.expectedTotal;

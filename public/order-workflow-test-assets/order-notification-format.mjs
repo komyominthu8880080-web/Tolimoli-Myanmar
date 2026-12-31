@@ -1,5 +1,6 @@
 // Full private order text only from the exact committed receipt, never a
 // customer-supplied message, current catalog lookup, or payment-proof image.
+import {readSecondaryPhone,hasSecondaryPhoneTag} from './order-secondary-phone.mjs';
 const CANONICAL=/^ORD-\d{8}-[A-Za-z0-9_-]{16,32}$/;
 const DISPLAY=/^ORD-\d{8}-\d{4,9}$/;
 export const validOrderDisplayId=(id,canonical)=>typeof id==='string'&&(id===canonical&&CANONICAL.test(canonical)||DISPLAY.test(id));
@@ -38,6 +39,8 @@ function combo(i){
 const paymentKinds=new Set(['COD','KBZPay','WavePay','CB Pay','AYA Pay','UAB Pay','Banking']);
 export function fullOrderNotification({canonicalId,displayId,atMs,order}){
  if(!CANONICAL.test(canonicalId??'')||!validOrderDisplayId(displayId,canonicalId)||!order||typeof order!=='object'||Array.isArray(order)||order.id!==canonicalId||order.serverVerifiedAt!==atMs||!Array.isArray(order.items)||order.items.length<1||order.items.length>50)bad();
+ const secondaryPhone=readSecondaryPhone(order);
+ if((hasSecondaryPhoneTag(order)&&(!secondaryPhone||secondaryPhone===order.phone))||Object.hasOwn(order,'phone2'))bad();
  if(!/^09[0-9]{7,10}$/.test(order.phone??'')||!paymentKinds.has(order.payment)||order.paymentState!==(order.payment==='COD'?'collect_on_delivery':'awaiting_verification'))bad();
  const subtotal=money(order.subtotal),delivery=money(order.deliveryFee),discount=money(order.discount),total=money(order.total);
  if(discount>subtotal||safeAdd(subtotal-discount,delivery)!==total)bad();
@@ -51,6 +54,7 @@ export function fullOrderNotification({canonicalId,displayId,atMs,order}){
   '',
   '👤 ဝယ်သူ: '+field(order.customer,400,{required:true}),
   '☎ ဖုန်း: '+order.phone,
+  ...(secondaryPhone?['☎ အပိုဖုန်း: '+secondaryPhone]:[]),
   '📍 လိပ်စာ: '+field(order.address,400,{required:true}),
   '🏙 မြို့နယ်: '+field(order.township,150,{required:true}),
   '🚚 ပို့ဆောင်ရေး: '+field(order.deliveryService,400,{required:true}),
