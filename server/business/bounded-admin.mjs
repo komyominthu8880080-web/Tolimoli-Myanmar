@@ -5,7 +5,7 @@ import {reviewVariantTopology,installVariantTopology,planVariantTopology,variant
 import {dashboardSummary} from './dashboard-summary.mjs';
 import {buildLegacyAction,legacyOrderView} from './bounded-legacy-orders.mjs';
 import {isPrepaidOnly} from './payment-policy.mjs';
-import {validatedPriceFilters,validatedArticle,validatedArticleCollection,articleFields,validatedBanners,bannerFields} from './storefront-read.mjs';
+import {validatedPriceFilters,validatedArticle,validatedArticleCollection,articleFields,validatedBanners,bannerFields,publicStationAddress} from './storefront-read.mjs';
 // Row-scoped Admin writer for the isolated bounded D1 candidate. Only the
 // server constructs the guarded plan; clients never submit plan/SQL fields.
 import {BUSINESS_ORIGIN,assertActor,releaseActive} from './release-gate.mjs';
@@ -140,6 +140,13 @@ async function build(db,c,now){
   require(matchesTown.length===1,'delivery_row_requires_review');
   require(money(matchesTown[0].fee??carrier.fee)&&typeof (matchesTown[0].cod??carrier.isCod)==='boolean','delivery_row_requires_review');
   Object.assign(matchesTown[0],{fee:c.fee,cod:c.cod});saveDoc(d);result.version=d.version+1;
+ }else if(type==='edit_delivery_public_address'){
+  require(exact(c,['id','type','stationKey','expectedVersion','publicAddress','publish'])&&sid(c.stationKey)&&money(c.expectedVersion)&&typeof c.publish==='boolean'&&typeof c.publicAddress==='string'&&(c.publish?publicStationAddress({publicAddress:c.publicAddress,publicAddressApproved:true})===c.publicAddress&&c.publicAddress.length>0:c.publicAddress===''),'invalid_public_delivery_address');
+  const d=await doc('config','shop_delivery_stations');require(d.version===c.expectedVersion,'catalog_or_finance_changed');
+  require(obj(d.body)&&Object.hasOwn(d.body,c.stationKey)&&obj(d.body[c.stationKey])&&sid(d.body[c.stationKey].id)&&typeof d.body[c.stationKey].name==='string'&&d.body[c.stationKey].name.trim(),'delivery_station_requires_review');
+  // This is a separate, versioned owner receipt; never copy the legacy
+  // address nor change fee, notes, checkout, or any other station fields.
+  Object.assign(d.body[c.stationKey],{publicAddress:c.publicAddress,publicAddressApproved:c.publish});saveDoc(d);Object.assign(result,{version:d.version+1,published:c.publish});
  }else if(type==='edit_delivery_station'){
   require(exact(c,['id','type','stationKey','expectedVersion','fee','note','duration'])&&sid(c.stationKey)&&money(c.expectedVersion)&&money(c.fee)&&c.fee<=100000000&&typeof c.note==='string'&&c.note.length<=1000&&typeof c.duration==='string'&&c.duration.length<=200,'invalid_station_policy');
   const d=await doc('config','shop_delivery_stations');require(d.version===c.expectedVersion,'catalog_or_finance_changed');
@@ -350,7 +357,7 @@ export async function boundedAdmin({db,origin,mode,actor,command:c,now=Date.now(
    const listText=v=>Array.isArray(v)?v.filter(t=>typeof t==='string').map(t=>t.slice(0,400)).join(', ').slice(0,2000):str(v,2000);
    const carriers=companies.filter(obj).map(x=>({id:x.id,name:str(x.name,200),fee:money(x.fee)?x.fee:null,days:str(x.days,200),notice:str(x.customerNotice),cod:typeof x.isCod==='boolean'?x.isCod:null,towns:(Array.isArray(x.townDetails)?x.townDetails:[]).filter(t=>obj(t)&&typeof t.name==='string'&&money(t.fee??x.fee)&&typeof (t.cod??x.isCod)==='boolean').map(t=>({name:t.name,fee:t.fee??x.fee,cod:t.cod??x.isCod,duration:str(t.duration??x.days,200)}))}));
    const stationsDoc=rows.find(x=>x.key==='shop_delivery_stations'),stationsBody=stationsDoc?JSON.parse(stationsDoc.body):null;
-   const stationRows=obj(stationsBody)?Object.entries(stationsBody).filter(([k,v])=>sid(k)&&obj(v)&&typeof v.name==='string'&&v.name.trim()).map(([key,v])=>({key,name:str(v.name,200),type:str(v.type,100),phone:listText(v.phone),address:str(v.address),destinations:listText(v.destinations??v.townships??v.township),duration:str(v.duration,200),fee:money(v.deliFee)?v.deliFee:null,note:str(v.deliNote)})):[];
+   const stationRows=obj(stationsBody)?Object.entries(stationsBody).filter(([k,v])=>sid(k)&&obj(v)&&typeof v.name==='string'&&v.name.trim()).map(([key,v])=>({key,name:str(v.name,200),type:str(v.type,100),phone:listText(v.phone),address:str(v.address),publicAddress:publicStationAddress(v),publicAddressApproved:!!publicStationAddress(v),destinations:listText(v.destinations??v.townships??v.township),duration:str(v.duration,200),fee:money(v.deliFee)?v.deliFee:null,note:str(v.deliNote)})):[];
    if(!await releaseActive(db))return no(503,'release_not_active');
    const price=rows.find(x=>x.key==='shop_price_filter_config'),filters=price?validatedPriceFilters(JSON.parse(price.body)):null;
    return {ok:true,status:200,stock:{version:stock.version,minOrderAmount:s.minOrderAmount,stockOutMode:s.stockOutMode==='hide'?'hide':'bottom'},delivery:{version:delivery.version,carriers},stations:stationsDoc?{version:stationsDoc.version,rows:stationRows}:null,priceFilters:filters?{version:price.version,...filters}:null};

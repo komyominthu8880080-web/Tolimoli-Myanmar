@@ -103,3 +103,28 @@ test('missing seal falls back to real opening predicate; malformed or missing pr
  f.sql.exec("INSERT INTO bo_opening_movements VALUES('unexpected','',0)");assert.equal((await f.call(BUSINESS_ORIGIN,'/')).status,503);assert.equal(f.downstream(),1);
  const sealed=fixture(t);sealed.sql.exec('DROP TRIGGER bo_release_proof_v1_bo_opening_movements_insert');sealed.sql.exec("INSERT INTO bo_opening_movements VALUES('unexpected','',0)");assert.equal((await sealed.call(BUSINESS_ORIGIN,'/')).status,503);assert.equal(sealed.downstream(),0);
 });
+
+
+test('new buyer helper assets use exact canonical GET or HEAD only, with existing release and cache protections',async t=>{
+ const f=fixture(t),before=f.snapshot(),apex='https://tolimolimyanmar.com';
+ const paths=['/client/buyer-stock.mjs','/client/delivery-directory.mjs'];
+ for(const path of paths){
+  for(const method of ['GET','HEAD']){
+   assert.equal((await f.call(BUSINESS_ORIGIN,path,method)).status,200);
+   const redirect=await f.call(apex,path,method);assert.equal(redirect.status,308);assert.equal(redirect.headers.get('location'),BUSINESS_ORIGIN+path);assert.equal(redirect.headers.get('cache-control'),'no-store');
+  }
+  for(const [origin,route,method] of [[BUSINESS_ORIGIN,path+'?v=1','GET'],[BUSINESS_ORIGIN,path,'POST'],[apex,path+'?v=1','GET'],[apex,path,'POST'],[qaOrigin,path,'GET']]){
+   const downstream=f.downstream();assert.equal((await f.call(origin,route,method)).status,404);assert.equal(f.downstream(),downstream);
+  }
+  assert.equal((await f.call(BUSINESS_ORIGIN,path,'GET',{...f.env,BUSINESS_UI_READY:'0'})).status,503);
+ }
+ for(const p of ['/client/','/client/any-other-module.mjs','/client/buyer-stock.js','/client/buyer-stock.mjs.bak','/client/delivery-directory.js','/client/delivery-directory.mjs.bak','/test/buyer-stock-ui.test.mjs','/test/public-delivery-directory.test.mjs']){
+  assert.equal((await f.call(BUSINESS_ORIGIN,p)).status,404);
+  assert.equal((await f.call(apex,p)).status,404);
+ }
+ assert.equal(f.downstream(),4);
+ assert.equal(f.snapshot(),before);
+ const headers=await read('_headers');
+ const wildcard=headers.split('\n').slice(0,7).join('\n');
+ assert.match(wildcard,/^\/\*/);assert.match(wildcard,/Cache-Control: no-store/);assert.match(wildcard,/script-src 'self';/);assert.match(wildcard,/X-Content-Type-Options: nosniff/);
+});

@@ -93,6 +93,30 @@ try{for(const [width,height,mobile,reject] of [[360,800,true,false],[390,844,tru
  assert.equal(f.snapshot(),before);assert.equal(f.requests.some(r=>/\/(guest|checkout|quote|community|google-config|chat)$/.test(r.path)),false);assert.deepEqual(f.external,[]);assert.deepEqual(f.issues,[]);console.log('synthetic-only direct requests',f.mediaRequests.length,'provider iframe',f.iframeRequests[0]);
  }finally{await p.close();f.sql.close();}
  });
+ for(const [width,height] of [[390,844],[1440,900]])await test('centered gallery and left/right navigation on synthetic storefront '+width,async()=>{
+ const f=fixture(),p=await browser.newPage({viewport:{width,height},isMobile:width<600,hasTouch:width<600,serviceWorkers:'block'}),before=f.snapshot();
+ try{
+  const missing=f.sql.prepare("SELECT body FROM bo_documents WHERE kind='product' AND key='P2'").get(),missingProduct=JSON.parse(missing.body);missingProduct.images=[origin+'/fixture-unavailable.png'];
+  f.sql.prepare("UPDATE bo_documents SET body=? WHERE kind='product' AND key='P2'").run(JSON.stringify(missingProduct));
+  await f.setup(p);await p.goto(origin+'/');const card=p.locator('#productGrid .product-card').filter({hasText:'QA-P1-SKU'}),failed=p.locator('#productGrid .product-card').filter({hasText:'QA-P2-SKU'}).locator('img');
+  await failed.waitFor();await p.waitForFunction(()=>[...document.querySelectorAll('#productGrid img')].some(x=>x.dataset.imageMissing==='true'&&x.naturalWidth>0));
+  assert.match(await failed.getAttribute('src'),/^data:image\/svg\+xml,/);
+  await card.locator('.shop-view').click();const stage=p.locator('#detailMediaContainer'),image=stage.locator('img'),nav=p.locator('.shop-media-nav');
+  await p.waitForFunction(()=>document.querySelector('#detailMediaContainer img')?.naturalWidth>0);const box=await stage.boundingBox(),photoBox=await image.boundingBox();
+  assert.ok(box.height<=height*.55);assert.ok(Math.abs(photoBox.width-box.width)<=3);assert.ok(Math.abs(photoBox.height-box.height)<=3);assert.equal(await image.evaluate(e=>getComputedStyle(e).objectFit),'contain');
+  const swipe=async (locator,dx)=>{const b=await locator.boundingBox(),x=b.x+b.width/2-dx/2,y=b.y+b.height/2;await p.mouse.move(x,y);await p.mouse.down();await p.mouse.move(x+dx,y,{steps:8});await p.mouse.up();};
+  await swipe(stage,-80);assert.match(await nav.locator('.shop-media-count').textContent(),/^2 \/ .*Video$/);assert.equal(f.iframeRequests.length,0);
+  await stage.locator('.shop-video-play').click();const frame=stage.locator('iframe'),link=stage.locator('.shop-video-link');await p.frameLocator('#detailMediaContainer iframe').locator('p').waitFor();
+  const frameBox=await frame.boundingBox(),linkBox=await link.boundingBox(),videoBox=await stage.boundingBox();
+  assert.ok(linkBox.y+linkBox.height<=frameBox.y+2);assert.ok(frameBox.height>100);assert.ok(Math.abs(videoBox.width-box.width)<=2);assert.ok(Math.abs(videoBox.height-box.height)<=2);assert.match(await link.textContent(),/YouTube/);
+  assert.equal(await link.getAttribute('target'),'_blank');assert.equal(await link.getAttribute('rel'),'noopener noreferrer');
+  await swipe(nav.locator('.shop-media-count'),80);assert.match(await nav.locator('.shop-media-count').textContent(),/^1 \/ /);assert.equal(await frame.count(),0);
+  assert.ok(await nav.locator('button').first().isDisabled());await stage.focus();await p.keyboard.press('ArrowRight');assert.match(await nav.locator('.shop-media-count').textContent(),/^2 \/ /);assert.equal(await frame.count(),0);
+  await nav.locator('button').first().click();assert.match(await nav.locator('.shop-media-count').textContent(),/^1 \/ /);
+  await p.locator('#productDetailModal .modal-close').first().click();await p.locator('#productGrid .product-card').filter({hasText:'QA-P2-SKU'}).locator('.shop-view').click();await p.waitForFunction(()=>document.querySelector('#detailMediaContainer img')?.dataset.imageMissing==='true');
+  assert.match(await p.locator('#detailMediaContainer img').getAttribute('src'),/^data:image\/svg\+xml,/);assert.equal(f.snapshot(),before);assert.deepEqual(f.external,[]);assert.deepEqual(f.issues,[]);assert.equal(f.requests.some(r=>/\/(guest|checkout|quote|community|google-config|chat)$/.test(r.path)),false);
+ }finally{await p.close();f.sql.close();}
+ });
  await test('production-shaped root with sealed synthetic Checkout ON retains cart and shipping entry',async()=>{
  const f=fixture();const p=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true,serviceWorkers:'block'});
  try{await f.open();const before=f.snapshot();const counts=()=>['bo_orders','bo_receipts'].map(x=>f.sql.prepare('SELECT count(*) AS n FROM '+x).get().n);const start=counts();await f.setup(p);await p.goto(origin+'/');const card=p.locator('#productGrid .product-card').filter({hasText:'QA-P1-SKU'});await card.waitFor();await p.waitForFunction(()=>[...document.querySelectorAll('#productGrid .product-card .tlm-card-cart')].some(x=>!x.disabled));assert.equal(await card.locator('.tlm-card-cart').isEnabled(),true);await card.locator('.shop-view').click();assert.equal(await p.locator('#detailAddToCartBtn').isEnabled(),true);await p.locator('#detailAddToCartBtn').click();await p.locator('#cartModal.active').waitFor();assert.equal(await p.locator('#btnSubmitOrder').isEnabled(),true);assert.match(await p.locator('#stickyCartTotalPrice').textContent(),/15,000/);await p.locator('#btnSubmitOrder').click();assert.ok(await p.locator('#checkoutStep1').isVisible());assert.deepEqual(counts(),start);assert.equal(f.snapshot(),before);assert.equal(f.requests.some(r=>/\/(guest|checkout|quote|community|google-config|chat)$/.test(r.path)),false);assert.deepEqual(f.external,[]);assert.deepEqual(f.issues,[]);

@@ -102,9 +102,9 @@ export async function businessHttp({request,env,waitUntil},{transport=fetch,cloc
   // payment accounts, or partial/unconfirmed stock quantities are exposed.
   if(url.pathname.endsWith('/delivery-info')){
    if(!exact(await body(request,128),[]))return error(400,'invalid_request');
-   const {companies,stations}=await publicPolicy(db);
+   const {companies,stations,branches}=await publicPolicy(db,{directory:true});
    if(!await releaseActive(db))return error(503,'release_not_active');
-   return out(200,{ok:true,companies,stations});
+   return out(200,{ok:true,companies,stations,branches});
   }
   if(url.pathname.endsWith('/browse')){
    const c=await body(request,256);if(!exact(c,['after']))return error(400,'invalid_request');

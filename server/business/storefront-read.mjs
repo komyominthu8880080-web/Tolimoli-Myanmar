@@ -127,7 +127,13 @@ export async function publicNews(db){
  const docs=Object.fromEntries(rows.map(r=>[r.key,JSON.parse(r.body)])),articles=validatedArticleCollection(docs.shop_articles),b=validatedBanners(docs.shop_public_banners);
  return {banners:b?{newsEnable:b.newsEnable,newsTitle:b.newsEnable?b.newsTitle:'',newsBody:b.newsEnable?b.newsBody:'',promoEnable:b.promoEnable,promoText:b.promoEnable?b.promoText:'',trustEnable:b.trustEnable,trustItems:b.trustEnable?b.trustItems:[]}:null,articles:articles?articles.items.filter(a=>a.status==='published').sort((a,b)=>Number(b.isPinned)-Number(a.isPinned)||b.updatedAt-a.updatedAt):[]};
 }
-export async function publicPolicy(db){
+// Publish only an address explicitly saved and approved as a public BUSINESS
+// location. Never infer approval from legacy address/phone/note or station type.
+export function publicStationAddress(s){
+ const v=s?.publicAddress;
+ return s?.publicAddressApproved===true&&typeof v==='string'&&v.trim()===v&&v.length>0&&v.length<=300&&!/[<>\u0000-\u001f\u007f]/u.test(v)&&!/https?:\/\/|www\.|\b[^ ]+@[^ ]+\.[^ ]+\b/i.test(v)?v:'';
+}
+export async function publicPolicy(db,{directory=false}={}){
  const keys=['shop_stock_config','shop_delivery_config','shop_vip_config','shop_member_config','foc_campaign_settings','shop_delivery_stations','shop_categories','shop_public_payment_accounts','shop_price_filter_config','shop_articles','shop_public_banners'];
  const rows=(await db.prepare("SELECT key,body FROM bo_documents WHERE kind='config' AND key IN (SELECT value FROM json_each(?))").bind(JSON.stringify(keys)).all()).results;
  const cfg=Object.fromEntries(rows.map(r=>[r.key,JSON.parse(r.body)]));
@@ -139,8 +145,15 @@ export async function publicPolicy(db){
   const townDetails=raw.map(t=>{const name=typeof t==='string'?t:t.name,fee=typeof t==='string'?c.fee:t.fee??c.fee,cod=typeof t==='string'?c.isCod:t.cod??c.isCod;if(!string(name,150)||!integer(fee)||typeof cod!=='boolean')throw Error('public_policy_unconfirmed');return {name,fee,cod};});
   return {id:c.id,name:c.name,townDetails,days:string(c.days,120),customerNotice:string(c.customerNotice,400)};
  });
- const stations=arr(cfg.shop_delivery_stations).filter(s=>ID.test(s.id??'')&&(!s.type||s.type==='bus'||String(s.type).includes('ကားဂိတ်'))).map(s=>({id:s.id,name:string(s.name,200),destinations:Array.isArray(s.destinations)?textArray(s.destinations,100):Array.isArray(s.townships)?textArray(s.townships,100):String(s.destinations??s.township??'').split(/[,၊]/).map(x=>x.trim()).filter(Boolean).slice(0,100),duration:string(s.duration,100)}));
+ const isBus=s=>!s.type||s.type==='bus'||String(s.type).includes('ကားဂိတ်');
+ const sourceStations=arr(cfg.shop_delivery_stations).filter(s=>s&&ID.test(s.id??''));
+ const stationProjection=s=>({id:s.id,name:string(s.name,200),destinations:Array.isArray(s.destinations)?textArray(s.destinations,100):Array.isArray(s.townships)?textArray(s.townships,100):String(s.destinations??s.township??'').split(/[,၊]/).map(x=>x.trim()).filter(Boolean).slice(0,100),duration:string(s.duration,100)});
+ const directoryMeta=s=>({publicAddress:publicStationAddress(s),fee:integer(s.deliFee)&&s.deliFee<=100000000?s.deliFee:null});
+ const stations=sourceStations.filter(isBus).map(s=>({...stationProjection(s),...(directory?directoryMeta(s):{})}));
+ // Non-bus station names and addresses were not public in the previous API:
+ // expose only explicitly approved branch records. Do not add them to checkout.
+ const branches=directory?sourceStations.filter(s=>!isBus(s)&&publicStationAddress(s)).map(s=>({...stationProjection(s),...directoryMeta(s)})):[];
  const articles=validatedArticleCollection(cfg.shop_articles);
  const b=validatedBanners(cfg.shop_public_banners);
- return {banners:b?{newsEnable:b.newsEnable,newsTitle:b.newsEnable?b.newsTitle:'',newsBody:b.newsEnable?b.newsBody:'',promoEnable:b.promoEnable,promoText:b.promoEnable?b.promoText:'',trustEnable:b.trustEnable,trustItems:b.trustEnable?b.trustItems:[]}:null,articles:articles?articles.items.filter(a=>a.status==='published').sort((a,b)=>Number(b.isPinned)-Number(a.isPinned)||b.updatedAt-a.updatedAt):[],priceFilters:validatedPriceFilters(cfg.shop_price_filter_config),stock:{minOrderAmount:stock.minOrderAmount,stockOutMode:['hide','bottom'].includes(stock.stockOutMode)?stock.stockOutMode:'bottom'},companies,stations,payments:validatedPublicPayments(cfg.shop_public_payment_accounts),categories:arr(cfg.shop_categories).map(c=>typeof c==='string'?string(c,120):string(c.name,120)).filter(Boolean)};
+ return {banners:b?{newsEnable:b.newsEnable,newsTitle:b.newsEnable?b.newsTitle:'',newsBody:b.newsEnable?b.newsBody:'',promoEnable:b.promoEnable,promoText:b.promoEnable?b.promoText:'',trustEnable:b.trustEnable,trustItems:b.trustEnable?b.trustItems:[]}:null,articles:articles?articles.items.filter(a=>a.status==='published').sort((a,b)=>Number(b.isPinned)-Number(a.isPinned)||b.updatedAt-a.updatedAt):[],priceFilters:validatedPriceFilters(cfg.shop_price_filter_config),stock:{minOrderAmount:stock.minOrderAmount,stockOutMode:['hide','bottom'].includes(stock.stockOutMode)?stock.stockOutMode:'bottom'},companies,stations,...(directory?{branches}:{}),payments:validatedPublicPayments(cfg.shop_public_payment_accounts),categories:arr(cfg.shop_categories).map(c=>typeof c==='string'?string(c,120):string(c.name,120)).filter(Boolean)};
 }

@@ -1261,10 +1261,10 @@
         <p id="tlmDailyM810Status" role="status" style="font-size:12px;"></p>
       </div>
       <div style="display:flex; gap:6px; margin-bottom:10px;">
-        <button type="button" class="btn-secondary" style="flex:1.2; background:#d97706; border:none; padding:8px 4px; border-radius:6px; color:#fff; font-size:11px; font-weight:bold; cursor:pointer;" aria-disabled="true" disabled="">
+        <button type="button" class="btn-secondary" style="flex:1.2; background:#d97706; border:none; padding:8px 4px; border-radius:6px; color:#fff; font-size:11px; font-weight:bold; cursor:pointer;" aria-disabled="true" disabled="" id="tlmOrderWaybillButton">
           <i class="fas fa-shipping-fast"></i> Waybill ထုတ်မည်
         </button>
-        <button type="button" class="btn-secondary" style="flex:1; background:#059669; border:none; padding:8px 4px; border-radius:6px; color:#fff; font-size:11px; cursor:pointer;" aria-disabled="true" disabled="">
+        <button type="button" class="btn-secondary" style="flex:1; background:#059669; border:none; padding:8px 4px; border-radius:6px; color:#fff; font-size:11px; cursor:pointer;" aria-disabled="true" disabled="" id="tlmOrderVoucherButton">
           <i class="fas fa-print"></i> ဘောင်ချာ Print
         </button>
         <button type="button" class="btn-secondary" style="flex:0.9; background:#2563eb; border:none; padding:8px 4px; border-radius:6px; color:#fff; font-size:11px; cursor:pointer;" aria-disabled="true" disabled="">
@@ -1350,22 +1350,24 @@
   </div><div class="modal-overlay" id="orderEditModal" style="z-index: 10007;">
     <div class="modal-content" style="max-width:440px; padding:16px;">
       <button type="button" class="modal-close" aria-label="ပိတ်မည်" data-tlm-action="close:orderEditModal"><svg class="tlm-close-glyph" aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m6 6 12 12M18 6 6 18"></path></svg></button>
-      <h3 style="color:var(--gold); font-size:1rem; margin-bottom:8px;"><i class="fas fa-edit"></i> အော်ဒါ အချက်အလက် ပြင်ဆင်ရန်</h3>
+      <h3 id="editOrderModeHeading" style="color:var(--gold); font-size:1rem; margin-bottom:8px;"><i class="fas fa-edit"></i> အော်ဒါ အချက်အလက် ပြင်ဆင်ရန်</h3>
       <div id="editOrderSubHeader" style="font-size:0.75rem; color:#38bdf8; margin-bottom:8px;"></div>
+      <p id="editOrderContactContext" hidden style="font-size:0.8rem; color:#f3d39c; line-height:1.6"></p>
       
       <div class="form-group">
         <label>ဝယ်သူအမည်</label>
-        <input type="text" id="editOrderCustName" required="">
+        <input type="text" id="editOrderCustName" maxlength="400" autocomplete="off" required="">
       </div>
       <div class="form-group">
         <label>ဖုန်းနံပါတ်</label>
-        <input type="tel" id="editOrderCustPhone" required="">
+        <input type="tel" id="editOrderCustPhone" maxlength="400" autocomplete="off" required="">
       </div>
       <div class="form-group">
         <label>ပို့ဆောင်မည့် လိပ်စာအပြည့်အစုံ</label>
-        <textarea id="editOrderCustAddress" rows="2" required=""></textarea>
+        <textarea id="editOrderCustAddress" rows="2" maxlength="400" autocomplete="off" required=""></textarea>
       </div>
 
+      <section id="editOrderItemSection">
       <h4 style="color:var(--gold); font-size:0.8rem; margin:10px 0 4px;">မှာယူထားသော ပစ္စည်းများ (အတိုး/အလျော့/ဖျက်)</h4>
       <div id="editOrderItemsList" style="max-height:160px; overflow-y:auto; margin-bottom:10px;"></div>
 
@@ -1374,6 +1376,7 @@
         <b id="editOrderTotalDisp" style="color:var(--gold);">0 Ks</b>
       </div>
 
+      </section>
       <button class="btn-gold" data-tlm-action="owner-save-edit" type="button">
         <i class="fas fa-save"></i> ပြင်ဆင်ချက်များ အတည်ပြုသိမ်းဆည်းမည်
       </button>
