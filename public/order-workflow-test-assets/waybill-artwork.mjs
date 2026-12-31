@@ -73,7 +73,7 @@ export function planWaybillPages(ctx,d,{includeRemark=false,widthDots=WAYBILL_DO
  const headerLines=wrap(ctx,d.displayId,inner-24,idFont),collectionLines=wrap(ctx,collectionText(d),inner-24,collectionFont);
  const freight=d.busFreightAtGate?wrap(ctx,gateNotice,inner-24,bodyFont):[];
  const commonHeight=margin+54+42+22+headerLines.length*32;
- const firstHeaderHeight=commonHeight+collectionLines.length*46+28+freight.length*lineHeight+(freight.length?12:0);
+ const firstHeaderHeight=commonHeight+collectionLines.length*46+28+freight.length*lineHeight+(freight.length?28:0);
  const continuedHeaderHeight=commonHeight+56;
  const pages=[];let page={first:true,rows:[],headerHeight:firstHeaderHeight,used:firstHeaderHeight};
  const newPage=()=>{pages.push(page);page={first:false,rows:[],headerHeight:continuedHeaderHeight,used:continuedHeaderHeight};};
@@ -106,7 +106,7 @@ export async function renderWaybillPages(doc,d,options={}){
   ctx.font=idFont;for(const l of p.headerLines){ctx.fillText(l,canvas.width/2,y);y+=32;}
   if(page.first){
    ctx.strokeStyle='#000';ctx.lineWidth=3;ctx.strokeRect(margin,y+4,inner,p.collectionLines.length*46+16);ctx.font=collectionFont;for(const [j,l] of p.collectionLines.entries())ctx.fillText(l,canvas.width/2,y+11+j*46);y+=p.collectionLines.length*46+28;
-   if(p.freight.length){ctx.textAlign='left';ctx.font=bodyFont;for(const l of p.freight){ctx.fillText(l,margin+10,y);y+=lineHeight;}y+=12;}
+   if(p.freight.length){y+=16;ctx.textAlign='left';ctx.font=bodyFont;for(const l of p.freight){ctx.fillText(l,margin+10,y);y+=lineHeight;}y+=12;}
   }else{ctx.font='bold 22px Arial,sans-serif';ctx.fillText('CONTINUATION · SAME PARCEL',canvas.width/2,y+5);ctx.font='20px Arial,sans-serif';ctx.fillText('NOT AN EXTRA COLLECTION',canvas.width/2,y+30);y+=56;}
   ctx.textAlign='left';ctx.lineWidth=2;
   for(const row of page.rows){
