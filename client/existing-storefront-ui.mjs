@@ -1,3 +1,4 @@
+import {categoryContains,shareControls,productImage} from './catalog-share.mjs';
 // Candidate for the actual productGrid/search/sort and catalog card layout.
 // No raw HTML interpolation, legacy product writes, Firebase, or checkout fallback.
 // A separate host owns cart state; callback gets only the validated catalog line.
@@ -29,7 +30,7 @@ export function installStorefrontCatalog({target,doc,transport=fetch,onAdd,onNot
   lastSearch=v;return v.trim().toLowerCase();
  }
  function resetSearch(){if(searchEl)searchEl.value='';render();}
- function resetAll(){if(searchEl)searchEl.value='';category='All';priceRange='all';stockOnly=false;codOnly=false;if(stockToggle)stockToggle.checked=false;if(codToggle)codToggle.checked=false;if(minInput)minInput.value='';if(maxInput)maxInput.value='';if(by('sortFilterSelect'))by('sortFilterSelect').value='';for(const el of by('categoryContainer')?.children??[])el.setAttribute('aria-pressed',String(el===by('categoryContainer').firstElementChild));render();}
+ function resetAll(){if(searchEl)searchEl.value='';category='All';priceRange='all';stockOnly=false;codOnly=false;if(stockToggle)stockToggle.checked=false;if(codToggle)codToggle.checked=false;if(minInput)minInput.value='';if(maxInput)maxInput.value='';if(by('sortFilterSelect'))by('sortFilterSelect').value='';for(const el of by('categoryContainer')?.querySelectorAll('button[data-category]')??[])el.setAttribute('aria-pressed',String(el.dataset.category==='All'));by('tlmSelectedCategoryShare')?.replaceChildren();render();}
 
  const send=async(path,c)=>{const r=await transport('/api/business/'+path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(c),credentials:'same-origin',cache:'no-store',redirect:'error'});return r.json();};
  const add=(p,tag,cls,t)=>{const e=doc.createElement(tag);if(cls)e.className=cls;if(t!==undefined)e.textContent=String(t);p.append(e);return e;};
@@ -50,7 +51,7 @@ export function installStorefrontCatalog({target,doc,transport=fetch,onAdd,onNot
  function render(){
   const search=sanitizeSearch();renderFilters();grid.replaceChildren();if(count)count.textContent='';if(!policy){const card=add(grid,'div','tlm-catalog-state');card.setAttribute('role','status');const loading=availability==='loading',maintenance=availability==='maintenance';add(card,'strong','',loading?tr('ပစ္စည်းစာရင်း ဖွင့်နေပါသည်','Loading products'):maintenance?tr('ဆိုင်ကို ယာယီ ပြင်ဆင်နေပါသည်','Store temporarily under maintenance'):tr('ပစ္စည်းစာရင်း မရသေးပါ','Catalog is unavailable'));add(card,'p','',loading?tr('ခဏစောင့်ပေးပါ။','Please wait.'):maintenance?tr('လက်ကျန်စာရင်း အတည်ပြုပြီးမှ အော်ဒါများ ပြန်လည်လက်ခံပါမည်။','Orders will reopen after the stock count is confirmed.'):tr('အင်တာနက်နှင့် ဆိုင်၏စာရင်းကို ပြန်စစ်နိုင်ပါသည်။','Check your connection and try again.'));if(!loading){const retry=add(card,'button','btn-secondary',tr('ပြန်စစ်မည်','Try again'));retry.type='button';retry.onclick=()=>load();}return;}
   const sort=String(by('sortFilterSelect')?.value??'');
-  let list=rows.filter(p=>(category==='All'||p.category===category||p.categories?.includes(category))&&[p.name,p.name_en,p.sku,p.category,...(p.categories??[])].some(x=>String(x??'').toLowerCase().includes(search)));
+  let list=rows.filter(p=>categoryContains(p,category)&&[p.name,p.name_en,p.sku,p.category,...(p.categories??[])].some(x=>String(x??'').toLowerCase().includes(search)));
   const min=minInput?.value===''||!minInput?null:Number(minInput.value),max=maxInput?.value===''||!maxInput?null:Number(maxInput.value);if(min!==null&&money(min))list=list.filter(p=>p.price>=min);if(max!==null&&money(max))list=list.filter(p=>p.price<=max);
   if(stockOnly&&!browseOnly)list=list.filter(p=>p.stock>0);if(codOnly)list=list.filter(p=>!p.isNonCod);
   if(priceRange==='cod_only')list=list.filter(p=>p.isNonCod!==true);else if(priceRange!=='all'){const range=policy.priceFilters?.items?.find(x=>x.id===priceRange);if(range)list=list.filter(p=>p.price>=range.min&&(range.max===null||p.price<=range.max));}
@@ -64,7 +65,7 @@ export function installStorefrontCatalog({target,doc,transport=fetch,onAdd,onNot
    add(meta,'span','shop-sku',p.sku||'SKU —');const state=cardStockStatus(p.stock,{locale,browseOnly});const badges=add(meta,'div','shop-card-badges');
    const chip=add(badges,'span','shop-stock '+state.kind,'● '+state.label);chip.title=state.fullLabel;chip.setAttribute('aria-label',state.fullLabel);
    if(prepaidOnly(p)){const pay=add(wrap,'span','shop-card-cod-ribbon',locale==='en'?'COD unavailable':'COD မရပါ');pay.title=codBadge(locale);pay.setAttribute('aria-label',codBadge(locale));}
-   const title=add(body,'h3','product-title',displayName);title.title=displayName;const payCaption=add(body,'span','shop-card-prepay',prepaidOnly(p)?(locale==='en'?'Prepay only':'ငွေကြိုလွှဲ၍ မှာယူရန်'):'');payCaption.hidden=!prepaidOnly(p);
+   const title=add(body,'h3','product-title',displayName);shareControls({doc,target,root:body,kind:'product',key:p.id,title:displayName,image:productImage(p),compact:true,notice:onNotice});title.title=displayName;const payCaption=add(body,'span','shop-card-prepay',prepaidOnly(p)?(locale==='en'?'Prepay only':'ငွေကြိုလွှဲ၍ မှာယူရန်'):'');payCaption.hidden=!prepaidOnly(p);
    const buy=add(body,'div','tlm-card-buy'),amount=add(buy,'div','shop-price');
    add(amount,'div','tlm-price-pill',p.price.toLocaleString('en-US')+' Ks');
    if(money(p.originalPrice)&&p.originalPrice>p.price)add(amount,'del','shop-original-price',p.originalPrice.toLocaleString('en-US')+' Ks');

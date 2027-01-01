@@ -1,3 +1,4 @@
+import {publicImage,productImages,categoryContains,validShareKey} from '../../client/catalog-share.mjs';
 import {reallocationTarget,reviewReallocation,planReallocation,verifyReallocationReceipt,reallocationEvents,reallocationNamespace} from './variant-stock-reallocation.mjs';
 import {historyTarget,reviewHistoryTopology,planHistoryTopology,verifyHistoryTopologyReceipt} from './variant-topology-history.mjs';
 import {generalTarget,reviewGeneralTopology,planGeneralTopology,verifyGeneralTopologyReceipt} from './variant-topology-general.mjs';
@@ -30,18 +31,28 @@ const categoryList=v=>{if(!obj(v)||Object.keys(v).some(k=>!/^\d+$/.test(k)))retu
 const couponCode=x=>typeof x==='string'&&/^[A-Z0-9_-]{1,48}$/.test(x);
 const validExpiry=x=>x===''||typeof x==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(x)&&!Number.isNaN(Date.parse(x))&&new Date(x).toISOString().slice(0,10)===x;
 const couponUsage=p=>{const u=p.used??p.usedCount;return money(u)&&(p.used===undefined||p.usedCount===undefined||p.used===p.usedCount)?u:null;};
-const fields=['sku','name','name_en','description','desc','price','cost','originalPrice','category','categories','suppliers','images','image','youtube','facebook','telegram','tiktok','isHidden','isNonCod','isPromo','discountReason','weight','expiryDate','length','width','girth','video','videos','videoOrientation'];
+const fields=['sku','name','name_en','description','desc','price','cost','originalPrice','category','categories','suppliers','images','image','youtube','facebook','telegram','tiktok','isHidden','isNonCod','isPromo','discountReason','weight','expiryDate','length','width','girth','video','videos','videoOrientation','sharePreviewImage','categoryCoverFor'];
 const safeProductLink=v=>{if(v==='')return true;if(typeof v!=='string'||v.length>2000||/[<>\s"']/u.test(v))return false;try{const u=new URL(v);return u.protocol==='https:'&&!!u.hostname&&!u.username&&!u.password;}catch{return false;}};
 function validateFields(x){
  require(obj(x)&&Object.keys(x).length>0&&Object.keys(x).every(k=>fields.includes(k)),'invalid_metadata');
  for(const [k,v] of Object.entries(x)){
   if(['price','cost','originalPrice'].includes(k))require(money(v)||(k==='originalPrice'&&v===''),'invalid_metadata');
+  else if(k==='sharePreviewImage')require(v===''||!!publicImage(v),'invalid_media_url');
+  else if(k==='categoryCoverFor')require(Array.isArray(v)&&v.length<=20&&v.every(validShareKey)&&new Set(v).size===v.length&&!v.includes('All'),'invalid_metadata');
   else if(k==='videoOrientation')require(['16:9','9:16'].includes(v),'invalid_metadata');
   else if(['isHidden','isNonCod','isPromo'].includes(k))require(typeof v==='boolean','invalid_metadata');
   else if(['images','videos'].includes(k))require(Array.isArray(v)&&v.length<=50&&v.every(x=>x!==''&&safeProductLink(x)),'invalid_media_url');
   else if(['image','video','youtube','facebook','telegram','tiktok'].includes(k))require(safeProductLink(v),'invalid_media_url');
   else if(['categories','suppliers'].includes(k))require(Array.isArray(v)&&v.length<=50&&v.every(s=>typeof s==='string'&&s.length<=2000),'invalid_metadata');
   else require(typeof v==='string'&&v.length<=5000&&(k!=='name'||v.trim()),'invalid_metadata');
+ }
+}
+function validateShareSelection(p,fields,now){
+ const q={...p,isNonCod:isPrepaidOnly(p),categories:Array.isArray(p.categories)?p.categories:[]};
+ if(Object.hasOwn(fields,'sharePreviewImage')&&fields.sharePreviewImage)require(productImages(p).includes(publicImage(fields.sharePreviewImage)),'invalid_media_url');
+ if(Object.hasOwn(fields,'categoryCoverFor')){
+  require(fields.categoryCoverFor.every(n=>categoryContains(q,n)),'invalid_metadata');
+  p.categoryCoverUpdatedAt=now;
  }
 }
 async function build(db,c,now){
@@ -190,12 +201,12 @@ async function build(db,c,now){
    for(const variantKey of added)plan.variantAdd.push({productId:c.productId,variantKey});
    p.body.colors=[...existing,...added];
   }
-  Object.assign(p.body,c.fields);saveDoc(p);Object.assign(result,{productId:p.key,metadataVersion:p.version+1});
+  Object.assign(p.body,c.fields);validateShareSelection(p.body,c.fields,now);saveDoc(p);Object.assign(result,{productId:p.key,metadataVersion:p.version+1});
  }else if(type==='create_product'){
   require(exact(c,['id','type','productId','fields','colors'])&&sid(c.productId)&&Array.isArray(c.colors)&&c.colors.length<=20&&c.colors.every(x=>typeof x==='string'&&x.trim()===x&&x.length>0&&norm(x)!==null),'invalid_create');
   validateFields(c.fields);require(typeof c.fields.name==='string'&&money(c.fields.price)&&money(c.fields.cost),'invalid_create');
   const variants=c.colors.length?c.colors.map(norm):[''];require(new Set(variants).size===variants.length,'duplicate_variant');
-  plan.create.push({id:c.productId,body:{...c.fields,id:c.productId,colors:c.colors.length?variants:[],isHidden:true},variants});result.productId=c.productId;result.metadataVersion=0;
+  const created={...c.fields,id:c.productId,colors:c.colors.length?variants:[],isHidden:true};validateShareSelection(created,c.fields,now);plan.create.push({id:c.productId,body:created,variants});result.productId=c.productId;result.metadataVersion=0;
  }else if(type==='edit_order_contact'||type==='edit_plain_cod_items'){
   require(exact(c,['id','type','orderId','expectedVersion','details',...(type==='edit_plain_cod_items'?['items','expectedTotal']:[])])&&exact(c.details,['customer','phone','address',...(Object.hasOwn(c.details??{},'phone2')?['phone2']:[])])&&['customer','address'].every(k=>typeof c.details[k]==='string'&&c.details[k].trim()&&c.details[k].length<=400)&&typeof c.details.phone==='string'&&/^09[0-9]{7,10}$/.test(c.details.phone)&&(!Object.hasOwn(c.details,'phone2')||(c.details.phone2===''||validSecondaryPhone(c.details.phone2))),'invalid_order_details');
   const o=await order(c.orderId,c.expectedVersion);

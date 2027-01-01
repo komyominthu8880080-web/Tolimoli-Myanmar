@@ -1,3 +1,4 @@
+import {shareMetadata} from '../../client/catalog-share.mjs';
 import {readSecondaryPhone} from './order-secondary-phone.mjs';
 import {configuredBusFallback} from '../../client/delivery-fallback.mjs';
 import {validatedPublicPayments} from './public-payment-accounts.mjs';
@@ -69,6 +70,7 @@ export async function publicCatalog(db,after){
   const colors=textArray(p.colors,100);
   if(colors.length?(colors.length!==stock.length||colors.some(c=>!stock.some(s=>s.variant_key===c.normalize('NFC')))):(stock.length!==1||stock[0].variant_key!==''))throw Error('catalog_mapping_unconfirmed');
   const safe={id:key,name:string(p.name,300),name_en:string(p.name_en,300),sku:string(p.sku,120),category:string(p.category,120),categories:textArray(p.categories),price:p.price,description:string(p.description||p.desc,10000),images:(Array.isArray(p.images)?p.images.slice(0,12):[p.image]).map(image).filter(Boolean),stock:stock.reduce((n,s)=>n+s.qty,0),colors,colorVariants:colors.length?stock.map(s=>({color:s.variant_key,qty:s.qty})):[],isNonCod:isPrepaidOnly(p)};
+  Object.assign(safe,shareMetadata({...p,...safe}));
   const parsed=[p.video,...legacyVideoList(p.videos),p.youtube,p.yt,p.pYtLink,p.ytLink].map(videoUrl).filter(Boolean),videos=[...new Set(parsed.map(v=>v.url))].slice(0,12);
   if(videos.length){safe.videos=videos;safe.videoOrientation=['16:9','9:16'].includes(p.videoOrientation)?p.videoOrientation:parsed[0].portrait?'9:16':'16:9';}
   const specs={};for(const key of ['length','width','girth','weight']){const v=string(p[key],120).trim();if(v&&v!=='-'&&v!=='—')specs[key]=v;}if(Object.keys(specs).length)safe.specs=specs;
