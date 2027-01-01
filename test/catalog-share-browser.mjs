@@ -144,8 +144,8 @@ try{
    await p.locator('#productDetailModal .modal-close').click();
    await p.goto(origin+'/api/share?product=QA-P1-SKU');await p.waitForURL(origin+'/#product=P1');await p.locator('#productDetailModal.active').waitFor();assert.equal(await p.locator('#detailSku').textContent(),'SKU: QA-P1-SKU');
    await p.goto(origin+'/api/share?cat=Travel');await p.waitForURL(origin+'/#cat=Travel');await p.waitForFunction(()=>document.querySelector('[data-category="Travel"]')?.getAttribute('aria-pressed')==='true');assert.equal(await p.locator('#productGrid .product-card').count(),1);
-   await p.locator('.tlm-category-toggle').click();assert.equal(await p.locator('#categoryContainer').evaluate(el=>el.classList.contains('tlm-category-expanded')),true);
-   assert.equal(f.snapshot(),before);assert.equal(f.requests.some(r=>/\/(checkout|quote)$/.test(r.path)),false);assert.deepEqual(f.external,[]);assert.deepEqual(f.issues,[]);if(width===390){await p.locator('.tlm-category-toggle').click();await p.locator('[data-category=All]').click();await p.screenshot({path:'../catalog-share-mobile.png',fullPage:true});await cards.first().locator('.shop-view').click();await p.screenshot({path:'../catalog-share-detail.png',fullPage:true});}
+   assert.equal(await p.locator('.tlm-category-toggle').count(),0);assert.equal(await p.locator('#categoryContainer [data-category=All]').count(),1);assert.equal(await p.locator('#categoryContainer').evaluate(el=>getComputedStyle(el).overflowX),'auto');
+   assert.equal(f.snapshot(),before);assert.equal(f.requests.some(r=>/\/(checkout|quote)$/.test(r.path)),false);assert.deepEqual(f.external,[]);assert.deepEqual(f.issues,[]);if(width===390){await p.locator('[data-category=All]').click();await p.screenshot({path:'../catalog-share-mobile.png',fullPage:true});await cards.first().locator('.shop-view').click();await p.screenshot({path:'../catalog-share-detail.png',fullPage:true});}
   }finally{await p.close();}
  });
 }finally{await browser.close();f.sql.close();}

@@ -569,7 +569,6 @@ function choosePay(p){if(test&&!['cod','banking'].includes(p)){note('TEST တွ
 const categoryBar=by('categoryContainer');
 const categoryToolbar=add(by('storyCategorySection'),'div',undefined,'tlm-category-toolbar');
 const categoryShare=add(categoryToolbar,'div',undefined,'tlm-selected-category-share');categoryShare.id='tlmSelectedCategoryShare';
-const categoryToggle=button(categoryToolbar,'အမျိုးအစားအားလုံး ကြည့်ရန်',()=>{const expanded=categoryBar.classList.toggle('tlm-category-expanded');categoryToggle.setAttribute('aria-expanded',String(expanded));categoryToggle.textContent=expanded?'အကျဉ်းချုံ့မည်':'အမျိုးအစားအားလုံး ကြည့်ရန်';});categoryToggle.className='tlm-category-toggle';categoryToggle.setAttribute('aria-expanded','false');
 let currentCategory='All';
 function chooseCategory(name){
  currentCategory=name;for(const b of categoryBar.querySelectorAll('button[data-category]'))b.setAttribute('aria-pressed',String(b.dataset.category===name));
