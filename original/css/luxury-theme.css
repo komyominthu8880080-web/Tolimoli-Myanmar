@@ -2499,3 +2499,9 @@ body.tlm-shop-lux #productDetailModal .shop-detail-thumb img{display:block;width
 .tlm-shop-lux .tlm-category-toolbar .tlm-share-controls{margin:3px 0;gap:5px}
 .tlm-shop-lux .tlm-category-toolbar .tlm-share-controls button{font-size:12px;min-height:32px;padding:5px 9px}
 .tlm-shop-lux .tlm-share-controls.compact button{font-size:12px;min-height:32px;min-width:48px;padding:5px 8px}
+
+/* Category Total: public catalog product types, never inventory quantities. */
+.tlm-shop-lux #categoryContainer .tlm-photo-category{position:relative;padding-top:12px}
+.tlm-shop-lux #categoryContainer .tlm-category-count{position:absolute;top:3px;right:3px;min-width:21px;max-width:calc(100% - 6px);padding:2px 5px;border:1px solid #0c2140;border-radius:999px;background:#dec18a;color:#0b1c39;font-size:11px;line-height:1.15;font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap;box-shadow:0 1px 4px #0004;pointer-events:none}
+.tlm-shop-lux #categoryContainer .tlm-photo-category[aria-pressed=true] .tlm-category-count{background:#102a53;border-color:#eed4a4;color:#f2e0b4}
+@media(max-width:480px){.tlm-shop-lux #categoryContainer .tlm-category-count{font-size:10px}}

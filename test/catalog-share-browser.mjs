@@ -20,7 +20,7 @@ function fixture(extraEnv={}){
  {id:'P3',sku:'QA-P3-SKU',name:'Fixture Hidden',price:9000,cost:5000,category:'Travel',categories:['Travel'],images:[photo],isHidden:true,colors:[]}
  ];
  sql.prepare('INSERT INTO bo_scope VALUES(?)').run(BUSINESS_SCOPE);
- const docs=[...products.map(p=>['product',p.id,p]),['config','shop_delivery_config',{companies:[{id:'carrier1',name:'Fixture Delivery',townDetails:[{name:'Yangon',fee:3000,cod:true}]}]}],['config','shop_stock_config',{minOrderAmount:0}],['config','shop_categories',{'1':'Care','2':'Travel'}],['config','shop_vip_config',{enabled:false}]];
+ const docs=[...products.map(p=>['product',p.id,p]),['config','shop_delivery_config',{companies:[{id:'carrier1',name:'Fixture Delivery',townDetails:[{name:'Yangon',fee:3000,cod:true}]}]}],['config','shop_stock_config',{minOrderAmount:0}],['config','shop_categories',{'1':'Care','2':'Travel','3':'Empty','4':'COD မရပစ္စည်းများ'}],['config','shop_vip_config',{enabled:false}]];
  for(const [kind,key,body] of docs)sql.prepare('INSERT INTO bo_documents VALUES(?,?,0,?)').run(kind,key,JSON.stringify(body));
  for(const p of products)for(const color of p.colors.length?p.colors:[''])sql.prepare('INSERT INTO bo_stock VALUES(?,?,0,0)').run(p.id,color);
  sql.prepare('INSERT INTO bo_opening_stage VALUES(1,?,4,?)').run(sha,'[]');
@@ -128,8 +128,9 @@ try{
   await p.addInitScript(()=>{window.shareTest=[];Object.defineProperty(navigator,'share',{configurable:true,value:async d=>{window.shareTest.push(d);}});Object.defineProperty(navigator,'canShare',{configurable:true,value:d=>Array.isArray(d.files)&&d.files.length===1});Object.defineProperty(navigator,'clipboard',{configurable:true,value:{writeText:async v=>{window.copyTest=v;}}});});
   try{
    await f.setup(p);await p.goto(origin+'/');const cards=p.locator('#productGrid .product-card');await cards.first().waitFor();assert.equal(await cards.count(),2);
+   const totals=async()=>Object.fromEntries(await p.locator('#categoryContainer button[data-category]').evaluateAll(nodes=>nodes.map(b=>[b.dataset.category,b.querySelector('.tlm-category-count')?.textContent])));assert.deepEqual(await totals(),{All:'2',Care:'1',Travel:'1',Empty:'0','COD မရပစ္စည်းများ':'1'});const apiBefore=f.requests.length;await p.locator('#tlmOverlaySearchInput').fill('QA-P1-SKU');assert.equal(await cards.count(),1);assert.deepEqual(await totals(),{All:'2',Care:'1',Travel:'1',Empty:'0','COD မရပစ္စည်းများ':'1'});await p.locator('#tlmOverlaySearchInput').fill('');assert.equal(await cards.count(),2);assert.equal(f.requests.length,apiBefore);
    const cat=p.locator('#categoryContainer [data-category=Travel]');assert.equal(await cat.locator('img').getAttribute('src'),origin+'/test/fixtures/catalog-share/travel.png');
-   await cat.click();assert.equal(await cards.count(),1);assert.match(await cards.first().textContent(),/QA-P2-SKU/);
+   await cat.click();assert.equal(await cards.count(),1);assert.deepEqual(await totals(),{All:'2',Care:'1',Travel:'1',Empty:'0','COD မရပစ္စည်းများ':'1'});assert.match(await cards.first().textContent(),/QA-P2-SKU/);
    await p.locator('#tlmSelectedCategoryShare [aria-label="Copy link Travel"]').click();assert.equal(await p.evaluate(()=>window.copyTest),origin+'/api/share?cat=Travel');
    await p.locator('#tlmSelectedCategoryShare [aria-label="Share Travel"]').click();assert.deepEqual(await p.evaluate(()=>window.shareTest.at(-1)),{title:'Travel',url:origin+'/api/share?cat=Travel'});
    await cards.first().locator('[aria-label^="Copy link"]').click();assert.equal(await p.evaluate(()=>window.copyTest),origin+'/api/share?product=P2');
@@ -145,7 +146,7 @@ try{
    await p.goto(origin+'/api/share?product=QA-P1-SKU');await p.waitForURL(origin+'/#product=P1');await p.locator('#productDetailModal.active').waitFor();assert.equal(await p.locator('#detailSku').textContent(),'SKU: QA-P1-SKU');
    await p.goto(origin+'/api/share?cat=Travel');await p.waitForURL(origin+'/#cat=Travel');await p.waitForFunction(()=>document.querySelector('[data-category="Travel"]')?.getAttribute('aria-pressed')==='true');assert.equal(await p.locator('#productGrid .product-card').count(),1);
    assert.equal(await p.locator('.tlm-category-toggle').count(),0);assert.equal(await p.locator('#categoryContainer [data-category=All]').count(),1);assert.equal(await p.locator('#categoryContainer').evaluate(el=>getComputedStyle(el).overflowX),'auto');
-   assert.equal(f.snapshot(),before);assert.equal(f.requests.some(r=>/\/(checkout|quote)$/.test(r.path)),false);assert.deepEqual(f.external,[]);assert.deepEqual(f.issues,[]);if(width===390){await p.locator('[data-category=All]').click();await p.screenshot({path:'../catalog-share-mobile.png',fullPage:true});await cards.first().locator('.shop-view').click();await p.screenshot({path:'../catalog-share-detail.png',fullPage:true});}
+   assert.equal(f.snapshot(),before);assert.equal(f.requests.some(r=>/\/(checkout|quote)$/.test(r.path)),false);assert.deepEqual(f.external,[]);assert.deepEqual(f.issues,[]);if(width===390){await p.locator('[data-category=All]').click();await p.screenshot({path:'../category-totals-mobile.png',fullPage:true});await cards.first().locator('.shop-view').click();await p.screenshot({path:'../catalog-share-detail.png',fullPage:true});}
   }finally{await p.close();}
  });
 }finally{await browser.close();f.sql.close();}

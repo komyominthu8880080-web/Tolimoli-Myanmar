@@ -1,4 +1,4 @@
-import {categoryImage,productImage as shareProductImage,shareControls,parseLanding,resolveCategory} from '../client/catalog-share.mjs';
+import {categoryContains,categoryImage,productImage as shareProductImage,shareControls,parseLanding,resolveCategory} from '../client/catalog-share.mjs';
 import {profile} from './profile.mjs';
 import {communityPanel} from '../client/community-ui.mjs';
 import {installPrivateChatUi} from '../client/existing-chat-ui.mjs';
@@ -578,7 +578,7 @@ function chooseCategory(name){
 function renderCategoryCards(names){
  currentCategory=categoryBar.querySelector('[data-category][aria-pressed=true]')?.dataset.category??'All';categoryBar.replaceChildren();const products=catalog.snapshot().products,all=['All',...new Set(names.filter(n=>n!=='All'))];
  if(!all.includes(currentCategory))currentCategory='All';
- for(const name of all){const b=button(categoryBar,'',()=>chooseCategory(name));b.classList.add('tlm-photo-category');b.dataset.category=name;b.setAttribute('aria-pressed',String(name===currentCategory));const im=add(b,'img');im.loading='lazy';setStorefrontImage(im,name==='All'?'/original/logo.webp':categoryImage(products,name)||storefrontImagePlaceholder,'');const label=add(b,'span',name==='All'?tr('အားလုံး','All'):name,'tlm-category-name');}
+ for(const name of all){const b=button(categoryBar,'',()=>chooseCategory(name));b.classList.add('tlm-photo-category');b.dataset.category=name;b.setAttribute('aria-pressed',String(name===currentCategory));const im=add(b,'img');im.loading='lazy';setStorefrontImage(im,name==='All'?'/original/logo.webp':categoryImage(products,name)||storefrontImagePlaceholder,'');const total=products.filter(p=>categoryContains(p,name)).length;const badge=add(b,'span',String(total),'tlm-category-count');badge.title=tr('စုစုပေါင်း ပစ္စည်းအမျိုးအစားရေ','Total products');badge.setAttribute('aria-label',tr(total+' မျိုး',total+' products'));add(b,'span',name==='All'?tr('အားလုံး','All'):name,'tlm-category-name');}
  chooseCategory(currentCategory);
 }
 const catalog=installStorefrontCatalog({target:window,doc:document,onAdd:addLine,onProduct:details,onPolicy:(p,browsing)=>{policy=browsing?null:p;stockInput.disabled=browsing;stockLabel.title=browsing?'Stock စာရင်းစစ်ဆဲ':'';if(browsing){renderDelivery();note('ပစ္စည်းများ ကြည့်ရှုနိုင်ပါသည်။ Stock စာရင်း အတည်ပြုပြီးမှ အော်ဒါလက်ခံပါမည်။');}else{renderBanners(p.banners);renderArticles(p.articles);renderDelivery();renderPaymentPolicy();}renderCategoryCards(p.categories??[]);if(cartModal.classList.contains('active'))by('btnSubmitOrder').disabled=!cart.length||!policy;},onNotice:note});
@@ -636,6 +636,7 @@ function refreshShopLocale(){
  sortLabel.firstChild.nodeValue=tr('အစီအစဉ် ','Sort by ');
  const sortLabels=[['ပုံမှန်','Default'],['ဈေးနိမ့်မှမြင့်','Price: low to high'],['ဈေးမြင့်မှနိမ့်','Price: high to low'],['Stock အများဆုံး','Most stock']];[...sortInput.options].forEach((e,i)=>e.textContent=tr(...sortLabels[i]));
  const all=by('categoryContainer').querySelector('[data-category=All] .tlm-category-name');if(all)all.textContent=tr('အားလုံး','All');
+ for(const badge of by('categoryContainer').querySelectorAll('.tlm-category-count')){badge.title=tr('စုစုပေါင်း ပစ္စည်းအမျိုးအစားရေ','Total products');badge.setAttribute('aria-label',tr(badge.textContent+' မျိုး',badge.textContent+' products'));}
  refreshVideoSoundLabel();catalog.setLanguage(shopLocale);renderCodPresentation();
 }
 setupMenu();refreshShopLocale();
