@@ -1,4 +1,4 @@
-<!doctype html><html lang="my"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>Tolimoli Myanmar</title><link rel="stylesheet" href="/original/css/style.css"><link rel="stylesheet" href="/original/css/luxury-ux.css"><link rel="stylesheet" href="/original/css/luxury-theme.css"><link rel="stylesheet" href="/original/css/close-controls.css"></head><body>
+<!doctype html><html lang="my"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>Tolimoli Myanmar</title><link rel="stylesheet" href="/original/css/style.css"><link rel="stylesheet" href="/original/css/luxury-ux.css"><link rel="stylesheet" href="/original/css/luxury-theme.css"><link rel="stylesheet" href="/original/css/close-controls.css"></head><body class="tlm-shop-lux">
   <!-- Offline Network Banner -->
   <div id="tlmOfflineBar">အင်တာနက် ချိတ်ဆက်မှု ပြတ်နေပါသည် — ပြန်ချိတ်မိပါက အလိုအလျောက် ပြန်ပေါ်လာပါမည်</div>
 
@@ -12,17 +12,17 @@
       </div>
     </a>
     <div class="tlm-header-actions">
-      <button type="button" id="tlmBtnPrivacy" class="tlm-icon-btn" aria-label="Privacy Blur Toggle" title="Privacy Mode" data-tlm-action="privacy">👁</button>
-      <button type="button" class="tlm-icon-btn danger" aria-label="Quick Exit" title="Quick Exit" data-tlm-action="exit">🚨</button>
+      <button type="button" id="tlmBtnPrivacy" class="tlm-icon-btn" aria-label="Privacy Blur Toggle" title="Privacy Mode" data-tlm-action="privacy"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Zm13 0a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"></path></svg></button>
+      <button type="button" class="tlm-icon-btn danger" aria-label="Quick Exit" title="Quick Exit" data-tlm-action="exit"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 4H4v16h7M10 12h11m-5-5 5 5-5 5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"></path></svg></button>
       <button type="button" class="tlm-icon-btn" aria-label="Open Menu Drawer" title="Menu" data-tlm-action="menu"><svg class="tlm-menu-ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 7h16M4 12h16M4 17h16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"></path></svg></button>
     </div>
   </header>
 
-  <div id="promoBannerBar"><span id="promoBannerText"></span></div>
+  <div id="promoBannerBar" hidden=""><span id="promoBannerText"></span></div>
 
   <!-- Main Content -->
   <div class="tlm-container">
-    <section class="tlm-hero" aria-label="Hero">
+    <section class="tlm-hero" aria-label="Hero" hidden="">
       <div class="tlm-hero-copy">
         <div class="tlm-hero-eyebrow tlm-latin-track">DISCREET · REFINED · DELIVERED</div>
         <h1>လျှို့ဝှက်လုံခြုံပြီး အဆင့်မြင့်သော ကိုယ်ပိုင်ရွေးချယ်မှုများ</h1>
@@ -30,10 +30,13 @@
     </section>
     <div id="tlmTrustBar" class="tlm-trust-bar" hidden=""></div>
 
+    <div class="shop-toolbar" id="tlmBootToolbar">
     <form class="tlm-search-input-wrap" id="tlmProductSearchForm" role="search" autocomplete="off">
       <input type="search" name="tlm_catalog_query" id="tlmOverlaySearchInput" placeholder="ပစ္စည်းအမည်၊ SKU ရှာရန်…" autocomplete="off" inputmode="search" autocapitalize="off" spellcheck="false" aria-label="ပစ္စည်းအမည် သို့မဟုတ် SKU ရှာရန်">
       <button type="button" id="tlmOverlaySearchClear" class="tlm-search-clear" aria-label="ရှာဖွေမှု ရှင်းမည်" hidden>×</button>
     </form>
+    <button type="button" id="tlmBootFilter" class="btn-secondary shop-filter-button" aria-expanded="false" disabled="">☷ Filter</button>
+    </div>
 
     <!-- Category Bar (Royal Silk Navy & Luminous Gold) -->
       <section class="story-cat-section" id="storyCategorySection">
@@ -55,14 +58,10 @@
 
   <!-- PRODUCT GRID -->
 
-    <!-- Product Grid with Initial Skeleton Loading -->
+    <!-- Same loading view from first paint through catalog loading; no legacy skeleton. -->
+    <div class="shop-catalog-heading" id="tlmBootCatalogHeading"><h2>ပစ္စည်းများ</h2><span id="tlmCatalogCount"></span></div>
     <main class="products-grid" id="productGrid">
-      <div class="tlm-skeleton-grid" style="grid-column: 1 / -1;">
-        <div class="tlm-skeleton-card"></div>
-        <div class="tlm-skeleton-card"></div>
-        <div class="tlm-skeleton-card"></div>
-        <div class="tlm-skeleton-card"></div>
-      </div>
+      <div class="tlm-catalog-state" role="status"><strong>ပစ္စည်းစာရင်း ဖွင့်နေပါသည်</strong><p>ခဏစောင့်ပေးပါ။</p></div>
     </main>
   </div>
 
@@ -80,16 +79,16 @@
   <!-- Bottom Floating Pill Navigation -->
   <nav class="tlm-bottom-pill" aria-label="Bottom Navigation">
     <button type="button" class="tlm-nav-btn active" data-tlm-action="home">
-      <span class="ico">🏠</span><span>ပင်မ</span>
+      <span class="ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5V21h-6v-7H9v7H3z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"></path></svg></span><span>ပင်မ</span>
     </button>
     <button type="button" class="tlm-nav-btn" data-tlm-action="search">
-      <span class="ico">🔍</span><span>ရှာမည်</span>
+      <span class="ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.5 15.5 21 21M17 10a7 7 0 1 1-14 0 7 7 0 0 1 14 0" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"></path></svg></span><span>ရှာမည်</span>
     </button>
     <button type="button" class="tlm-nav-btn" data-tlm-action="private-chat">
-      <span class="ico">💬</span><span>Chat</span>
+      <span class="ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 11a8 8 0 0 1-8 8H4l2.5-4A8 8 0 1 1 21 11Z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"></path></svg></span><span>Chat</span>
     </button>
     <button type="button" class="tlm-nav-btn" data-tlm-action="cart">
-      <span class="ico">🛒</span><span>ခြင်း</span>
+      <span class="ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h2l3 12h10l3-9H6M9 21h.01M18 21h.01" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"></path></svg></span><span>ခြင်း</span>
       <span class="tlm-badge" id="tlmCartBadge">0</span>
     </button>
     <button type="button" class="tlm-nav-btn" data-tlm-action="menu">

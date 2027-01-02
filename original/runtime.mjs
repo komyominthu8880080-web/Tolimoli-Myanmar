@@ -106,15 +106,15 @@ const cartCodNotice=document.createElement('p');cartCodNotice.id='cartCodNotice'
 const paymentCodNotice=document.createElement('p');paymentCodNotice.id='paymentCodNotice';paymentCodNotice.className='shop-cod-warning';paymentCodNotice.hidden=true;paymentCodNotice.setAttribute('role','status');by('payMethod_cod').parentElement.before(paymentCodNotice);
 function renderCodPresentation(){return renderCodWarnings({cart,town,step,locale:shopLocale,serverBlocked:serverCodBlocked,cartNotice:cartCodNotice,paymentNotice:paymentCodNotice,codCard:test?null:by('payMethod_cod')});}
 // Move only the public storefront DOM. Keep search and legacy controls' IDs.
-const container=by('productGrid').parentElement,grid=by('productGrid'),toolbar=document.createElement('div');
-toolbar.className='shop-toolbar';grid.before(toolbar);container.prepend(toolbar);
+const container=by('productGrid').parentElement,grid=by('productGrid'),toolbar=by('tlmBootToolbar')??document.createElement('div');
+toolbar.className='shop-toolbar';container.prepend(toolbar);
 // Search is a separate non-authentication form, not part of any login.
 const previousSearch=by('tlmOverlaySearchInput').parentElement,searchWrap=previousSearch.tagName==='FORM'?previousSearch:document.createElement('form');
 if(searchWrap!==previousSearch){searchWrap.className='tlm-search-input-wrap';searchWrap.append(...previousSearch.childNodes);previousSearch.remove();}
-searchWrap.id='tlmProductSearchForm';searchWrap.setAttribute('role','search');searchWrap.autocomplete='off';searchWrap.addEventListener('submit',e=>e.preventDefault());toolbar.append(searchWrap);
+searchWrap.id='tlmProductSearchForm';searchWrap.setAttribute('role','search');searchWrap.autocomplete='off';searchWrap.addEventListener('submit',e=>e.preventDefault());toolbar.insertBefore(searchWrap,by('tlmBootFilter'));
 const searchField=by('tlmOverlaySearchInput');searchField.type='search';searchField.name='tlm_catalog_query';searchField.autocomplete='off';searchField.inputMode='search';searchField.autocapitalize='off';searchField.spellcheck=false;searchField.placeholder='ပစ္စည်းအမည်၊ SKU ရှာရန်…';searchField.setAttribute('aria-label','ပစ္စည်းအမည် သို့မဟုတ် SKU ရှာရန်');
 for(const id of ['tlmSearchBackdrop','tlmSearchOverlay'])by(id)?.remove();
-const filterButton=button(toolbar,'☷ Filter',()=>{filterPanel.hidden=!filterPanel.hidden;filterButton.setAttribute('aria-expanded',String(!filterPanel.hidden));});filterButton.className='shop-filter-button';filterButton.setAttribute('aria-expanded','false');filterButton.setAttribute('aria-controls','tlmSmartFilters');
+const filterButton=by('tlmBootFilter')??button(toolbar,'☷ Filter',()=>{});filterButton.onclick=()=>{filterPanel.hidden=!filterPanel.hidden;filterButton.setAttribute('aria-expanded',String(!filterPanel.hidden));};filterButton.disabled=false;filterButton.className='shop-filter-button';filterButton.setAttribute('aria-expanded','false');filterButton.setAttribute('aria-controls','tlmSmartFilters');
 const filterPanel=add(container,'section',undefined,'shop-filter-panel');filterPanel.id='tlmSmartFilters';filterPanel.hidden=true;by('storyCategorySection').after(filterPanel);
 const filterTitle=add(filterPanel,'h3','Smart Filter'),stockLabel=add(filterPanel,'label'),stockInput=add(stockLabel,'input');stockInput.type='checkbox';stockInput.id='tlmStockOnly';stockLabel.append(' လက်ကျန်ရှိသော ပစ္စည်း');
 const codLabel=add(filterPanel,'label'),codInput=add(codLabel,'input');codInput.type='checkbox';codInput.id='tlmCodOnly';codLabel.append(' COD ရသော ပစ္စည်း');
@@ -122,7 +122,7 @@ const rangeMin=add(filterPanel,'label','အနည်းဆုံး (Ks) '),minI
 const rangeMax=add(filterPanel,'label','အများဆုံး (Ks) '),maxInput=add(rangeMax,'input');maxInput.type='number';maxInput.min='0';maxInput.step='1';maxInput.placeholder='အကန့်အသတ်မရှိ';maxInput.id='tlmPriceMax';
 const sortLabel=add(filterPanel,'label','အစီအစဉ် '),sortInput=add(sortLabel,'select');sortInput.id='sortFilterSelect';for(const [v,t] of [['','ပုံမှန်'],['price_low','ဈေးနိမ့်မှမြင့်'],['price_high','ဈေးမြင့်မှနိမ့်'],['stock','Stock အများဆုံး']]){const opt=add(sortInput,'option',t);opt.value=v;}
 const filterReset=button(filterPanel,'Filter ရှင်းမည်',()=>{});filterReset.id='tlmFilterReset';
-const catalogHeading=document.createElement('div');catalogHeading.className='shop-catalog-heading';grid.before(catalogHeading);add(catalogHeading,'h2','ပစ္စည်းများ');add(catalogHeading,'span','').id='tlmCatalogCount';
+const catalogHeading=by('tlmBootCatalogHeading')??document.createElement('div');catalogHeading.className='shop-catalog-heading';grid.before(catalogHeading);if(!by('tlmCatalogCount')){add(catalogHeading,'h2','ပစ္စည်းများ');add(catalogHeading,'span','').id='tlmCatalogCount';}
 container.append(by('tlmTrustBar'),container.querySelector('.tlm-hero'));container.querySelector('.tlm-hero').hidden=true;
 
 const client=createCheckoutClient({getIdToken:async()=>memberToken}),receipt=installReceiptUi({target:window,doc:document,client,onNotice:note});
@@ -144,12 +144,12 @@ function addLine(line,product){if(!policy||confirmed){note(confirmed?'ပြေ�
 
 const newsNotice=document.createElement('button');newsNotice.id='verifiedNewsNotice';newsNotice.type='button';newsNotice.className='btn-secondary';newsNotice.hidden=true;container.append(newsNotice);
 function renderBanners(b){
- const promo=by('promoBannerBar'),trust=by('tlmTrustBar');promo.style.display=b?.promoEnable?'block':'none';txt('promoBannerText',b?.promoText??'');promo.title=b?.promoText??'';
+ const promo=by('promoBannerBar'),trust=by('tlmTrustBar');promo.hidden=!b?.promoEnable;promo.style.display=b?.promoEnable?'block':'none';txt('promoBannerText',b?.promoText??'');promo.title=b?.promoText??'';
  trust.replaceChildren();trust.hidden=!b?.trustEnable;if(b?.trustEnable)for(const item of b.trustItems??[])add(trust,'span',item,'tlm-trust-card tlm-trust-item');
  newsNotice.hidden=!b?.newsEnable;newsNotice.textContent=b?.newsTitle??'';newsNotice.onclick=()=>{if(!b?.newsEnable)return;txt('newsModalTitle',b.newsTitle);txt('newsModalBody',b.newsBody);open('newsModal');};
 }
 let publicArticles=[];
-const articleHome=document.createElement('section');articleHome.id='tlmKnowledgeHome';articleHome.className='tlm-knowledge-home';const articleHomeList=add(articleHome,'div');articleHomeList.id='tlmKnowledgeHomeList';container.append(articleHome);
+const articleHome=document.createElement('section');articleHome.id='tlmKnowledgeHome';articleHome.className='tlm-knowledge-home';articleHome.hidden=true;const articleHomeList=add(articleHome,'div');articleHomeList.id='tlmKnowledgeHomeList';container.append(articleHome);
 function safeArticleLink(root,url,label){try{const u=new URL(url);if(u.protocol!=='https:'||u.username||u.password)return;const a=add(root,'a',label);a.href=u.href;a.target='_blank';a.rel='noopener noreferrer';}catch{}}
 function renderArticleText(root,content){
  const stack=[root];for(const part of String(content??'').split(/(<\/?(?:b|strong|i|em|h3|ul|ol|li|p)>|<br\s*\/?>)/gi)){

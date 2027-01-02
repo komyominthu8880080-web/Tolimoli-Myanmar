@@ -123,6 +123,23 @@ try{
    assert.match(await (await req('/api/share?cat=Travel')).text(),/travel\.png/);
   }finally{await p.close();}
  });
+ for(const width of [390,1440])await test('slow module startup uses final navy shell, not legacy banner or skeleton '+width,async()=>{
+  const p=await browser.newPage({viewport:{width,height:850},isMobile:width<500,hasTouch:width<500,serviceWorkers:'block'});let release;const waitModule=new Promise(r=>release=r);let intercepted=false;
+  try{
+   await f.setup(p);
+   await p.route('**/original/runtime.mjs',async route=>{intercepted=true;await waitModule;await route.fallback();});
+   await p.goto(origin+'/',{waitUntil:'commit'});await p.locator('#tlmBootToolbar').waitFor({state:'visible'});
+   assert.equal(await p.locator('body').evaluate(b=>b.classList.contains('tlm-shop-lux')),true);
+   assert.equal(await p.locator('.tlm-hero').isVisible(),false);assert.equal(await p.locator('.tlm-skeleton-grid').count(),0);assert.equal(await p.locator('#promoBannerBar').isVisible(),false);
+   assert.equal(await p.locator('.tlm-header-actions [data-tlm-action=privacy] svg').count(),1);assert.equal(await p.locator('.tlm-bottom-pill [data-tlm-action=home] svg').count(),1);
+   assert.equal(await p.locator('#tlmBootFilter').isDisabled(),true);
+   assert.match(await p.locator('#productGrid .tlm-catalog-state').innerText(),/ပစ္စည်းစာရင်း ဖွင့်နေပါသည်/);
+   if(width===390)await p.screenshot({path:'../startup-ui-mobile.png',fullPage:false});
+   release();await p.locator('#productGrid .product-card').first().waitFor();assert.equal(intercepted,true);assert.equal(await p.locator('#tlmBootToolbar').count(),1);assert.equal(await p.locator('.shop-filter-button').count(),1);assert.equal(await p.locator('.shop-catalog-heading').count(),1);
+   assert.equal(await p.locator('#tlmBootFilter').isDisabled(),false);assert.equal(await p.locator('#tlmKnowledgeHome').isVisible(),false);assert.equal(await p.locator('.tlm-hero').isVisible(),false);assert.equal(await p.locator('#categoryContainer .tlm-category-count').count(),5);
+   if(width===390)await p.screenshot({path:'../startup-ui-loaded.png',fullPage:false});
+  }finally{release();await p.close();}
+ });
  for(const width of [390,1440])await test('actual storefront and link landing '+width,async()=>{
   const p=await browser.newPage({viewport:{width,height:850},isMobile:width<500,hasTouch:width<500,serviceWorkers:'block'}),before=f.snapshot();
   await p.addInitScript(()=>{window.shareTest=[];Object.defineProperty(navigator,'share',{configurable:true,value:async d=>{window.shareTest.push(d);}});Object.defineProperty(navigator,'canShare',{configurable:true,value:d=>Array.isArray(d.files)&&d.files.length===1});Object.defineProperty(navigator,'clipboard',{configurable:true,value:{writeText:async v=>{window.copyTest=v;}}});});
