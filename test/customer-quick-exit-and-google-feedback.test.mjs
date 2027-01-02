@@ -6,7 +6,7 @@ const source=await readFile(new URL('../original/runtime.mjs',import.meta.url),'
 const html=await readFile(new URL('../index.html',import.meta.url),'utf8');
 const quickExitSource=source.slice(source.indexOf('function installQuickExit('),source.indexOf('installQuickExit(document,location);'));
 test('quick exit installed before any async config; not a reload of storefront',()=>{
- assert.ok(source.indexOf('installQuickExit(document,location);')<source.indexOf('const googleConfig=await approvedGoogleConfig();'));
+ assert.ok(source.indexOf('installQuickExit(document,location);')<source.indexOf('const googleConfigLoading=approvedGoogleConfig()'));
  assert.match(html,/<button[^>]+aria-label="Quick Exit"[^>]+data-tlm-action="exit"/);
  assert.doesNotMatch(source,/a==='exit'[^\n]+location\.replace\('\/'\)/);
 });
@@ -32,7 +32,7 @@ test('double click never performs another navigation',()=>{
  const f=fixture();f.simulate('exit');f.simulate('exit');
  assert.equal(f.calls.filter(v=>v[0]==='navigate').length,1);
 });
-const googleSource=source.slice(source.indexOf(" if(googleConfig&&mode!=='reset'){"),source.indexOf(" button(root,'အကောင့်မဖွင့်ဘဲ ဆက်ကြည့်မည်'"));
+const googleSource=source.slice(source.indexOf(" if(googleConfig&&mode!=='reset'){"),source.indexOf('\n };\n // Only append to the same still-open form'));
 async function googleFixture({retryFails=false,enabled=true,mode='login'}={}){
  const elements=[];let prepared=0,popup=0;let shouldFail=retryFails;
  const ctx=vm.createContext({googleConfig:enabled?{}:null,mode,googleReady:null,root:{contains:()=>true},aux:{classList:{contains:()=>true}},

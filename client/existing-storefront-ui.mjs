@@ -18,7 +18,7 @@ export function setStorefrontImage(img,source,alt='',missingLabel='Photo unavail
 export function installStorefrontCatalog({target,doc,transport=fetch,onAdd,onNotice,onPolicy,onProduct}){
  if(target?.location?.origin!==ORIGIN||!doc||typeof onAdd!=='function')return null;
  const by=id=>doc.getElementById(id),grid=by('productGrid'),searchEl=by('tlmOverlaySearchInput')??by('searchInput');if(!grid)return null;
- let rows=[],policy=null,availability='loading',category='All',priceRange='all',generation=0,browseOnly=false,stockOnly=false,codOnly=false;
+ let rows=[],policy=null,availability='loading',category='All',priceRange='all',generation=0,browseOnly=false,stockOnly=false,codOnly=false,partial=false,initial=true;
  const clearSearch=by('tlmOverlaySearchClear');let lastSearch='',locale='my';const tr=(my,en)=>locale==='en'?en:my;
  function sanitizeSearch(){
   if(!searchEl)return '';
@@ -56,8 +56,8 @@ export function installStorefrontCatalog({target,doc,transport=fetch,onAdd,onNot
   if(stockOnly&&!browseOnly)list=list.filter(p=>p.stock>0);if(codOnly)list=list.filter(p=>!p.isNonCod);
   if(priceRange==='cod_only')list=list.filter(p=>p.isNonCod!==true);else if(priceRange!=='all'){const range=policy.priceFilters?.items?.find(x=>x.id===priceRange);if(range)list=list.filter(p=>p.price>=range.min&&(range.max===null||p.price<=range.max));}
   list.sort((a,b)=>Number(a.stock===0)-Number(b.stock===0)||(sort==='price_high'?b.price-a.price:sort==='price_low'?a.price-b.price:sort==='stock'?b.stock-a.stock:(a.sortOrder??9999)-(b.sortOrder??9999)||a.price-b.price));
-  if(count)count.textContent=list.length+tr(' မျိုး',' products');
-  if(!list.length){const empty=add(grid,'div','tlm-catalog-state');add(empty,'strong','',tr('ပစ္စည်း မတွေ့ရှိပါ','No products found'));add(empty,'p','',tr('အခြားအမျိုးအစား သို့မဟုတ် ရှာဖွေမှုတစ်ခု စမ်းကြည့်ပါ။','Try another category or search.'));const reset=add(empty,'button','btn-secondary',tr('ပစ္စည်းအားလုံး ပြန်ကြည့်မည်','View all products'));reset.type='button';reset.onclick=resetAll;return;}
+  if(count)count.textContent=partial?tr('ထပ်မံဖွင့်နေပါသည်…','Loading more…'):list.length+tr(' မျိုး',' products');
+  if(!list.length){const empty=add(grid,'div','tlm-catalog-state');if(partial){add(empty,'strong','',tr('ပစ္စည်းစာရင်း ဆက်ဖွင့်နေပါသည်','Still loading products'));return;}add(empty,'strong','',tr('ပစ္စည်း မတွေ့ရှိပါ','No products found'));add(empty,'p','',tr('အခြားအမျိုးအစား သို့မဟုတ် ရှာဖွေမှုတစ်ခု စမ်းကြည့်ပါ။','Try another category or search.'));const reset=add(empty,'button','btn-secondary',tr('ပစ္စည်းအားလုံး ပြန်ကြည့်မည်','View all products'));reset.type='button';reset.onclick=resetAll;return;}
   for(const p of list){
    const card=add(grid,'article','product-card'+(p.stock===0?' out-of-stock':'')),wrap=add(card,'div','img-wrap'),im=add(wrap,'img');const displayName=locale==='en'&&typeof p.name_en==='string'&&p.name_en.trim()?p.name_en:p.name;im.loading='lazy';setStorefrontImage(im,url(p.images?.[0]),displayName,tr('ပုံမရနိုင်ပါ','Photo unavailable'));
    if(money(p.originalPrice)&&p.originalPrice>p.price)add(wrap,'span','shop-sale-ribbon','SALE');
@@ -69,24 +69,27 @@ export function installStorefrontCatalog({target,doc,transport=fetch,onAdd,onNot
    const buy=add(body,'div','tlm-card-buy'),amount=add(buy,'div','shop-price');
    add(amount,'div','tlm-price-pill',p.price.toLocaleString('en-US')+' Ks');
    if(money(p.originalPrice)&&p.originalPrice>p.price)add(amount,'del','shop-original-price',p.originalPrice.toLocaleString('en-US')+' Ks');
-   const view=add(buy,'button','shop-view',tr('ကြည့်ရန်','View'));view.type='button';view.onclick=e=>{e.stopPropagation();onProduct?.(p);};
-   const btn=add(buy,'button','tlm-card-cart','🛒');btn.type='button';btn.disabled=browseOnly||p.stock===0;btn.setAttribute('aria-label',tr('ခြင်းတောင်းထဲထည့်မည်','Add to cart'));btn.onclick=e=>{e.stopPropagation();if(p.colorVariants.length){if(onProduct)onProduct(p);else onNotice?.('အရောင်ရွေးချယ်ပါ။');return;}onAdd({id:p.id,color:'',qty:1},p);};
-   card.onclick=()=>onProduct?.(p);
+   const view=add(buy,'button','shop-view',tr('ကြည့်ရန်','View'));view.type='button';view.disabled=partial;view.onclick=e=>{e.stopPropagation();if(!partial)onProduct?.(p);};
+   const btn=add(buy,'button','tlm-card-cart','🛒');btn.type='button';btn.disabled=browseOnly||p.stock===0;btn.setAttribute('aria-label',tr('ခြင်းတောင်းထဲထည့်မည်','Add to cart'));btn.onclick=e=>{e.stopPropagation();if(partial||browseOnly||p.stock===0)return;if(p.colorVariants.length){if(onProduct)onProduct(p);else onNotice?.('အရောင်ရွေးချယ်ပါ။');return;}onAdd({id:p.id,color:'',qty:1},p);};
+   card.onclick=()=>{if(!partial)onProduct?.(p);};
 
   }
  }
  async function load(){
-  const seq=++generation;policy=null;rows=[];browseOnly=false;availability='loading';render();
+  const seq=++generation,progressive=initial;initial=false;policy=null;rows=[];partial=false;browseOnly=false;availability='loading';render();
   try{
    const p=await send('policy',{});const browsing=p.code==='physical_recount_required';if(!browsing&&(!p.ok||!Array.isArray(p.policy?.companies)||!money(p.policy?.stock?.minOrderAmount)))throw Error('public_policy_unconfirmed');
    const all=[],seen=new Set();let after='';
    for(let page=0;page<20;page++){
     const r=await send(browsing?'browse':'catalog',{after});if(browsing&&!r.ok)throw Error('physical_recount_required');if(!r.ok||!Array.isArray(r.products)||r.products.length>100)throw Error('catalog_unconfirmed');
     for(const item of r.products){if(!idRe.test(item.id)||seen.has(item.id)||!money(item.price)||!money(item.stock)||typeof item.name!=='string'||!Array.isArray(item.colorVariants)||item.colorVariants.some(v=>!money(v.qty)||typeof v.color!=='string'))throw Error('catalog_unconfirmed');seen.add(item.id);all.push(item);}
-    if(r.next===null){if(seq!==generation)return false;rows=all;browseOnly=browsing;policy=browsing?{stock:{stockOutMode:'bottom'},categories:[...new Set(all.flatMap(x=>[x.category,...(x.categories??[])]).filter(Boolean))]}:p.policy;onPolicy?.(policy,browseOnly);render();return !browsing;}if(!idRe.test(r.next)||r.next<=after||r.next!==r.products.at(-1)?.id)throw Error('catalog_cursor_unconfirmed');after=r.next;
+    if(seq!==generation)return false;if(r.next===null){rows=all;partial=false;browseOnly=browsing;policy=browsing?{stock:{stockOutMode:'bottom'},categories:[...new Set(all.flatMap(x=>[x.category,...(x.categories??[])]).filter(Boolean))]}:p.policy;onPolicy?.(policy,browseOnly);render();return !browsing;}if(!idRe.test(r.next)||r.next<=after||r.next!==r.products.at(-1)?.id)throw Error('catalog_cursor_unconfirmed');after=r.next;
+    // Show only the first validated page while the complete catalog loads.
+    // Keep checkout, details, stock counts and category totals gated until all pages pass.
+    if(progressive&&page===0&&all.length){rows=all.slice();partial=true;browseOnly=true;policy={stock:{stockOutMode:'bottom'}};render();}
    }
    throw Error('catalog_limit');
-  }catch(e){if(seq===generation){policy=null;rows=[];availability=e.message==='physical_recount_required'?'maintenance':'unavailable';render();}return false;}
+  }catch(e){if(seq===generation){policy=null;rows=[];partial=false;browseOnly=false;availability=e.message==='physical_recount_required'?'maintenance':'unavailable';render();}return false;}
  }
  searchEl?.addEventListener('input',render);clearSearch?.addEventListener('click',resetSearch);
  // Some Chrome autofill events apply silently after DOM ready. Watch only
@@ -95,5 +98,5 @@ export function installStorefrontCatalog({target,doc,transport=fetch,onAdd,onNot
  searchEl?.addEventListener('animationstart',e=>{if(e.animationName==='tlmSearchAutofill')render();});
  searchEl?.addEventListener('search',checkSearch);searchEl?.addEventListener('change',checkSearch);target.addEventListener('pageshow',checkSearch);searchEl?.addEventListener('focus',checkSearch);for(const ms of [0,120,500,1500,3000])target.setTimeout(checkSearch,ms);by('sortFilterSelect')?.addEventListener('change',render);
  target.renderCatalog=render;target.quickAddToCart=()=>{onNotice?.('အတည်ပြုထားသော ပစ္စည်းမှ ရွေးပါ။');return false;};
- return {load,render,resetAll,setLanguage(value){locale=value==='en'?'en':'my';render();},setCategory(c){category=String(c??'All');render();},snapshot:()=>({products:structuredClone(rows),policy:structuredClone(policy),browseOnly})};
+ return {load,render,resetAll,setLanguage(value){locale=value==='en'?'en':'my';render();},setCategory(c){category=String(c??'All');render();},snapshot:()=>({products:structuredClone(rows),policy:structuredClone(policy),browseOnly,partial})};
 }

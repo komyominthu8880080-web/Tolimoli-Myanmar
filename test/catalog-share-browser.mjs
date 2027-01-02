@@ -140,6 +140,25 @@ try{
    if(width===390)await p.screenshot({path:'../startup-ui-loaded.png',fullPage:false});
   }finally{release();await p.close();}
  });
+ await test('real startup displays first validated page while Google and last page are pending',async()=>{
+  const p=await browser.newPage({viewport:{width:390,height:850},isMobile:true,hasTouch:true,serviceWorkers:'block'}),before=f.snapshot();
+  const {publicCatalog}=await import('../server/business/storefront-read.mjs');const all=(await publicCatalog(f.db,'')).products;
+  let releaseCatalog, releaseGoogle, googleStarted=false, catalogPending=false;
+  const waitCatalog=new Promise(r=>releaseCatalog=r),waitGoogle=new Promise(r=>releaseGoogle=r);
+  try{
+   await f.setup(p);
+   await p.route('**/original/profile.mjs',route=>route.fulfill({contentType:'text/javascript',body:'export const profile=Object.freeze('+JSON.stringify({...profile,googleAuth:{enabled:true}})+');'}));
+   await p.route('**/api/business/google-config',async route=>{googleStarted=true;await waitGoogle;await route.fulfill({status:404,contentType:'application/json',body:'{"ok":false}'}).catch(()=>{});});
+   await p.route('**/api/business/catalog',async route=>{const {after}=JSON.parse(route.request().postData());if(after){catalogPending=true;await waitCatalog;}await route.fulfill({contentType:'application/json',body:JSON.stringify({ok:true,products:after?all.slice(1):all.slice(0,1),next:after?null:all[0].id})});});
+   const start=Date.now();await p.goto(origin+'/',{waitUntil:'commit'});
+   const cards=p.locator('#productGrid .product-card');await cards.first().waitFor({timeout:2000});const elapsed=Date.now()-start;
+   assert.equal(googleStarted,true);assert.equal(catalogPending,true);assert.equal(await cards.count(),1);assert.equal(await cards.first().locator('.tlm-card-cart').isDisabled(),true);assert.equal(await cards.first().locator('.shop-view').isDisabled(),true);
+   assert.match(await p.locator('#tlmCatalogCount').innerText(),/ထပ်မံ/);assert.equal(await p.locator('#categoryContainer .tlm-category-count').count(),0);
+   console.log('Synthetic first product visible in '+elapsed+'ms while optional Google and remaining page are held.');
+   releaseCatalog();await p.locator('#categoryContainer .tlm-category-count').first().waitFor();assert.equal(await cards.count(),2);assert.equal(await cards.first().locator('.shop-view').isDisabled(),false);
+   assert.equal(await p.locator('#tlmCatalogCount').innerText(),'2 မျိုး');assert.equal(f.snapshot(),before);releaseGoogle();
+  }finally{releaseCatalog();releaseGoogle();await p.close();}
+ });
  for(const width of [390,1440])await test('actual storefront and link landing '+width,async()=>{
   const p=await browser.newPage({viewport:{width,height:850},isMobile:width<500,hasTouch:width<500,serviceWorkers:'block'}),before=f.snapshot();
   await p.addInitScript(()=>{window.shareTest=[];Object.defineProperty(navigator,'share',{configurable:true,value:async d=>{window.shareTest.push(d);}});Object.defineProperty(navigator,'canShare',{configurable:true,value:d=>Array.isArray(d.files)&&d.files.length===1});Object.defineProperty(navigator,'clipboard',{configurable:true,value:{writeText:async v=>{window.copyTest=v;}}});});

@@ -79,3 +79,28 @@ test('runtime quantity handlers auto-select the only variant, update price and b
  const full=detail(p,{cart:[{id:'P1',color:'Pink',qty:109}]});assert.equal(full.buy.disabled,true);assert.equal(full.plus.disabled,true);assert.equal(full.colorRoot.children[0].getAttribute('aria-pressed'),'true');
  const zero=detail({id:'P3',stock:0,price:1000,colorVariants:[]});assert.equal(zero.buy.disabled,true);assert.equal(zero.plus.disabled,true);assert.match(zero.stock.textContent,/ပစ္စည်းကုန်/);
 });
+
+test('initial catalog shows first verified page without purchase or misleading totals until final page',async()=>{
+ const grid=new Element('div'),count=new Element('span'),doc={getElementById:id=>id==='productGrid'?grid:id==='tlmCatalogCount'?count:null,createElement:t=>new Element(t)};
+ const target={location:{origin:'https://www.tolimolimyanmar.com'},addEventListener(){},setTimeout(){}};
+ const sample=id=>({id,sku:id,name:'Synthetic '+id,price:1000,stock:8,colorVariants:[],categories:[],images:[]});
+ let release,seenSecond;const secondStarted=new Promise(r=>seenSecond=r);let added=0,viewed=0,policies=0;
+ const catalogue=installStorefrontCatalog({target,doc,onAdd:()=>added++,onProduct:()=>viewed++,onPolicy:()=>policies++,transport:async(path,opts)=>({json:async()=>{
+  if(path.endsWith('/policy'))return {ok:true,policy:{companies:[],stock:{minOrderAmount:0}}};
+  if(!JSON.parse(opts.body).after)return {ok:true,products:[sample('A')],next:'A'};
+  seenSecond();return await new Promise(r=>release=r);
+ }})});
+ const work=catalogue.load();await secondStarted;
+ assert.equal(grid.querySelector('.shop-sku').textContent,'A');assert.match(count.textContent,/ထပ်မံ/);assert.equal(policies,0);
+ grid.querySelector('.tlm-card-cart').click();grid.querySelector('.shop-view').click();grid.querySelector('.product-card').click();assert.equal(added,0);assert.equal(viewed,0);
+ release({ok:true,products:[sample('B')],next:null});assert.equal(await work,true);assert.equal(policies,1);assert.equal(count.textContent,'2 မျိုး');
+ grid.querySelector('.tlm-card-cart').click();grid.querySelector('.shop-view').click();assert.equal(added,1);assert.equal(viewed,1);
+});
+
+test('failed final page clears partial catalog and keeps purchase disabled',async()=>{
+ const grid=new Element('div'),doc={getElementById:id=>id==='productGrid'?grid:null,createElement:t=>new Element(t)};
+ const target={location:{origin:'https://www.tolimolimyanmar.com'},addEventListener(){},setTimeout(){}};
+ const sample={id:'A',sku:'A',name:'Synthetic',price:1000,stock:8,colorVariants:[],categories:[],images:[]};
+ let called=0;const catalogue=installStorefrontCatalog({target,doc,onAdd:()=>assert.fail('unexpected purchase'),onPolicy:()=>called++,transport:async(path,opts)=>({json:async()=>path.endsWith('/policy')?{ok:true,policy:{companies:[],stock:{minOrderAmount:0}}}:JSON.parse(opts.body).after?{ok:false}:{ok:true,products:[sample],next:'A'}})});
+ assert.equal(await catalogue.load(),false);assert.equal(called,0);assert.equal(grid.querySelector('.product-card'),null);assert.ok(grid.querySelector('.tlm-catalog-state'));
+});

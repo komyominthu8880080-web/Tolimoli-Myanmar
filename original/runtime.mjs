@@ -58,7 +58,9 @@ async function approvedGoogleConfig(){
   return Object.freeze({apiKey:c.apiKey,projectId:c.projectId,authDomain:c.authDomain,appId:c.appId});
  }catch{return null;}
 }
-const googleConfig=await approvedGoogleConfig();
+let googleConfig=null;
+// Optional account configuration never blocks the public catalog.
+const googleConfigLoading=approvedGoogleConfig().then(config=>{googleConfig=config;return config;});
 const GOOGLE_SDK='https://www.gstatic.com/firebasejs/13.5.1/';
 let googleReady=null, googleLoading=null;
 function prepareGoogleBuyer(){
@@ -413,7 +415,7 @@ const oldHeaderAction=chatContent.querySelector('button[title="စကားဝ�
 const chatSignIn=add(chatLogin,'form',undefined,'shop-chat-signin');chatSignIn.id='tlmChatSignInForm';chatSignIn.autocomplete='off';chatSignIn.addEventListener('submit',e=>{e.preventDefault();chatLoginBtn.click();});const chatEmail=add(chatSignIn,'input');chatEmail.type='email';chatEmail.placeholder='Member email';chatEmail.name='username';chatEmail.autocomplete='section-tlmchat username';chatEmail.setAttribute('aria-label','Chat member email');
 const chatPass=add(chatSignIn,'input');chatPass.type='password';chatPass.placeholder='Password';chatPass.name='password';chatPass.autocomplete='section-tlmchat current-password';chatPass.setAttribute('aria-label','Chat member password');
 const chatLoginBtn=button(chatSignIn,'အကောင့်ဝင်မည်',async()=>{const draft=chatInput.value,pass=chatPass.value;chatPass.value='';if(await signInBuyer(chatEmail.value,pass)){chatLogin.hidden=true;verifyChat.hidden=memberProvider==='google.com'||!!member||test;if(chatRefresh)chatRefresh.hidden=false;chatInput.readOnly=true;try{await buyerChat.open();if(!chatSend.disabled)verifyChat.hidden=true;chatInput.value=draft;chatInput.focus();}finally{chatInput.readOnly=false;}}else if(!memberToken)note('အကောင့် အတည်မပြုရသေးပါ။');});
-const chatAccountLinks=add(chatLogin,'div',undefined,'shop-account-links');if(googleConfig)button(chatAccountLinks,'Google ဖြင့် ဆက်လုပ်မည်',()=>openAccount('login',true));button(chatAccountLinks,'အကောင့်အသစ်ဖွင့်မည်',()=>openAccount('signup',true));button(chatAccountLinks,'Password မေ့နေပါသလား?',()=>openAccount('reset',true));
+const chatAccountLinks=add(chatLogin,'div',undefined,'shop-account-links');googleConfigLoading.then(config=>{if(config&&chatAccountLinks.isConnected)button(chatAccountLinks,'Google ဖြင့် ဆက်လုပ်မည်',()=>openAccount('login',true));});button(chatAccountLinks,'အကောင့်အသစ်ဖွင့်မည်',()=>openAccount('signup',true));button(chatAccountLinks,'Password မေ့နေပါသလား?',()=>openAccount('reset',true));
 const verifyChat=button(chatContent,'Email အတည်ပြုစာ ပို့မည်',async()=>{if(!memberToken)return;verifyChat.disabled=true;try{await firebaseAuth('sendOobCode',{requestType:'VERIFY_EMAIL',idToken:memberToken});note('အီးမေးလ် Inbox/Spam တွင် အတည်ပြု Link နှိပ်ပြီး ပြန်ဝင်ပါ။');}catch{note('အတည်ပြုစာ ပို့မရသေးပါ။ ခဏစောင့်ပါ။');}finally{verifyChat.disabled=false;}});verifyChat.hidden=true;chatPreview.after(verifyChat);
 chatLogin.hidden=true;
 const buyerChat=installPrivateChatUi({target:window,doc:document,role:'shopper',getIdToken:async()=>memberToken,storage:localStorage,locks:navigator.locks,onNotice:note});const chatRefresh=[...chatContent.children].find(e=>e.tagName==='BUTTON'&&e.textContent==='Chat ပြန်စစ်မည်');if(chatRefresh){chatRefresh.classList.add('shop-chat-refresh');chatPreview.before(chatRefresh);chatRefresh.hidden=true;const refresh=chatRefresh.onclick;chatRefresh.onclick=async()=>{const draft=chatInput.value;await refresh();chatInput.value=draft;};}
@@ -510,6 +512,7 @@ function openAccount(mode='login',fromChat=false){const root=auxOpen('ဝယ်�
  else{const draft=chatInput.value;pass.value='';if(await signInBuyer(address,pw)){closeAccountView(false);if(fromChat){await resumeBuyerChat(draft);}else openAccount();}else if(!memberToken)feedback.textContent='အကောင့်ဝင်မရသေးပါ။ Email/Password စစ်ပါ။';}
  }catch(e){feedback.textContent=e.message==='EMAIL_EXISTS'?'ဒီ Email နဲ့ အကောင့်ရှိပြီးသား ဖြစ်နိုင်ပါသည်။ အကောင့်ဝင်ရန် သို့မဟုတ် Password ပြန်ယူရန် ရွေးပါ။':'လုပ်ဆောင်မှု အတည်မပြုနိုင်သေးပါ။ နောက်တစ်ကြိမ် ပြန်စမ်းပါ။';}finally{action.disabled=false;}
  });action.classList.add('shop-account-primary');
+ const mountGoogle=()=>{
  if(googleConfig&&mode!=='reset'){
   add(root,'p','ဒီ Google Login သည် Tolimoli ဝယ်သူအကောင့်အတွက်သာ ဖြစ်ပါသည်။ YouTube Video Sign in နှင့် မတူပါ။','shop-account-feedback');
   const googleStatus=add(root,'p','','shop-account-feedback');googleStatus.setAttribute('role','status');googleStatus.setAttribute('aria-live','polite');
@@ -547,9 +550,12 @@ function openAccount(mode='login',fromChat=false){const root=auxOpen('ဝယ်�
   };
   prepare();
  }
+ };
+ // Only append to the same still-open form; never discard typed credentials.
+ if(googleConfig)mountGoogle();else if(mode!=='reset')googleConfigLoading.then(config=>{if(config&&authForm.isConnected&&root.contains(authForm)&&aux.classList.contains('active'))mountGoogle();});
  button(root,'အကောင့်မဖွင့်ဘဲ ဆက်ကြည့်မည်',()=>closeAccountView());
 }
-button(memberActions,'အကောင့်အသစ်ဖွင့်မည်',()=>openAccount('signup'));button(memberActions,'Password မေ့နေပါသလား?',()=>openAccount('reset'));if(googleConfig)button(memberActions,'Google ဖြင့် ဆက်လုပ်မည်',()=>openAccount());
+button(memberActions,'အကောင့်အသစ်ဖွင့်မည်',()=>openAccount('signup'));button(memberActions,'Password မေ့နေပါသလား?',()=>openAccount('reset'));googleConfigLoading.then(config=>{if(config&&memberActions.isConnected)button(memberActions,'Google ဖြင့် ဆက်လုပ်မည်',()=>openAccount());});
 const claim=Array.from(memberPanel.querySelectorAll('button')).find(x=>x.textContent.trim()==='ချိတ်ဆက်မည်');
 if(claim){claim.disabled=false;claim.removeAttribute('aria-disabled');claim.onclick=async()=>{if(busy||!memberToken||memberProvider==='google.com')return;const code=by('tlmMemberCodeInput').value.trim();if(!/^[a-f0-9]{64}$/.test(code)){memberStatus('တစ်ကြိမ်သုံး အတည်ပြုကုဒ်ထည့်ပါ။');return;}busy=true;try{await send('member',{type:'claim',code});await loadMember();}catch{memberStatus('ကုဒ် အတည်မပြုရသေးပါ။');}finally{busy=false;}};}
 by('chkUseMemberWallet').onchange=()=>{if(!member)by('chkUseMemberWallet').checked=false;invalid();};
@@ -661,7 +667,7 @@ try{const r=await client.recover();if(r?.ok){confirmed=r.orderId;await receipt.s
 
 function openCatalogShare(){
  const route=parseLanding(location.hash);if(!route)return;
- const snap=catalog.snapshot();
+ const snap=catalog.snapshot();if(snap.partial||!snap.policy)return;
  if(route.kind==='cat'){const name=resolveCategory(route.key,snap.policy?.categories??[]);if(name&&['All',...(snap.policy?.categories??[])].includes(name))chooseCategory(name);else note('အမျိုးအစား မရရှိနိုင်တော့ပါ။');}
  else if(route.kind==='product'){const item=snap.products.find(p=>p.id===route.key);if(item)details(item);else note('ပစ္စည်း မရရှိနိုင်တော့ပါ။');}
  else{const article=publicArticles.find(a=>a.id===route.key);if(article)articleDetail(article);}
